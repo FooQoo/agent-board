@@ -8,7 +8,7 @@
 //! when they are back to that version. A project that cannot be read keeps its
 //! last good view next to the error.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::sync::Arc;
 
@@ -72,6 +72,10 @@ pub struct ProjectIndex {
     catalog_version: String,
     /// The changes found by the reloads since the last [`ProjectIndex::take_changes`].
     pending: Vec<ChangeSet>,
+    /// The projects whose last reload found another writer holding the lock, so it read
+    /// nothing. Nothing in the files may change when that writer lets go, so the reloader
+    /// reads them again on its own.
+    retry: BTreeSet<ProjectId>,
 }
 
 impl ProjectIndex {
@@ -85,6 +89,12 @@ impl ProjectIndex {
     /// The reloader announces them; a caller that only reloads may ignore them.
     pub fn take_changes(&mut self) -> Vec<ChangeSet> {
         std::mem::take(&mut self.pending)
+    }
+
+    /// The projects to read again because their last reload waited too long for another
+    /// writer, since the last call. The reloader queues them.
+    pub fn take_retries(&mut self) -> Vec<ProjectId> {
+        std::mem::take(&mut self.retry).into_iter().collect()
     }
 
     pub fn entry(&self, id: &ProjectId) -> Option<&ProjectEntry> {
@@ -140,20 +150,33 @@ impl ProjectIndex {
     ) {
         let dir = layout::project_dir(shared, id);
         if !dir.is_dir() {
+            self.retry.remove(id);
             if self.entries.remove(id).is_some() {
                 self.pending.push(project_change(id, Facet::Deleted));
             }
             return;
+        }
+        // Snapshot takes index→project lock order and recovers any pending pair
+        // before computing the version. Hashing first could mistake an
+        // interrupted journal for an unchanged project and skip recovery.
+        let result = read(shared, id);
+        // A writer that held the lock past the wait says nothing about the files: keep the
+        // last read as it is, and read again soon. Only a project never read yet has nothing
+        // to keep, and shows the error until the retry reads it.
+        if matches!(result, Err(CliError::DatabaseBusy)) {
+            self.retry.insert(id.clone());
+            if self.entries.contains_key(id) {
+                return;
+            }
+        } else {
+            self.retry.remove(id);
         }
         let previous = self.entries.get(id);
         let last_good = previous.and_then(|entry| entry.last_good().cloned());
         let old_projection = previous.and_then(|entry| entry.projection().cloned());
         let was_invalid = matches!(previous, Some(ProjectEntry::Invalid { .. }));
         let previous_version = previous.map(|entry| entry.version().to_string());
-        // Snapshot takes index→project lock order and recovers any pending pair
-        // before computing the version. Hashing first could mistake an
-        // interrupted journal for an unchanged project and skip recovery.
-        let (entry, changes) = match read(shared, id) {
+        let (entry, changes) = match result {
             Ok(snapshot) => {
                 let version = snapshot.version.clone();
                 let projection = Arc::new(projection::project(shared, &snapshot));
@@ -265,5 +288,99 @@ mod tests {
         // The files are back at the version of the torn read, and the next reload still reads them.
         index.reload_project(&shared, &id);
         assert_eq!(task_titles(&index, &id), ["First", "Second"]);
+    }
+
+    fn new_task(title: &str) -> NewTask {
+        NewTask {
+            title: title.into(),
+            description: "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n\nBody\n".into(),
+            assignee: Assignee::Ai,
+            actor: Actor::Human,
+            draft: None,
+        }
+    }
+
+    #[test]
+    fn a_reload_that_waited_too_long_for_a_writer_keeps_the_last_read_and_is_read_again() {
+        let root = tempfile::tempdir().unwrap();
+        let shared = root.path().join("shared");
+        let store = FileStore::open(&shared);
+        let now = Utc.with_ymd_and_hms(2026, 10, 10, 1, 0, 0).unwrap();
+        let id = store.create_project("Alpha", now).unwrap().id;
+        store.create_task(&id, new_task("First"), now).unwrap();
+        let mut index = ProjectIndex::default();
+        index.reload_all(&shared).unwrap();
+        index.take_changes();
+        let version = index.entry(&id).unwrap().version().to_string();
+        store.create_task(&id, new_task("Second"), now).unwrap();
+
+        index.reload_one_with(&shared, &id, |_, _| Err(CliError::DatabaseBusy));
+
+        let entry = index.entry(&id).unwrap();
+        assert!(matches!(entry, ProjectEntry::Ready { .. }));
+        assert_eq!(entry.version(), version);
+        assert_eq!(task_titles(&index, &id), ["First"]);
+        assert!(index.take_changes().is_empty());
+        assert_eq!(index.take_retries(), std::slice::from_ref(&id));
+        assert!(index.take_retries().is_empty());
+
+        // The retry reads the files the writer left.
+        index.reload_project(&shared, &id);
+        assert_eq!(task_titles(&index, &id), ["First", "Second"]);
+        assert!(!index.take_changes().is_empty());
+        assert!(index.take_retries().is_empty());
+    }
+
+    #[test]
+    fn a_project_never_read_shows_the_busy_error_until_the_retry_reads_it() {
+        let root = tempfile::tempdir().unwrap();
+        let shared = root.path().join("shared");
+        let store = FileStore::open(&shared);
+        let now = Utc.with_ymd_and_hms(2026, 10, 10, 1, 0, 0).unwrap();
+        let id = store.create_project("Alpha", now).unwrap().id;
+        let mut index = ProjectIndex::default();
+
+        index.reload_one_with(&shared, &id, |_, _| Err(CliError::DatabaseBusy));
+        assert!(matches!(
+            index.entry(&id),
+            Some(ProjectEntry::Invalid {
+                error: CliError::DatabaseBusy,
+                ..
+            })
+        ));
+        assert_eq!(index.take_retries(), std::slice::from_ref(&id));
+
+        index.reload_project(&shared, &id);
+        assert!(matches!(index.entry(&id), Some(ProjectEntry::Ready { .. })));
+    }
+
+    #[test]
+    fn a_defective_project_is_still_shown_as_defective_and_not_retried() {
+        let root = tempfile::tempdir().unwrap();
+        let shared = root.path().join("shared");
+        let store = FileStore::open(&shared);
+        let now = Utc.with_ymd_and_hms(2026, 10, 10, 1, 0, 0).unwrap();
+        let id = store.create_project("Alpha", now).unwrap().id;
+        let mut index = ProjectIndex::default();
+        index.reload_all(&shared).unwrap();
+        index.take_changes();
+
+        let project_file = layout::project_file(&layout::project_dir(&shared, &id));
+        std::fs::write(&project_file, "{ not json").unwrap();
+        index.reload_project(&shared, &id);
+
+        let entry = index.entry(&id).unwrap();
+        assert!(matches!(entry, ProjectEntry::Invalid { .. }));
+        assert!(entry.last_good().is_some());
+        assert!(!index.take_changes().is_empty());
+        assert!(index.take_retries().is_empty());
+
+        // A busy read of a defective project leaves it defective, and is read again.
+        index.reload_one_with(&shared, &id, |_, _| Err(CliError::DatabaseBusy));
+        assert!(matches!(
+            index.entry(&id),
+            Some(ProjectEntry::Invalid { error, .. }) if !matches!(error, CliError::DatabaseBusy)
+        ));
+        assert_eq!(index.take_retries(), [id]);
     }
 }

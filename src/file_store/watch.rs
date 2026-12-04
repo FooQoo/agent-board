@@ -32,6 +32,10 @@ pub use mode::{POLL_INTERVAL, WatchMode};
 /// How long a target waits for further events before it is reloaded.
 pub const DEBOUNCE: Duration = Duration::from_millis(200);
 
+/// How long a project waits to be read again after its reload found another writer
+/// holding the lock past the wait.
+pub const RETRY: Duration = Duration::from_secs(1);
+
 /// What a queued event asks the reloader to read again.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Target {
@@ -179,6 +183,12 @@ async fn reload_loop(
     docs: DocsSink,
 ) {
     let mut due: HashMap<Target, Instant> = HashMap::new();
+    // The first read happened before this loop; a project it could not get at is read again.
+    let first = index
+        .write()
+        .unwrap_or_else(|e| e.into_inner())
+        .take_retries();
+    queue_retries(&mut due, first);
     let mut prints = prints::NotifyPrints::baseline(&root);
     loop {
         let next = due.values().min().copied();
@@ -231,9 +241,22 @@ async fn reload_loop(
                 let root = root.clone();
                 let index = index.clone();
                 let changed = changed.clone();
-                let _ = tokio::task::spawn_blocking(move || apply(&root, &index, &changed, &ready)).await;
+                let retries = tokio::task::spawn_blocking(move || apply(&root, &index, &changed, &ready))
+                    .await
+                    .unwrap_or_default();
+                queue_retries(&mut due, retries);
             }
         }
+    }
+}
+
+/// Queue the projects whose reload found another writer holding the lock. A writer letting go
+/// changes no file, so no event would bring them back. A reload that is already queued keeps
+/// its time.
+fn queue_retries(due: &mut HashMap<Target, Instant>, retries: Vec<ProjectId>) {
+    let at = Instant::now() + RETRY;
+    for id in retries {
+        due.entry(Target::Project(id)).or_insert(at);
     }
 }
 
@@ -244,8 +267,14 @@ async fn wait_until(at: Option<Instant>) {
     }
 }
 
-/// Reload the ready targets and announce the changes the reload found.
-fn apply(root: &Path, index: &RwLock<ProjectIndex>, changed: &ChangeSink, ready: &[Target]) {
+/// Reload the ready targets and announce the changes the reload found. Returns the projects
+/// to read again (see [`ProjectIndex::take_retries`]).
+fn apply(
+    root: &Path,
+    index: &RwLock<ProjectIndex>,
+    changed: &ChangeSink,
+    ready: &[Target],
+) -> Vec<ProjectId> {
     // A canonical file save (including a direct TASK.md edit) may complete a
     // task. Reconcile before loading the version that clients will observe.
     let store = FileStore::open(root);
@@ -274,10 +303,12 @@ fn apply(root: &Path, index: &RwLock<ProjectIndex>, changed: &ChangeSink, ready:
         }
     }
     let found = guard.take_changes();
+    let retries = guard.take_retries();
     drop(guard);
     for set in found {
         changed.send(set);
     }
+    retries
 }
 
 mod classify;
