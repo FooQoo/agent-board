@@ -12,9 +12,9 @@ use board_core::domain::{Actor, Assignee, NewTask, ProjectId};
 use board_core::file_store::FileStore;
 use board_core::file_store::index::{ProjectEntry, ProjectIndex};
 use board_core::file_store::layout;
-use board_core::foundation::lock::{WRITE_LOCK_WAIT, WriteLock};
 use board_core::file_store::projection::ChangeSet;
 use board_core::file_store::watch::Watch;
+use board_core::foundation::lock::{WRITE_LOCK_WAIT, WriteLock};
 use chrono::{TimeZone, Utc};
 use tokio::sync::broadcast;
 

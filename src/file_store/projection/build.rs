@@ -1,6 +1,6 @@
 //! Building a projection from a parsed project snapshot.
 
-use crate::file_store::detail::{epic_version, task_versions};
+use crate::file_store::detail_version::{epic_version, task_versions};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;

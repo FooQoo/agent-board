@@ -6,9 +6,7 @@
 //! file, change only the required items, and replace the file atomically.
 
 pub mod bindings;
-pub mod detail;
-mod detail_refs;
-mod detail_version;
+pub mod detail_version;
 pub mod frontmatter;
 pub mod history;
 pub mod history_language;

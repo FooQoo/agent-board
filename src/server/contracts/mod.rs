@@ -30,9 +30,7 @@ pub const INVALID_SECTIONS: &str = "invalid_sections";
 /// The media type of a Detail response.
 pub const NDJSON_CONTENT_TYPE: &str = "application/x-ndjson";
 
-/// An opaque content hash: the first bytes of a SHA-256 over the parsed data, in hexadecimal.
-/// Clients compare versions for equality and never read them.
-pub type Version = String;
+pub use crate::file_store::detail_version::Version;
 
 /// One decision option, named as in the board's `Task`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

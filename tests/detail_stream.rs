@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 
 use board_core::domain::ProjectId;
 use board_core::file_store::FileStore;
-use board_core::file_store::detail::{epic_version, task_versions};
+use board_core::file_store::detail_version::{epic_version, task_versions};
 use board_core::file_store::model::NewEpic;
 use board_core::server::contracts::{
     DetailEvent, ResourceId, Section, StreamValidator, detail::DetailResource,

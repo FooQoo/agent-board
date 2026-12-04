@@ -7,12 +7,12 @@ use std::path::Path;
 use board_core::domain::{Actor, Assignee, AttachmentInput, NewTask, ProjectId};
 use board_core::error::CliError;
 use board_core::file_store::FileStore;
-use board_core::file_store::detail::{DetailSnapshot, epic_version, task_versions};
 use board_core::file_store::model::{AttachmentOwner, NewEpic};
 use board_core::file_store::validate::EpicId;
 use board_core::server::contracts::{
     BlockKind, DetailEvent, DetailResource, ResourceId, Section, StreamValidator,
 };
+use board_core::server::detail::{DetailSnapshot, epic_version, task_versions};
 use chrono::{TimeZone, Utc};
 use image::{DynamicImage, ImageFormat, RgbaImage};
 

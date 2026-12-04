@@ -48,7 +48,11 @@ pub fn auto_approve_message(label: &str, args: &[String]) -> String {
 }
 
 /// The same sentence for the run log, in the board's language `lang`.
-pub fn auto_approve_message_in(label: &str, args: &[String], lang: crate::foundation::lang::Lang) -> String {
+pub fn auto_approve_message_in(
+    label: &str,
+    args: &[String],
+    lang: crate::foundation::lang::Lang,
+) -> String {
     match lang {
         crate::foundation::lang::Lang::En => auto_approve_message(label, args),
         crate::foundation::lang::Lang::Ja => format!(
