@@ -157,6 +157,57 @@ fn the_question_is_urgent_with_the_boards_own_words() {
 }
 
 #[test]
+fn the_question_follows_the_saved_language_and_keeps_its_words() {
+    let (dir, store, project) = board();
+    let save = |locale: &str| {
+        let internal = dir.path().join(".internal");
+        std::fs::create_dir_all(&internal).unwrap();
+        std::fs::write(
+            internal.join("preferences.json"),
+            format!(
+                r#"{{"formatVersion":1,"revision":1,"locale":"{locale}","theme":{{"mode":"light","accent":"blue"}}}}"#
+            ),
+        )
+        .unwrap();
+    };
+    save("ja");
+    let question = store
+        .file_orchestrator_request(&project, chat(10), t0())
+        .unwrap()
+        .question;
+    assert!(
+        question
+            .body
+            .starts_with("このチャットをオーケストレーターとして許可しますか?")
+    );
+    assert!(question.body.contains("コード: `amber-birch-cedar`"));
+    assert_eq!(
+        question.urgent.as_deref(),
+        Some("チャットがオーケストレーターになる許可を求めています。")
+    );
+    let choices: Vec<(&str, &str)> = question
+        .choices
+        .iter()
+        .map(|c| (c.id.as_str(), c.label.as_str()))
+        .collect();
+    assert_eq!(choices, [("approve", "許可する"), ("deny", "拒否する")]);
+    // A stored question keeps its words when the language changes.
+    save("en");
+    let stored = store.approval_requests(&project).unwrap();
+    assert_eq!(stored[0].body, question.body);
+    let english = store
+        .file_orchestrator_request(&project, chat(11), t0())
+        .unwrap()
+        .question;
+    assert!(
+        english
+            .body
+            .starts_with("Approve this chat as an orchestrator?")
+    );
+    assert_eq!(english.choices[0].label, "Approve");
+}
+
+#[test]
 fn no_answer_path_of_the_store_approves() {
     let (_dir, store, project) = board();
     store

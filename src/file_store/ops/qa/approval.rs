@@ -9,11 +9,12 @@ use crate::domain::ProjectId;
 use crate::error::CliError;
 use crate::file_store::FileStore;
 use crate::file_store::qa::{
-    self, Approval, MAX_OPEN_APPROVALS, Message, QaIndex, Question, URGENT_REASON,
-    approval_choices, body_of, question_defect,
+    self, Approval, MAX_OPEN_APPROVALS, Message, QaIndex, Question, approval_choices, body_of,
+    question_defect, urgent_reason,
 };
 use crate::file_store::transaction::save_batch_locked;
 use crate::file_store::{io, reader};
+use crate::server::preferences::saved_lang;
 
 /// A request as the board holds it after `file_orchestrator_request`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -68,17 +69,19 @@ impl FileStore {
                 });
             }
         }
+        // The board writes the question in its saved language; a stored question keeps its words.
+        let lang = saved_lang(shared);
         let mut question = Question {
             id: String::new(),
-            body: body_of(&approval),
+            body: body_of(&approval, lang),
             tasks: Vec::new(),
-            choices: approval_choices(),
+            choices: approval_choices(lang),
             recommended: None,
             reply: None,
             withdrawn_at: approval.refused.as_ref().map(|_| at),
             held_at: None,
             created_at: at,
-            urgent: Some(URGENT_REASON.to_string()),
+            urgent: Some(urgent_reason(lang).to_string()),
             approval: Some(approval),
             kind: Default::default(),
             request_id: None,
