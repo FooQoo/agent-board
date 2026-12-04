@@ -2,9 +2,39 @@
 
 すべてのエラーには、機械可読で安定した識別子`code`、一行の説明`message`、対処方法を示す`reason`があります。CLIはこれらを表示し（`--json`では`{"error": {...}}`）、対応する終了コードを返します。Web APIはHTTPステータス付きで返します。コードは`src/error.rs`で定義しています。
 
-`reason`は、エージェントが読む英語で書きます。ボードの保存言語が日本語のとき、Web APIはボードの画面に`reason`を日本語で返します。実行の拒否のように理由を`error`そのものに入れて返す場合も、日本語になります。`code`と`message`は変わらず、`agboard`コマンドとorchestratorには常に英語で返します。gitやプロバイダーなど、ほかのプログラムの出力を含む理由では、その出力はそのまま残します。対応する文は`src/server/refusal_text/`にあります。
+`reason`は、エージェントが読む英語で書きます。ボードの保存言語が日本語のとき、Web APIはボードの画面に`reason`を日本語で返します。`code`と`message`は変わらず、`agboard`コマンドとorchestratorには常に英語で返します。gitやプロバイダーなど、ほかのプログラムの出力を含む理由では、その出力はそのまま残します。対応する文は`src/server/refusal_text/`にあります。
 
 よくあるものの原因と対処は、[トラブルシューティング](../troubleshooting.md)にあります。
+
+## 失敗の本文
+
+サーバーが返す失敗も、CLIが`--json`で出力する失敗も、形は1つです。
+
+```json
+{"error": {"code": "task_not_found", "message": "task #42 not found.", "reason": "No task has ID 42. Run \"agboard ls\" to see the tasks."}}
+```
+
+3つの項目は常にあり、いずれも文字列です。いくつかの応答は、`error`の中ではなく隣に独自の項目を足します。`task_status_changed`の`currentStatus`、`planned_version_changed`の`currentPlannedVersion`、`question_answered`と`question_withdrawn`の`questionAnswered`・`questionWithdrawn`・`questions`、`blocked_by_order`の`blockedBy`です。画面は`reason`を表示します。
+
+本文を組み立てるのは1か所です。CLIは`CliError::body`(`src/error/body.rs`)を使い、サーバーはその上の`src/server/response.rs`を使います。サーバーはHTTPステータスを`status_of`でエラーから決めるので、同じエラーはどの経路でも同じステータスになります。実行の記録(`RuntimeError`)の失敗は、1つの変換(`src/runtime/cli_error.rs`)で`CliError`にしてから返します。
+
+ステータスと、それを使うコードは次のとおりです。
+
+- 400: `invalid_request`、`note_target_closed`、`docs_path_invalid`、`invalid_sections`、不正なJSON
+- 401: `session_required`(スマホの入口)
+- 403: `forbidden`、`page_out_of_date`、`human_only`、`ai_only`、`not_connected`、`not_assignee`、`orchestrator_refused`
+- 404: `not_found`と、ほかの`*_not_found`
+- 405: `method_not_allowed`(スマホの入口)
+- 409: `conflict`と、ほかの今の状態による拒否
+- 413: `docs_too_large`、`payload_too_large`、1 MiBを超える本文
+- 415: `docs_not_markdown`、`docs_asset_type`
+- 422: 規則に合わない入力: `invalid_argument`、`invalid_value`、`file_invalid`と、下の表で422のもの
+- 429: `unlock_locked`(スマホの入口)
+- 500: `internal_error`、`database_error`と、ほかのサーバー内部の失敗
+- 501: `docs_not_implemented`
+- 503: `database_busy`
+
+各コードのステータスは、下の表にあります。
 
 ## タスクと状態
 
@@ -63,6 +93,20 @@
 | `task_status_changed` | 移動が元の状態（`fromStatus`）を指定したが、タスクがもうその状態にいない。何も書かず、本文に`currentStatus`を加える。 | 1 | 409 |
 | `epic_card_running` | カードの担当の変更はエピックの未完了のカードすべてを変えるが、そのどれかが稼働中。何も書かず、メッセージに稼働中のカードを示す。 | 1 | 409 |
 | `planned_version_changed` | 予定のバージョンの変更が、画面が表示していたバージョン（`expectedPlannedVersion`）を指定したが、タスクがもう別のバージョンを持っている。何も書かず、本文に`currentPlannedVersion`を加える。 | 1 | 409 |
+
+## 実行
+
+実行の開始・停止・読み出し(カード、エピック、依頼の計画セッション)と、worktreeの経路が返します。`message`は決まった文で、`reason`が何が起きたかを、人が対処できる言葉で伝えます(例: 「This task is already running.」)。
+
+| コード | 発生条件 | 終了コード | HTTP |
+| --- | --- | --- | --- |
+| `conflict` | 今の状態では、開始・停止・変更を受け付けられません。カードがすでに実行中、中断しても実行が終わらない、worktreeに保存していない作業がある、などです。 | 1 | 409 |
+| `blocked_by_order` | エピックで先に来るカードより前に、カードの実行を始めようとしました。本文に、待っているカードの番号`blockedBy`が加わります。 | n/a | 409 |
+| `invalid_request` | 実行の記録が、形の正しくない要求として断りました。または`Last-Event-ID`がイベントの番号ではありません。 | 1 | 400 |
+| `not_found` | 実行の記録に該当するものがありません。まだ実行していないエピックや、そのカードのものではない実行などです。 | 1 | 404 |
+| `internal_error` | 要求の処理中に、サーバーの内部で失敗しました。 | 1 | 500 |
+
+引き受けられるエージェントがいないための拒否は、CLIと同じ`no_agent_for_role`(409)で返します。
 
 ## プロジェクト・エピック・添付
 

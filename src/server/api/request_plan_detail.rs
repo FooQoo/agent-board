@@ -6,12 +6,12 @@ use axum::extract::{Path as AxumPath, State};
 use axum::http::StatusCode;
 use axum::response::Response;
 
-use super::runtime::runtime_error;
 use crate::domain::ProjectId;
 use crate::file_store::FileStore;
 use crate::file_store::qa::{MessageView, QuestionStatus, QuestionView};
 use crate::runtime::RequestPlanRun;
 use crate::server::AppState;
+use crate::server::response::runtime_error;
 use crate::server::response::runtime_error_response;
 use crate::server::store::{parse_project_id, with_files};
 

@@ -14,7 +14,9 @@ use crate::file_store::frontmatter::{AcceptanceItem, ResultPlan};
 use crate::file_store::model::TaskView;
 use crate::server::AppState;
 use crate::server::request::ApiJson;
-use crate::server::response::{error_response, json_response, runtime_error_response};
+use crate::server::response::{
+    cli_error_with, error_response, json_response, runtime_error_response,
+};
 use crate::server::store::{parse_project_id, refresh_index, with_files, with_request_files};
 
 #[derive(Deserialize)]
@@ -175,17 +177,9 @@ pub(super) async fn move_task(
             )
         }
         // The page names the status the task has now, so it can show it without reading again.
-        Err(error @ CliError::TaskStatusChanged { current, .. }) => json_response(
-            StatusCode::CONFLICT,
-            &serde_json::json!({
-                "error": {
-                    "code": error.code(),
-                    "message": error.message(),
-                    "reason": error.reason(),
-                },
-                "currentStatus": current,
-            }),
-        ),
+        Err(error @ CliError::TaskStatusChanged { current, .. }) => {
+            cli_error_with(&error, serde_json::json!({ "currentStatus": current }))
+        }
         Err(error) => runtime_error_response(&error),
     }
 }

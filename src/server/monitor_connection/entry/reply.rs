@@ -14,11 +14,9 @@ pub(super) fn json(status: StatusCode, value: &serde_json::Value) -> Response {
         .unwrap_or_default()
 }
 
-pub(super) fn plain(status: StatusCode, code: &str, message: &str) -> Response {
-    json(
-        status,
-        &serde_json::json!({"error": {"code": code, "message": message}}),
-    )
+/// A failure in the one body every answer of the server uses.
+pub(super) fn plain(status: StatusCode, code: &str, message: &str, reason: &str) -> Response {
+    json(status, &crate::error::error_body(code, message, reason))
 }
 
 pub(super) fn forbidden() -> Response {
@@ -26,6 +24,7 @@ pub(super) fn forbidden() -> Response {
         StatusCode::FORBIDDEN,
         "forbidden",
         "request is not allowed.",
+        "not available",
     )
 }
 
@@ -33,6 +32,7 @@ pub(super) fn session_required() -> Response {
     plain(
         StatusCode::UNAUTHORIZED,
         "session_required",
+        "a session is required.",
         "enter the passcode.",
     )
 }
@@ -42,6 +42,7 @@ pub(super) fn method_not_allowed(allow: &'static str) -> Response {
         StatusCode::METHOD_NOT_ALLOWED,
         "method_not_allowed",
         "method not allowed.",
+        allow,
     );
     response
         .headers_mut()

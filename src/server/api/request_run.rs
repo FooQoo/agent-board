@@ -13,11 +13,10 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 
 use self::resume::{Continued, ResumeError, continue_plan, stop_active};
-use super::runtime::runtime_error;
 use crate::domain::ProjectId;
 use crate::runtime::{RunOwner, WorkId};
 use crate::server::AppState;
-use crate::server::response::runtime_error_response;
+use crate::server::response::{refused, runtime_error, runtime_error_response, server_failed};
 use crate::server::store::parse_project_id;
 
 /// The routes of a request's planning run.
@@ -39,14 +38,6 @@ pub(super) fn routes() -> Router<Arc<AppState>> {
 
 mod brief;
 pub(crate) mod resume;
-
-fn conflict(reason: &str) -> Response {
-    (
-        StatusCode::CONFLICT,
-        Json(serde_json::json!({ "error": reason })),
-    )
-        .into_response()
-}
 
 /// Why the planning run of the request stopped, as the run state's reason code. A plan that ended
 /// well has none to give, and neither has a request that never planned.
@@ -168,14 +159,10 @@ pub(super) async fn resume_request_run(
             Json(serde_json::json!({ "workId": work, "queued": true })),
         )
             .into_response(),
-        Ok(Err(ResumeError::Refused(reason))) => conflict(&reason),
+        Ok(Err(ResumeError::Refused(reason))) => refused(&reason),
         Ok(Err(ResumeError::Cli(error))) => runtime_error_response(&error),
         Ok(Err(ResumeError::Runtime(error))) => runtime_error(error),
-        Err(error) => (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            Json(serde_json::json!({ "error": error.to_string() })),
-        )
-            .into_response(),
+        Err(error) => server_failed(error),
     }
 }
 
@@ -231,11 +218,7 @@ pub(super) async fn stop_request_run(
         tokio::task::spawn_blocking(move || stop_owner_run(&state, &project, &owner)).await;
     match outcome {
         Ok(Ok(stopped)) => Json(serde_json::json!({ "stopped": stopped })).into_response(),
-        Ok(Err(reason)) => conflict(&reason),
-        Err(error) => (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            Json(serde_json::json!({ "error": error.to_string() })),
-        )
-            .into_response(),
+        Ok(Err(reason)) => refused(&reason),
+        Err(error) => server_failed(error),
     }
 }

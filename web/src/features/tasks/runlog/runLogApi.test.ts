@@ -54,7 +54,18 @@ describe('readRunLog', () => {
   it('rejects with the server reason and a final status for a refusal', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => Response.json({ error: 'This card has no run.' }, { status: 404 })),
+      vi.fn(async () =>
+        Response.json(
+          {
+            error: {
+              code: 'conflict',
+              message: 'the request was refused.',
+              reason: 'This card has no run.',
+            },
+          },
+          { status: 404 },
+        ),
+      ),
     );
     const error = await readRunLog({ projectId: 'p1', taskId: 7 }, () => {}).catch((e) => e);
     expect(error).toBeInstanceOf(RunLogError);
@@ -88,7 +99,14 @@ describe('readRunLog', () => {
   it('rejects when the earlier runs cannot be read', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => Response.json({ error: 'Not today.' }, { status: 500 })),
+      vi.fn(async () =>
+        Response.json(
+          {
+            error: { code: 'conflict', message: 'the request was refused.', reason: 'Not today.' },
+          },
+          { status: 500 },
+        ),
+      ),
     );
     const error = await readEarlierRuns({ projectId: 'p1', taskId: 7, before: 40 }).catch((e) => e);
     expect(error).toBeInstanceOf(RunLogError);

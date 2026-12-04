@@ -9,7 +9,7 @@ use axum::response::Response;
 use serde::Deserialize;
 
 use super::AppState;
-use super::response::{json_response, runtime_error_response};
+use super::response::{cli_error_with, json_response, runtime_error_response};
 use super::store::{parse_project_id, refresh_index, with_request_files};
 use crate::domain::Actor;
 use crate::error::CliError;
@@ -180,14 +180,9 @@ fn conflict_response(
         .iter()
         .filter(|q| q.status != QuestionStatus::Open)
         .collect();
-    json_response(
-        StatusCode::CONFLICT,
-        &serde_json::json!({
-            "error": {
-                "code": error.code(),
-                "message": error.message(),
-                "reason": error.reason(),
-            },
+    cli_error_with(
+        error,
+        serde_json::json!({
             "questionAnswered": of(QuestionStatus::Answered),
             "questionWithdrawn": of(QuestionStatus::Withdrawn),
             "questions": recorded,

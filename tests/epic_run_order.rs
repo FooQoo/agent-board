@@ -236,7 +236,7 @@ fn a_card_behind_an_unfinished_card_is_refused_with_the_reason() {
     let reply = board.run(1, "{}");
     assert_eq!(reply.status, 409, "{}", reply.body);
     let body: Value = serde_json::from_str(&reply.body).unwrap();
-    assert_eq!(body["code"], "blocked_by_order");
+    assert_eq!(body["error"]["code"], "blocked_by_order");
     assert_eq!(body["blockedBy"], board.cards[0]);
     assert_eq!(board.runs_started(), 0);
     assert_eq!(board.run_state(1)["orderBlockedBy"], board.cards[0]);

@@ -152,6 +152,10 @@ impl CliError {
             ),
             CliError::DatabaseBusy => "the board is busy.".to_string(),
             CliError::DatabaseError { .. } => "cannot open the board.".to_string(),
+            CliError::RequestInvalid { .. } => "the request is invalid.".to_string(),
+            CliError::RecordNotFound { .. } => "the record was not found.".to_string(),
+            CliError::Refused { .. } => "the request was refused.".to_string(),
+            CliError::ServerFailed { .. } => "the server failed.".to_string(),
             CliError::AlreadyServing { .. } => "the board is already being served.".to_string(),
             CliError::PortInUse { port, .. } => format!("port {port} is already in use."),
             CliError::LocalNetworkDenied => {

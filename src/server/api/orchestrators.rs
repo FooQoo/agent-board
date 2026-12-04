@@ -14,7 +14,7 @@ use serde_json::json;
 use crate::clock::{Clock, SystemClock};
 use crate::file_store::ApprovedVia;
 use crate::server::AppState;
-use crate::server::response::{json_response, runtime_error_response};
+use crate::server::response::{error_response, json_response, runtime_error_response};
 use crate::server::store::{parse_project_id, refresh_index, with_request_files};
 
 /// The orchestrator routes every entrance serves; `via` is the entrance the router belongs to.
@@ -166,13 +166,11 @@ async fn revoke_orchestrator(
             refresh_index(&state);
             json_response(StatusCode::OK, &json!({"revoked": connection}))
         }
-        Ok(None) => json_response(
+        Ok(None) => error_response(
             StatusCode::NOT_FOUND,
-            &json!({"error": {
-                "code": "connection_not_found",
-                "message": "No active orchestrator connection has this ID.",
-                "reason": "Refresh the list; it may have ended already.",
-            }}),
+            "connection_not_found",
+            "No active orchestrator connection has this ID.",
+            "Refresh the list; it may have ended already.",
         ),
         Err(error) => runtime_error_response(&error),
     }

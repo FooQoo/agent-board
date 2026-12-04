@@ -2,9 +2,39 @@
 
 Every failure has a stable machine-readable `code`, a one-line `message`, and a `reason` that says what to do. The CLI prints them (with `--json`, as `{"error": {...}}`) and exits with a code; the web API returns them with an HTTP status. The codes are defined in `src/error.rs`.
 
-The `reason` is written in English, the language agents read. When the board's saved language is Japanese, the web API answers the board page with the `reason` in Japanese, and a refusal that carries its reason in `error` itself, such as a refused run, gets it in Japanese too. The `code` and the `message` do not change, and the `agboard` command and an orchestrator always get English. A reason that holds the output of another program, such as git or a provider, keeps that output as it is. The sentences are listed in `src/server/refusal_text/`.
+The `reason` is written in English, the language agents read. When the board's saved language is Japanese, the web API answers the board page with the `reason` in Japanese. The `code` and the `message` do not change, and the `agboard` command and an orchestrator always get English. A reason that holds the output of another program, such as git or a provider, keeps that output as it is. The sentences are listed in `src/server/refusal_text/`.
 
 For causes and fixes of the common ones, see [Troubleshooting](../troubleshooting.md).
+
+## The failure body
+
+Every failure the server answers, and every failure the CLI prints with `--json`, has one shape:
+
+```json
+{"error": {"code": "task_not_found", "message": "task #42 not found.", "reason": "No task has ID 42. Run \"agboard ls\" to see the tasks."}}
+```
+
+The three fields are always there and always strings. A few answers add fields of their own next to `error`, never inside it: `currentStatus` with `task_status_changed`, `currentPlannedVersion` with `planned_version_changed`, `questionAnswered`, `questionWithdrawn`, and `questions` with `question_answered` and `question_withdrawn`, and `blockedBy` with `blocked_by_order`. A page shows the `reason`.
+
+One builder makes the body: `CliError::body` (`src/error/body.rs`) for the CLI, and `src/server/response.rs` on top of it for the server. The server takes the HTTP status from the error with `status_of`, so the same error gets the same status on every route. A failure of the run store (`RuntimeError`) becomes a `CliError` through one conversion (`src/runtime/cli_error.rs`) before it is answered.
+
+The statuses and the codes that use them:
+
+- 400: `invalid_request`, `note_target_closed`, `docs_path_invalid`, `invalid_sections`, and malformed JSON
+- 401: `session_required` (the phone entrance)
+- 403: `forbidden`, `page_out_of_date`, `human_only`, `ai_only`, `not_connected`, `not_assignee`, `orchestrator_refused`
+- 404: `not_found` and the other `*_not_found` codes
+- 405: `method_not_allowed` (the phone entrance)
+- 409: `conflict` and the other refusals of the current state
+- 413: `docs_too_large`, `payload_too_large`, and a body over 1 MiB
+- 415: `docs_not_markdown`, `docs_asset_type`
+- 422: Input that breaks a rule: `invalid_argument`, `invalid_value`, `file_invalid`, and the others marked 422 below
+- 429: `unlock_locked` (the phone entrance)
+- 500: `internal_error`, `database_error`, and the other failures inside the server
+- 501: `docs_not_implemented`
+- 503: `database_busy`
+
+The tables below give the status of each code.
 
 ## Tasks and states
 
@@ -63,6 +93,20 @@ For causes and fixes of the common ones, see [Troubleshooting](../troubleshootin
 | `task_status_changed` | A move named the status it started from (`fromStatus`), and the task is no longer in it. Nothing is written; the body adds `currentStatus`. | 1 | 409 |
 | `epic_card_running` | A change of a card's agent would change every open card of its epic, and one of them is running. Nothing is written; the message names the running card. | 1 | 409 |
 | `planned_version_changed` | A planned-version change named the version the page showed (`expectedPlannedVersion`), and the task has another one now. Nothing is written; the body adds `currentPlannedVersion`. | 1 | 409 |
+
+## Runs
+
+These come from the routes that start, stop, and read runs (a card's, an epic's, and a request's planning run) and from the worktree routes. Their `message` is fixed, and their `reason` says what happened in words a person can act on, for example "This task is already running.".
+
+| Code | When | Exit | HTTP |
+| --- | --- | --- | --- |
+| `conflict` | The board refused a start, a stop, or a change in the current state: the card is already running, a run did not leave after it was interrupted, a worktree holds unsaved work, and so on. | 1 | 409 |
+| `blocked_by_order` | A card run was started before the cards that come first in its epic. The body adds `blockedBy`, the number of the card it waits for. | n/a | 409 |
+| `invalid_request` | The run store refused the request as malformed, or `Last-Event-ID` is not an event number. | 1 | 400 |
+| `not_found` | The run store has no such record, such as an epic that has not run or a run that does not belong to the card. | 1 | 404 |
+| `internal_error` | The server failed inside while handling the request. | 1 | 500 |
+
+A refused run that no agent can take answers `no_agent_for_role` (409), the same code as the CLI.
 
 ## Projects, epics, and attachments
 

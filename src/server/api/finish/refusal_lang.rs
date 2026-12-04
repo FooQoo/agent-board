@@ -1,9 +1,9 @@
 //! The layer that writes the reason of an error answer in the board's saved language.
 //!
 //! Handlers build their reasons in English. A page of a board saved in Japanese gets the reason
-//! of a refusal in Japanese: the `reason` of `{"error": {…}}`, or `error` itself when it is a
-//! sentence. The `agboard` command and an orchestrator keep the English an agent reads, and the
-//! codes and the other fields are never changed.
+//! of a refusal in Japanese: the `reason` of `{"error": {…}}`. The `agboard` command and an
+//! orchestrator keep the English an agent reads, and the codes and the other fields are never
+//! changed.
 
 use std::sync::Arc;
 
@@ -77,12 +77,7 @@ pub(in crate::server::api) async fn localize_refusals(
 /// The body with its reason in `lang`, or `None` when nothing changes.
 fn rewrite(bytes: &[u8], lang: Lang) -> Option<Vec<u8>> {
     let mut value: Value = serde_json::from_slice(bytes).ok()?;
-    let error = value.get_mut("error")?;
-    let slot = match error {
-        Value::String(_) => error,
-        Value::Object(fields) => fields.get_mut("reason")?,
-        _ => return None,
-    };
+    let slot = value.get_mut("error")?.get_mut("reason")?;
     let Value::String(reason) = slot else {
         return None;
     };
@@ -121,16 +116,21 @@ mod tests {
     }
 
     #[test]
-    fn a_refusal_given_as_the_error_itself_is_written_in_japanese() {
-        let body = serde_json::json!({"error": "This task is already running.", "code": "x"});
+    fn a_refused_run_is_written_in_japanese() {
+        let body = serde_json::json!({"error": {
+            "code": "blocked_by_order",
+            "message": "the request was refused.",
+            "reason": "This task is already running.",
+        }, "blockedBy": 3});
         let out = rewritten(body).unwrap();
-        assert_eq!(out["error"], "このタスクはすでに実行中です。");
-        assert_eq!(out["code"], "x");
+        assert_eq!(out["error"]["reason"], "このタスクはすでに実行中です。");
+        assert_eq!(out["error"]["code"], "blocked_by_order");
+        assert_eq!(out["blockedBy"], 3);
     }
 
     #[test]
     fn an_unknown_reason_is_left_alone() {
-        let body = serde_json::json!({"error": "fatal: not a git repository"});
+        let body = serde_json::json!({"error": {"code": "conflict", "message": "m", "reason": "fatal: not a git repository"}});
         assert!(rewritten(body).is_none());
         assert!(rewrite(b"not json", Lang::Ja).is_none());
     }

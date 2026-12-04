@@ -15,10 +15,9 @@
 
 use std::sync::Arc;
 
-use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::{HeaderMap, StatusCode};
-use axum::response::{IntoResponse, Response};
+use axum::response::Response;
 
 use super::super::request_run::stop_owner_run;
 use crate::domain::{Actor, ProjectId};
@@ -26,7 +25,7 @@ use crate::error::CliError;
 use crate::file_store::qa::{MessageView, PlanState, RequestStatus};
 use crate::runtime::RunOwner;
 use crate::server::AppState;
-use crate::server::response::{json_response, runtime_error_response};
+use crate::server::response::{json_response, refused, runtime_error_response, server_failed};
 use crate::server::store::{parse_project_id, refresh_index, with_files, with_request_files};
 
 async fn read(state: &AppState, project: &ProjectId, id: &str) -> Result<MessageView, CliError> {
@@ -98,20 +97,8 @@ pub(in crate::server::api) async fn message_set_aside(
                 .await;
                 match outcome {
                     Ok(Ok(done)) => stopped = done,
-                    Ok(Err(reason)) => {
-                        return (
-                            StatusCode::CONFLICT,
-                            Json(serde_json::json!({ "error": reason })),
-                        )
-                            .into_response();
-                    }
-                    Err(error) => {
-                        return (
-                            StatusCode::INTERNAL_SERVER_ERROR,
-                            Json(serde_json::json!({ "error": error.to_string() })),
-                        )
-                            .into_response();
-                    }
+                    Ok(Err(reason)) => return refused(reason),
+                    Err(error) => return server_failed(error),
                 }
             }
         }

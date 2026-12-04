@@ -288,7 +288,10 @@ fn an_epic_that_no_agent_can_run_cannot_start_and_says_why() {
     let (status, body) = board.send("POST", "/run", json!({}));
     assert_eq!(status, 409, "{body}");
     assert!(
-        body["error"].as_str().unwrap().contains("no tool"),
+        body["error"]["reason"]
+            .as_str()
+            .unwrap()
+            .contains("no tool"),
         "{body}"
     );
     assert_eq!(board.runs_started(), 0);

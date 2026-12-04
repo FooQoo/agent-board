@@ -12,19 +12,17 @@
 use std::sync::Arc;
 
 use axum::extract::{Path, State};
-use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use serde::Deserialize;
 
 use super::parse_task_id;
-use super::runtime::runtime_error;
 use crate::file_store::FileStore;
 use crate::runtime::RuntimeError;
 use crate::runtime::worktree::{Mode, State as WorktreeState, WorktreeError};
 use crate::server::AppState;
-use crate::server::response::runtime_error_response;
+use crate::server::response::{refused, runtime_error, runtime_error_response, server_failed};
 use crate::server::store::parse_project_id;
 
 pub(super) fn routes() -> Router<Arc<AppState>> {
@@ -35,14 +33,6 @@ pub(super) fn routes() -> Router<Arc<AppState>> {
             "/api/projects/{project_id}/tasks/{id}/worktree/remove",
             post(remove),
         )
-}
-
-fn blocking_failed(error: tokio::task::JoinError) -> Response {
-    (
-        StatusCode::INTERNAL_SERVER_ERROR,
-        Json(serde_json::json!({ "error": error.to_string() })),
-    )
-        .into_response()
 }
 
 async fn list(State(state): State<Arc<AppState>>) -> Response {
@@ -59,7 +49,7 @@ async fn list(State(state): State<Arc<AppState>>) -> Response {
     match found {
         Ok(Ok(body)) => Json(body).into_response(),
         Ok(Err(e)) => runtime_error(e),
-        Err(e) => blocking_failed(e),
+        Err(e) => server_failed(e),
     }
 }
 
@@ -91,7 +81,7 @@ async fn show(
     match found {
         Ok(Ok(body)) => Json(body).into_response(),
         Ok(Err(e)) => runtime_error(e),
-        Err(e) => blocking_failed(e),
+        Err(e) => server_failed(e),
     }
 }
 
@@ -137,14 +127,8 @@ async fn remove(
     match done {
         Ok(Ok(())) => Json(serde_json::json!({ "removed": true })).into_response(),
         Ok(Err(WorktreeError::Store(e))) => runtime_error(e),
-        Ok(Err(e)) => {
-            // The confirmation shows what a removal would lose from the card's worktree read.
-            (
-                StatusCode::CONFLICT,
-                Json(serde_json::json!({ "error": e.to_string() })),
-            )
-                .into_response()
-        }
-        Err(e) => blocking_failed(e),
+        // The confirmation shows what a removal would lose from the card's worktree read.
+        Ok(Err(e)) => refused(e.to_string()),
+        Err(e) => server_failed(e),
     }
 }

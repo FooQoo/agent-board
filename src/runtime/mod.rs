@@ -8,6 +8,7 @@ mod board_run_requests;
 mod board_run_stop;
 mod board_runs;
 pub mod card_runs;
+mod cli_error;
 mod contracts;
 mod documents;
 mod epic_runs;

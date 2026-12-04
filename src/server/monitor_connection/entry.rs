@@ -68,7 +68,12 @@ pub(super) fn external_router(gate: Gate, inner: Router) -> Router {
 }
 
 async fn not_found() -> Response {
-    plain(StatusCode::NOT_FOUND, "not_found", "not found.")
+    plain(
+        StatusCode::NOT_FOUND,
+        "not_found",
+        "not found.",
+        "not available",
+    )
 }
 
 async fn entry(State(gate): State<Gate>, mut request: Request, next: Next) -> Response {

@@ -1,4 +1,4 @@
-import { authHeaders, projectPath } from '../../../shared/api/http';
+import { authHeaders, failureReason, projectPath } from '../../../shared/api/http';
 
 const runPath = (projectId: string, requestId: string) =>
   `${projectPath(projectId)}/messages/${encodeURIComponent(requestId)}/run`;
@@ -16,8 +16,7 @@ async function post(url: string, body: unknown): Promise<string | null> {
       body: JSON.stringify(body),
     });
     if (response.ok) return null;
-    const reply = (await response.json().catch(() => null)) as { error?: string } | null;
-    return reply?.error ?? '';
+    return failureReason(await response.json().catch(() => null)) ?? '';
   } catch {
     return '';
   }

@@ -385,9 +385,29 @@ pub enum CliError {
     ProjectHasNoFolder {
         project: String,
     },
+    /// The server's run store refused the request as malformed; `reason` says why.
+    RequestInvalid {
+        reason: String,
+    },
+    /// The server's run store has no such record; `reason` names it.
+    RecordNotFound {
+        reason: String,
+    },
+    /// The request cannot be done in the current state, such as a run start the board
+    /// refuses; `reason` says why in words a person can act on.
+    Refused {
+        reason: String,
+    },
+    /// The server failed inside while handling the request.
+    ServerFailed {
+        reason: String,
+    },
 }
 
+mod body;
 mod code;
+
+pub use body::{error_body, error_detail};
 mod message;
 mod reason;
 

@@ -11,7 +11,6 @@ use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::response::Response;
 use axum::routing::{get, post};
-use serde_json::json;
 
 use super::facts::{Facts, Run, View, gather, gather_from, judge};
 use super::start::{Ask, EpicAgent, StartFail, Started, epic_agent, start};
@@ -23,7 +22,7 @@ use crate::file_store::validate::EpicId;
 use crate::runtime::RunOwner;
 use crate::server::AppState;
 use crate::server::api::request_run::stop_owner_run;
-use crate::server::response::{json_response, runtime_error_response};
+use crate::server::response::{json_response, refused, runtime_error_response};
 use crate::server::store::parse_project_id;
 
 pub(crate) fn routes() -> Router<Arc<AppState>> {
@@ -48,12 +47,6 @@ pub(crate) fn routes() -> Router<Arc<AppState>> {
 
 pub(super) fn parse(raw_project: &str, raw_epic: &str) -> Result<(ProjectId, EpicId), CliError> {
     Ok((parse_project_id(raw_project)?, EpicId::normalize(raw_epic)?))
-}
-
-pub(super) fn runtime_failure(error: crate::runtime::RuntimeError) -> CliError {
-    CliError::DatabaseError {
-        reason: error.to_string(),
-    }
 }
 
 /// A person runs the epic: what the recovery counted for it starts again.
@@ -98,7 +91,7 @@ fn view_of(
         .runtime
         .store
         .epic_run(project.as_str(), epic.as_str())
-        .map_err(runtime_failure)?;
+        .map_err(CliError::from)?;
     let EpicAgent { agent, .. } = epic_agent(files, project, facts, None)?;
     // A key given to an epic whose start was refused is not a run: `has_run` says a run exists.
     let (run, has_run) = match &row {
@@ -107,7 +100,7 @@ fn view_of(
                 .runtime
                 .store
                 .board_run_state_of(project.as_str(), &RunOwner::Epic(row.run_key))
-                .map_err(runtime_failure)?;
+                .map_err(CliError::from)?;
             let judged = match run.state {
                 "queued" | "running" => Run::Active,
                 "ended" => Run::Ended {
@@ -191,7 +184,7 @@ async fn start_run(
         let started = match start(state, &project, &epic, ask) {
             Ok(started) => started,
             Err(StartFail::Cli(error)) => return Err(error),
-            Err(StartFail::Runtime(error)) => return Err(runtime_failure(error)),
+            Err(StartFail::Runtime(error)) => return Err(error.into()),
             Err(StartFail::Refused(reason)) => return Ok(Err(reason)),
         };
         state.runtime.wake_worker();
@@ -204,7 +197,7 @@ async fn start_run(
     .await;
     match result {
         Ok(Ok((status, body))) => json_response(status, &body),
-        Ok(Err(reason)) => json_response(StatusCode::CONFLICT, &json!({ "error": reason })),
+        Ok(Err(reason)) => refused(reason),
         Err(error) => runtime_error_response(&error),
     }
 }
@@ -225,7 +218,7 @@ async fn stop_run(
             .runtime
             .store
             .epic_run(p.as_str(), e.as_str())
-            .map_err(runtime_failure)?
+            .map_err(CliError::from)?
         else {
             return Ok(Ok(false));
         };
@@ -236,7 +229,7 @@ async fn stop_run(
     .await;
     match stopped {
         Ok(Ok(_)) => {}
-        Ok(Err(reason)) => return json_response(StatusCode::CONFLICT, &json!({ "error": reason })),
+        Ok(Err(reason)) => return refused(reason),
         Err(error) => return runtime_error_response(&error),
     }
     state.runtime.wake_worker();

@@ -9,7 +9,7 @@ use axum::http::StatusCode;
 use axum::response::Response;
 use serde_json::json;
 
-use super::api::{blocking, parse, runtime_failure};
+use super::api::{blocking, parse};
 use super::facts::{epic_card_facts, gather};
 use crate::domain::{ProjectId, RunReason};
 use crate::error::CliError;
@@ -54,7 +54,7 @@ fn summary(
     let store = &state.runtime.store;
     let Some(row) = store
         .epic_run(project.as_str(), epic.as_str())
-        .map_err(runtime_failure)?
+        .map_err(CliError::from)?
     else {
         return Ok(json!({
             "state": "none",
@@ -66,7 +66,7 @@ fn summary(
     let owner = RunOwner::Epic(row.run_key);
     let run = store
         .board_run_state_of(project.as_str(), &owner)
-        .map_err(runtime_failure)?;
+        .map_err(CliError::from)?;
     let mut body = serde_json::to_value(&run).unwrap_or_default();
     body["savedSession"] = matches!(
         store.board_saved_session_of(project.as_str(), &owner),

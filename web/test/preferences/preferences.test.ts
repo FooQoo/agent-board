@@ -77,7 +77,9 @@ describe('loadPreferences', () => {
 
   it('throws a PreferencesError with the status and code of a failed read', async () => {
     const fetcher = (async () =>
-      jsonResponse(500, { code: 'preferences_unavailable' })) as typeof fetch;
+      jsonResponse(500, {
+        error: { code: 'preferences_unavailable', message: 'm', reason: 'r' },
+      })) as typeof fetch;
     await expect(loadPreferences({ url: '/api/preferences' }, fetcher)).rejects.toMatchObject({
       status: 500,
       code: 'preferences_unavailable',
@@ -132,7 +134,9 @@ describe('savePreferences', () => {
 
   it('keeps the server code of a refused save', async () => {
     const fetcher = (async () =>
-      jsonResponse(422, { code: 'invalid_preferences' })) as typeof fetch;
+      jsonResponse(422, {
+        error: { code: 'invalid_preferences', message: 'm', reason: 'r' },
+      })) as typeof fetch;
     await expect(
       savePreferences({ url: '/api/preferences' }, { locale: 'fr' } as never, fetcher),
     ).rejects.toMatchObject({ status: 422, code: 'invalid_preferences' });

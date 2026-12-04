@@ -52,7 +52,16 @@ function stubEpic(run: Record<string, unknown>, started?: Record<string, unknown
     if (path.endsWith('/epics/E-1/run')) {
       if (init?.method === 'POST') {
         return started === undefined
-          ? Response.json({ error: 'No agent can run this epic.' }, { status: 409 })
+          ? Response.json(
+              {
+                error: {
+                  code: 'conflict',
+                  message: 'the request was refused.',
+                  reason: 'No agent can run this epic.',
+                },
+              },
+              { status: 409 },
+            )
           : Response.json(epicRun(started), { status: 202 });
       }
       return Response.json(epicRun(run));
@@ -508,7 +517,16 @@ describe('RunTaskButton', () => {
 
   it('says why Run now could not start, and lets it be pressed again', async () => {
     const fetcher = stubStart(async () =>
-      Response.json({ error: 'The agent is not connected.' }, { status: 409 }),
+      Response.json(
+        {
+          error: {
+            code: 'conflict',
+            message: 'the request was refused.',
+            reason: 'The agent is not connected.',
+          },
+        },
+        { status: 409 },
+      ),
     );
     for (const compact of [false, true]) {
       const { unmount } = render(<RunTaskButton projectId="p1" task={task} compact={compact} />);
@@ -533,7 +551,16 @@ describe('RunTaskButton', () => {
         run === null
           ? vi.fn(async (url: string) =>
               String(url).endsWith('/tasks/7/run')
-                ? Response.json({ error: 'down' }, { status: 500 })
+                ? Response.json(
+                    {
+                      error: {
+                        code: 'conflict',
+                        message: 'the request was refused.',
+                        reason: 'down',
+                      },
+                    },
+                    { status: 500 },
+                  )
                 : Response.json({ agents: [agent('A-2', 'claude-code')] }),
             )
           : stubRun(run);

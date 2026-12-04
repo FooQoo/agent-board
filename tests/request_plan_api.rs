@@ -144,7 +144,7 @@ fn a_request_without_a_card_is_planned_by_the_default_agent_into_the_backlog() {
     let refused = send_plan(&server, &pid, "Add an export feature.");
     assert_eq!(refused.status, 409, "{}", refused.body);
     assert!(
-        refused.json()["error"]
+        refused.json()["error"]["reason"]
             .as_str()
             .unwrap()
             .contains("no tool")

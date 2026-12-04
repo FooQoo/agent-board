@@ -289,7 +289,7 @@ fn a_note_is_refused_without_a_tool_and_starts_a_new_session_for_another_tool() 
     let (status, body) = board.send("Anyone there?");
     assert_eq!(status, 409, "{body}");
     assert!(
-        body["error"]
+        body["error"]["reason"]
             .as_str()
             .unwrap()
             .contains("no agent with a tool")
@@ -343,7 +343,7 @@ fn a_note_resume_refuses_missing_execution_role_and_deleted_agent_with_clear_rea
     // Note resume when the assigned agent was deleted (archived).
     let (status, body) = board.send("Please follow up.");
     assert_eq!(status, 409, "{body}");
-    let reason = body["error"].as_str().unwrap();
+    let reason = body["error"]["reason"].as_str().unwrap();
     assert!(
         reason.contains("deleted") && reason.contains("choose another agent"),
         "{body}"
@@ -431,8 +431,8 @@ fn a_note_resume_refuses_missing_execution_role_and_deleted_agent_with_clear_rea
     );
     let body: Value = serde_json::from_str(&reply.body).unwrap_or(Value::Null);
     assert_eq!(reply.status, 409, "{body}");
-    assert_eq!(body["code"], "no_agent_for_role", "{body}");
-    let reason = body["error"].as_str().unwrap();
+    assert_eq!(body["error"]["code"], "no_agent_for_role", "{body}");
+    let reason = body["error"]["reason"].as_str().unwrap();
     assert!(
         reason.contains("execution role") && reason.contains("settings"),
         "{body}"

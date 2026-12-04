@@ -29,11 +29,11 @@ pub(crate) mod handoff;
 mod read;
 
 use super::parse_task_id;
-use super::runtime::runtime_error;
+use crate::error::CliError;
 use crate::runtime::run_log_source::RunLogState;
 use crate::runtime::{RunOwner, RuntimeStore, WorkId};
 use crate::server::AppState;
-use crate::server::response::{json_response, runtime_error_response};
+use crate::server::response::{json_response, runtime_error, runtime_error_response};
 use crate::server::store::{parse_project_id, with_files};
 use card::Ctx;
 use read::{Follower, Out, Ring, SNAPSHOT_LIMIT, send, setup_event};
@@ -51,10 +51,9 @@ pub(crate) struct LogQuery {
 }
 
 fn not_found(reason: &str) -> Response {
-    json_response(
-        StatusCode::NOT_FOUND,
-        &serde_json::json!({ "error": reason }),
-    )
+    runtime_error_response(&CliError::RecordNotFound {
+        reason: reason.to_owned(),
+    })
 }
 
 /// The event number a stream goes on after: `after`, or else the `Last-Event-ID` a browser sends
@@ -68,9 +67,10 @@ fn after_of(headers: &HeaderMap, after: Option<u64>) -> Result<Option<u64>, Box<
     };
     match value.to_str().ok().and_then(|v| v.trim().parse().ok()) {
         Some(after) => Ok(Some(after)),
-        None => Err(Box::new(json_response(
-            StatusCode::BAD_REQUEST,
-            &serde_json::json!({ "error": "Last-Event-ID is not an event number." }),
+        None => Err(Box::new(runtime_error_response(
+            &CliError::RequestInvalid {
+                reason: "Last-Event-ID is not an event number.".to_owned(),
+            },
         ))),
     }
 }

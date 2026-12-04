@@ -14,14 +14,14 @@ use axum::http::{HeaderMap, StatusCode};
 use axum::response::Response;
 
 use super::parse_task_id;
-use super::runtime::{now_secs, runtime_error};
+use super::runtime::now_secs;
 use crate::domain::ProjectId;
 use crate::file_store::model::TaskView;
 use crate::runtime::scheduler::process::STOP_GRACE;
 use crate::runtime::scheduler::stop_run;
 use crate::runtime::{BoardRunState, WorkId};
 use crate::server::AppState;
-use crate::server::response::{json_response, runtime_error_response};
+use crate::server::response::{json_response, refused, runtime_error, runtime_error_response};
 use crate::server::store::{parse_project_id, refresh_index, with_files, with_request_files};
 
 /// What a stop did: whether a run was stopped, the card, and the run as it stands.
@@ -29,13 +29,6 @@ pub(crate) struct StopResult {
     pub stopped: bool,
     pub task: TaskView,
     pub run: BoardRunState,
-}
-
-fn conflict(reason: &str) -> Response {
-    json_response(
-        StatusCode::CONFLICT,
-        &serde_json::json!({ "error": reason }),
-    )
 }
 
 /// `POST /api/projects/{project}/tasks/{id}/run/stop`.
@@ -134,7 +127,7 @@ pub(crate) async fn stop_card_run(
         });
     };
     let (Some(pid), Some(fingerprint)) = (session.pid, session.fingerprint.clone()) else {
-        return Err(Box::new(conflict(
+        return Err(Box::new(refused(
             "The run is still starting; stop it again in a moment.",
         )));
     };
@@ -162,7 +155,7 @@ pub(crate) async fn stop_card_run(
     .await
     .unwrap_or(false);
     if !gone {
-        return Err(Box::new(conflict(
+        return Err(Box::new(refused(
             "The run did not leave after it was interrupted; stop it again.",
         )));
     }

@@ -1,4 +1,4 @@
-import { authHeaders, projectPath } from '../../../shared/api/http';
+import { authHeaders, failureReason, projectPath } from '../../../shared/api/http';
 import type { ProjectId } from '../../../shared/api/contracts';
 import type { EarlierPage } from './runLogModel';
 
@@ -118,9 +118,9 @@ export async function readRunLog(
     throw new RunLogError(cause instanceof Error ? cause.message : 'Network error', 0);
   }
   if (!response.ok || !response.body) {
-    const body = (await response.json().catch(() => null)) as { error?: unknown } | null;
     const reason =
-      typeof body?.error === 'string' ? body.error : `Request failed (${response.status})`;
+      failureReason(await response.json().catch(() => null)) ??
+      `Request failed (${response.status})`;
     throw new RunLogError(reason, response.status);
   }
   const reader = response.body.getReader();
@@ -167,8 +167,7 @@ export async function readEarlierRuns(request: {
     | (Partial<EarlierPage> & { error?: unknown })
     | null;
   if (!response.ok || !body || !Array.isArray(body.events)) {
-    const reason =
-      typeof body?.error === 'string' ? body.error : `Request failed (${response.status})`;
+    const reason = failureReason(body) ?? `Request failed (${response.status})`;
     throw new RunLogError(reason, response.status);
   }
   return { ...body, events: body.events };
