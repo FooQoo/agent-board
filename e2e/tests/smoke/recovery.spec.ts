@@ -233,7 +233,9 @@ test('a stopped run shows why, is resumed by a person or by the board, and ends 
     fake.useScript('recovery-ends-early', 'codex');
     cli('add', 'Hits the limit', '--assignee', 'ai', '--actor', 'human', `--desc=${DESCRIPTION}`);
     await expect(lane('Todo').getByRole('button', { name: /Hits the limit/ })).toBeVisible();
-    await runNow('Hits the limit');
+    await openCard('Todo', 'Hits the limit');
+    await details.getByRole('button', { name: 'Run now' }).click();
+    await expect(runLog).toBeVisible();
     await closeLog();
     // The third Codex launch is this card's; a later retry may add more, so the note is read from that one.
     await expect.poll(() => fake.launches('codex').length, { timeout: 60_000 }).toBeGreaterThanOrEqual(3);
