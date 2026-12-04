@@ -77,13 +77,10 @@ export function parsePreferenceEvent(data: string): Preferences | null {
 }
 
 async function failure(response: Response): Promise<PreferencesError> {
-  const body: unknown = await response.json().catch(() => null);
-  const code =
-    typeof body === 'object' &&
-    body !== null &&
-    typeof (body as { code?: unknown }).code === 'string'
-      ? (body as { code: string }).code
-      : null;
+  const body = (await response.json().catch(() => null)) as {
+    error?: { code?: unknown };
+  } | null;
+  const code = typeof body?.error?.code === 'string' ? body.error.code : null;
   return new PreferencesError(`request failed with ${response.status}`, response.status, code);
 }
 
