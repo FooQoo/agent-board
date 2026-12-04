@@ -186,7 +186,9 @@ test('a stopped run shows why, is resumed by a person or by the board, and ends 
     const planning = page.getByRole('region', { name: 'Planning of this request' });
     await expect(planning.getByText('A planning session is working on this request.', { exact: false })).toBeVisible();
     await planning.getByRole('button', { name: "Open the agent's log" }).click();
-    await expect(runLog.getByText('Working.', { exact: true })).toBeVisible();
+    // The planning log shows the session at work; the fake's mark says it reached the point where it waits.
+    await expect(runLog.getByText('The agent is working', { exact: true })).toBeVisible();
+    await expect.poll(() => fake.hasMark('working')).toBe(true);
     await runLog.getByRole('button', { name: 'Stop the run' }).click();
     await expect(runLog.getByText('You stopped this run.', { exact: true })).toBeVisible();
     await closeLog();
