@@ -1474,13 +1474,13 @@ const approvalRead =
         ? 'このチャットをオーケストレーターとして許可しますか?\n\nツール: `claude-code`\nフォルダ: `/work/shop-app`\nセッション: `claude-code 4242 ab12`\nコード: `amber-birch-cedar`'
         : 'Approve this chat as an orchestrator?\n\nTool: `claude-code`\nFolder: `/work/shop-app`\nSession: `claude-code 4242 ab12`\nCode: `amber-birch-cedar`',
     choices: [
-      { id: 'approve', label: 'Approve' },
-      { id: 'deny', label: 'Deny' },
+      { id: 'approve', label: language === 'ja' ? '許可する' : 'Approve' },
+      { id: 'deny', label: language === 'ja' ? '拒否する' : 'Deny' },
     ],
     recommendedChoiceId: null,
     urgent:
       language === 'ja'
-        ? 'チャットがオーケストレーターの許可を求めています。'
+        ? 'チャットがオーケストレーターになる許可を求めています。'
         : 'A chat asks to become an orchestrator. It needs your approval.',
     approval: {
       tool: 'claude-code',
