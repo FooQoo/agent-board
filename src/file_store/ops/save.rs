@@ -1,8 +1,10 @@
 //! Saving a task's `task.json` and `TASK.md` as one pair.
 
 mod digest;
+mod folder;
 
 pub(super) use digest::{acceptance_digest, content_digest};
+pub(super) use folder::delete_task_folder;
 
 use std::path::Path;
 

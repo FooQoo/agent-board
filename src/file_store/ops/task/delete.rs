@@ -1,15 +1,12 @@
 //! Deleting a task folder.
 
-use std::fs;
-
 use crate::domain::ProjectId;
 use crate::error::CliError;
 use crate::file_store::FileStore;
-use crate::file_store::io;
-use crate::file_store::layout;
 use crate::file_store::reader;
 
 use super::super::lock_project;
+use super::super::save::delete_task_folder;
 
 impl FileStore {
     /// Delete an archived task's folder. Confirmation is the caller's job.
@@ -20,27 +17,14 @@ impl FileStore {
         if task.archived_at.is_none() {
             return Err(CliError::TaskNotArchived { id });
         }
-        let folder = layout::task_dir(&project_dir, id);
-        fs::remove_dir_all(&folder)
-            .map_err(|e| io::write_error(&layout::shared_label(shared, &folder), e))
+        delete_task_folder(shared, &project_dir, id)
     }
 
-    /// its own confirmation; the Web API deletes only archived tasks.
+    /// Delete any task's folder. The CLI asks for its own confirmation; the Web API deletes only
+    /// archived tasks.
     pub fn delete_task(&self, project: &ProjectId, id: i64) -> Result<(), CliError> {
         let shared = self.shared_dir();
         let (project_dir, _lock) = lock_project(shared, project)?;
-        let folder = layout::task_dir(&project_dir, id);
-        if !folder.is_dir() {
-            return Err(CliError::TaskNotFound { id });
-        }
-        let tasks = layout::tasks_dir(&project_dir);
-        let label = layout::shared_label(shared, &folder);
-        let trash = tasks.join(format!(
-            ".deleting-{}",
-            io::random_hex(16).map_err(|e| io::write_error(&label, e))?
-        ));
-        fs::rename(&folder, &trash).map_err(|e| io::write_error(&label, e))?;
-        io::sync_dir(&tasks).map_err(|e| io::write_error(&label, e))?;
-        fs::remove_dir_all(&trash).map_err(|e| io::write_error(&label, e))
+        delete_task_folder(shared, &project_dir, id)
     }
 }

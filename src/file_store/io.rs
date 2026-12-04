@@ -88,7 +88,8 @@ pub fn sync_dir(dir: &Path) -> io::Result<()> {
 }
 
 /// Remove the temporary files and folders that a crashed save left below
-/// `shared`: names like `.<name>.tmp-<hex>` and `.new-<hex>` that are older
+/// `shared`: names like `.<name>.tmp-<hex>`, `.new-<hex>`, and the `.deleting-<hex>` an
+/// interrupted delete left, that are older
 /// than `older_than`. Canonical files are never touched, and symbolic links
 /// are not followed. Returns how many entries were removed.
 pub fn remove_stale_temporaries(shared: &Path, older_than: std::time::Duration) -> usize {
@@ -104,8 +105,10 @@ pub fn remove_stale_temporaries(shared: &Path, older_than: std::time::Duration) 
                 continue;
             };
             let name = entry.file_name().to_string_lossy().into_owned();
-            let temporary =
-                name.starts_with('.') && (name.contains(".tmp-") || name.starts_with(".new-"));
+            let temporary = name.starts_with('.')
+                && (name.contains(".tmp-")
+                    || name.starts_with(".new-")
+                    || name.starts_with(".deleting-"));
             if temporary {
                 let age = meta
                     .created()
@@ -139,6 +142,7 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         let project = root.path().join("projects/p1");
         fs::create_dir_all(project.join("tasks/.new-0123")).unwrap();
+        fs::create_dir_all(project.join("tasks/.deleting-0123")).unwrap();
         fs::write(project.join("tasks/1.txt"), "x").unwrap();
         fs::write(project.join("project.json"), "{}").unwrap();
         fs::write(project.join(".project.json.tmp-0123"), "half").unwrap();
@@ -149,10 +153,11 @@ mod tests {
         // With no age limit, every temporary goes and the canonical files stay.
         assert_eq!(
             remove_stale_temporaries(root.path(), std::time::Duration::ZERO),
-            2
+            3
         );
         assert!(!project.join(".project.json.tmp-0123").exists());
         assert!(!project.join("tasks/.new-0123").exists());
+        assert!(!project.join("tasks/.deleting-0123").exists());
         assert!(project.join("project.json").exists());
         assert!(project.join("tasks/1.txt").exists());
     }
