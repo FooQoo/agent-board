@@ -1,6 +1,6 @@
 use crate::cli::args::LsArgs;
 use crate::cli::{Context, Outcome};
-use crate::clock::{Clock, format_utc};
+use crate::clock::format_utc;
 use crate::file_store::model::TaskView;
 use crate::file_store::reader::AllSnapshots;
 use crate::{
@@ -87,14 +87,4 @@ fn all_projects_outcome(fetched_at: &str, all: &AllSnapshots) -> Outcome {
             "projects": all.projects,
         }),
     }
-}
-
-/// The result when there is no shared folder: no projects and the catalog
-/// version of an empty list.
-pub fn empty_all_projects(clock: &dyn Clock) -> Outcome {
-    let all = AllSnapshots {
-        catalog_version: crate::file_store::index::catalog_version_of(std::iter::empty()),
-        projects: Vec::new(),
-    };
-    all_projects_outcome(&format_utc(clock.now()), &all)
 }

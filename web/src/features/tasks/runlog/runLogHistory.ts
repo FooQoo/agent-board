@@ -82,8 +82,6 @@ const THIRD: RunSpec = {
 export const HISTORY_EVENTS: LogEvent[] = [FIRST, SECOND, THIRD].flatMap(runEvents);
 /** What the first snapshot holds: the newest run and the one before it. */
 export const NEWEST_TWO_EVENTS: LogEvent[] = [SECOND, THIRD].flatMap(runEvents);
-/** The run that "Load earlier runs" brings in above the newest two. */
-export const EARLIER_EVENTS: LogEvent[] = runEvents(FIRST);
 
 export const HISTORY_LOG: RunLogState = {
   ...ENDED_LOG,

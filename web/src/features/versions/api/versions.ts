@@ -65,12 +65,6 @@ async function send<T>(method: 'POST' | 'PUT', path: string, value: unknown): Pr
   return body as T;
 }
 
-export async function readVersions(projectId: ProjectId): Promise<ProjectVersions> {
-  const response = await fetch(`${projectPath(projectId)}/versions`, { headers: authHeaders() });
-  if (!response.ok) throw new Error(`Request failed (${response.status})`);
-  return (await response.json()) as ProjectVersions;
-}
-
 /** Lists a version. Listing one that is listed changes nothing (`changed: false`). */
 export function addVersion(projectId: ProjectId, name: string) {
   return send<ProjectVersions & { changed: boolean }>(

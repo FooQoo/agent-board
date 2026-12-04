@@ -108,9 +108,4 @@ impl VersionFilterArgs {
         }
         Ok(self.unplanned.then_some(VersionFilter::Unplanned))
     }
-
-    /// Whether any option was given.
-    pub fn is_set(&self) -> bool {
-        self.version.is_some() || self.release_version || self.unplanned
-    }
 }

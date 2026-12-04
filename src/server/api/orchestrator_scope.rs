@@ -75,7 +75,7 @@ mod tests {
         assert!(project_of(&Method::GET, "/api/projects/abc/tasks/7/run").is_none());
         assert!(project_of(&post, "/api/projects//tasks/7/run").is_none());
         for refused in [
-            "/api/runtime/sleep/enter",
+            "/api/runtime/worktree-settings",
             "/api/preferences",
             "/api/projects/abc/agents",
             "/api/projects/abc/messages/answers",

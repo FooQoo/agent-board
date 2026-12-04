@@ -1,4 +1,4 @@
-use chrono::{DateTime, Local, NaiveDateTime, TimeZone, Utc};
+use chrono::{DateTime, NaiveDateTime, Utc};
 
 pub trait Clock {
     fn now(&self) -> DateTime<Utc>;
@@ -49,20 +49,6 @@ pub fn format_utc(dt: DateTime<Utc>) -> String {
 /// `+09:00` are rejected.
 pub fn parse_utc(s: &str) -> Result<DateTime<Utc>, chrono::ParseError> {
     NaiveDateTime::parse_from_str(s, UTC_FORMAT).map(|naive| naive.and_utc())
-}
-
-/// Format in the local time zone as `MM/DD HH:mm`, e.g. `10/02 10:08`.
-pub fn format_local_short(dt: DateTime<Utc>) -> String {
-    format_short_in(dt, &Local)
-}
-
-/// Format in the given time zone as `MM/DD HH:mm`. Tests pass a fixed zone.
-fn format_short_in<Tz>(dt: DateTime<Utc>, tz: &Tz) -> String
-where
-    Tz: TimeZone,
-    Tz::Offset: std::fmt::Display,
-{
-    dt.with_timezone(tz).format("%m/%d %H:%M").to_string()
 }
 
 /// serde adapter: `#[serde(with = "board_core::clock::serde_utc")]`.
@@ -148,13 +134,6 @@ mod tests {
         let now = SystemClock.now();
         let after = Utc::now();
         assert!(before <= now && now <= after);
-    }
-
-    #[test]
-    fn local_short_formats_month_day_hour_minute() {
-        assert_eq!(format_short_in(sample(), &Utc), "10/02 01:08");
-        let tokyo = chrono::FixedOffset::east_opt(9 * 3600).unwrap();
-        assert_eq!(format_short_in(sample(), &tokyo), "10/02 10:08");
     }
 
     #[test]

@@ -29,9 +29,6 @@ const CANDIDATES: &str = "
             OR (w.lane = 'doing' AND w.phase = 'revising' AND sw.planning_authorized = 1)
             OR (
                 w.lane IN ('todo', 'doing') AND w.phase = 'ready' AND c.id IS NOT NULL
-                AND NOT EXISTS (
-                    SELECT 1 FROM change_requests r WHERE r.work_id = w.id AND r.state = 'pending'
-                )
             )
         )
     ORDER BY (w.lane = 'doing') DESC, w.rank, w.id";

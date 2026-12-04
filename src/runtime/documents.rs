@@ -6,7 +6,7 @@ use rusqlite::{Connection, Transaction, params};
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 
-use super::{RuntimeError, RuntimeStore, WorkId, fetch_work};
+use super::{RuntimeError, RuntimeStore, WorkId};
 use crate::file_store::io::sync_dir;
 
 const STAGING_PREFIX: &str = ".stage-";
@@ -39,14 +39,6 @@ impl TryFrom<&str> for DocumentHash {
 }
 
 impl RuntimeStore {
-    /// Stores a document or attachment and associates it with one work item.
-    pub fn put_document(&self, work: WorkId, bytes: &[u8]) -> Result<DocumentHash, RuntimeError> {
-        self.write(|tx| {
-            fetch_work(tx, work)?;
-            self.persist_document(tx, work, bytes)
-        })
-    }
-
     /// Reads an associated document and verifies the exact stored bytes.
     pub fn read_document(
         &self,
@@ -54,14 +46,6 @@ impl RuntimeStore {
         hash: &DocumentHash,
     ) -> Result<Vec<u8>, RuntimeError> {
         self.read(|connection| self.read_work_document(connection, work, hash))
-    }
-
-    /// Verifies that every document referenced by a work item is present and intact.
-    pub fn verify_work_documents(&self, work: WorkId) -> Result<(), RuntimeError> {
-        self.read(|connection| {
-            fetch_work(connection, work)?;
-            self.verify_work_documents_in(connection, work)
-        })
     }
 
     pub(crate) fn verify_work_documents_in(
@@ -299,8 +283,10 @@ mod tests {
         let work = create_work("Change");
         let other = create_work("Separate work");
         let original = b"# Approved plan";
-        let document = store.put_document(work, original).unwrap();
-        assert_eq!(store.put_document(work, original).unwrap(), document);
+        let document = store
+            .authorize_direct_execution(work, original, "human", 1)
+            .unwrap()
+            .document_hash;
         assert!(matches!(
             store.read_document(other, &document),
             Err(RuntimeError::NotFound("document"))
@@ -319,7 +305,9 @@ mod tests {
         assert!(!staged.exists());
         assert!(!directory.join(orphan.as_str()).exists());
         assert_eq!(reopened.read_document(work, &document).unwrap(), original);
-        reopened.verify_work_documents(work).unwrap();
+        reopened
+            .read(|connection| reopened.verify_work_documents_in(connection, work))
+            .unwrap();
 
         fs::write(directory.join(document.as_str()), b"wrong bytes").unwrap();
         assert!(matches!(
@@ -327,11 +315,11 @@ mod tests {
             Err(RuntimeError::DocumentIntegrity(_))
         ));
         assert!(matches!(
-            reopened.verify_work_documents(work),
+            reopened.read(|connection| reopened.verify_work_documents_in(connection, work)),
             Err(RuntimeError::DocumentIntegrity(_))
         ));
         assert!(matches!(
-            reopened.put_document(work, original),
+            reopened.authorize_direct_execution(work, original, "human", 2),
             Err(RuntimeError::DocumentIntegrity(_))
         ));
     }

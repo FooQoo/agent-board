@@ -43,13 +43,6 @@ if (typeof document !== 'undefined') document.documentElement.lang = initialLoca
 
 export { i18n };
 
-export function initializeLocale(storageProvider: LocaleStorageProvider = browserStorage): Locale {
-  const locale = readLocale(storageProvider);
-  void i18n.changeLanguage(locale);
-  if (typeof document !== 'undefined') document.documentElement.lang = locale;
-  return locale;
-}
-
 export type LocaleSelectionResult =
   | { locale: Locale; persisted: true }
   | { locale: Locale; persisted: false; error: unknown };

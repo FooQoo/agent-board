@@ -158,17 +158,6 @@ impl FileStore {
         )
     }
 
-    /// Remove an image from the agent side (the CLI). A draft task refuses it.
-    pub fn delete_attachment(
-        &self,
-        project: &ProjectId,
-        owner: &AttachmentOwner,
-        attachment_id: &str,
-        now: DateTime<Utc>,
-    ) -> Result<(), CliError> {
-        self.delete_attachment_gated(project, owner, attachment_id, now, true)
-    }
-
     /// Remove an image from a person in the Web UI. A draft task accepts it.
     pub fn delete_attachment_for_user(
         &self,

@@ -2,10 +2,6 @@ import type { TaskSummary, ColumnName } from '../../../shared/api/contracts';
 import type { TFunction } from 'i18next';
 import { hasRunReason } from '../status/runReason';
 
-export function taskCountLabel(n: number, t?: TFunction): string {
-  return t ? t('status.cardCount', { count: n }) : n === 1 ? '1 task' : `${n} tasks`;
-}
-
 const COLUMN_LABELS: Record<ColumnName, string> = {
   backlog: 'Backlog',
   todo: 'Todo',

@@ -67,7 +67,7 @@ fn id(n: u32) -> String {
 }
 
 #[test]
-fn agents_cannot_add_or_delete_task_images_after_a_task_is_done() {
+fn agents_cannot_add_task_images_after_a_task_is_done() {
     let f = fixture();
     let task = f.task();
     let owner = AttachmentOwner::Task(task);
@@ -95,9 +95,6 @@ fn agents_cannot_add_or_delete_task_images_after_a_task_is_done() {
 
     assert!(
         matches!(f.store.add_attachment(&f.project, &owner, input(&id(2), "after.png", png()), at(7)), Err(CliError::TaskIsDone { id }) if id == task)
-    );
-    assert!(
-        matches!(f.store.delete_attachment(&f.project, &owner, &saved.id, at(7)), Err(CliError::TaskIsDone { id }) if id == task)
     );
     assert!(
         f.store
@@ -284,7 +281,7 @@ fn an_image_id_of_another_owner_is_refused_in_every_direction() {
 
     let err = f
         .store
-        .delete_attachment(&f.project, &other_task, &id(4), at(6))
+        .delete_attachment_for_user(&f.project, &other_task, &id(4), at(6))
         .unwrap_err();
     assert!(
         matches!(err, CliError::AttachmentNotFound { .. }),
@@ -474,7 +471,7 @@ fn a_symbolic_link_in_the_owner_folder_is_refused_for_reads_and_writes() {
 
     let err = f
         .store
-        .delete_attachment(&f.project, &owner, &id(8), at(6))
+        .delete_attachment_for_user(&f.project, &owner, &id(8), at(6))
         .unwrap_err();
     assert!(matches!(err, CliError::FileError { .. }), "{err:?}");
     assert!(moved.join(format!("{}.png", id(8))).is_file());
@@ -554,7 +551,7 @@ fn deleting_an_image_removes_its_record_and_its_file() {
     assert!(file.is_file());
 
     f.store
-        .delete_attachment(&f.project, &owner, &id(13), at(6))
+        .delete_attachment_for_user(&f.project, &owner, &id(13), at(6))
         .unwrap();
 
     assert!(!file.exists());

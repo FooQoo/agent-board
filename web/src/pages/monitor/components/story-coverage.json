@@ -256,41 +256,6 @@
       ]
     },
     {
-      "file": "pages/monitor/components/TaskList.tsx",
-      "exports": [
-        {
-          "name": "TaskList",
-          "stories": [
-            {
-              "id": "pages-monitor-components-monitorgallery--loaded",
-              "states": ["monitor list composition"],
-              "interaction": false
-            },
-            {
-              "id": "pages-monitor-components-monitorgallery--empty",
-              "states": ["empty sections"],
-              "interaction": false
-            },
-            {
-              "id": "pages-monitor-components-monitorgallery--loading",
-              "states": ["loading message", "unknown section counts"],
-              "interaction": false
-            },
-            {
-              "id": "pages-monitor-components-monitorgallery--data-problems",
-              "states": ["data problems"],
-              "interaction": false
-            },
-            {
-              "id": "pages-monitor-components-monitorgallery--section-headers",
-              "states": ["todo, doing, and done section headings"],
-              "interaction": false
-            }
-          ]
-        }
-      ]
-    },
-    {
       "file": "pages/monitor/components/MonitorDocument.tsx",
       "exports": [
         {

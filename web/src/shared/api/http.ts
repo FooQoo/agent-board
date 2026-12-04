@@ -16,11 +16,6 @@ export function setCsrfToken(token: string): void {
   csrfToken = token;
 }
 
-/** The CSRF token of the passcode session, `''` when there is none. */
-export function readCsrfToken(): string {
-  return csrfToken;
-}
-
 /**
  * The credential a write sends. The local page carries the board's token and sends it. A page that
  * came through the ngrok entrance carries none: its session cookie authenticates, and a write adds

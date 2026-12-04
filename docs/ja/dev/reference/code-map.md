@@ -11,7 +11,7 @@
 | `file_store` | 共有領域のデータ形式と読み書き全般。<br>パス、保存、ロック、検証、操作、索引、監視。 |
 | `docs` | プロジェクトのドキュメント。パスの規則（`paths`）、共通の型（`model`）、ツリー・ファイル・画像の読み込み（`reader`）、ファイルの内容の`revision`の計算（`revision`）、新しい`docs/`に置くREADME（`templates`）。 |
 | `domain` | タスク・レーン・稼働状態・エピック・質問・入力の上限・規則。<br>I/Oなし。 |
-| `runtime` | 作業を実行するエンジン。`agboard.db`の`RuntimeStore`とそのマイグレーション（`mod.rs`。マイグレーションごとに1つの`.sql`ファイル）、スケジューラ（`scheduler/`：エージェントごとのセッション上限、枠とワークスペースの確保、ワーカー、プロバイダーのプロセス、`worker/orphan.rs`による取り残されたプロセスの回収）、自前のACPエージェント（`acp_agent/`。内部用の引数`acp codex`と`acp claude`で起動）、プロバイダーに依存しない実行ログ（`runlog/`）、カードやエピックの実行のgit worktree（`worktree/`）、導き出した実行状態（`run_state/`）、Agent Boardの実行とエピックの実行（`board_runs.rs`、`epic_runs.rs`、`run_owner.rs`）、自動の復帰の台帳（`recovery.rs`）、完了（`completion.rs`）。 |
+| `runtime` | 作業を実行するエンジン。`agboard.db`の`RuntimeStore`とそのマイグレーション（`mod.rs`。マイグレーションごとに1つの`.sql`ファイル）、スケジューラ（`scheduler/`：エージェントごとのセッション上限、枠とワークスペースの確保、ワーカー、プロバイダーのプロセス、`worker/orphan.rs`による取り残されたプロセスの回収）、自前のACPエージェント（`acp_agent/`。内部用の引数`acp codex`と`acp claude`で起動）、プロバイダーに依存しない実行ログ（`runlog/`）、カードやエピックの実行のgit worktree（`worktree/`）、導き出した実行状態（`run_state/`）、Agent Boardの実行とエピックの実行（`board_runs.rs`、`epic_runs.rs`、`run_owner.rs`）、自動の復帰の台帳（`recovery.rs`）。 |
 | `server` | axumのアプリ、API、SSE、書き込みの保護、埋め込んだWeb資産、ngrokの入口と、サーバーと並んで動く見回り：実行状態（`run_state_sweep.rs`）、自動の復帰（`recovery/`）、エピックの実行（`epic_run/`）、終わった実行（`finished_runs.rs`）、活動のない接続（`stale_runs.rs`）、worktree（`worktree_sweep.rs`）。 |
 | `agent` | Hookと質問の待機、セッションの接続（`connection_store.rs`）、Hookが加えるノート（`hook_notes.rs`）、orchestratorのチャットの識別（`orchestrator_identity/`）。 |
 | `providers` | 外部のACPプロバイダーの登録：`providers.json`、その解析と検査。 |

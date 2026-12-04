@@ -43,14 +43,6 @@ pub(crate) fn by_orchestrator() -> bool {
     BY_ORCHESTRATOR.try_with(|by| *by).unwrap_or(false)
 }
 
-/// The connection an orchestrator's request was accepted as. Handlers may read it from the request
-/// extensions to say who made a change.
-#[derive(Debug, Clone)]
-pub(crate) struct OrchestratorCaller {
-    #[allow(dead_code)]
-    pub(crate) connection_id: String,
-}
-
 /// Every response tells the browser not to send a `Referer`.
 pub(super) async fn no_referrer(request: Request, next: Next) -> Response {
     let private_api = request.uri().path().starts_with("/api/");
@@ -88,7 +80,7 @@ pub(super) async fn host_guard(
 /// changes nothing and is open.
 pub(super) async fn write_guard(
     State(context): State<GuardContext>,
-    mut request: Request,
+    request: Request,
     next: Next,
 ) -> Response {
     let reads = matches!(
@@ -109,10 +101,7 @@ pub(super) async fn write_guard(
             .unwrap_or_default()
             .to_string();
         match orchestrator_caller(&context, &method, &path, secret).await {
-            Ok(caller) => {
-                request.extensions_mut().insert(caller);
-                BY_ORCHESTRATOR.scope(true, next.run(request)).await
-            }
+            Ok(()) => BY_ORCHESTRATOR.scope(true, next.run(request)).await,
             Err(response) => response,
         }
     } else if request.headers().contains_key(cli_secret::HEADER) {
@@ -145,7 +134,7 @@ async fn orchestrator_caller(
     method: &Method,
     path: &str,
     secret: String,
-) -> Result<OrchestratorCaller, Response> {
+) -> Result<(), Response> {
     let Some(project) = orchestrator_scope::project_of(method, path) else {
         return Err(forbidden(orchestrator_scope::REFUSAL));
     };
@@ -161,6 +150,6 @@ async fn orchestrator_caller(
     .ok()
     .flatten();
     found
-        .map(|connection_id| OrchestratorCaller { connection_id })
+        .map(|_connection| ())
         .ok_or_else(|| forbidden("This orchestrator connection is not active."))
 }

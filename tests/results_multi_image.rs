@@ -252,7 +252,7 @@ fn an_image_used_by_any_image_of_a_result_cannot_be_deleted() {
     let owner = AttachmentOwner::Task(task);
     for attachment in &recorded.attachments {
         let error = store
-            .delete_attachment(&project, &owner, &attachment.id, at)
+            .delete_attachment_for_user(&project, &owner, &attachment.id, at)
             .unwrap_err();
         assert!(matches!(error, CliError::InvalidValue { .. }), "{error:?}");
     }

@@ -94,12 +94,8 @@ The answer is acted on by the board itself, in the same call that saves it and u
 
 Done tasks refuse AI changes (edit, state, epic, history, and images) and never reopen automatically; people can still edit and reopen them. An AI lane move to Done is refused with `acceptance_unmet` while a condition is unmet or the frontmatter is invalid, and with `questions_unanswered` while the task waits for a person. Tasks with zero conditions, and moves by people, are not blocked. How this is evaluated is described in [Agent integration](./agents.md#automatic-done).
 
-## Agent Board contracts, completion, and change requests
+## Agent Board execution contracts
 
-This section is about the runtime's work items (`src/runtime/contracts.rs`, `completion.rs`, `change_requests.rs`, and the `/api/runtime/work` routes). The completion of a card on the board is the rule in [Acceptance conditions and automatic Done](#acceptance-conditions-and-automatic-done): the final result is recorded, every planned result has arrived, and every remaining condition is met.
+This section is about the runtime's work items (`src/runtime/contracts.rs`). The completion of a card on the board is the rule in [Acceptance conditions and automatic Done](#acceptance-conditions-and-automatic-done): the final result is recorded, every planned result has arrived, and every remaining condition is met.
 
-Agent Board turns an approved plan revision or an explicit direct-execution authorization into an immutable execution contract tied to a content-addressed document hash. Approving a stale revision is rejected, and stored revisions and contracts cannot be updated or deleted.
-
-Completion is evaluated in a single write transaction: a work item moves to Done only when its current contract matches its current revision, every referenced document passes integrity verification, both verification evidence and a final result are recorded for that contract, and no pending change request remains. Change requests are persisted immediately as pending; a request arriving before completion blocks Done, while a request arriving after completion reopens the work item into revision.
-
-Questions and answers are stored per session with explicit delivery state (`open`, `pending_delivery`, `delivered`). Delivering an answer is idempotent and resumes only the target work item when no undelivered questions remain. In-scope adjustments record an absorption reason under the current contract, whereas scope changes require the prior execution to be confirmed stopped before recording a new plan revision and returning the revision diff for re-approval.
+Before a session runs, Agent Board freezes what it was asked to do as an immutable execution contract tied to a content-addressed document hash: either a plan revision recorded by a planning session, or the explicit direct-execution authorization the board makes when a person starts a card. Stored revisions and contracts cannot be updated or deleted. Every document a work item references is verified before its session starts, and a document that is missing or has changed refuses the start.

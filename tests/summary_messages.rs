@@ -206,7 +206,16 @@ fn a_send_is_a_warning_for_a_person_while_a_question_about_it_has_no_answer() {
     let q = f.ask("Which way?", &[task], 3);
     let warned = f
         .store
-        .send_task(&f.project, task, Actor::Human, false, at(4))
+        .move_work_task(
+            &f.project,
+            task,
+            board_core::domain::Column::Todo,
+            board_core::domain::ChangeContext {
+                actor: Actor::Human,
+                reason: String::new(),
+            },
+            at(4),
+        )
         .unwrap_err();
     assert!(
         matches!(&warned, CliError::SendWithOpenQuestions { ids } if ids.as_slice() == std::slice::from_ref(&q))
@@ -217,7 +226,16 @@ fn a_send_is_a_warning_for_a_person_while_a_question_about_it_has_no_answer() {
     );
     assert!(
         f.store
-            .send_task(&f.project, task, Actor::Human, true, at(5))
+            .move_work_task_confirmed(
+                &f.project,
+                task,
+                board_core::domain::Column::Todo,
+                board_core::domain::ChangeContext {
+                    actor: Actor::Human,
+                    reason: String::new()
+                },
+                at(5)
+            )
             .is_ok()
     );
 }

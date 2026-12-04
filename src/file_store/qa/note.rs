@@ -103,13 +103,6 @@ impl DeliveryView {
     }
 }
 
-impl Request {
-    /// The state of this request as a note, or `None` when it has no target card.
-    pub fn note_state(&self) -> Option<NoteState> {
-        self.target.map(|_| self.delivery.state())
-    }
-}
-
 fn defect(field: &str, reason: &str) -> Defect {
     Defect {
         field: field.into(),

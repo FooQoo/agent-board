@@ -5,7 +5,7 @@ mod common;
 use std::str::FromStr;
 
 use board_core::domain::{Actor, ChangeContext, Column, ProjectId};
-use board_core::file_store::{FileStore, TaskTextParts, frontmatter::AcceptanceItem};
+use board_core::file_store::{DraftSave, FileStore, TaskTextParts, frontmatter::AcceptanceItem};
 use chrono::{TimeZone, Utc};
 use common::{connect_default_agent, demo_project, json_ok, run_cli, run_cli_with_connection};
 
@@ -26,23 +26,17 @@ fn body_only_draft_edit_uses_latest_markdown_acceptance_and_history() {
     let files = FileStore::open(&home.path().join("shared"));
     let now = Utc.with_ymd_and_hms(2026, 10, 14, 12, 0, 0).unwrap();
 
-    files
-        .edit_task_parts(
-            &project,
-            1,
-            None,
-            TaskTextParts {
-                body: None,
-                acceptance: Some(&[AcceptanceItem {
-                    id: "AC-1".into(),
-                    text: "Keep the latest condition".into(),
-                    done: false,
-                }]),
-                ..Default::default()
-            },
-            now,
-        )
-        .unwrap();
+    common::set_acceptance(
+        &files,
+        &project,
+        1,
+        &[AcceptanceItem {
+            id: "AC-1".into(),
+            text: "Keep the latest condition".into(),
+            done: false,
+        }],
+        now,
+    );
     files
         .set_draft(
             &project,
@@ -67,7 +61,7 @@ fn body_only_draft_edit_uses_latest_markdown_acceptance_and_history() {
     let status_history = moved.value.history.clone();
 
     let edited = files
-        .edit_draft_task_parts(
+        .edit_draft_task_parts_to(
             &project,
             1,
             None,
@@ -76,7 +70,7 @@ fn body_only_draft_edit_uses_latest_markdown_acceptance_and_history() {
                 acceptance: None,
                 ..Default::default()
             },
-            false,
+            DraftSave::from_finalize(false),
             now + chrono::Duration::seconds(2),
         )
         .unwrap();
@@ -221,7 +215,7 @@ fn rejected_finalize_keeps_the_draft_body_and_history_unchanged() {
     ];
 
     let error = files
-        .edit_draft_task_parts(
+        .edit_draft_task_parts_to(
             &project,
             1,
             None,
@@ -230,7 +224,7 @@ fn rejected_finalize_keeps_the_draft_body_and_history_unchanged() {
                 acceptance: Some(&invalid_acceptance),
                 ..Default::default()
             },
-            true,
+            DraftSave::from_finalize(true),
             now + chrono::Duration::seconds(1),
         )
         .unwrap_err();

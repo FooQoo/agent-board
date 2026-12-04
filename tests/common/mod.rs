@@ -440,3 +440,29 @@ fn folder_args(home: &std::path::Path, args: &[&str]) -> Vec<String> {
     }
     out
 }
+
+/// Replaces the acceptance conditions of a card through the same whole-text edit a person's save
+/// makes, keeping its body.
+pub fn set_acceptance(
+    store: &FileStore,
+    project: &board_core::domain::ProjectId,
+    id: i64,
+    items: &[board_core::file_store::frontmatter::AcceptanceItem],
+    now: chrono::DateTime<Utc>,
+) {
+    let body = store.task(project, id).unwrap().body;
+    let mut text = String::from("---\nacceptance:\n");
+    for item in items {
+        text.push_str(&format!(
+            "  - id: {}\n    text: {}\n    done: {}\n",
+            item.id,
+            serde_json::to_string(&item.text).unwrap(),
+            item.done
+        ));
+    }
+    text.push_str("---\n");
+    text.push_str(&body);
+    store
+        .edit_task(project, id, None, Some(&text), now)
+        .unwrap();
+}

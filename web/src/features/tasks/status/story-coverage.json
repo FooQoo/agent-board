@@ -87,32 +87,6 @@
           ]
         }
       ]
-    },
-    {
-      "file": "features/tasks/status/DialogBadges.tsx",
-      "owner": "U9",
-      "exports": [
-        {
-          "name": "TaskStatusBadge",
-          "stories": [
-            {
-              "id": "task-status-dialogbadges--task-statuses",
-              "states": ["todo", "doing", "done"],
-              "interaction": false
-            }
-          ]
-        },
-        {
-          "name": "RunStatusBadge",
-          "stories": [
-            {
-              "id": "task-status-dialogbadges--run-statuses",
-              "states": ["idle", "running", "paused"],
-              "interaction": false
-            }
-          ]
-        }
-      ]
     }
   ]
 }
