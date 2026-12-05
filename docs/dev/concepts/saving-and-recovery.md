@@ -45,8 +45,6 @@ Everything that changes a task goes through this path: state changes, answers, d
 
 Asking, answering, accepting, withdrawing, and linking messages can change several `QA.md` files and several task pairs at once. These are committed as one change through a journal in `.internal/batches/` that lists every target file with its old and new contents (none for a file that does not exist before or after). The phases and recovery match the task journal: `prepared` rolls back to the old files, `committed` keeps the new ones, and bytes that no longer match block recovery rather than overwrite a direct edit. A request sent from the board is published with one rename of `qa/Q-<n>/`, so it is never seen without its images. The message numbers are reserved in `project.json` before the files are written, so a failed ask can leave numbers unused. An answer writes its images before the batch and removes them only when the batch fails before its commit point; once `committed` is written, recovery keeps the replies, so the images they name stay.
 
-The first time a project is read or written, under its lock, Agent Board converts data left by an earlier format once. Questions that were still open become `qa/Q-<n>/QA.md` with the same number, and answered and withdrawn ones are dropped. A start approval is not carried over: the AI tasks that waited on it move to the Backlog, and a person sends them to Todo again. References to dropped questions leave the tasks. A `qa/` folder that cannot be read is moved to `.internal/legacy-qa/`. After that only the current format is read.
-
 Only the `TASK.md`/`task.json` pair, and a message change with the task pairs it touches, are atomic. Images, `EPIC.md`, and `epic.json` are saved separately; if a task save fails after its images were saved, the response states what was saved and the UI keeps the input. A web save of a task composes the whole `TASK.md` from frontmatter and body, validates it, and writes it once; if validation fails nothing is written. Unknown keys are preserved, key order follows the YAML writer, and comments are not preserved.
 
 ## Format versions and the draft mark
@@ -97,7 +95,7 @@ The first-run guide runs in the web UI. The server keeps one fact for the whole 
 
 `GET /api/onboarding` reads it, and `POST /api/onboarding/seen` with `{ "outcome": "completed" | "skipped" }` records how the guide ended. A later call replaces the earlier outcome, so finishing a replay after a skip records `completed`. Both take the guide lock and save the file atomically.
 
-Releases before this format kept a whole run in the file, with sample cards on the board. Version 1 of the file is read as follows: `completed` and `skipped` keep their meaning, and every other status is `unseen`. If the old file names a run that was still open (`offered`, `active`, `closing`, or `interrupted`), its sample cards are archived once, and then the file is rewritten as version 2. This happens when the server starts, and on the first read if the file has not been rewritten yet. If archiving fails, the old file stays, and the next read tries again.
+A file at another version, such as version 1 from earlier releases, is unsupported like any other shared file: both routes fail with the format error, and the file is left unchanged.
 
 ## Failure behavior at a glance
 

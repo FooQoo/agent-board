@@ -56,8 +56,6 @@ use serde::{Deserialize, Serialize};
 
 use super::{AttemptId, RuntimeError, RuntimeStore, SessionId, SessionPhase, WorkId};
 
-pub(crate) const MIGRATION: &str = include_str!("schema.sql");
-
 /// The name of a registered external provider. The scheduler string `external:<id>` is kept
 /// for the life of the process (a registry holds a handful of ids, so the memory is bounded)
 /// so that `Provider` stays `Copy`.

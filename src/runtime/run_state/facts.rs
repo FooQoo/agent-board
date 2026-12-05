@@ -34,7 +34,7 @@ pub fn open_read_only_checked(database: &Path) -> Result<Option<Connection>, Cli
     let version: i64 = connection
         .pragma_query_value(None, "user_version", |row| row.get(0))
         .map_err(database_error)?;
-    if usize::try_from(version).ok() != Some(super::super::MIGRATIONS.len()) {
+    if version != super::super::SCHEMA_VERSION {
         return Err(CliError::DatabaseError {
             reason: format!(
                 "The scheduler database is at schema version {version}, which this build does not read."

@@ -1,6 +1,5 @@
 //! The first-run guide's one stored fact: whether this data area has seen it. The
-//! file, the legacy mapping and the cleanup of an older release's sample cards, and
-//! the two routes on a running `agboard serve`.
+//! file and the two routes on a running `agboard serve`.
 
 use std::fs;
 use std::io::{BufRead, BufReader};
@@ -25,20 +24,6 @@ fn state_path(home: &Path) -> std::path::PathBuf {
 
 fn read_state(home: &Path) -> Value {
     serde_json::from_str(&fs::read_to_string(state_path(home)).unwrap()).unwrap()
-}
-
-fn write_legacy(home: &Path, status: &str, run: Value) {
-    let path = state_path(home);
-    fs::create_dir_all(path.parent().unwrap()).unwrap();
-    let file = json!({
-        "formatVersion": 1,
-        "revision": 7,
-        "status": status,
-        "owner": null,
-        "run": run,
-        "appliedCommands": ["a", "b"],
-    });
-    fs::write(path, file.to_string()).unwrap();
 }
 
 fn new_task(store: &FileStore, project: &ProjectId, title: &str) -> i64 {
@@ -72,15 +57,11 @@ fn mark_as_old_sample(home: &Path, project: &ProjectId, id: i64, ordinal: u8) {
     fs::write(path, serde_json::to_string_pretty(&value).unwrap()).unwrap();
 }
 
-fn archived(store: &FileStore, project: &ProjectId, id: i64) -> bool {
-    store.task(project, id).unwrap().archived_at.is_some()
-}
-
 #[test]
 fn a_data_area_without_the_file_is_unseen_and_reading_writes_nothing() {
     let home = tempfile::tempdir().unwrap();
     let store = FileStore::open(&home.path().join("shared"));
-    let file = store.guide(now()).unwrap();
+    let file = store.guide().unwrap();
     assert_eq!((file.format_version, file.status), (2, GuideStatus::Unseen));
     assert!(!state_path(home.path()).exists());
 }
@@ -89,13 +70,13 @@ fn a_data_area_without_the_file_is_unseen_and_reading_writes_nothing() {
 fn the_outcome_is_saved_as_version_two_and_a_later_outcome_replaces_it() {
     let home = tempfile::tempdir().unwrap();
     let store = FileStore::open(&home.path().join("shared"));
-    store.guide_seen(GuideOutcome::Skipped, now()).unwrap();
+    store.guide_seen(GuideOutcome::Skipped).unwrap();
     assert_eq!(
         read_state(home.path()),
         json!({"formatVersion": 2, "status": "skipped"})
     );
-    assert_eq!(store.guide(now()).unwrap().status, GuideStatus::Skipped);
-    store.guide_seen(GuideOutcome::Completed, now()).unwrap();
+    assert_eq!(store.guide().unwrap().status, GuideStatus::Skipped);
+    store.guide_seen(GuideOutcome::Completed).unwrap();
     assert_eq!(
         read_state(home.path()),
         json!({"formatVersion": 2, "status": "completed"})
@@ -103,31 +84,14 @@ fn the_outcome_is_saved_as_version_two_and_a_later_outcome_replaces_it() {
 }
 
 #[test]
-fn a_version_one_file_maps_completed_and_skipped_and_everything_else_to_unseen() {
-    for (old, expected) in [
-        ("completed", "completed"),
-        ("skipped", "skipped"),
-        ("unseen", "unseen"),
-        ("offered", "unseen"),
-        ("active", "unseen"),
-        ("closing", "unseen"),
-        ("interrupted", "unseen"),
-    ] {
-        let home = tempfile::tempdir().unwrap();
-        write_legacy(home.path(), old, Value::Null);
-        let store = FileStore::open(&home.path().join("shared"));
-        let file = store.guide(now()).unwrap();
-        assert_eq!(
-            serde_json::to_value(file.status).unwrap(),
-            json!(expected),
-            "{old}"
-        );
-        assert_eq!(
-            read_state(home.path()),
-            json!({"formatVersion": 2, "status": expected}),
-            "{old}"
-        );
-    }
+fn a_version_one_file_is_refused_like_any_unsupported_version() {
+    let home = tempfile::tempdir().unwrap();
+    let path = state_path(home.path());
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    fs::write(&path, r#"{"formatVersion":1,"status":"completed"}"#).unwrap();
+    let store = FileStore::open(&home.path().join("shared"));
+    assert!(store.guide().is_err());
+    assert!(store.guide_seen(GuideOutcome::Skipped).is_err());
 }
 
 #[test]
@@ -137,101 +101,8 @@ fn an_unknown_format_version_is_refused() {
     fs::create_dir_all(path.parent().unwrap()).unwrap();
     fs::write(&path, r#"{"formatVersion":9,"status":"completed"}"#).unwrap();
     let store = FileStore::open(&home.path().join("shared"));
-    assert!(store.guide(now()).is_err());
-    assert!(store.guide_seen(GuideOutcome::Skipped, now()).is_err());
-}
-
-#[test]
-fn the_sample_cards_of_an_open_version_one_run_are_archived_once() {
-    let home = tempfile::tempdir().unwrap();
-    let store = FileStore::open(&home.path().join("shared"));
-    let project = store.create_project("Alpha", now()).unwrap().id;
-    let first = new_task(&store, &project, "Sample one");
-    let second = new_task(&store, &project, "Sample two");
-    let other = new_task(&store, &project, "A real task");
-    mark_as_old_sample(home.path(), &project, first, 1);
-    mark_as_old_sample(home.path(), &project, second, 2);
-    write_legacy(
-        home.path(),
-        "active",
-        json!({
-            "runId": RUN_ID,
-            "attemptId": "x",
-            "projectId": project.to_string(),
-            "locale": "en",
-            "createdAt": "2026-10-10T01:00:00Z",
-            "sampleIds": [first, second],
-            "phase": "samples",
-            "questionRequestId": null,
-            "closingReason": null,
-        }),
-    );
-
-    // The first read upgrades the file and archives only the run's cards.
-    let file = store.guide(now()).unwrap();
-    assert_eq!(file.status, GuideStatus::Unseen);
-    assert!(archived(&store, &project, first));
-    assert!(archived(&store, &project, second));
-    assert!(!archived(&store, &project, other));
-    assert_eq!(
-        read_state(home.path()),
-        json!({"formatVersion": 2, "status": "unseen"})
-    );
-
-    // The file is version 2 now, so a restored card is not archived again.
-    store.restore_task(&project, first, now()).unwrap();
-    store.guide_upgrade(now()).unwrap();
-    assert!(!archived(&store, &project, first));
-}
-
-#[test]
-fn the_server_start_archives_old_samples_before_any_read() {
-    let home = tempfile::tempdir().unwrap();
-    let store = FileStore::open(&home.path().join("shared"));
-    let project = store.create_project("Alpha", now()).unwrap().id;
-    let card = new_task(&store, &project, "Sample one");
-    mark_as_old_sample(home.path(), &project, card, 1);
-    write_legacy(
-        home.path(),
-        "interrupted",
-        json!({
-            "runId": RUN_ID,
-            "attemptId": "x",
-            "projectId": project.to_string(),
-            "locale": "ja",
-            "createdAt": "2026-10-10T01:00:00Z",
-            "sampleIds": [card],
-            "phase": "first-running",
-            "questionRequestId": null,
-            "closingReason": null,
-        }),
-    );
-    store.guide_upgrade(now()).unwrap();
-    assert!(archived(&store, &project, card));
-    assert_eq!(read_state(home.path())["formatVersion"], 2);
-}
-
-#[test]
-fn a_version_one_run_whose_project_is_gone_still_upgrades() {
-    let home = tempfile::tempdir().unwrap();
-    write_legacy(
-        home.path(),
-        "offered",
-        json!({
-            "runId": RUN_ID,
-            "attemptId": "x",
-            "projectId": "ffffffffffffffffffffffffffffffff",
-            "locale": "en",
-            "createdAt": "2026-10-10T01:00:00Z",
-            "sampleIds": [1, 2],
-            "phase": "samples",
-            "questionRequestId": null,
-            "closingReason": null,
-        }),
-    );
-    let store = FileStore::open(&home.path().join("shared"));
-    assert_eq!(store.guide(now()).unwrap().status, GuideStatus::Unseen);
-    assert_eq!(read_state(home.path())["formatVersion"], 2);
+    assert!(store.guide().is_err());
+    assert!(store.guide_seen(GuideOutcome::Skipped).is_err());
 }
 
 #[test]

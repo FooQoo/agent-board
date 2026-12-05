@@ -38,22 +38,6 @@ describe('parseProjectMode', () => {
     ).toBeNull();
   });
 
-  it('reads a brainstorm from an older server as sparring', () => {
-    expect(
-      parseProjectMode({
-        mode: 'brainstorm',
-        manual: 'brainstorm',
-        target: { type: 'task', id: '680' },
-      }),
-    ).toEqual({ ...SPARRING, manual: 'sparring' });
-    expect(parseProjectMode({ mode: 'brainstorm' })).toEqual(SPARRING);
-  });
-
-  it('reads a brainstorm in a mode event as sparring', () => {
-    const data = JSON.stringify({ projects: { p1: { mode: 'brainstorm', target: null } } });
-    expect(parseModeEvent(data)).toEqual([['p1', SPARRING]]);
-  });
-
   it('refuses an unknown mode or a wrong shape', () => {
     expect(parseProjectMode({ mode: 'nap' })).toBeNull();
     expect(parseProjectMode(null)).toBeNull();

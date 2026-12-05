@@ -17,7 +17,6 @@ mod ask_text;
 mod deliver;
 mod history_images;
 mod link;
-mod migrate;
 mod note_route;
 mod notice;
 mod plan;
@@ -30,7 +29,6 @@ pub use accept::Accepted;
 pub use answer::AnswerItem;
 pub use approval::FiledApproval;
 pub use ask::{AskInput, AskQuestion};
-pub(in crate::file_store) use migrate::migrate_legacy_locked;
 pub use send::{RequestImage, SendRequestInput};
 
 use std::path::Path;

@@ -146,7 +146,7 @@ fn history_reason_limit_and_unknown_fields_are_strict() {
 }
 
 #[test]
-fn invalid_answer_records_are_rejected_and_legacy_requests_are_ignored() {
+fn invalid_answer_records_and_old_request_fields_are_rejected() {
     use serde_json::json;
     let root = tempfile::tempdir().unwrap();
     let shared = root.path().join("shared");
@@ -182,42 +182,20 @@ fn invalid_answer_records_are_rejected_and_legacy_requests_are_ignored() {
     assert!(store.task(&project, task.id).is_err());
     assert_eq!(std::fs::read(&path).unwrap(), bytes);
 
-    // The decision request of an earlier version is ignored: the task reads as idle, and the
-    // next save drops the old fields.
+    // The decision request fields of an earlier version are unknown fields: the file is
+    // invalid and is left as it is.
     for patch in [
         json!({"pendingRequestId":request_id, "pendingRequest":null}),
         json!({"pendingRequest":{"question":"Question?", "choices":[]}}),
-        json!({"pendingRequestId":request_id, "pendingRequest":{"question":" ", "choices":[], "history":[]}}),
     ] {
         let mut legacy = original.clone();
         for (key, value) in patch.as_object().unwrap() {
             legacy[key] = value.clone();
         }
-        std::fs::write(&path, serde_json::to_vec_pretty(&legacy).unwrap()).unwrap();
-        let read = store.task(&project, task.id).unwrap();
-        assert_eq!(
-            read.agent_status,
-            board_core::domain::RunState::Idle,
-            "{patch}"
-        );
-        assert!(read.pending_request_id.is_none(), "{patch}");
-        store
-            .edit_task(
-                &project,
-                task.id,
-                Some("Validation again"),
-                None,
-                Utc::now(),
-            )
-            .unwrap();
-        let saved: serde_json::Value =
-            serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
-        assert!(saved.get("pendingRequest").is_none(), "{saved}");
-        assert!(saved.get("pendingRequestId").is_none(), "{saved}");
-        assert_eq!(saved["agentStatus"], "idle");
-        store
-            .edit_task(&project, task.id, Some("Validation"), None, Utc::now())
-            .unwrap();
+        let bytes = serde_json::to_vec_pretty(&legacy).unwrap();
+        std::fs::write(&path, &bytes).unwrap();
+        assert!(store.task(&project, task.id).is_err(), "{patch}");
+        assert_eq!(std::fs::read(&path).unwrap(), bytes, "{patch}");
     }
 }
 
