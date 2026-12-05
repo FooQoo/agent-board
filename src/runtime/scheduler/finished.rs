@@ -2,25 +2,21 @@
 //!
 //! A run that ends normally leaves its work item open (the card is not done yet), and a card
 //! that is finished, archived, or deleted while its run is still recorded must not keep a session
-//! slot or a workspace. The server's sweep finds such work with `open_card_works`, stops a live
-//! process, and calls `finish_card_work`; `tidy_stale_rows` clears what no work still needs.
+//! slot or a workspace. The server's sweep finds such work with `open_card_works` and ends it
+//! (see `runtime::run_end`); `tidy_stale_rows` clears what no work still needs.
 
-use rusqlite::params;
+use rusqlite::OptionalExtension;
 
 use super::SchedulerStore;
 use crate::runtime::resources::reservation::{self, Reservation};
-use crate::runtime::resources::slot::{self, Slot};
-use crate::runtime::resources::worktree::{self, Worktree};
 use crate::runtime::{RuntimeError, WorkId};
 
-/// A work item started from a card that is not finished, with the process it still holds.
+/// A work item started from a card, or from an epic, that is not finished.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OpenCardWork {
     pub work_id: WorkId,
     pub project_id: String,
     pub task_id: i64,
-    /// The recorded process and its fingerprint, while a dispatch holds a session slot.
-    pub process: Option<(u32, String)>,
 }
 
 impl SchedulerStore {
@@ -28,57 +24,44 @@ impl SchedulerStore {
     pub fn open_card_works(&self) -> Result<Vec<OpenCardWork>, RuntimeError> {
         self.store.read(|connection| {
             let mut statement = connection.prepare(
-                "SELECT w.id, b.project_id, b.task_id, d.pid, d.process_fingerprint
+                "SELECT w.id, b.project_id, b.task_id
                  FROM board_runs b
                  JOIN work_items w ON w.id = b.work_id
-                 LEFT JOIN scheduler_dispatches d ON d.work_id = w.id AND d.state != 'released'
                  WHERE b.task_id IS NOT NULL AND w.lane NOT IN ('done', 'canceled')
                  ORDER BY w.id",
             )?;
             let rows = statement.query_map([], |row| {
-                let pid: Option<u32> = row.get(3)?;
-                let print: Option<String> = row.get(4)?;
                 Ok(OpenCardWork {
                     work_id: WorkId(row.get(0)?),
                     project_id: row.get(1)?,
                     task_id: row.get(2)?,
-                    process: pid.zip(print),
                 })
             })?;
             Ok(rows.collect::<Result<Vec<_>, _>>()?)
         })
     }
 
-    /// Finish the work item of a card that is done, archived, or deleted: its slot, its
-    /// reservation, its wait, and the use of its worktree are released and its attempts end. The
-    /// caller has stopped the process, if one was alive.
-    pub fn finish_card_work(&self, work: WorkId, now: i64) -> Result<(), RuntimeError> {
-        self.store.write(|tx| {
-            slot::release(tx, Slot::Work(work))?;
-            tx.execute(
-                "UPDATE attempts SET state = 'failed'
-                 WHERE state IN ('queued', 'starting', 'running', 'stopping', 'suspended',
-                                 'retry_wait', 'unknown')
-                   AND session_id IN (SELECT id FROM sessions WHERE work_id = ?1)",
-                [work.0],
-            )?;
-            reservation::release(tx, Reservation::Work(work))?;
-            tx.execute(
-                "UPDATE scheduler_work SET waiting_reason = NULL, retry_at = NULL, retry_count = 0
-                 WHERE work_id = ?1",
-                [work.0],
-            )?;
-            tx.execute(
-                "UPDATE board_runs SET ended_at = COALESCE(ended_at, ?2) WHERE work_id = ?1",
-                params![work.0, now],
-            )?;
-            worktree::release(tx, Worktree::After(work))?;
-            tx.execute(
-                "UPDATE work_items SET lane = 'done', phase = 'completed', version = version + 1
-                 WHERE id = ?1 AND lane NOT IN ('done', 'canceled')",
-                [work.0],
-            )?;
-            Ok(())
+    /// The process of the dispatch that holds a session slot for `work`: `None` when no
+    /// dispatch holds one, `Some(None)` while the dispatch has no process recorded yet (it is
+    /// reserved or starting).
+    pub fn held_process(
+        &self,
+        work: WorkId,
+    ) -> Result<Option<Option<(u32, String)>>, RuntimeError> {
+        self.store.read(|connection| {
+            Ok(connection
+                .query_row(
+                    "SELECT pid, process_fingerprint FROM scheduler_dispatches
+                     WHERE work_id = ?1 AND state != 'released'
+                     ORDER BY attempt_id DESC LIMIT 1",
+                    [work.0],
+                    |row| {
+                        let pid: Option<u32> = row.get(0)?;
+                        let print: Option<String> = row.get(1)?;
+                        Ok(pid.zip(print))
+                    },
+                )
+                .optional()?)
         })
     }
 

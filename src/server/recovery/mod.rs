@@ -127,6 +127,26 @@ pub(super) fn question_open(files: &FileStore, project: &ProjectId, id: &str) ->
         .is_ok_and(|q| matches!(q.status, QuestionStatus::Open | QuestionStatus::Held))
 }
 
+/// Leave a run stopped after a person chose so: it counts as stopped by a person, so nothing
+/// resumes it again. A run that waits to start is ended at once (see `runtime::run_end`); one
+/// that has already ended only has the stop recorded.
+fn leave_stopped(state: &AppState, work: crate::runtime::WorkId, queued: bool) {
+    let runtime = &state.runtime;
+    let result = if queued {
+        let files = FileStore::open(&state.shared);
+        runtime
+            .end_run(&files, work, crate::runtime::run_end::RunEnd::Stopped)
+            .map(|_| ())
+    } else {
+        runtime
+            .store
+            .request_board_run_stop(work, chrono::Utc::now().timestamp())
+    };
+    if let Err(error) = result {
+        eprintln!("recovery: leaving work {} stopped failed: {error}", work.0);
+    }
+}
+
 /// A person acted on the card (ran it, stopped it, answered): what the board counted against it
 /// starts again, and the question it raised is forgotten unless it is still open.
 pub(in crate::server) fn person_acted(state: &AppState, project: &ProjectId, task_id: i64) {

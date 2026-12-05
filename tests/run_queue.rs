@@ -250,10 +250,15 @@ fn run_now_behind_a_running_session_is_queued_and_starts_when_the_slot_frees() {
     std::thread::sleep(Duration::from_millis(2500));
     assert!(!board.out.join("started2").exists(), "it started too early");
 
-    // A person can cancel the queued run, and queue it again.
+    // A person can cancel the queued run, and queue it again. The canceled run ends as a stop,
+    // with its time, and the answer shows it.
     let (status, body) = board.post(1, "run/stop");
     assert_eq!(status, 200, "{body}");
-    assert_eq!(board.run_state(1), "none");
+    let stopped: Value = serde_json::from_str(&body).unwrap();
+    assert_eq!(stopped["run"]["state"], "ended", "{body}");
+    assert_eq!(stopped["run"]["stopped"], true, "{body}");
+    assert!(stopped["run"]["endedAt"].is_i64(), "{body}");
+    assert_eq!(board.run_state(1), "ended");
     let (status, body) = board.post(1, "run");
     assert_eq!(status, 202, "{body}");
     assert_eq!(board.run_state(1), "queued");

@@ -11,10 +11,9 @@ use std::time::Duration;
 
 use super::AppState;
 use crate::clock::{Clock, SystemClock};
-use crate::domain::{Column, ProjectId};
-use crate::error::CliError;
 use crate::file_store::FileStore;
-use crate::runtime::worktree::{CardFate, Sweep};
+use crate::runtime::run_end::card_fate;
+use crate::runtime::worktree::Sweep;
 
 const INTERVAL: Duration = Duration::from_secs(180);
 
@@ -59,7 +58,10 @@ fn run_once(state: &AppState, startup: bool, kept: &mut KeptReasons) {
     }
     let files = FileStore::open(&state.shared);
     let now = SystemClock.now().timestamp();
-    match manager.sweep(now, |project, task| fate(state, &files, project, task)) {
+    // The one judgment of done, archived, and deleted (see `runtime::run_end::fate`). The
+    // worktree of an epic's run follows the epic, whichever card is done.
+    let fate = |project: &str, task| card_fate(&files, &state.runtime.store, project, task);
+    match manager.sweep(now, fate) {
         Ok(sweep) => {
             for line in log_lines(&sweep, kept) {
                 eprintln!("{line}");
@@ -108,38 +110,6 @@ fn log_lines(sweep: &Sweep, kept: &mut KeptReasons) -> Vec<String> {
     }
     *kept = now_kept;
     lines
-}
-
-/// What the board says about a card: archived, finished, deleted, or still going. The worktree of
-/// an epic's run (a negative key) follows the epic: it stays until every card of the epic is done
-/// or archived, whichever card that is.
-pub(super) fn fate(state: &AppState, files: &FileStore, project: &str, task: i64) -> CardFate {
-    let Ok(id) = project.parse::<ProjectId>() else {
-        return CardFate::Active;
-    };
-    if crate::runtime::is_run_key(task) {
-        let epic = match state.runtime.store.epic_of_run_key(project, task) {
-            Ok(Some(epic)) => epic,
-            // A released key belongs to a deleted epic.
-            Ok(None) => return CardFate::Gone,
-            Err(_) => return CardFate::Active,
-        };
-        let Ok(view) = crate::runtime::run_state::view::board(files, &id) else {
-            return CardFate::Active;
-        };
-        return match super::epic_run::epic_fate(&state.shared, &id, &view, &epic) {
-            super::epic_run::EpicFate::Active => CardFate::Active,
-            super::epic_run::EpicFate::Done => CardFate::Done,
-            super::epic_run::EpicFate::Gone => CardFate::Gone,
-        };
-    }
-    match crate::runtime::run_state::view::task(files, &id, task) {
-        Ok(view) if view.archived_at.is_some() => CardFate::Archived,
-        Ok(view) if view.task_status == Column::Done => CardFate::Done,
-        Ok(_) => CardFate::Active,
-        Err(CliError::TaskNotFound { .. } | CliError::ProjectNotFound { .. }) => CardFate::Gone,
-        Err(_) => CardFate::Active,
-    }
 }
 
 #[cfg(test)]

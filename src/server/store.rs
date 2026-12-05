@@ -36,12 +36,38 @@ pub(crate) async fn with_request_files<T: Send + 'static>(
     headers: &HeaderMap,
     work: impl FnOnce(FileStore) -> Result<T, CliError> + Send + 'static,
 ) -> Result<T, CliError> {
-    let language = header_text(headers, crate::header_name!("language"))
-        .and_then(crate::file_store::history_language::HistoryLanguage::from_setting);
-    with_files(state, move |store| {
-        work(store.with_history_language(language))
-    })
-    .await
+    let files = RequestFiles::of(state, headers);
+    tokio::task::spawn_blocking(move || files.run(work))
+        .await
+        .map_err(|e| CliError::DatabaseError {
+            reason: format!("The file task failed: {e}"),
+        })?
+}
+
+/// What a request carries into a file operation (the browser's selected language, and whether
+/// an orchestrator made it), for an operation on a blocking thread the caller runs itself.
+pub(crate) struct RequestFiles {
+    shared: std::path::PathBuf,
+    language: Option<crate::file_store::history_language::HistoryLanguage>,
+    orchestrator: bool,
+}
+
+impl RequestFiles {
+    /// Read on the request's own task.
+    pub(crate) fn of(state: &AppState, headers: &HeaderMap) -> Self {
+        Self {
+            shared: state.shared.clone(),
+            language: header_text(headers, crate::header_name!("language"))
+                .and_then(crate::file_store::history_language::HistoryLanguage::from_setting),
+            orchestrator: super::api::by_orchestrator(),
+        }
+    }
+
+    /// Run `work` on the shared files as the request.
+    pub(crate) fn run<T>(&self, work: impl FnOnce(FileStore) -> T) -> T {
+        let _mark = crate::file_store::writer::enter(self.orchestrator);
+        work(FileStore::open(&self.shared).with_history_language(self.language))
+    }
 }
 
 /// After a save made by this server, read the shared files again before the

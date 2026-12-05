@@ -102,6 +102,50 @@ impl FileStore {
         self.end_agent_connections(project, |c| c.attempt_id == Some(attempt), now)
     }
 
+    /// A board run ended for good (see `runtime::run_end`): the connections opened for its
+    /// `attempts` are revoked, with no card put back to waiting, because how the run ended
+    /// already says how its card stands. Card `task` lets go of the connection it ran on when
+    /// that was one of them, or whatever it was when `finished`: a card that is done or archived
+    /// has no run on it any more. A card that is gone, and a connection that is gone, are not
+    /// errors.
+    pub fn end_run_connections(
+        &self,
+        project: &ProjectId,
+        attempts: &[i64],
+        task: Option<i64>,
+        finished: bool,
+        now: DateTime<Utc>,
+    ) -> Result<(), CliError> {
+        let shared = self.shared_dir();
+        let (dir, _lock) = lock_project(shared, project)?;
+        let now = stamp(now);
+        let mut connections: ConnectionsFile = load(shared, &connections_path(&dir))?;
+        let revoked = revoke_where(&mut connections, now, None, |c| {
+            c.role == ConnectionRole::Agent
+                && c.attempt_id
+                    .is_some_and(|attempt| attempts.contains(&attempt))
+        });
+        if !revoked.is_empty() {
+            save_connections(shared, &dir, &connections)?;
+        }
+        let Some(task) = task else {
+            return Ok(());
+        };
+        let Ok(mut card) = reader::read_task_strict(shared, project, task) else {
+            return Ok(());
+        };
+        let held = card
+            .run_connection_id
+            .as_deref()
+            .is_some_and(|id| finished || revoked.iter().any(|r| r == id));
+        if held {
+            let _exempt = exempt();
+            card.run_connection_id = None;
+            save_task(shared, &dir, &card)?;
+        }
+        Ok(())
+    }
+
     fn end_agent_connections(
         &self,
         project: &ProjectId,

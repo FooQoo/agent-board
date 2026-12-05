@@ -6,6 +6,7 @@
 use std::sync::Arc;
 
 use super::ask::{RESUME_PREFIX, RESUME_SAME, STOP};
+use super::leave_stopped;
 use crate::domain::ProjectId;
 use crate::file_store::FileStore;
 use crate::file_store::qa::QuestionView;
@@ -109,10 +110,7 @@ fn stop(state: &AppState, project: &ProjectId, task_id: i64) {
     if let Ok(run) = store.board_run_state(project.as_str(), task_id)
         && let Some(work) = run.work_id
     {
-        let _ = store.request_board_run_stop(WorkId(work), chrono::Utc::now().timestamp());
-        if run.state == "queued" {
-            let _ = store.cancel_failed_board_run(work);
-        }
+        leave_stopped(state, WorkId(work), run.state == "queued");
     }
     let files = FileStore::open(&state.shared);
     let _ = files.add_localized_history(

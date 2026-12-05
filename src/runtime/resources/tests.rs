@@ -93,20 +93,6 @@ fn a_slot_is_released_once_and_only_from_the_state_its_release_names() {
     assert_eq!(slot::release(&db.conn, stopped).unwrap(), 1);
     // Released already: a second release is a stale claim.
     assert_eq!(slot::release(&db.conn, stopped).unwrap(), 0);
-    assert_eq!(slot::release(&db.conn, Slot::Work(work)).unwrap(), 0);
-}
-
-#[test]
-fn the_slot_of_a_finished_work_is_released_whatever_its_state() {
-    let db = Db::new();
-    let (work, session) = db.work(1, "doing", "executing");
-    let attempt = db.attempt(session, 1, "starting");
-    slot::allocate(&db.conn, attempt, work, None).unwrap();
-    assert_eq!(slot::release(&db.conn, Slot::Work(work)).unwrap(), 1);
-    assert_eq!(
-        db.count("SELECT COUNT(*) FROM scheduler_dispatches WHERE state != 'released'"),
-        0
-    );
 }
 
 #[test]

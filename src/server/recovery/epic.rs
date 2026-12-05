@@ -5,7 +5,7 @@
 
 use std::collections::HashMap;
 
-use super::Stopped;
+use super::{Stopped, leave_stopped};
 use crate::domain::{ProjectId, RunFacts};
 use crate::file_store::FileStore;
 use crate::file_store::reader::ProjectSnapshot;
@@ -181,10 +181,7 @@ pub(super) fn stop(state: &AppState, project: &ProjectId, key: i64) {
     if let Ok(run) = store.board_run_state_of(project.as_str(), &RunOwner::Epic(key))
         && let Some(work) = run.work_id
     {
-        let _ = store.request_board_run_stop(WorkId(work), chrono::Utc::now().timestamp());
-        if run.state == "queued" {
-            let _ = store.cancel_failed_board_run(work);
-        }
+        leave_stopped(state, WorkId(work), run.state == "queued");
     }
     let id = epic.as_str();
     say(

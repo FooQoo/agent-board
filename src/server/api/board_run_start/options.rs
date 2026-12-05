@@ -3,6 +3,7 @@
 
 use super::Order;
 use crate::domain::ProjectId;
+use crate::runtime::WorkId;
 use crate::server::AppState;
 use crate::server::api::runtime_bridge::duplicate_run_blocker;
 
@@ -103,6 +104,10 @@ pub(crate) fn release_waiting_run(state: &AppState, project: &ProjectId, task_id
         return;
     };
     if let (true, Some(work)) = (run.state == "queued", run.work_id) {
-        let _ = state.runtime.store.cancel_failed_board_run(work);
+        let files = crate::file_store::FileStore::open(&state.shared);
+        let replaced = crate::runtime::run_end::RunEnd::Replaced;
+        if let Err(error) = state.runtime.end_run(&files, WorkId(work), replaced) {
+            eprintln!("run start: giving up the waiting run of card #{task_id} failed: {error}");
+        }
     }
 }
