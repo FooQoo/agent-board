@@ -18,7 +18,6 @@ use axum::{Json, Router};
 use serde::Deserialize;
 
 use super::parse_task_id;
-use crate::file_store::FileStore;
 use crate::runtime::RuntimeError;
 use crate::runtime::worktree::{Mode, State as WorktreeState, WorktreeError};
 use crate::server::AppState;
@@ -118,8 +117,6 @@ async fn remove(
         } else {
             manager.remove(project.as_str(), task_id)?;
         }
-        let files = FileStore::open(&state.shared);
-        let _ = files.unbind_worktree(&row.path);
         state.runtime.wake_worker();
         Ok(())
     })

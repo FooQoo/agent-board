@@ -13,6 +13,7 @@ mod cli_error;
 mod contracts;
 mod documents;
 mod epic_runs;
+pub mod folders;
 pub mod host;
 mod model;
 mod recovery;

@@ -77,12 +77,7 @@ impl SchedulerStore {
                 "UPDATE board_runs SET ended_at = COALESCE(ended_at, ?2) WHERE work_id = ?1",
                 params![work.0, now],
             )?;
-            tx.execute(
-                "UPDATE board_worktrees SET state = 'ready'
-                 WHERE state = 'in_use' AND (project_id, task_id) =
-                    (SELECT project_id, task_id FROM board_runs WHERE work_id = ?1)",
-                [work.0],
-            )?;
+            crate::runtime::board_runs::release_worktree_after(tx, work)?;
             tx.execute(
                 "UPDATE work_items SET lane = 'done', phase = 'completed', version = version + 1
                  WHERE id = ?1 AND lane NOT IN ('done', 'canceled')",

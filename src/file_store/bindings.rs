@@ -5,6 +5,10 @@
 //! its project by ID: a rename keeps the binding, and a project created later
 //! under the same name is never taken for the old one. A folder belongs to one
 //! project; a project may have several folders.
+//!
+//! A card's git worktree also belongs to the card's project while it exists, but that is not
+//! stored here: it follows from the worktree's row in `agboard.db`, which the system layer reads
+//! and hands in (`runtime::folders`).
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -35,7 +39,7 @@ pub fn resolve_project(
     let folder = files
         .bindings()?
         .into_iter()
-        .filter(|binding| binding.project_id == *project && !binding.worktree)
+        .filter(|binding| binding.project_id == *project)
         .map(|binding| binding.folder)
         .find(|folder| folder.is_dir())
         .ok_or_else(|| CliError::ProjectHasNoFolder {
@@ -54,9 +58,6 @@ const BINDINGS_LOCK: &str = ".bindings.lock";
 pub struct Binding {
     pub project_id: ProjectId,
     pub folder: PathBuf,
-    /// A card's git worktree. It lets the hook and the `agboard` command find the project from
-    /// inside it, and is never the project's own folder.
-    pub worktree: bool,
 }
 
 /// The project a folder resolves to and the bound folder that decided it.
@@ -78,8 +79,6 @@ struct BindingsFile {
 struct BindingEntry {
     project_id: String,
     folder: PathBuf,
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    worktree: bool,
 }
 
 /// The folder as an absolute path with no symbolic links, which is how
@@ -147,7 +146,6 @@ impl FileStore {
                 Ok(Binding {
                     project_id,
                     folder: entry.folder,
-                    worktree: entry.worktree,
                 })
             })
             .collect()
@@ -161,7 +159,6 @@ impl FileStore {
                 .map(|b| BindingEntry {
                     project_id: b.project_id.as_str().to_string(),
                     folder: b.folder.clone(),
-                    worktree: b.worktree,
                 })
                 .collect(),
         };
@@ -203,7 +200,6 @@ impl FileStore {
         let binding = Binding {
             project_id: id.clone(),
             folder: folder.to_path_buf(),
-            worktree: false,
         };
         bindings.push(binding.clone());
         self.write_bindings(&bindings)?;
@@ -213,28 +209,40 @@ impl FileStore {
         })
     }
 
-    /// The nearest binding whose folder contains `start`, which must already be
-    /// canonical. The project is not looked up here.
-    fn nearest_binding(&self, start: &Path) -> Result<Option<Binding>, CliError> {
+    /// The nearest of the bindings and of `worktrees` whose folder contains `start`, which must
+    /// already be canonical. The project is not looked up here.
+    fn nearest_binding(
+        &self,
+        start: &Path,
+        worktrees: &[Binding],
+    ) -> Result<Option<Binding>, CliError> {
         Ok(self
             .bindings()?
             .into_iter()
+            .chain(worktrees.iter().cloned())
             .filter(|b| start.starts_with(&b.folder))
             .max_by_key(|b| b.folder.components().count()))
     }
 
     /// The binding that governs `start`: the nearest bound folder that contains
-    /// it, with that folder's project. `None` means no bound folder contains
-    /// `start`. The nearest binding is final: when its project no longer
+    /// it, with that folder's project. `worktrees` are the cards' worktree folders that exist
+    /// now, each with its card's project; they count as bound folders here and nowhere else, so
+    /// a worktree is never taken for its project's own folder. Pass them from
+    /// `runtime::folders`, which reads them from `agboard.db`. `None` means no bound folder
+    /// contains `start`. The nearest binding is final: when its project no longer
     /// exists the result is `BoundProjectMissing`, and a binding of a parent
     /// folder is never used instead. A `start` that cannot be resolved is
     /// `FolderUnbound`. Only a match reads the project registry.
-    pub fn resolve_binding(&self, start: &Path) -> Result<Option<ResolvedBinding>, CliError> {
+    pub fn resolve_binding_among(
+        &self,
+        start: &Path,
+        worktrees: &[Binding],
+    ) -> Result<Option<ResolvedBinding>, CliError> {
         let shown = start.display().to_string();
         let Ok(canonical) = fs::canonicalize(start) else {
             return Err(CliError::FolderUnbound { folder: shown });
         };
-        let Some(nearest) = self.nearest_binding(&canonical)? else {
+        let Some(nearest) = self.nearest_binding(&canonical, worktrees)? else {
             return Ok(None);
         };
         reader::list_projects(self.shared_dir())?
@@ -250,10 +258,15 @@ impl FileStore {
     }
 
     /// The project a folder works on: the binding of the nearest bound folder
-    /// that contains `start`. Nothing is guessed. No binding, an unreadable
-    /// folder, or a bound project that no longer exists is an error.
-    pub fn project_for_folder(&self, start: &Path) -> Result<ProjectMeta, CliError> {
-        match self.resolve_binding(start)? {
+    /// that contains `start`, among the bindings and `worktrees` (see
+    /// [`resolve_binding_among`](Self::resolve_binding_among)). Nothing is guessed. No binding,
+    /// an unreadable folder, or a bound project that no longer exists is an error.
+    pub fn project_for_folder_among(
+        &self,
+        start: &Path,
+        worktrees: &[Binding],
+    ) -> Result<ProjectMeta, CliError> {
+        match self.resolve_binding_among(start, worktrees)? {
             Some(resolved) => Ok(resolved.project),
             None => Err(CliError::FolderUnbound {
                 folder: start.display().to_string(),
