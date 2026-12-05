@@ -9,8 +9,8 @@ use crate::domain::{Actor, Changed, ProjectId};
 use crate::error::CliError;
 use crate::file_store::FileStore;
 use crate::file_store::model::HistoryRecord;
+use crate::file_store::ops::save::save_changes;
 use crate::file_store::qa::{Message, MessageState, MessageView, read_message};
-use crate::file_store::transaction::save_batch_locked;
 
 impl FileStore {
     /// Withdraw a message. Withdrawing it again changes nothing. A message that has its reply
@@ -104,7 +104,7 @@ impl FileStore {
                 )?);
             }
         }
-        save_batch_locked(&project_dir, changes)?;
+        save_changes(&project_dir, changes)?;
         Ok(Changed {
             value: view_of(self, project, id)?,
             changed: true,

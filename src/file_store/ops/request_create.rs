@@ -1,17 +1,13 @@
 //! Atomic creation for the simple-request API, including images.
 
-use std::fs;
-
 use chrono::{DateTime, Utc};
 
 use super::super::FileStore;
-use super::super::history::{ParseMode, compose_task, parse_task};
 use super::super::model::SimpleRequestInput;
 use super::super::{io, layout, model, reader, validate};
-use super::{
-    HistoryKind, Transition, lane_end, lock_project, save_project, stamp, transition_event,
-};
-use crate::domain::{Attachment, Column, ProjectId, RunState, validate_attachment, validate_title};
+use super::save::{NewAsset, create_task_folder};
+use super::{lane_end, lock_project, save_project, stamp};
+use crate::domain::{Attachment, Column, ProjectId, validate_attachment, validate_title};
 use crate::error::CliError;
 
 impl FileStore {
@@ -92,108 +88,37 @@ impl FileStore {
         let language = self.explicit_language().unwrap_or_else(|| {
             super::super::history_language::HistoryLanguage::infer(&normalized_body, &title)
         });
+        let agent_id =
+            super::assignment::new_task_agent_id_locked(shared, &project_dir, language, now)?;
         let task = model::TaskFile {
-            format_version: layout::TASK_FORMAT_VERSION,
-            id,
-            title,
-            assignee: crate::domain::Assignee::Ai,
             epic_id: epic.map(|value| value.to_string()),
-            task_status: Column::Todo,
-            agent_status: RunState::Idle,
-            position,
-            draft: None,
-            archived_at: None,
-            request_answers: Vec::new(),
-            created_at: at,
-            updated_at: at,
-            agent_status_changed_at: at,
-            task_status_changed_at: at,
             attachments: stored_attachments,
-            results: Vec::new(),
-            // `simpleRequest` remains readable for compatibility with records
-            // created by older versions, but new tasks no longer store it.
-            simple_request: None,
-            onboarding_sample: None,
-            release_notes_version: None,
-            release_completed_at: None,
-            planned_version: None,
-            held_final: None,
-            agent_id: super::assignment::new_task_agent_id_locked(
-                shared,
-                &project_dir,
-                language,
-                now,
-            )?,
-            assignment_generation: 1,
-            run_connection_id: None,
-            content_digest: None,
-            external_edit: false,
-            history: vec![transition_event(Transition {
-                language,
-                kind: HistoryKind::Created,
-                reason: None,
-                from_task: None,
-                to_task: Column::Todo,
-                from_agent: None,
-                to_agent: RunState::Idle,
+            ..super::task::new_task_file(super::task::NewTaskFields {
+                id,
+                title,
+                assignee: crate::domain::Assignee::Ai,
+                lane: Column::Todo,
+                position,
                 at,
-            })?],
+                agent_id,
+                language,
+            })?
         };
         let full_body = format!("## 元の依頼\n\n{}", normalized_body.trim_end());
         // The card starts in Todo, so it needs what a send needs. A request carries no acceptance
         // conditions of its own, so it is refused until the planning gives it some.
         let full_body = super::ready::ready_text(id, &full_body, language)?.unwrap_or(full_body);
-        let parsed = parse_task(&full_body, ParseMode::NewInput);
-        let markdown =
-            compose_task(&full_body, &parsed.body, None, &task.history).map_err(|defect| {
-                CliError::FileInvalid {
-                    file: format!("tasks/{id}/TASK.md"),
-                    field: defect.field,
-                    reason: defect.reason,
-                }
-            })?;
-
-        let staging_root = project_dir.join(".internal").join("request-staging");
-        if layout::has_symlink_below(&project_dir, &staging_root)
-            .map_err(|e| io::write_error("request-staging", e))?
-            || layout::has_symlink_below(&project_dir, &layout::task_dir(&project_dir, id))
-                .map_err(|e| io::write_error("task", e))?
-        {
-            return Err(io::write_error(
-                "request-staging",
-                "a symbolic link is in the way",
-            ));
+        let markdown = super::task::new_task_markdown(shared, &project_dir, &task, &full_body)?;
+        let mut assets = Vec::with_capacity(request.images.len());
+        for (image, (media_type, _)) in request.images.iter().zip(&attachments) {
+            let ext = layout::asset_extension(media_type)
+                .ok_or_else(|| io::write_error("assets", "unsupported image type"))?;
+            assets.push(NewAsset {
+                file_name: format!("{}.{}", image.id, ext),
+                bytes: &image.bytes,
+            });
         }
-        fs::create_dir_all(&staging_root).map_err(|e| io::write_error("request-staging", e))?;
-        let staging = staging_root
-            .join(io::random_hex(16).map_err(|e| io::write_error("request-staging", e))?);
-        fs::create_dir(&staging).map_err(|e| io::write_error("request-staging", e))?;
-        let result = (|| -> Result<(), CliError> {
-            let mut metadata = model::TaskMetadata::from(&task);
-            metadata.content_digest = Some(super::save::content_digest(markdown.as_bytes()));
-            metadata.acceptance_digest = super::save::acceptance_digest(markdown.as_bytes());
-            io::write_json(&layout::task_json(&staging), &metadata, "task.json")?;
-            io::write_atomic(&layout::task_md(&staging), markdown.as_bytes(), "TASK.md")?;
-            if !request.images.is_empty() {
-                let assets = layout::assets_dir(&staging);
-                fs::create_dir(&assets).map_err(|e| io::write_error("assets", e))?;
-                for (image, (media_type, _)) in request.images.iter().zip(&attachments) {
-                    let ext = layout::asset_extension(media_type)
-                        .ok_or_else(|| io::write_error("assets", "unsupported image type"))?;
-                    let path = assets.join(format!("{}.{}", image.id, ext));
-                    io::write_atomic(&path, &image.bytes, "assets")?;
-                }
-            }
-            let target = layout::task_dir(&project_dir, id);
-            fs::rename(&staging, &target).map_err(|e| io::write_error("task", e))?;
-            io::sync_dir(&layout::tasks_dir(&project_dir))
-                .map_err(|e| io::write_error("tasks", e))?;
-            Ok(())
-        })();
-        if let Err(error) = result {
-            let _ = fs::remove_dir_all(&staging);
-            return Err(error);
-        }
+        create_task_folder(shared, &project_dir, &task, &markdown, &assets)?;
         reader::read_task_locked(shared, project, id)
     }
 }

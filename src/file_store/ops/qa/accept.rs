@@ -9,11 +9,11 @@ use crate::domain::{Actor, Assignee, Column, ProjectId, RunState};
 use crate::error::CliError;
 use crate::file_store::FileStore;
 use crate::file_store::history::{ParseMode, parse_task};
+use crate::file_store::ops::save::save_changes;
 use crate::file_store::qa::{
     Message, MessageState, QaIndex, QuestionView, RequestView, read_message,
 };
 use crate::file_store::reader;
-use crate::file_store::transaction::save_batch_locked;
 
 /// The history entry written when accepted answers resume a task, in English and Japanese.
 fn resume_texts(listed: &str) -> (String, String) {
@@ -105,7 +105,7 @@ impl FileStore {
             }
         };
         let change = message_change(&project_dir, &message, false)?;
-        save_batch_locked(&project_dir, vec![change])?;
+        save_changes(&project_dir, vec![change])?;
         if let Message::Question(question) = &message {
             self.resume_after_answers(project, &project_dir, std::slice::from_ref(question), now)?;
         }
@@ -170,7 +170,7 @@ impl FileStore {
             answered.push(question);
         }
         if !changes.is_empty() {
-            save_batch_locked(&project_dir, changes)?;
+            save_changes(&project_dir, changes)?;
         }
         answered.append(&mut retried);
         if !answered.is_empty() {

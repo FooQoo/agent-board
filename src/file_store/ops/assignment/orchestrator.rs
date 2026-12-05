@@ -91,7 +91,7 @@ impl FileStore {
         let mut connections: ConnectionsFile = load(shared, &connections_path(&dir))?;
         let (record, secret) =
             install_orchestrator_connection_locked(&mut connections, new, stamp(now), |_| Ok(()))?;
-        save(shared, &connections_path(&dir), &connections)?;
+        save_connections(shared, &dir, &connections)?;
         Ok(OrchestratorConnected {
             connection: ConnectionView::from(&record),
             secret,
@@ -136,7 +136,7 @@ impl FileStore {
             return Ok(false);
         };
         record.revoked_at = Some(stamp(now));
-        save(shared, &connections_path(&dir), &connections)?;
+        save_connections(shared, &dir, &connections)?;
         Ok(true)
     }
 }

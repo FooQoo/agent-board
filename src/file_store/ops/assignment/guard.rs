@@ -198,6 +198,6 @@ pub(in crate::file_store::ops) fn create_first_agent_locked(
         created_at: stamp(now),
         archived_at: None,
     });
-    save(shared, &agents_path(dir), &file)?;
+    save_agents(shared, dir, &file)?;
     Ok(id)
 }
