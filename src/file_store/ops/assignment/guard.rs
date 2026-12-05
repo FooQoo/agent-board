@@ -12,8 +12,11 @@ use std::path::Path;
 use super::*;
 use crate::file_store::model::TaskMetadata;
 
+/// How a session finds the secret it writes with.
+type SecretLoader = fn() -> Option<String>;
+
 thread_local! {
-    static SESSION: Cell<Option<fn() -> Option<String>>> = const { Cell::new(None) };
+    static SESSION: Cell<Option<SecretLoader>> = const { Cell::new(None) };
     static EXEMPT: Cell<u32> = const { Cell::new(0) };
 }
 
@@ -23,7 +26,7 @@ pub struct SessionWrites(());
 /// Check every task write of this thread against the session's connection. `load_secret` finds
 /// the secret the session writes with; it is asked at each checked write, so a secret kept after
 /// the command started still counts.
-pub fn enter_session_writes(load_secret: fn() -> Option<String>) -> SessionWrites {
+pub fn enter_session_writes(load_secret: SecretLoader) -> SessionWrites {
     SESSION.with(|s| s.set(Some(load_secret)));
     SessionWrites(())
 }
