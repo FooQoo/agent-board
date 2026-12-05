@@ -48,6 +48,14 @@ impl AgentsFile {
             .min_by_key(|agent| id_number(&agent.id))
     }
 
+    /// The agent of an AI card that names `stored`: that agent, or, when the card names none, the
+    /// first live agent with the execution role. `None` when it names none and no agent has the
+    /// role. This is the one place a card without an agent is given the default one: the card
+    /// views, the run that starts, and every check of who owns a card read it here.
+    pub fn agent_of_card(&self, stored: Option<&str>) -> Option<String> {
+        self.agent_for_role(AgentRole::Execution, stored).ok()
+    }
+
     /// The agent that takes `role`: the chosen one when there is one, otherwise the first live
     /// agent with the role, otherwise an error with the reason. This is the one place that rule
     /// lives; planning a request, running a card that names no agent, and the agent an epic
@@ -69,17 +77,30 @@ impl AgentsFile {
 }
 
 impl crate::file_store::FileStore {
-    /// The first live agent with `role` ([`AgentsFile::first_with_role`]), read without preparing
-    /// one. `None` when no agent has the role or the registry cannot be read.
-    pub(crate) fn first_agent_with_role(
+    /// The agent of the AI card `id` as it runs: its own, or the default one when it names none
+    /// ([`AgentsFile::agent_of_card`]). `None` for a person's card, and for an AI card that names
+    /// no agent when no agent has the execution role.
+    pub(crate) fn agent_of_card(
         &self,
         project: &crate::domain::ProjectId,
-        role: AgentRole,
+        id: i64,
+    ) -> Result<Option<String>, CliError> {
+        let task = crate::file_store::reader::read_task_strict(self.shared_dir(), project, id)?;
+        if task.assignee != crate::domain::Assignee::Ai {
+            return Ok(None);
+        }
+        Ok(self.default_agent_of(project, task.agent_id.as_deref()))
+    }
+
+    /// The agent of an AI card that names `stored` ([`AgentsFile::agent_of_card`]), with the
+    /// registry read without preparing anything.
+    pub(crate) fn default_agent_of(
+        &self,
+        project: &crate::domain::ProjectId,
+        stored: Option<&str>,
     ) -> Option<String> {
         let dir = crate::file_store::layout::project_dir(self.shared_dir(), project);
-        super::registered_agents(self.shared_dir(), &dir)
-            .first_with_role(role)
-            .map(|agent| agent.id.clone())
+        super::registered_agents(self.shared_dir(), &dir).agent_of_card(stored)
     }
 
     /// The live agents that can run a card (the execution role and a tool), in ID order. The
@@ -111,7 +132,11 @@ impl crate::file_store::FileStore {
         let shared = self.shared_dir();
         let dir = crate::file_store::layout::project_dir(shared, project);
         let file: AgentsFile = super::load(shared, &super::agents_path(&dir))?;
-        let id = file.agent_for_role(AgentRole::Execution, agent_id)?;
+        let id = file
+            .agent_of_card(agent_id)
+            .ok_or_else(|| CliError::NoAgentForRole {
+                role: AgentRole::Execution.as_str().into(),
+            })?;
         Ok(file
             .agents
             .into_iter()

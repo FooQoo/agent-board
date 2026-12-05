@@ -72,7 +72,8 @@ impl Db {
         let attempt = self.conn.last_insert_rowid();
         self.conn
             .execute(
-                "INSERT INTO scheduler_dispatches (attempt_id, work_id, state) VALUES (?1, ?2, ?3)",
+                "INSERT INTO scheduler_dispatches (attempt_id, work_id, agent_id, state)
+                 VALUES (?1, ?2, 'A-1', ?3)",
                 rusqlite::params![attempt, work, state],
             )
             .unwrap();
@@ -84,7 +85,10 @@ impl Db {
 
     fn facts(&self, limit: u32) -> HashMap<CardKey, RunFacts> {
         let connection = open_read_only(&self.path).unwrap();
-        read_facts(&connection, None, &|_, _| Some(limit)).unwrap()
+        read_facts(&connection, None, &|_, _| Some(limit), &|_, _| {
+            Some("A-1".to_owned())
+        })
+        .unwrap()
     }
 }
 
@@ -145,9 +149,11 @@ fn the_newest_run_of_a_card_decides() {
 #[test]
 fn a_full_agent_holds_a_queued_run_back_with_its_reason() {
     let db = Db::new();
-    let busy = db.run(1, "doing", "executing", Some("A-1"));
+    let busy = db.run(1, "doing", "executing", None);
     db.dispatch(busy, "running");
-    db.run(2, "doing", "ready", Some("A-1"));
+    // The queued run of card 2 keeps no agent: it starts as its card's, A-1, whose one slot
+    // the running dispatch holds.
+    db.run(2, "doing", "ready", None);
     let full = db.facts(1);
     assert_eq!(derived(&full, 1), (RunState::Running, None));
     assert_eq!(

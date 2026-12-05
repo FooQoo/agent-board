@@ -132,8 +132,7 @@ impl FileStore {
         let at = stamp(now);
         let name_of = |stored: Option<&str>| -> String {
             agents
-                .agent_for_role(AgentRole::Execution, stored)
-                .ok()
+                .agent_of_card(stored)
                 .and_then(|id| agents.agents.iter().find(|a| a.id == id))
                 .map_or_else(|| "(none)".to_string(), |a| a.name.clone())
         };

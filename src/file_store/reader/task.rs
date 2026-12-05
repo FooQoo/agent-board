@@ -289,9 +289,8 @@ pub(crate) fn read_task_locked(
     let project_dir = layout::project_dir(shared, project_id);
     let md_path = layout::task_md(&layout::task_dir(&project_dir, task_id));
     let mut view = task_view(task, body, file_time(&md_path));
-    if view.agent_id.is_none() && view.assignee == crate::domain::Assignee::Ai {
-        view.agent_id = crate::file_store::ops::registered_execution_agent_id(shared, &project_dir);
-    }
+    let agents = crate::file_store::ops::registered_agents(shared, &project_dir);
+    super::snapshot::fill_card_agent(&mut view, &agents);
     attach_epic(&mut view, &read_epics(shared, &project_dir).0);
     qa::apply(&mut view, &QaIndex::load(shared, &project_dir)?);
     Ok(view)

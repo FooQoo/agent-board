@@ -100,8 +100,7 @@ impl FileStore {
             self.shared_dir(),
             &layout::project_dir(self.shared_dir(), project),
         )
-        .first_with_role(AgentRole::Execution)
-        .map(|a| a.id.clone());
+        .agent_of_card(None);
         let name_of = |id: &str| AgentRef {
             id: id.to_string(),
             name: agents

@@ -34,9 +34,12 @@ fn reason(
         .runtime
         .store
         .read(|connection| {
-            Ok(read_facts(connection, Some(project.as_str()), &|_, _| {
-                None
-            })?)
+            Ok(read_facts(
+                connection,
+                Some(project.as_str()),
+                &|_, _| None,
+                &|_, _| None,
+            )?)
         })
         .ok()?;
     let run = all.get(&(project.as_str().to_owned(), run_key))?;

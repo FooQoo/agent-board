@@ -10,16 +10,8 @@ pub(crate) fn registered_agents(shared: &Path, project_dir: &Path) -> AgentsFile
     load(shared, &agents_path(project_dir)).unwrap_or_default()
 }
 
-/// The first live agent with the execution role in a readable project registry: the agent that
-/// runs a card that names none.
-pub(crate) fn registered_execution_agent_id(shared: &Path, project_dir: &Path) -> Option<String> {
-    resolve_agent_id_locked(shared, project_dir, None)
-        .ok()
-        .flatten()
-}
-
-/// The agent of a card: its own, or the first live agent with the execution role when it names
-/// none ([`AgentsFile::first_with_role`]). `None` when it names none and no agent has the role.
+/// The agent of a card: its own, or the default one when it names none
+/// ([`AgentsFile::agent_of_card`]).
 pub(in crate::file_store::ops) fn resolve_agent_id_locked(
     shared: &Path,
     project_dir: &Path,
@@ -29,9 +21,7 @@ pub(in crate::file_store::ops) fn resolve_agent_id_locked(
         return Ok(Some(stored.to_owned()));
     }
     let file: AgentsFile = load(shared, &agents_path(project_dir))?;
-    Ok(file
-        .first_with_role(AgentRole::Execution)
-        .map(|agent| agent.id.clone()))
+    Ok(file.agent_of_card(None))
 }
 
 /// A card that enters Doing with an agent needs that agent to still be live: an archived agent

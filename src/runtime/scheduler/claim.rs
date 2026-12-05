@@ -12,8 +12,9 @@ use crate::runtime::{AttemptState, BoardLane, WorkPhase};
 /// Reads the top-level candidates directly from the board. A work item with an
 /// outstanding reservation comes before fresh work. Rank and id stabilize ties.
 const CANDIDATES: &str = "
-    SELECT w.id, w.phase, w.workspace, sw.provider, c.id, w.project_id, sw.agent_id
+    SELECT w.id, w.phase, w.workspace, sw.provider, c.id, w.project_id, sw.agent_id, b.task_id
     FROM work_items w JOIN scheduler_work sw ON sw.work_id = w.id
+    LEFT JOIN board_runs b ON b.work_id = w.id
     LEFT JOIN execution_contracts c ON c.id = w.current_contract_id
         AND c.work_id = w.id AND c.revision_id IS w.current_revision_id
     LEFT JOIN scheduler_provider_wait gate ON gate.provider = sw.provider
@@ -40,7 +41,10 @@ struct Candidate {
     provider: String,
     contract_id: Option<i64>,
     project: String,
+    /// The agent kept for a run without a card.
     agent_id: Option<String>,
+    /// The card (or the key of an epic's run) the run was started from.
+    task_id: Option<i64>,
 }
 
 struct Reservation {
@@ -92,6 +96,7 @@ impl SchedulerStore {
                     contract_id: row.get(4)?,
                     project: row.get(5)?,
                     agent_id: row.get(6)?,
+                    task_id: row.get(7)?,
                 })
             })?;
 
@@ -101,10 +106,19 @@ impl SchedulerStore {
                     continue;
                 }
                 let provider = Provider::parse(&candidate.provider)?;
-                if !available_providers.contains(&provider)
-                    || self
-                        .agent_limit_in(tx, &candidate.project, candidate.agent_id.as_deref())?
-                        .is_some()
+                if !available_providers.contains(&provider) {
+                    continue;
+                }
+                // The agent is read now, not when the run was queued, so the card's agent as it
+                // is when the run starts is the one that runs it and holds its slot.
+                let agent = self.starting_agent(
+                    &candidate.project,
+                    candidate.agent_id.clone(),
+                    candidate.task_id,
+                );
+                if self
+                    .agent_limit_in(tx, &candidate.project, agent.as_deref())?
+                    .is_some()
                 {
                     continue;
                 }
@@ -127,7 +141,7 @@ impl SchedulerStore {
                     continue;
                 }
 
-                let claim = reserve(tx, candidate, provider, identity)?;
+                let claim = reserve(tx, candidate, provider, agent.as_deref(), identity)?;
                 return Ok(Some(claim));
             }
             Ok(None)
@@ -172,6 +186,7 @@ fn reserve(
     tx: &Transaction<'_>,
     candidate: Candidate,
     provider: Provider,
+    agent: Option<&str>,
     identity: WorkspaceIdentity,
 ) -> Result<Claim, RuntimeError> {
     let work_id = candidate.work_id;
@@ -199,9 +214,9 @@ fn reserve(
         |row| Ok((row.get(0)?,)),
     )?;
     tx.execute(
-        "INSERT INTO scheduler_dispatches (attempt_id, work_id, state)
-         VALUES (?1, ?2, 'reserved')",
-        params![attempt_id, work_id.0],
+        "INSERT INTO scheduler_dispatches (attempt_id, work_id, agent_id, state)
+         VALUES (?1, ?2, ?3, 'reserved')",
+        params![attempt_id, work_id.0, agent],
     )?;
     tx.execute(
         "INSERT INTO scheduler_workspaces (work_id, path, fingerprint)

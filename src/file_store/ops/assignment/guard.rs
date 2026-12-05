@@ -167,8 +167,8 @@ pub(in crate::file_store::ops) fn new_task_agent_id_locked(
     now: DateTime<Utc>,
 ) -> Result<Option<String>, CliError> {
     let file: AgentsFile = load(shared, &agents_path(dir))?;
-    if let Some(agent) = file.first_with_role(AgentRole::Execution) {
-        return Ok(Some(agent.id.clone()));
+    if let Some(agent) = file.agent_of_card(None) {
+        return Ok(Some(agent));
     }
     if file.agents.iter().any(|agent| agent.archived_at.is_none()) {
         return Ok(None);

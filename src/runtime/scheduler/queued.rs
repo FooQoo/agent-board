@@ -266,6 +266,34 @@ mod tests {
             work
         }
 
+        /// The run of a board card as the board queues it: with no agent kept, so it starts as
+        /// the card's agent.
+        fn work_for_card(&self, dir: usize, card: i64) -> WorkId {
+            self.rank.set(self.rank.get() + 1);
+            let work = self
+                .store
+                .create_work(NewWork {
+                    project_id: self.project.as_str(),
+                    workspace: &self.dirs[dir],
+                    kind: WorkKind::Task,
+                    parent_epic_id: None,
+                    title: "card",
+                    rank: self.rank.get(),
+                })
+                .unwrap()
+                .id;
+            self.scheduler
+                .configure_agent_work(work, Provider::ClaudeCode, false, None)
+                .unwrap();
+            self.store
+                .authorize_direct_execution(work, b"brief", "human", 1)
+                .unwrap();
+            self.store
+                .link_board_run(work, self.project.as_str(), card)
+                .unwrap();
+            work
+        }
+
         fn hold(&self, dir: usize) -> Option<Hold> {
             self.scheduler
                 .run_hold(&self.project, &self.agent, &self.dirs[dir])
@@ -426,6 +454,58 @@ mod tests {
         dispatch_queued(&fx.scheduler, &runner, 12, &P);
         assert_eq!(adapter.starts.get(), 2);
         assert!(fx.scheduler.queued_board_runs().unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_queued_card_run_starts_as_the_agent_its_card_has_when_it_starts() {
+        let fx = Fixture::new();
+        let adapter = Fake::default();
+        let runner = RuntimeRunner::new(&fx.store, &fx.scheduler, &adapter);
+        let now = crate::clock::now();
+        let card = fx
+            .files
+            .create_task(
+                &fx.project,
+                crate::domain::NewTask {
+                    title: "Card".into(),
+                    description: "---\nacceptance:\n  - id: AC-1\n    text: Works\n    done: false\n---\n\nx\n"
+                        .into(),
+                    assignee: crate::domain::Assignee::Ai,
+                    actor: crate::domain::Actor::Human,
+                    draft: None,
+                },
+                now,
+            )
+            .unwrap()
+            .id;
+        let other = fx
+            .files
+            .register_agent(
+                &fx.project,
+                "Codex",
+                AgentRoles::BOTH,
+                Some("claude-code"),
+                now,
+            )
+            .unwrap()
+            .id;
+        // The first agent's one slot is taken, so the card's run waits to start.
+        let busy = fx.work(1, false, Some(card + 100));
+        runner.dispatch_work_now(busy, 10, &P).unwrap().unwrap();
+        // A card's run keeps no agent of its own.
+        let queued = fx.work_for_card(0, card);
+        assert!(fx.scheduler.queued_agent_limit(queued).unwrap().is_some());
+
+        // The card is given to the other agent while its run waits: the run starts as that agent.
+        fx.files
+            .assign_task_agent(&fx.project, card, Some(&other), now)
+            .unwrap();
+        assert!(fx.scheduler.queued_agent_limit(queued).unwrap().is_none());
+        let claim = runner.dispatch_work_now(queued, 11, &P).unwrap().unwrap();
+        assert_eq!(
+            fx.store.attempt_agent(claim.attempt_id).unwrap().as_deref(),
+            Some(other.as_str())
+        );
     }
 
     #[test]

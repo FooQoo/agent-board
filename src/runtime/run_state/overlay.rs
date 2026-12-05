@@ -101,7 +101,11 @@ pub fn overlay_tasks(shared: &Path, project: &ProjectId, tasks: &mut [TaskView])
         let agent = files.registered_agent(&project, agent).ok().flatten()?;
         Some(agent.max_sessions.get())
     };
-    let Ok(facts) = read_facts(&connection, Some(project.as_str()), &limit) else {
+    let card_agent = |project: &str, id: i64| {
+        let project = project.parse::<ProjectId>().ok()?;
+        files.agent_of_card(&project, id).ok().flatten()
+    };
+    let Ok(facts) = read_facts(&connection, Some(project.as_str()), &limit, &card_agent) else {
         return;
     };
     let Ok(epics) = read_epic_run_keys(&connection, Some(project.as_str())) else {
@@ -142,8 +146,13 @@ pub fn is_board_managed(
     let Some(connection) = open_read_only_checked(&database)? else {
         return Ok(false);
     };
-    let facts =
-        read_facts(&connection, Some(project.as_str()), &|_, _| None).map_err(database_error)?;
+    let facts = read_facts(
+        &connection,
+        Some(project.as_str()),
+        &|_, _| None,
+        &|_, _| None,
+    )
+    .map_err(database_error)?;
     let epics = read_epic_run_keys(&connection, Some(project.as_str())).map_err(database_error)?;
     let key = |task_id: i64| (project.as_str().to_owned(), task_id);
     let own = facts.get(&key(task_id));

@@ -155,7 +155,7 @@ The existing Agent Board board continues to read its own file store.
 ## Agent Board scheduler and workspace leases
 
 The scheduler atomically claims authorized top-level work whose referenced documents pass
-integrity checks. A board run keeps the project and agent ID selected when it was queued.
+integrity checks. A card's run reads its agent from the card when it is claimed, and a run without a card (an epic's run or a request's planning run) keeps the agent chosen when it was queued; the claim records it on the dispatch.
 The claim transaction counts unreleased dispatches for that pair and reads the agent’s
 current `maxSessions` from its registry. Planning and execution share those slots. An unknown
 stop retains a slot, and an execution paused safely for a question frees its slot while

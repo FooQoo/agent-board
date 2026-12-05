@@ -44,9 +44,13 @@ pub(super) fn refresh_run_states(state: &Arc<AppState>) {
         let agent = files.registered_agent(&project, agent).ok().flatten()?;
         Some(agent.max_sessions.get())
     };
+    let card_agent = |project: &str, id: i64| {
+        let project = project.parse::<ProjectId>().ok()?;
+        files.agent_of_card(&project, id).ok().flatten()
+    };
     let (facts, epics) = match state.runtime.store.read(|connection| {
         Ok((
-            read_facts(connection, None, &limit)?,
+            read_facts(connection, None, &limit, &card_agent)?,
             read_epic_run_keys(connection, None)?,
         ))
     }) {

@@ -144,12 +144,13 @@ pub(crate) fn enqueue_card_run(
         title: run.title,
         rank: run.rank,
     })?;
-    state.runtime.scheduler.configure_agent_work(
-        item.id,
-        run.provider,
-        false,
-        Some(run.agent_id),
-    )?;
+    // A card's run keeps no agent of its own: it starts as the card's agent, read from the card
+    // when it starts. An epic's run has no card, so its agent is kept with the run.
+    let kept_agent = crate::runtime::is_run_key(run.task_id).then_some(run.agent_id);
+    state
+        .runtime
+        .scheduler
+        .configure_agent_work(item.id, run.provider, false, kept_agent)?;
     let files = FileStore::open(&state.shared);
     let pending = pending_notes(&files, run.project, run.task_id);
     let texts: Vec<String> = pending.iter().map(|n| n.body.clone()).collect();

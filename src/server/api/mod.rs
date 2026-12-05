@@ -1,5 +1,6 @@
 //! The board router and its routes; the handlers live in the submodules, grouped as the routes are.
 
+mod agent_change;
 mod agents;
 mod archive;
 mod archive_page;

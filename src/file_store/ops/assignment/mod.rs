@@ -54,8 +54,8 @@ pub use orchestrator_approve::{
     ApprovedVia, ORCHESTRATOR_IDLE_HOURS, OrchestratorView, RunsBoardWork,
 };
 pub use planning_agent::PlanningAgent;
+pub(crate) use registry::registered_agents;
 pub(in crate::file_store::ops) use registry::{ensure_agent_live_locked, resolve_agent_id_locked};
-pub(crate) use registry::{registered_agents, registered_execution_agent_id};
 pub use roles::AgentRole;
 pub use run_cards::RunCards;
 pub(crate) use store::digest_of;

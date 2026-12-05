@@ -209,12 +209,23 @@ pub(super) async fn assign_task_agent(
         Ok(id) => id,
         Err(response) => return *response,
     };
+    let assigned = project.clone();
     let saved = with_request_files(&state, &headers, move |files| {
-        files.assign_task_agent(&project, id, input.agent_id.as_deref(), SystemClock.now())
+        let before = files.agent_of_card(&assigned, id).ok().flatten();
+        files
+            .assign_task_agent(&assigned, id, input.agent_id.as_deref(), SystemClock.now())
+            .map(|task| (before, task))
     })
     .await;
     match saved {
-        Ok(task) => {
+        Ok((before, task)) => {
+            // The card's run follows the card's agent (see `agent_change`).
+            if let Some(agent) = task.agent_id.as_deref()
+                && before.as_deref() != Some(agent)
+            {
+                super::agent_change::follow_agent_change(&state, &headers, &project, id, agent)
+                    .await;
+            }
             refresh_index(&state);
             json_response(StatusCode::OK, &json!({"task": task}))
         }

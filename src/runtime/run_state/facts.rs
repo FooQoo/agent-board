@@ -57,11 +57,14 @@ pub fn database_error(error: rusqlite::Error) -> CliError {
 }
 
 /// The facts of the newest run of each card, for one project or for all. `session_limit` gives
-/// the session limit of an agent (`project`, `agent`), which only a run that waits to start needs.
+/// the session limit of an agent (`project`, `agent`), and `card_agent` the agent of a card
+/// (`project`, `card`) as its file names it now, which only a run that waits to start needs: it
+/// starts as its card's agent.
 pub fn read_facts(
     connection: &Connection,
     project: Option<&str>,
     session_limit: &dyn Fn(&str, &str) -> Option<u32>,
+    card_agent: &dyn Fn(&str, i64) -> Option<String>,
 ) -> rusqlite::Result<HashMap<CardKey, RunFacts>> {
     let mut statement = connection.prepare(
         "SELECT b.project_id, b.task_id, w.lane, w.phase, w.id, w.workspace, sw.agent_id,
@@ -117,6 +120,11 @@ pub fn read_facts(
             && run.waiting_reason.is_none()
             && run.stopped_at.is_none()
             && run.ended_at.is_none();
+        let agent = if queued && agent.is_none() && !crate::runtime::is_run_key(task_id) {
+            card_agent(&project_id, task_id)
+        } else {
+            agent
+        };
         if let (true, Some(agent)) = (queued, agent)
             && let Some(limit) = session_limit(&project_id, &agent)
         {
@@ -179,9 +187,8 @@ pub fn run_of_card<'a>(
 fn busy_sessions(connection: &Connection, project: &str, agent: &str) -> rusqlite::Result<i64> {
     connection.query_row(
         "SELECT COUNT(*) FROM scheduler_dispatches d
-         JOIN scheduler_work sw ON sw.work_id = d.work_id
          JOIN work_items w ON w.id = d.work_id
-         WHERE d.state != 'released' AND w.project_id = ?1 AND sw.agent_id = ?2
+         WHERE d.state != 'released' AND w.project_id = ?1 AND d.agent_id = ?2
             AND d.work_id NOT IN (SELECT work_id FROM scheduler_waiting)",
         [project, agent],
         |row| row.get(0),

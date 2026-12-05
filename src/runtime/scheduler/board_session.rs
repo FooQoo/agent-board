@@ -42,9 +42,11 @@ impl BoardSessions {
         else {
             return Ok(None);
         };
+        // The agent the attempt was reserved for: the card's agent when the run started, or the
+        // one kept for a run without a card.
         let configured = self
             .store
-            .run_agent(claim.work_id)
+            .attempt_agent(claim.attempt_id)
             .map_err(|e| failed(&e))?;
         let request_id = match &link {
             BoardRunLink::Request { request_id, .. } => Some(request_id.clone()),
@@ -68,9 +70,7 @@ impl BoardSessions {
                 task_id,
             } => {
                 let project = project_id.parse::<ProjectId>().map_err(|e| failed(&e))?;
-                let task = crate::runtime::run_state::view::task(&self.files, &project, task_id)
-                    .map_err(|e| failed(&e))?;
-                let Some(agent_id) = configured.or(task.agent_id) else {
+                let Some(agent_id) = configured else {
                     return Ok(None);
                 };
                 (project, agent_id, Some(task_id))
