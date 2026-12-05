@@ -174,7 +174,7 @@ impl FileStore {
             now,
             |_| Ok(()),
         )?;
-        save(shared, &connections_path(&dir), &connections)?;
+        save_connections(shared, &dir, &connections)?;
         Ok(Connected {
             agent: view_of(&agent, &connections),
             connection: ConnectionView::from(&record),
@@ -282,7 +282,7 @@ impl FileStore {
             ),
             now,
         )?;
-        save(shared, &connections_path(&dir), &connections)?;
+        save_connections(shared, &dir, &connections)?;
         Ok(paused)
     }
 }

@@ -9,8 +9,8 @@ use super::message_change;
 use crate::domain::{Actor, ProjectId};
 use crate::error::CliError;
 use crate::file_store::FileStore;
+use crate::file_store::ops::save::save_changes;
 use crate::file_store::qa::{Message, MessageState, Plan, PlanState, RequestView, read_message};
-use crate::file_store::transaction::save_batch_locked;
 
 fn not_a_request(id: &str) -> CliError {
     CliError::InvalidValue {
@@ -55,7 +55,7 @@ impl FileStore {
         request.accepted_at = Some(stamp(now));
         request.plan = Some(Plan::started());
         let message = Message::Request(request.clone());
-        save_batch_locked(
+        save_changes(
             &project_dir,
             vec![message_change(&project_dir, &message, false)?],
         )?;
@@ -90,7 +90,7 @@ impl FileStore {
         }
         request.plan = Some(Plan::started());
         let message = Message::Request(request.clone());
-        save_batch_locked(
+        save_changes(
             &project_dir,
             vec![message_change(&project_dir, &message, false)?],
         )?;
@@ -122,7 +122,7 @@ impl FileStore {
                 ..ended
             });
             let message = Message::Request(request.clone());
-            save_batch_locked(
+            save_changes(
                 &project_dir,
                 vec![message_change(&project_dir, &message, false)?],
             )?;

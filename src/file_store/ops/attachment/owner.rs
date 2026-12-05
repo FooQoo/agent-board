@@ -4,12 +4,11 @@ use std::path::Path;
 
 use crate::domain::{Attachment, ProjectId};
 use crate::error::CliError;
-use crate::file_store::io;
 use crate::file_store::layout;
 use crate::file_store::model::{AttachmentOwner, EpicFile, TaskFile};
 use crate::file_store::reader;
 
-use super::super::epic::read_epic_file;
+use super::super::epic::{read_epic_file, save_epic};
 use super::super::save_task;
 use chrono::{DateTime, Utc};
 
@@ -116,9 +115,6 @@ pub(super) fn load(
 pub(super) fn save(shared: &Path, project_dir: &Path, loaded: &Loaded) -> Result<(), CliError> {
     match loaded {
         Loaded::Task(task) => save_task(shared, project_dir, task),
-        Loaded::Epic(epic) => {
-            let path = layout::epic_file(&layout::epic_dir(project_dir, &epic.id));
-            io::write_json(&path, epic, &layout::shared_label(shared, &path))
-        }
+        Loaded::Epic(epic) => save_epic(shared, &layout::epic_dir(project_dir, &epic.id), epic),
     }
 }

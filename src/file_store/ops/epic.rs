@@ -93,7 +93,7 @@ fn random_color<'a>(used: impl Iterator<Item = &'a str> + Clone) -> Result<Strin
     Err(io::write_error("epic.json", "no free color could be drawn"))
 }
 
-fn save_epic(shared: &Path, dir: &Path, file: &EpicFile) -> Result<(), CliError> {
+pub(super) fn save_epic(shared: &Path, dir: &Path, file: &EpicFile) -> Result<(), CliError> {
     let path = layout::epic_file(dir);
     io::write_json(&path, file, &layout::shared_label(shared, &path))
 }

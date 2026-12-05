@@ -12,10 +12,10 @@ use crate::domain::ProjectId;
 use crate::error::CliError;
 use crate::file_store::FileStore;
 use crate::file_store::model::HistoryRecord;
+use crate::file_store::ops::save::{BatchFailure, save_changes_reporting};
 use crate::file_store::qa::{
     self, AnswerVia, Message, MessageState, QaIndex, Question, QuestionView, Reply,
 };
-use crate::file_store::transaction::{BatchFailure, save_batch_reporting};
 use crate::file_store::validate;
 
 /// One answer as a person gives it: a choice, a text, or both.
@@ -286,7 +286,7 @@ impl FileStore {
                 .map_err(BatchFailure::before)?,
             );
         }
-        save_batch_reporting(project_dir, changes)?;
+        save_changes_reporting(project_dir, changes)?;
         Ok(ids)
     }
 }

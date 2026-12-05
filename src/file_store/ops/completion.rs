@@ -74,11 +74,7 @@ impl FileStore {
                 // would change its modification time and make an unchanged task look edited.
                 metadata.content_digest = Some(exact_digest);
                 metadata.acceptance_digest = Some(digest);
-                let mut json = serde_json::to_vec_pretty(&metadata)
-                    .map_err(|error| super::super::io::write_error("task.json", error))?;
-                json.push(b'\n');
-                let label = super::super::layout::shared_label(shared, &meta_path);
-                super::super::io::write_atomic(&meta_path, &json, &label)?;
+                super::save::save_task_metadata_only(shared, &project_dir, id, &metadata)?;
                 changed = true;
             }
             let Ok(loaded) = reader::read_task_lenient(shared, project, id) else {

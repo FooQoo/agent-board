@@ -30,7 +30,7 @@ impl FileStore {
         let id = record.id.clone();
         if at - record.last_activity_at >= Duration::seconds(TOUCH_INTERVAL_SECONDS) {
             record.last_activity_at = at;
-            save(shared, &connections_path(&dir), &connections)?;
+            save_connections(shared, &dir, &connections)?;
         }
         Ok(Some(id))
     }
@@ -72,7 +72,7 @@ impl FileStore {
         record.revoked_at = Some(stamp(now));
         let view = OrchestratorView::from(&*record);
         let secret_of = secret_owner(record);
-        save(shared, &connections_path(&dir), &connections)?;
+        save_connections(shared, &dir, &connections)?;
         forget_secrets(shared, secret_of.into_iter());
         Ok(Some(view))
     }
@@ -112,7 +112,7 @@ impl FileStore {
             }
         }
         if !ended.is_empty() {
-            save(shared, &connections_path(&dir), &connections)?;
+            save_connections(shared, &dir, &connections)?;
             forget_secrets(shared, secrets.into_iter());
         }
         Ok(ended)

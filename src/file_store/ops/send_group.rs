@@ -14,8 +14,8 @@ use crate::domain::{Actor, Changed, Column, Draft, ProjectId, check_send, check_
 use crate::error::CliError;
 use crate::file_store::FileStore;
 use crate::file_store::model::TaskFile;
+use crate::file_store::ops::save::save_changes;
 use crate::file_store::reader;
-use crate::file_store::transaction::save_batch_locked;
 use crate::file_store::validate::EpicId;
 
 use super::epic::read_epic_file;
@@ -129,7 +129,7 @@ impl FileStore {
                 markdown.as_deref(),
             )?);
         }
-        save_batch_locked(&project_dir, changes)?;
+        save_changes(&project_dir, changes)?;
         let mut epics: Vec<EpicCount> = counts
             .into_iter()
             .map(|(epic_id, count)| EpicCount { epic_id, count })

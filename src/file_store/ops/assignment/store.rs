@@ -56,12 +56,48 @@ pub(super) fn load<T: serde::de::DeserializeOwned + Default>(
     })
 }
 
-pub(super) fn save<T: Serialize>(
+/// Save `agents.json`. Nothing else writes the file.
+pub(super) fn save_agents(
     shared: &std::path::Path,
-    path: &std::path::Path,
-    value: &T,
+    project_dir: &std::path::Path,
+    agents: &AgentsFile,
 ) -> Result<(), CliError> {
-    io::write_json(path, value, &layout::shared_label(shared, path))
+    let path = agents_path(project_dir);
+    io::write_json(&path, agents, &layout::shared_label(shared, &path))
+}
+
+/// Save `.internal/connections.json`. Nothing else writes the file, apart from
+/// [`connections_change`] for a change that must commit with a message.
+pub(super) fn save_connections(
+    shared: &std::path::Path,
+    project_dir: &std::path::Path,
+    connections: &ConnectionsFile,
+) -> Result<(), CliError> {
+    let path = connections_path(project_dir);
+    io::write_json(&path, connections, &layout::shared_label(shared, &path))
+}
+
+/// `connections` as one change of a batch, so it commits together with the other files of the
+/// batch or not at all.
+pub(super) fn connections_change(
+    shared: &std::path::Path,
+    project_dir: &std::path::Path,
+    connections: &ConnectionsFile,
+) -> Result<crate::file_store::ops::save::FileChange, CliError> {
+    let path = connections_path(project_dir);
+    let label = layout::shared_label(shared, &path);
+    let old = match std::fs::read(&path) {
+        Ok(bytes) => Some(bytes),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+        Err(e) => return Err(io::read_error(&label, e)),
+    };
+    let mut new = serde_json::to_vec_pretty(connections).map_err(|e| io::write_error(&label, e))?;
+    new.push(b'\n');
+    Ok(crate::file_store::ops::save::FileChange {
+        target: std::path::PathBuf::from(".internal/connections.json"),
+        old,
+        new: Some(new),
+    })
 }
 
 pub(super) fn check_text(field: &str, text: &str, max: usize) -> Result<String, CliError> {
@@ -238,7 +274,7 @@ fn authorize_locked_inner(
     authorize(&verified)?;
     if touch && now - record.last_activity_at >= Duration::seconds(TOUCH_INTERVAL_SECONDS) {
         record.last_activity_at = now;
-        save(shared, &path, &connections)?;
+        save_connections(shared, dir, &connections)?;
     }
     Ok(verified)
 }

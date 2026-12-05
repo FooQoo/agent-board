@@ -38,8 +38,8 @@ use crate::error::CliError;
 use crate::file_store::history::{ParseMode, parse_task};
 use crate::file_store::io;
 use crate::file_store::model::{Choice, TaskFile};
+use crate::file_store::ops::save::FileChange;
 use crate::file_store::qa::{self, Message, QaIndex, render_message};
-use crate::file_store::transaction::FileChange;
 use crate::file_store::{layout, reader};
 
 /// The bytes of a message file as it is stored.
