@@ -7,7 +7,7 @@ use super::workspace::WorkspaceIdentity;
 use super::{
     AttemptId, Claim, Provider, RuntimeError, SchedulerStore, SessionId, SessionPhase, WorkId,
 };
-use crate::runtime::{AttemptState, BoardLane, WorkPhase};
+use crate::runtime::{AttemptState, BoardLane, WorkPhase, resources};
 
 /// Reads the top-level candidates directly from the board. A work item with an
 /// outstanding reservation comes before fresh work. Rank and id stabilize ties.
@@ -213,16 +213,8 @@ fn reserve(
         params![session_id.0, epoch, AttemptState::Starting, contract_id],
         |row| Ok((row.get(0)?,)),
     )?;
-    tx.execute(
-        "INSERT INTO scheduler_dispatches (attempt_id, work_id, agent_id, state)
-         VALUES (?1, ?2, ?3, 'reserved')",
-        params![attempt_id, work_id.0, agent],
-    )?;
-    tx.execute(
-        "INSERT INTO scheduler_workspaces (work_id, path, fingerprint)
-         VALUES (?1, ?2, ?3) ON CONFLICT(work_id) DO NOTHING",
-        params![work_id.0, candidate.workspace, identity.fingerprint()],
-    )?;
+    resources::slot::allocate(tx, AttemptId(attempt_id), work_id, agent)?;
+    resources::reservation::allocate(tx, work_id, &candidate.workspace, &identity.fingerprint())?;
     match phase {
         SessionPhase::Execution => {
             tx.execute(

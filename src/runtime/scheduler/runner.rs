@@ -44,11 +44,16 @@ pub trait ProviderAdapter {
     fn start_session(&self, request: &LaunchRequest) -> Result<LaunchHandle, AdapterError>;
     fn probe_session(&self, claim: &Claim, process: Option<&ProcessIdentity>) -> ProbeState;
 
-    /// Open the connection a session started from a board task works under, and return its
+    /// Allocate the connection a session started from the board works under, and return its
     /// secret. An adapter that opens none returns `None`.
-    fn open_connection(&self, _claim: &Claim) -> Result<Option<String>, AdapterError> {
+    fn allocate_connection(&self, _claim: &Claim) -> Result<Option<String>, AdapterError> {
         Ok(None)
     }
+
+    /// Release the connection [`allocate_connection`](Self::allocate_connection) gave this
+    /// claim, if any. The runner calls it when the session could not be started; an adapter
+    /// releases it itself when a started session ends.
+    fn release_connection(&self, _claim: &Claim) {}
 }
 
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
@@ -125,14 +130,23 @@ impl<'a> RuntimeRunner<'a> {
 
         let started = self
             .adapter
-            .open_connection(&claim)
+            .allocate_connection(&claim)
             .and_then(|connection_secret| {
-                self.adapter.start_session(&LaunchRequest {
-                    claim: claim.clone(),
-                    contract_document,
-                    is_direct_execution,
-                    connection_secret,
-                })
+                self.adapter
+                    .start_session(&LaunchRequest {
+                        claim: claim.clone(),
+                        contract_document,
+                        is_direct_execution,
+                        connection_secret,
+                    })
+                    // A session that did not start gives its connection back, whichever step
+                    // of the start failed. One that may have started keeps it until a probe
+                    // finds out how it ended.
+                    .inspect_err(|error| {
+                        if *error != AdapterError::LaunchUncertain {
+                            self.adapter.release_connection(&claim);
+                        }
+                    })
             });
         match started {
             Ok(handle) => {
@@ -227,6 +241,7 @@ mod tests {
         launches: RefCell<Vec<LaunchRequest>>,
         next_start: RefCell<Result<LaunchHandle, AdapterError>>,
         probes: RefCell<HashMap<i64, ProbeState>>,
+        released: RefCell<Vec<i64>>,
     }
 
     impl FakeAdapter {
@@ -241,6 +256,7 @@ mod tests {
                     native_id: Some("native-1".into()),
                 })),
                 probes: RefCell::new(HashMap::new()),
+                released: RefCell::new(Vec::new()),
             }
         }
     }
@@ -257,6 +273,10 @@ mod tests {
                 .get(&claim.attempt_id.0)
                 .cloned()
                 .unwrap_or(ProbeState::Unknown)
+        }
+
+        fn release_connection(&self, claim: &Claim) {
+            self.released.borrow_mut().push(claim.attempt_id.0);
         }
     }
 
@@ -499,5 +519,38 @@ mod tests {
             .unwrap()
             .unwrap();
         assert_eq!(after.work_id, work2);
+    }
+
+    #[test]
+    fn a_session_that_did_not_start_gives_its_connection_back() {
+        let (_root, store, scheduler, work) = setup();
+        scheduler
+            .configure_work(work, Provider::ClaudeCode, false)
+            .unwrap();
+        store
+            .authorize_direct_execution(work, b"brief", "human", 10)
+            .unwrap();
+        let adapter = FakeAdapter::new();
+        let runner = RuntimeRunner::new(&store, &scheduler, &adapter);
+
+        // Whichever step of the start failed, the connection allocated for it is released.
+        *adapter.next_start.borrow_mut() = Err(AdapterError::Failed("no log folder".into()));
+        assert_eq!(
+            runner
+                .dispatch_work_now(work, 11, &[Provider::ClaudeCode])
+                .unwrap(),
+            None
+        );
+        assert_eq!(adapter.released.borrow().len(), 1);
+
+        // A start that may have happened keeps its connection until a probe finds out.
+        *adapter.next_start.borrow_mut() = Err(AdapterError::LaunchUncertain);
+        assert_eq!(
+            runner
+                .dispatch_work_now(work, 200, &[Provider::ClaudeCode])
+                .unwrap(),
+            None
+        );
+        assert_eq!(adapter.released.borrow().len(), 1);
     }
 }

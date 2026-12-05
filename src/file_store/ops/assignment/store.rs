@@ -67,14 +67,19 @@ pub(super) fn save_agents(
 }
 
 /// Save `.internal/connections.json`. Nothing else writes the file, apart from
-/// [`connections_change`] for a change that must commit with a message.
+/// [`connections_change`] for a change that must commit with a message. Both save only the
+/// active connections (see `revoke::kept`).
 pub(super) fn save_connections(
     shared: &std::path::Path,
     project_dir: &std::path::Path,
     connections: &ConnectionsFile,
 ) -> Result<(), CliError> {
     let path = connections_path(project_dir);
-    io::write_json(&path, connections, &layout::shared_label(shared, &path))
+    io::write_json(
+        &path,
+        &kept(connections),
+        &layout::shared_label(shared, &path),
+    )
 }
 
 /// `connections` as one change of a batch, so it commits together with the other files of the
@@ -91,7 +96,8 @@ pub(super) fn connections_change(
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
         Err(e) => return Err(io::read_error(&label, e)),
     };
-    let mut new = serde_json::to_vec_pretty(connections).map_err(|e| io::write_error(&label, e))?;
+    let mut new =
+        serde_json::to_vec_pretty(&kept(connections)).map_err(|e| io::write_error(&label, e))?;
     new.push(b'\n');
     Ok(crate::file_store::ops::save::FileChange {
         target: std::path::PathBuf::from(".internal/connections.json"),

@@ -27,10 +27,7 @@ pub enum Hold {
     Reserved(String),
 }
 
-/// SQL condition (with `{w}` for the work id column) true when the latest session of a work
-/// item is a planning session.
-pub(super) const PLANNING_ONLY: &str = "(SELECT s.phase FROM sessions s WHERE s.work_id = {w}
-        ORDER BY s.id DESC LIMIT 1) = 'planning'";
+pub(super) use crate::runtime::resources::reservation::PLANNING_ONLY;
 
 impl SchedulerStore {
     /// Full capacity is calculated inside the same transaction as a claim when dispatching.
@@ -191,7 +188,7 @@ impl SchedulerStore {
 
 impl crate::runtime::RuntimeStore {
     /// The agent an attempt runs as, fixed when it was reserved. IDs are scoped to the project.
-    pub(super) fn attempt_agent(
+    pub(crate) fn attempt_agent(
         &self,
         attempt: super::AttemptId,
     ) -> Result<Option<String>, RuntimeError> {

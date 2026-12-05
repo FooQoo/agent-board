@@ -83,6 +83,7 @@ impl Fx {
                 "claude-code",
                 "board run",
                 RunScope::Card { task_id: id },
+                None,
                 at,
             )
             .unwrap();
@@ -191,6 +192,7 @@ fn a_new_run_of_the_same_card_replaces_its_earlier_run_only() {
             "claude-code",
             "board run",
             RunScope::Card { task_id: card },
+            None,
             t0(),
         )
         .unwrap();
@@ -218,6 +220,7 @@ fn a_planning_run_cuts_off_no_card_run() {
             RunScope::Request {
                 request_id: "Q-1".into(),
             },
+            None,
             t0(),
         )
         .unwrap();
@@ -231,6 +234,7 @@ fn a_planning_run_cuts_off_no_card_run() {
             RunScope::Request {
                 request_id: "Q-1".into(),
             },
+            None,
             t0(),
         )
         .unwrap();

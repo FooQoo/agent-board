@@ -158,6 +158,7 @@ impl Fx {
                 "claude-code",
                 "board run",
                 RunScope::Card { task_id: self.key },
+                None,
                 t0(),
             )
             .unwrap();

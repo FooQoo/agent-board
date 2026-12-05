@@ -11,9 +11,10 @@ use super::driver::{Attach, LiveDriver};
 use super::live::LiveHub;
 use super::output::{Observed, error_path, follow_with, output_path, session_id_in};
 use super::runner::{AdapterError, LaunchHandle, LaunchRequest, ProbeState, ProviderAdapter};
-use super::{BoardSessions, Claim, ProcessIdentity};
+use super::{CardNotes, Claim, ProcessIdentity};
 use crate::file_store::session_secret::SECRET_ENV;
 use crate::foundation::process::{STOP_GRACE, fingerprint_of, is_alive_as, stop_group};
+use crate::runtime::resources::RunConnections;
 use crate::runtime::{RuntimeStore, SessionPhase};
 
 mod command;
@@ -53,8 +54,12 @@ pub struct CliProviderAdapter {
     stop_grace: Duration,
     /// Where the end of a run started from a board task is recorded, when set.
     store: Option<RuntimeStore>,
-    /// Opens and revokes the connection of a session started from a board task, when set.
-    sessions: Option<BoardSessions>,
+    /// Allocates and releases the connection of a session started from the board, when set.
+    connections: Option<RunConnections>,
+    /// Writes notes on the card a session was started from, when set.
+    sessions: Option<CardNotes>,
+    /// The attempts whose orphan could not be stopped and was reported once.
+    unstoppable: Mutex<std::collections::HashSet<i64>>,
     /// Where live sessions are registered; without it every child runs one-shot.
     hub: Option<LiveHub>,
     /// The board's data area, which the planning run of a request needs to write, when set.
@@ -69,7 +74,9 @@ impl CliProviderAdapter {
             log_dir: log_dir.to_path_buf(),
             stop_grace: STOP_GRACE,
             store: None,
+            connections: None,
             sessions: None,
+            unstoppable: Mutex::default(),
             hub: None,
             data_dir: None,
         }
@@ -79,7 +86,8 @@ impl CliProviderAdapter {
     /// from a board task the connection of its agent in the files under `shared`.
     pub fn with_board(store: RuntimeStore, shared: &Path, log_dir: &Path) -> Self {
         Self {
-            sessions: Some(BoardSessions::new(shared, store.clone())),
+            connections: Some(RunConnections::new(shared, store.clone())),
+            sessions: Some(CardNotes::new(shared, store.clone())),
             store: Some(store),
             data_dir: Some(shared.to_path_buf()),
             ..Self::with_log_dir(log_dir)
@@ -96,8 +104,9 @@ impl CliProviderAdapter {
 
 impl ProviderAdapter for CliProviderAdapter {
     fn start_session(&self, request: &LaunchRequest) -> Result<LaunchHandle, AdapterError> {
+        // A start that fails at any step returns an error, and the runner releases the
+        // connection allocated for it (see `ProviderAdapter::release_connection`).
         if let Some(reason) = super::acp::external_refusal(request) {
-            self.close_connection(&request.claim);
             return Err(AdapterError::Failed(reason));
         }
         let prompt = match request.claim.phase {
@@ -146,10 +155,9 @@ impl ProviderAdapter for CliProviderAdapter {
             Some(secret) => command.env(SECRET_ENV, secret),
             None => command.env_remove(SECRET_ENV),
         };
-        let mut child = command.spawn().map_err(|e| {
-            self.close_connection(&request.claim);
-            AdapterError::Failed(e.to_string())
-        })?;
+        let mut child = command
+            .spawn()
+            .map_err(|e| AdapterError::Failed(e.to_string()))?;
 
         let pid = child.id();
         eprintln!(
@@ -212,10 +220,16 @@ impl ProviderAdapter for CliProviderAdapter {
         })
     }
 
-    fn open_connection(&self, claim: &Claim) -> Result<Option<String>, AdapterError> {
-        match &self.sessions {
-            Some(sessions) => sessions.open(claim),
+    fn allocate_connection(&self, claim: &Claim) -> Result<Option<String>, AdapterError> {
+        match &self.connections {
+            Some(connections) => connections.allocate(claim),
             None => Ok(None),
+        }
+    }
+
+    fn release_connection(&self, claim: &Claim) {
+        if let Some(connections) = &self.connections {
+            connections.release(claim);
         }
     }
 

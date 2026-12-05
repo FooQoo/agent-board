@@ -46,14 +46,9 @@ pub(super) fn push_orchestrator_locked(
     same: &dyn Fn(&ConnectionRecord) -> bool,
 ) -> Result<ConnectionRecord, CliError> {
     let id = format!("C-{}", hex(&random_bytes::<6>()?));
-    for old in connections
-        .connections
-        .iter_mut()
-        .filter(|c| c.role == ConnectionRole::Orchestrator && is_active(c) && same(c))
-    {
-        old.revoked_at = Some(now);
-        old.replaced_by = Some(id.clone());
-    }
+    revoke_where(connections, now, Some(&id), |c| {
+        c.role == ConnectionRole::Orchestrator && same(c)
+    });
     let record = ConnectionRecord {
         id,
         role: ConnectionRole::Orchestrator,
@@ -72,6 +67,7 @@ pub(super) fn push_orchestrator_locked(
         revoked_at: None,
         replaced_by: None,
         run: None,
+        attempt_id: None,
     };
     connections.connections.push(record.clone());
     Ok(record)
@@ -130,12 +126,13 @@ impl FileStore {
         let (dir, _lock) = lock_project(shared, project)?;
         let mut connections: ConnectionsFile = load(shared, &connections_path(&dir))?;
         let digest = digest_of(secret);
-        let Some(record) = connections.connections.iter_mut().find(|c| {
+        let active = |c: &ConnectionRecord| {
             c.role == ConnectionRole::Orchestrator && is_active(c) && c.secret_digest == digest
-        }) else {
-            return Ok(false);
         };
-        record.revoked_at = Some(stamp(now));
+        if !connections.connections.iter().any(active) {
+            return Ok(false);
+        }
+        revoke_where(&mut connections, stamp(now), None, active);
         save_connections(shared, &dir, &connections)?;
         Ok(true)
     }

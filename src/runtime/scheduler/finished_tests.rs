@@ -67,12 +67,6 @@ impl Db {
                 rusqlite::params![work, path],
             )
             .unwrap();
-        self.conn
-            .execute(
-                "INSERT INTO scheduler_waiting (work_id) VALUES (?1)",
-                [work],
-            )
-            .unwrap();
         work
     }
 
@@ -107,7 +101,6 @@ fn the_work_of_a_finished_card_gives_back_its_slot_and_workspace() {
         0
     );
     assert_eq!(db.count("SELECT COUNT(*) FROM scheduler_workspaces"), 0);
-    assert_eq!(db.count("SELECT COUNT(*) FROM scheduler_waiting"), 0);
     assert_eq!(
         db.count("SELECT COUNT(*) FROM attempts WHERE state = 'failed'"),
         1

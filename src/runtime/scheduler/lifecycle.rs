@@ -8,6 +8,8 @@ use super::transitions::{
 };
 use super::workspace::WorkspaceIdentity;
 use super::{Claim, RuntimeError as Error, SchedulerStore};
+use crate::runtime::resources::reservation::{self, Reservation};
+use crate::runtime::resources::slot::{self, Slot};
 use crate::runtime::{AttemptState, WorkId};
 
 /// Evidence from the process supervisor, where a process still holding the
@@ -143,10 +145,12 @@ impl SchedulerStore {
     /// its writers have stopped. Awaiting input retains workspace ownership.
     pub fn confirm_stopped(&self, claim: &Claim, outcome: StoppedOutcome) -> Result<(), Error> {
         self.store.write(|tx| {
-            let n = tx.execute(
-                "UPDATE scheduler_dispatches SET state = 'released'
-                 WHERE attempt_id = ?1 AND work_id = ?2 AND state IN ('starting', 'running', 'stopping', 'unknown')",
-                params![claim.attempt_id.0, claim.work_id.0],
+            let n = slot::release(
+                tx,
+                Slot::Stopped {
+                    attempt: claim.attempt_id,
+                    work: claim.work_id,
+                },
             )?;
             if n != 1 {
                 return Err(Error::Conflict("releasing a stale attempt"));
@@ -167,10 +171,7 @@ impl SchedulerStore {
                 | StoppedOutcome::Planned
                 | StoppedOutcome::Verify
                 | StoppedOutcome::Canceled => {
-                    tx.execute(
-                        "DELETE FROM scheduler_workspaces WHERE work_id = ?1",
-                        [claim.work_id.0],
-                    )?;
+                    reservation::release(tx, Reservation::Work(claim.work_id))?;
                     tx.execute(
                         "UPDATE scheduler_work SET waiting_reason = NULL, retry_at = NULL, retry_count = 0
                          WHERE work_id = ?1",
