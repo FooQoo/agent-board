@@ -10,6 +10,7 @@ pub(crate) mod bind;
 pub(crate) mod change_feed;
 pub(crate) mod cli_secret;
 pub mod contracts;
+pub mod detail;
 pub mod dist;
 mod events;
 pub mod guard;

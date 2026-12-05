@@ -1,6 +1,7 @@
 //! Several cards of one agent run side by side: every board run has its own connection, only a
 //! new run of the same card replaces it, and a session connection keeps its one-per-agent rule.
 
+use board_core::file_store::session_secret::load_secret;
 use std::sync::Mutex;
 
 use board_core::domain::{Actor, Assignee, Column, NewTask, ProjectId, ResultKind, RunState};
@@ -14,7 +15,7 @@ fn t0() -> DateTime<Utc> {
 }
 
 struct Fx {
-    root: tempfile::TempDir,
+    _root: tempfile::TempDir,
     store: FileStore,
     project: ProjectId,
 }
@@ -41,7 +42,7 @@ fn fx() -> Fx {
         )
         .unwrap();
     Fx {
-        root,
+        _root: root,
         store,
         project,
     }
@@ -268,7 +269,7 @@ fn each_parallel_run_writes_its_own_card_to_the_end() {
     let second = fx.card();
     let a = fx.launch(first, t0());
     let b = fx.launch(second, t0());
-    let _session = enter_session_writes(fx.root.path().to_path_buf());
+    let _session = enter_session_writes(load_secret);
     for (id, secret) in [(first, &a.secret), (second, &b.secret), (first, &a.secret)] {
         as_secret(secret);
         fx.store

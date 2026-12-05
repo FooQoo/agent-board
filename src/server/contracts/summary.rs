@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use super::{PendingChoice, Version};
 use crate::domain::{Assignee, Column, RunState};
+pub use crate::file_store::detail_version::DetailVersions;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
@@ -104,15 +105,6 @@ pub struct OnboardingSampleRef {
 pub struct AcceptanceCount {
     pub done: u32,
     pub total: u32,
-}
-
-/// The versions of a task's two Detail sections. A client compares them with its cache to tell
-/// whether it must stream the section again.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
-pub struct DetailVersions {
-    pub document: Version,
-    pub history: Version,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

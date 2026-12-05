@@ -1,12 +1,25 @@
 //! The versions of a Detail stream's sections: hashes of the parsed content, so a save that
 //! changes nothing the reader shows leaves them as they were.
 
+use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use super::model::{EpicView, HistoryRecord, TaskView};
 use crate::clock::format_utc;
 use crate::domain::Attachment;
-use crate::server::contracts::{DetailVersions, Version};
+
+/// An opaque content hash: the first bytes of a SHA-256 over the parsed data, in hexadecimal.
+/// Clients compare versions for equality and never read them.
+pub type Version = String;
+
+/// The versions of a task's two Detail sections. A client compares them with its cache to tell
+/// whether it must stream the section again.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct DetailVersions {
+    pub document: Version,
+    pub history: Version,
+}
 
 /// A version is the first 16 bytes of a SHA-256 as 32 lowercase hexadecimal digits, the same
 /// form as a project's content version.

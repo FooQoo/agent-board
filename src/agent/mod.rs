@@ -7,7 +7,6 @@ pub(crate) mod hook_state;
 pub mod message_wait;
 pub(crate) mod orchestrator_identity;
 pub(crate) mod session_key;
-pub(crate) mod session_scope;
 pub(crate) mod stop;
 pub mod turn_context;
 pub(crate) mod wait_connect;

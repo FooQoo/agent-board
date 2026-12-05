@@ -50,7 +50,9 @@ pub(in crate::file_store::ops) use guard::{
 pub use model::*;
 use model::{ConnectionRecord, ConnectionsFile};
 pub use orchestrator::NewOrchestrator;
-pub use orchestrator_approve::{ApprovedVia, ORCHESTRATOR_IDLE_HOURS, OrchestratorView};
+pub use orchestrator_approve::{
+    ApprovedVia, ORCHESTRATOR_IDLE_HOURS, OrchestratorView, RunsBoardWork,
+};
 pub use planning_agent::PlanningAgent;
 pub(in crate::file_store::ops) use registry::{ensure_agent_live_locked, resolve_agent_id_locked};
 pub(crate) use registry::{registered_agents, registered_execution_agent_id};

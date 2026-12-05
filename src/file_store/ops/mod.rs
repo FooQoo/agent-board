@@ -35,8 +35,8 @@ pub use assignment::{
     AgentRef, AgentRole, AgentRoles, AgentScope, AgentView, AgentsFile, ApprovedVia, Connected,
     ConnectionRole, ConnectionView, EpicAssignReport, EpicAssignRow, EpicAssignState,
     IDLE_RUN_MINUTES, NewOrchestrator, ORCHESTRATOR_IDLE_HOURS, OrchestratorConnected,
-    OrchestratorView, PlanningAgent, RunCards, RunScope, STALE_RUN_SECONDS, SessionWrites,
-    Verified, enter_session_writes,
+    OrchestratorView, PlanningAgent, RunCards, RunScope, RunsBoardWork, STALE_RUN_SECONDS,
+    SessionWrites, Verified, enter_session_writes,
 };
 use qa::task_waits;
 pub use qa::{

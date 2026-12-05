@@ -12,6 +12,14 @@ use chrono::Utc;
 use common::{Running, demo_project, run_cli_with_connection};
 use sha2::{Digest, Sha256};
 
+/// The check of approval that a chat runs no work of the board, read from the store's data area.
+fn board_work(
+    store: &board_core::file_store::FileStore,
+) -> impl Fn(&[(u32, String)]) -> Result<bool, board_core::error::CliError> {
+    let shared = store.shared_dir().to_path_buf();
+    move |processes| board_core::runtime::runs_board_work(&shared, processes)
+}
+
 fn store_of(home: &std::path::Path) -> (FileStore, ProjectId) {
     let store = FileStore::open(&home.join("shared"));
     let project = store.project_by_name("Demo").unwrap().id;
@@ -45,7 +53,13 @@ fn approved_live(home: &std::path::Path) -> String {
         .file_orchestrator_request(&project, approval, Utc::now())
         .unwrap();
     store
-        .approve_orchestrator(&project, &filed.question.id, ApprovedVia::Local, Utc::now())
+        .approve_orchestrator(
+            &project,
+            &filed.question.id,
+            ApprovedVia::Local,
+            Utc::now(),
+            &board_work(&store),
+        )
         .unwrap();
     secret.to_string()
 }

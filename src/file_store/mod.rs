@@ -6,9 +6,7 @@
 //! file, change only the required items, and replace the file atomically.
 
 pub mod bindings;
-pub mod detail;
-mod detail_refs;
-mod detail_version;
+pub mod detail_version;
 pub mod frontmatter;
 pub mod history;
 pub mod history_language;
@@ -29,6 +27,7 @@ pub mod qa;
 pub mod reader;
 pub mod release_doc;
 pub mod releases;
+pub mod session_secret;
 pub mod transaction;
 pub mod validate;
 mod versions;
@@ -50,8 +49,8 @@ pub use ops::{
     AgentRef, AgentRole, AgentRoles, AgentScope, AgentView, AgentsFile, ApprovedVia, Connected,
     ConnectionRole, ConnectionView, EpicAssignReport, EpicAssignRow, EpicAssignState,
     IDLE_RUN_MINUTES, NewOrchestrator, ORCHESTRATOR_IDLE_HOURS, OrchestratorConnected,
-    OrchestratorView, PlanningAgent, RunCards, RunScope, STALE_RUN_SECONDS, SessionWrites,
-    Verified, enter_session_writes,
+    OrchestratorView, PlanningAgent, RunCards, RunScope, RunsBoardWork, STALE_RUN_SECONDS,
+    SessionWrites, Verified, enter_session_writes,
 };
 pub use ops::{EpicVersionPlan, EpicVersionScope, SkipReason};
 use reader::ProjectSnapshot;

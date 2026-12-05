@@ -74,7 +74,7 @@ fn notify(ctx: &Context, env: &mut Env) {
 /// refusal of a working folder is no answer either, since the user's own chat runs in the
 /// same folder.
 fn started_by_board(data: &Path, ancestors: &[Ancestor]) -> Result<bool, CliError> {
-    if crate::agent::connection_store::load_secret().is_some() {
+    if crate::file_store::session_secret::load_secret().is_some() {
         return Ok(true);
     }
     let database = data.join(crate::brand::DB_FILE);

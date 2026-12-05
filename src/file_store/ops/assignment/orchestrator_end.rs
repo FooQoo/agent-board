@@ -127,6 +127,6 @@ fn secret_owner(record: &ConnectionRecord) -> Option<(u32, String)> {
 fn forget_secrets(shared: &std::path::Path, owners: impl Iterator<Item = (u32, String)>) {
     let data = data_dir(shared);
     for (pid, fingerprint) in owners {
-        crate::agent::orchestrator_identity::remove_secret_of(&data, pid, &fingerprint);
+        crate::file_store::session_secret::remove_orchestrator_secret(&data, pid, &fingerprint);
     }
 }

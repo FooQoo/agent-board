@@ -39,7 +39,7 @@ impl Redactions {
             found = found.word(host, "<HOST>");
             found = found.word(host.split('.').next().unwrap_or(host), "<HOST>");
         }
-        match std::env::var(crate::agent::connection_store::SECRET_ENV) {
+        match std::env::var(crate::file_store::session_secret::SECRET_ENV) {
             Ok(secret) => found.secret(&secret),
             Err(_) => found,
         }

@@ -22,6 +22,7 @@ pub mod runlog;
 pub mod scheduler;
 pub mod worktree;
 
+pub use board_process::runs_board_work;
 pub use board_resume::SavedSession;
 pub use board_run_implement::PendingImplementation;
 pub use board_run_requests::{BoardRunLink, EndedPlanRun, RequestPlanRun};

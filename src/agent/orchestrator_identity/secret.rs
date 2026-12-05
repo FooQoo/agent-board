@@ -3,28 +3,13 @@
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-use super::{Identity, SECRET_PREFIX, digest_hex, new_secret};
+use super::{Identity, SECRET_PREFIX, new_secret};
 use crate::error::{CliError, FileAction};
+use crate::file_store::session_secret::{SECRETS_DIR, fingerprint_tag, orchestrator_secret_path};
 use crate::foundation::process::{self, Inspected};
 
-/// Where the secrets of orchestrator chats are kept, under the data area.
-const SECRETS_DIR: &str = "orchestrator-secrets";
-
 fn secret_path(data_dir: &Path, identity: &Identity) -> PathBuf {
-    secret_path_of(data_dir, identity.pid, &identity.fingerprint)
-}
-
-fn secret_path_of(data_dir: &Path, pid: u32, fingerprint: &str) -> PathBuf {
-    let hash = digest_hex(fingerprint);
-    data_dir
-        .join(SECRETS_DIR)
-        .join(format!("{pid}-{}", &hash[..16]))
-}
-
-/// Forget the secret of the chat with this process id and fingerprint, as the board does when
-/// it ends the chat's connection.
-pub(crate) fn remove_secret_of(data_dir: &Path, pid: u32, fingerprint: &str) {
-    let _ = std::fs::remove_file(secret_path_of(data_dir, pid, fingerprint));
+    orchestrator_secret_path(data_dir, identity.pid, &identity.fingerprint)
 }
 
 fn write_error(path: &Path, error: impl std::fmt::Display) -> CliError {
@@ -138,7 +123,7 @@ fn remove_dead_with(dir: &Path, inspect: &dyn Fn(u32) -> Option<Inspected>) {
             continue;
         };
         let gone = match inspect(pid) {
-            Some(found) => found.zombie || digest_hex(&found.fingerprint)[..16] != *hash,
+            Some(found) => found.zombie || fingerprint_tag(&found.fingerprint) != *hash,
             None => table_works,
         };
         if gone {
@@ -159,8 +144,10 @@ mod tests {
     }
 
     fn secret_file(dir: &Path, pid: u32, start: &str) -> PathBuf {
-        let hash = digest_hex(&format!("{pid}:{start}"));
-        let path = dir.join(format!("{pid}-{}", &hash[..16]));
+        let path = dir.join(format!(
+            "{pid}-{}",
+            fingerprint_tag(&format!("{pid}:{start}"))
+        ));
         std::fs::write(&path, "orch_x").unwrap();
         path
     }

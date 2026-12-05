@@ -270,8 +270,8 @@ fn watcher_reconciliation_bootstraps_an_ordinary_task_once() {
 #[test]
 fn generated_notes_without_a_request_follow_the_saved_language() {
     let f = Fixture::new();
-    crate::server::preferences::PreferencesStore::new(f.store.shared_dir().parent().unwrap())
-        .update(crate::server::preferences::Patch {
+    crate::foundation::preferences::PreferencesStore::new(f.store.shared_dir().parent().unwrap())
+        .update(crate::foundation::preferences::Patch {
             locale: Some("ja".into()),
             theme: None,
         })

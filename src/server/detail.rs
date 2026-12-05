@@ -5,23 +5,24 @@
 
 use std::path::{Path, PathBuf};
 
-use super::detail_refs::{AttachmentRef, attachment_refs};
-pub use super::detail_version::{epic_version, task_versions};
-use super::frontmatter::AcceptanceItem;
-use super::image_size;
-use super::layout;
-use super::model::HistoryRecord;
-use super::reader::ProjectSnapshot;
-use super::validate::EpicId;
+mod refs;
+
 use crate::clock::format_utc;
 use crate::domain::Attachment;
 use crate::error::CliError;
+pub use crate::file_store::detail_version::{epic_version, task_versions};
+use crate::file_store::frontmatter::AcceptanceItem;
+use crate::file_store::model::HistoryRecord;
+use crate::file_store::reader::ProjectSnapshot;
+use crate::file_store::validate::EpicId;
+use crate::file_store::{image_size, layout};
 use crate::foundation::text::markdown_blocks::{self, BlockKind as SplitKind};
 use crate::server::contracts::Version;
 use crate::server::contracts::detail::{
     BlockKind, DetailAttachment, DetailEvent, DetailImage, DetailResource, ResourceId, Section,
     Versions,
 };
+use refs::{AttachmentRef, attachment_refs};
 
 /// What one Detail response is made from. It owns its data, so the index and the files can
 /// change while the response is sent.
