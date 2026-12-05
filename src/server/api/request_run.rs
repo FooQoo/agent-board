@@ -14,6 +14,7 @@ use axum::routing::{get, post};
 
 use self::resume::{Continued, ResumeError, continue_plan, stop_active};
 use crate::domain::ProjectId;
+use crate::runtime::run_end::{Ended, RunEnd};
 use crate::runtime::{RunOwner, WorkId};
 use crate::server::AppState;
 use crate::server::response::{refused, runtime_error, runtime_error_response, server_failed};
@@ -181,16 +182,15 @@ pub(crate) fn stop_owner_run(
         .map_err(|e| e.to_string())?;
     match (run.state, run.work_id) {
         ("queued", Some(work)) => {
-            state
+            let files = crate::file_store::FileStore::open(&state.shared);
+            match state
                 .runtime
-                .store
-                .cancel_failed_board_run(work)
-                .map_err(|e| e.to_string())?;
-            let _ = state
-                .runtime
-                .store
-                .request_board_run_stop(WorkId(work), chrono::Utc::now().timestamp());
-            Ok(true)
+                .end_run(&files, WorkId(work), RunEnd::Stopped)
+                .map_err(|e| e.to_string())?
+            {
+                Ended::Released => Ok(true),
+                _ => Err("The run is still starting; stop it again in a moment.".to_owned()),
+            }
         }
         ("running", _) => {
             if stop_active(state, project, owner) {

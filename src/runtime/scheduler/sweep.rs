@@ -233,7 +233,8 @@ mod tests {
         let adapter = Flaky::failing();
         let runner = RuntimeRunner::new(&store, &scheduler, &adapter);
         runner.dispatch_work_now(work, 100, &P).unwrap();
-        store.cancel_failed_board_run(work.0).unwrap();
+        let stopped = crate::runtime::run_end::RunEnd::Stopped;
+        assert!(store.finish_run(work, 150, stopped).unwrap());
         dispatch_due_retries(&scheduler, &runner, 200, &P);
         assert_eq!(adapter.starts.get(), 1);
     }

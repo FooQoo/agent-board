@@ -6,6 +6,7 @@ use crate::error::CliError;
 use crate::file_store::FileStore;
 use crate::file_store::bindings::resolve_project;
 use crate::file_store::model::TaskView;
+use crate::runtime::run_end::{Ended, RunEnd};
 use crate::runtime::scheduler::Provider;
 use crate::runtime::{RuntimeError, WorkId};
 use crate::server::AppState;
@@ -249,8 +250,19 @@ pub(crate) fn start_card_run_with(
     // Why the run stopped, as the run state derived it, becomes a short note in the first
     // message and one line in the card's history (see `resume_note`).
     let note = super::resume_note::note_for(state, project, &task, provider, options.recovery);
+    // The run that waits gives way to this one. One that started meanwhile keeps the card, so a
+    // second run is never queued beside it.
     if let Some(work) = waiting {
-        let _ = state.runtime.store.cancel_failed_board_run(work);
+        let ended = state
+            .runtime
+            .end_run(&files, WorkId(work), RunEnd::Replaced)
+            .map_err(StartError::Runtime)?;
+        if ended != Ended::Released {
+            return Err(refused(
+                Refusal::Busy,
+                "The card's run has just started.".to_owned(),
+            ));
+        }
     }
     enqueue_card_run(
         state,

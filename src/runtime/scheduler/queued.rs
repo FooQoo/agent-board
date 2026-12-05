@@ -7,6 +7,8 @@ use std::str::FromStr;
 use super::{Provider, RuntimeRunner, SchedulerStore};
 use crate::domain::ProjectId;
 use crate::file_store::FileStore;
+use crate::runtime::run_end::fate_of_read;
+use crate::runtime::worktree::CardFate;
 use crate::runtime::{WorkId, is_run_key};
 
 impl SchedulerStore {
@@ -64,17 +66,11 @@ pub(super) fn refresh_waiting(scheduler: &SchedulerStore, shared: &Path) {
             if is_run_key(*task) {
                 return epic_awaits_answer(scheduler, &files, &project, *task);
             }
-            match crate::runtime::run_state::view::task(&files, &project, *task) {
-                // A session that waits for an answer, and the run of a card that is done or
-                // archived, hold no slot.
-                Ok(card) => {
-                    card.awaiting_answer
-                        || card.archived_at.is_some()
-                        || card.task_status == crate::domain::Column::Done
-                }
-                Err(crate::error::CliError::TaskNotFound { .. }) => true,
-                Err(_) => false,
-            }
+            // A session that waits for an answer, and the run of a card that is done,
+            // archived, or deleted (the one judgment of `run_end::fate`), hold no slot.
+            let read = crate::runtime::run_state::view::task(&files, &project, *task);
+            read.as_ref().is_ok_and(|card| card.awaiting_answer)
+                || fate_of_read(files.shared_dir(), &project, *task, &read) != CardFate::Active
         })
         .map(|(work, _, _)| work)
         .collect();
@@ -513,7 +509,8 @@ mod tests {
         let fx = Fixture::new();
         let canceled = fx.work(0, false, Some(1));
         assert_eq!(fx.scheduler.queued_board_runs().unwrap(), vec![canceled]);
-        fx.store.cancel_failed_board_run(canceled.0).unwrap();
+        let replaced = crate::runtime::run_end::RunEnd::Replaced;
+        assert!(fx.store.finish_run(canceled, 2, replaced).unwrap());
         assert!(fx.scheduler.queued_board_runs().unwrap().is_empty());
     }
 }

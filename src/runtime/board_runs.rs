@@ -109,10 +109,10 @@ impl RuntimeStore {
     ) -> Result<(), RuntimeError> {
         self.write(|tx| {
             tx.execute(
-                "UPDATE board_runs SET ended_at = ?1, exit_code = ?2, denied_tools = ?3
-                 WHERE work_id = ?4",
-                params![ended_at, exit_code, denied_tools.join("\n"), work_id.0],
+                "UPDATE board_runs SET exit_code = ?1, denied_tools = ?2 WHERE work_id = ?3",
+                params![exit_code, denied_tools.join("\n"), work_id.0],
             )?;
+            super::run_end::stamp_end(tx, work_id, ended_at, super::run_end::EndTime::Latest)?;
             super::resources::worktree::release(
                 tx,
                 super::resources::worktree::Worktree::After(work_id),

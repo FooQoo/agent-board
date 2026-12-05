@@ -1,7 +1,8 @@
 //! The session slot of a run: a dispatch row that counts against its agent's limit while it is
 //! not released. The scheduler allocates it when it claims a run and releases it when the run's
-//! process has stopped, when the claim is given back before a start, or when the run's work is
-//! finished.
+//! process has stopped, or when the claim is given back before a start. Nothing else releases
+//! it: a run that ends for its card waits for the worker to see its process leave (see
+//! `runtime::run_end`).
 
 use rusqlite::{Connection, params};
 
@@ -33,8 +34,6 @@ pub(crate) enum Slot {
     Unstarted { attempt: AttemptId, work: WorkId },
     /// The slot of an attempt whose start began, after its process has stopped.
     Stopped { attempt: AttemptId, work: WorkId },
-    /// Any slot the work still holds: the work is finished.
-    Work(WorkId),
 }
 
 /// Release `slot`, and return how many dispatches it released. A caller that releases the
@@ -52,11 +51,6 @@ pub(crate) fn release(conn: &Connection, slot: Slot) -> rusqlite::Result<usize> 
                  WHERE attempt_id = ?1 AND work_id = ?2 AND state IN ({STARTED})"
             ),
             params![attempt.0, work.0],
-        ),
-        Slot::Work(work) => conn.execute(
-            "UPDATE scheduler_dispatches SET state = 'released'
-             WHERE work_id = ?1 AND state != 'released'",
-            [work.0],
         ),
     }
 }

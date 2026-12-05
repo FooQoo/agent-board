@@ -2,27 +2,34 @@
 //! stop from the request route. Only the board page calls it (the write guard refuses a call
 //! without the page's token), so an agent or a connected session cannot stop a run.
 //!
-//! The order matters for the history. The stop is recorded first, so the end of the process is
-//! read as a stop and never retried; the card goes to Paused with its one entry next, so the
-//! revoked connection of the run finds nothing left to pause; the process is stopped last.
+//! The stop goes through `RuntimeHost::end_run` (see `runtime::run_end`), like every other end
+//! of a run. The order matters for the history. The stop is recorded first, so the end of the
+//! process is read as a stop and never retried; the card goes to Paused with its one entry next,
+//! so the revoked connection of the run finds nothing left to pause; the process is stopped
+//! last. A run that waits to start is closed at once, and keeps the time and the fact of the stop
+//! like a running one.
 
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use axum::extract::{Path, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::Response;
 
 use super::parse_task_id;
-use super::runtime::now_secs;
 use crate::domain::ProjectId;
+use crate::file_store::FileStore;
 use crate::file_store::model::TaskView;
-use crate::foundation::process::STOP_GRACE;
-use crate::runtime::scheduler::stop_run;
+use crate::runtime::run_end::{Ended, RunEnd};
 use crate::runtime::{BoardRunState, WorkId};
 use crate::server::AppState;
-use crate::server::response::{json_response, refused, runtime_error, runtime_error_response};
-use crate::server::store::{parse_project_id, refresh_index, with_files, with_request_files};
+use crate::server::response::{
+    json_response, refused, runtime_error, runtime_error_response, server_failed,
+};
+use crate::server::store::{RequestFiles, parse_project_id, refresh_index, with_files};
+
+/// How long a stop waits for the worker to confirm that the process left.
+const CONFIRM_WAIT: Duration = Duration::from_secs(10);
 
 /// What a stop did: whether a run was stopped, the card, and the run as it stands.
 pub(crate) struct StopResult {
@@ -95,11 +102,6 @@ pub(crate) async fn stop_card_run(
     let task = read(state, project)
         .await
         .map_err(|e| Box::new(runtime_error_response(&e)))?;
-    let session = state
-        .runtime
-        .store
-        .board_run_session(project.as_str(), task_id, None)
-        .map_err(|e| Box::new(runtime_error(e)))?;
     let run_of = || {
         state
             .runtime
@@ -107,71 +109,55 @@ pub(crate) async fn stop_card_run(
             .board_run_state(project.as_str(), task_id)
             .map_err(|e| Box::new(runtime_error(e)))
     };
-    let Some(session) = session else {
-        // A run that waits for a free slot holds no process: stopping it cancels the run.
-        let queued = run_of()?;
-        if queued.state == "queued"
-            && let Some(work) = queued.work_id
-        {
-            state
-                .runtime
-                .store
-                .cancel_failed_board_run(work)
-                .map_err(|e| Box::new(runtime_error(e)))?;
-            state.runtime.wake_worker();
-            return Ok(StopResult {
-                stopped: true,
-                task,
-                run: run_of()?,
-            });
-        }
+    let run = run_of()?;
+    let (true, Some(work)) = (run.state == "queued" || run.state == "running", run.work_id) else {
         return Ok(StopResult {
             stopped: false,
             task,
-            run: run_of()?,
+            run,
         });
     };
-    let (Some(pid), Some(fingerprint)) = (session.pid, session.fingerprint.clone()) else {
-        return Err(Box::new(refused(
-            "The run is still starting; stop it again in a moment.",
-        )));
-    };
-    let work = WorkId(session.work_id);
-    state
-        .runtime
-        .store
-        .request_board_run_stop(work, now_secs())
-        .map_err(|e| Box::new(runtime_error(e)))?;
-    let paused = {
+    // One end for both: a run that waits for a free slot holds no process and is closed at
+    // once; a running one has its stop recorded, its card paused, and its process stopped, and
+    // the worker confirms the end, which is waited for so the answer shows the run as it stands.
+    let files = RequestFiles::of(state, headers);
+    let ended = {
+        let state = state.clone();
         let project = project.clone();
-        with_request_files(state, headers, move |store| {
-            store.stop_run_by_person(&project, task_id, crate::clock::now())
+        tokio::task::spawn_blocking(move || {
+            let mut paused = Ok(false);
+            let pause = || {
+                paused = files
+                    .run(|store| store.stop_run_by_person(&project, task_id, crate::clock::now()));
+            };
+            let ended = state.runtime.end_run_and_wait(
+                &FileStore::open(&state.shared),
+                WorkId(work),
+                RunEnd::Stopped,
+                Some(pause),
+                CONFIRM_WAIT,
+            );
+            (ended, paused)
         })
         .await
-        .map_err(|e| Box::new(runtime_error_response(&e)))?
+        .map_err(|e| Box::new(server_failed(e)))?
     };
-    if paused {
+    let (ended, paused) = ended;
+    if paused.map_err(|e| Box::new(runtime_error_response(&e)))? {
         refresh_index(state);
     }
-    let runtime = state.runtime.clone();
-    let gone = tokio::task::spawn_blocking(move || {
-        stop_run(&runtime.live, work.0, pid, &fingerprint, STOP_GRACE)
-    })
-    .await
-    .unwrap_or(false);
-    if !gone {
-        return Err(Box::new(refused(
-            "The run did not leave after it was interrupted; stop it again.",
-        )));
-    }
-    state.runtime.wake_worker();
-    // The worker confirms the end on its next turn; wait for it so the answer shows the run
-    // as it stands.
-    let deadline = Instant::now() + Duration::from_secs(10);
-    let mut run = run_of()?;
-    while run.state == "running" && Instant::now() < deadline {
-        tokio::time::sleep(Duration::from_millis(100)).await;
-        run = run_of()?;
+    match ended.map_err(|e| Box::new(runtime_error(e)))? {
+        Ended::Starting => {
+            return Err(Box::new(refused(
+                "The run is still starting; stop it again in a moment.",
+            )));
+        }
+        Ended::Alive => {
+            return Err(Box::new(refused(
+                "The run did not leave after it was interrupted; stop it again.",
+            )));
+        }
+        Ended::Released | Ended::Stopping => {}
     }
     let task = read(state, project)
         .await
@@ -179,7 +165,7 @@ pub(crate) async fn stop_card_run(
     Ok(StopResult {
         stopped: true,
         task,
-        run,
+        run: run_of()?,
     })
 }
 

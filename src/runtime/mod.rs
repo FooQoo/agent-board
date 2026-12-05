@@ -18,6 +18,7 @@ pub mod host;
 mod model;
 mod recovery;
 pub mod resources;
+pub mod run_end;
 pub mod run_log_source;
 mod run_owner;
 pub mod run_state;

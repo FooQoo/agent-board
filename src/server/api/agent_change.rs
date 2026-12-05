@@ -19,7 +19,8 @@ use super::board_run_start::options::waiting_work;
 use super::board_run_start::{Order, StartOptions, start_card_run_with};
 use crate::domain::{Assignee, Column, ProjectId};
 use crate::file_store::FileStore;
-use crate::runtime::RunOwner;
+use crate::runtime::run_end::{Ended, RunEnd};
+use crate::runtime::{RunOwner, WorkId};
 use crate::server::AppState;
 
 /// The cards a change of `task_id`'s agent may change, with the agent each runs as now: the card
@@ -65,9 +66,15 @@ pub(super) struct Held {
 pub(super) fn hold_waiting_runs(state: &AppState, project: &ProjectId, task_id: i64) -> Held {
     let before = cards_and_agents(state, project, task_id);
     let mut released = Vec::new();
+    let files = FileStore::open(&state.shared);
     for id in before.keys() {
         if let Some(work) = waiting_work(state, project, *id)
-            && state.runtime.store.cancel_failed_board_run(work).is_ok()
+            && matches!(
+                state
+                    .runtime
+                    .end_run(&files, WorkId(work), RunEnd::Replaced),
+                Ok(Ended::Released)
+            )
         {
             released.push(*id);
         }

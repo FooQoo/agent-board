@@ -4,15 +4,15 @@
 //! owner of the run (see `card_session` for the card).
 
 use std::sync::Mutex;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use crate::domain::ProjectId;
 use crate::error::CliError;
 use crate::file_store::bindings::resolve_project;
 use crate::file_store::qa::MessageView;
 use crate::file_store::{FileStore, PlanningAgent};
-use crate::foundation::process::STOP_GRACE;
-use crate::runtime::scheduler::{Provider, stop_run};
+use crate::runtime::run_end::{Ended, RunEnd};
+use crate::runtime::scheduler::Provider;
 use crate::runtime::{NewWork, RunOwner, RuntimeError, SavedSession, WorkId, WorkKind};
 use crate::server::AppState;
 use crate::server::api::run_brief::plan_brief;
@@ -150,23 +150,17 @@ pub(crate) fn stop_active(state: &AppState, project: &ProjectId, owner: &RunOwne
     let Some(session) = session else {
         return true;
     };
-    let (Some(pid), Some(fingerprint)) = (session.pid, session.fingerprint.clone()) else {
-        return false;
-    };
-    let work = WorkId(session.work_id);
-    let _ = store.request_board_run_stop(work, now_secs());
-    if !stop_run(&state.runtime.live, work.0, pid, &fingerprint, STOP_GRACE) {
-        return false;
-    }
-    state.runtime.wake_worker();
-    let deadline = Instant::now() + Duration::from_secs(10);
-    while Instant::now() < deadline {
-        match store.board_run_state_of(project.as_str(), owner) {
-            Ok(run) if run.state == "running" => std::thread::sleep(Duration::from_millis(100)),
-            _ => return true,
-        }
-    }
-    false
+    let files = FileStore::open(&state.shared);
+    matches!(
+        state.runtime.end_run_and_wait(
+            &files,
+            WorkId(session.work_id),
+            RunEnd::Stopped,
+            None::<fn()>,
+            Duration::from_secs(10),
+        ),
+        Ok(Ended::Released)
+    )
 }
 
 /// Continues the planning run of `request_id`, with `agent` when a person chose one, and with
@@ -234,8 +228,12 @@ pub(crate) fn continue_plan(
     // A plan that waits to start gives way to the agent chosen for it.
     if let Ok(waiting) = store.board_run_state_of(project.as_str(), &owner)
         && let (true, Some(work)) = (waiting.state == "queued", waiting.work_id)
+        && state
+            .runtime
+            .end_run(&files, WorkId(work), RunEnd::Replaced)?
+            != Ended::Released
     {
-        store.cancel_failed_board_run(work)?;
+        return refused("The plan is starting; try again in a moment.");
     }
     let saved = resumable(state, project, &owner, &agent_id, provider)?;
     let base = crate::content_language::with_instruction(

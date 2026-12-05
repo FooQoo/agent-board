@@ -86,39 +86,28 @@ impl Db {
 }
 
 #[test]
-fn the_work_of_a_finished_card_gives_back_its_slot_and_workspace() {
+fn an_open_card_work_is_listed_with_the_process_its_slot_holds() {
     let db = Db::new();
     let work = db.live_run(7, "/ws/a");
     let open = db.scheduler.open_card_works().unwrap();
     assert_eq!(open.len(), 1);
     assert_eq!(open[0].work_id, WorkId(work));
-    assert_eq!(open[0].process, Some((4242, "fp".to_owned())));
-
-    db.scheduler.finish_card_work(WorkId(work), 100).unwrap();
-
+    assert_eq!(open[0].task_id, 7);
     assert_eq!(
-        db.count("SELECT COUNT(*) FROM scheduler_dispatches WHERE state != 'released'"),
-        0
+        db.scheduler.held_process(WorkId(work)).unwrap(),
+        Some(Some((4242, "fp".to_owned())))
     );
-    assert_eq!(db.count("SELECT COUNT(*) FROM scheduler_workspaces"), 0);
-    assert_eq!(
-        db.count("SELECT COUNT(*) FROM attempts WHERE state = 'failed'"),
-        1
-    );
-    assert_eq!(
-        db.count("SELECT ended_at FROM board_runs WHERE work_id = 1"),
-        100
-    );
-    assert!(db.scheduler.open_card_works().unwrap().is_empty());
-}
-
-#[test]
-fn the_next_run_finds_the_workspace_of_a_dead_work_free() {
-    let db = Db::new();
-    let dead = db.live_run(1, "/ws/shared");
-    db.scheduler.finish_card_work(WorkId(dead), 5).unwrap();
-    let held = db.count("SELECT COUNT(*) FROM scheduler_workspaces WHERE path = '/ws/shared'");
-    assert_eq!(held, 0);
+    db.conn
+        .execute(
+            "UPDATE scheduler_dispatches SET state = 'reserved', pid = NULL, process_fingerprint = NULL",
+            [],
+        )
+        .unwrap();
+    assert_eq!(db.scheduler.held_process(WorkId(work)).unwrap(), Some(None));
+    db.conn
+        .execute("UPDATE scheduler_dispatches SET state = 'released'", [])
+        .unwrap();
+    assert_eq!(db.scheduler.held_process(WorkId(work)).unwrap(), None);
 }
 
 #[test]
@@ -185,40 +174,4 @@ fn an_attempt_that_nothing_will_retry_fails_and_a_finished_works_reservation_goe
         )),
         1
     );
-}
-
-#[test]
-fn the_end_of_an_earlier_run_leaves_the_worktree_a_later_run_of_the_card_holds() {
-    let db = Db::new();
-    let earlier = db.live_run(7, "/ws/a");
-    let later = db.live_run(7, "/ws/a");
-    db.conn
-        .execute(
-            "INSERT INTO board_worktrees (project_id, task_id, path, branch, base_ref, base_sha,
-                    repo_root, mode, state, reason)
-             VALUES ('demo', 7, '/wt/t7', 'agboard/t7', 'main', 'abc', '/repo', 'worktree',
-                     'in_use', '')",
-            [],
-        )
-        .unwrap();
-    let state = || -> String {
-        db.conn
-            .query_row(
-                "SELECT state FROM board_worktrees WHERE task_id = 7",
-                [],
-                |row| row.get(0),
-            )
-            .unwrap()
-    };
-    let path = db.conn.path().unwrap().to_owned();
-    let runtime = RuntimeStore::open(std::path::Path::new(&path)).unwrap();
-    runtime
-        .record_board_run_end(WorkId(earlier), 10, Some(0), &[])
-        .unwrap();
-    assert_eq!(state(), "in_use");
-    db.scheduler.finish_card_work(WorkId(earlier), 11).unwrap();
-    assert_eq!(state(), "in_use");
-    assert!(!runtime.release_unheld_worktree("demo", 7).unwrap());
-    db.scheduler.finish_card_work(WorkId(later), 12).unwrap();
-    assert_eq!(state(), "ready");
 }

@@ -6,7 +6,7 @@
 
 use rusqlite::{OptionalExtension, params};
 
-use super::{RuntimeError, RuntimeStore, WorkId};
+use super::{RuntimeError, RuntimeStore};
 
 /// What is stored of one epic's run.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -122,25 +122,6 @@ impl RuntimeStore {
             tx.execute(
                 "DELETE FROM epic_runs WHERE project_id = ?1 AND epic_id = ?2",
                 params![project, epic],
-            )?;
-            Ok(())
-        })
-    }
-
-    /// Gives up a run that failed and waits to be retried: the work item is canceled and its
-    /// workspace reservation released, so the failure is final and the card can be started
-    /// again. A work item that is done or already canceled is left as it is.
-    pub fn cancel_failed_board_run(&self, work_id: i64) -> Result<(), RuntimeError> {
-        self.write(|tx| {
-            tx.execute(
-                "UPDATE work_items SET lane = 'canceled', phase = 'canceled',
-                     version = version + 1
-                 WHERE id = ?1 AND lane NOT IN ('done', 'canceled')",
-                [work_id],
-            )?;
-            super::resources::reservation::release(
-                tx,
-                super::resources::reservation::Reservation::Work(WorkId(work_id)),
             )?;
             Ok(())
         })
