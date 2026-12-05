@@ -166,12 +166,8 @@ impl WorktreeManager {
                     report.missing.push(key);
                 }
                 State::InUse => {
-                    let run = self.store.board_run_state(&key.0, key.1)?;
-                    if !matches!(run.state, "queued" | "running") {
-                        self.store
-                            .set_worktree_state(&key.0, key.1, State::Ready, None)?;
-                        report.released += 1;
-                    }
+                    let freed = self.store.release_unheld_worktree(&key.0, key.1)?;
+                    report.released += usize::from(freed);
                 }
                 _ => {}
             }

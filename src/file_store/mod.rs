@@ -32,7 +32,6 @@ pub mod transaction;
 pub mod validate;
 mod versions;
 pub mod watch;
-mod worktree_bindings;
 pub mod writer;
 
 use std::path::{Path, PathBuf};

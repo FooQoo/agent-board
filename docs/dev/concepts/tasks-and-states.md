@@ -68,7 +68,16 @@ The state stays one of three values, and a separate reason says why. Every reaso
 | Paused | `ended_unmet` | The run ended normally but the card is not done. |
 | Paused | `denied` | The run ended after the provider denied an operation; `detail` names it. |
 
-The stall time is 30 minutes, and `AGBOARD_STALL_MINUTES` changes it for the server. The server sweeps every card with a run after each round of the scheduler's worker and at least every two seconds, keeps the result in memory, and announces a change with the `runState` facet. The Summary reads that cache, so a list costs no query, and its `version` and `ETag` include the states. The CLI opens `agboard.db` read-only and derives the same state; when it cannot open the database it shows the stored value. `board_runs.started_at` and `state_changed_at` give the `since` time.
+The stall time is 30 minutes, and `AGBOARD_STALL_MINUTES` changes it for the server. `board_runs.started_at` and `state_changed_at` give the `since` time.
+
+Every reader gets a card's state from one source:
+
+- One function derives the states of a project's cards: `derive_cards` in `src/runtime/run_state/overlay.rs`, which picks each card's run with `run_of_card` and applies `derive_run_state`.
+- One rule says which state a card shows: `shown_state` and `shown_since` in `src/domain/run_state.rs`. A card the board runs (`source` is `scheduler`) shows the derived state; any other card shows the value in its file. The Summary, a card view (`apply_states`), and `TaskView::effective_state` all use it.
+- The server sweeps every card with a run after each round of the scheduler's worker and at least every two seconds, keeps the result in memory (`src/server/run_state_cache.rs`), and announces a change with the `runState` facet. The Summary, the `run` event of a card's detail, and the resume note read that cache, so the board and a card's detail show the same state, a list costs no query, and the Summary's `version` and `ETag` include the states.
+- A command line process (`agboard ls` and `show`, the hook, the progress table) and the server's own reads of a card before it acts on it open `agboard.db` read-only and call the same function on a fresh read of the facts (`src/runtime/run_state/view.rs`). When the database cannot be opened, they show the stored value.
+
+Whether a run waits for a session slot comes from the same check the scheduler makes before it claims a run: `agent_full` in `src/runtime/run_state/facts.rs` reads the agent's `maxSessions` from the registry (`FileStore::session_limit`) and counts the sessions that hold a slot. An archived agent keeps its limit, so a run queued before its agent was archived waits for a slot and then starts, and holds no other run up. An agent the registry does not have sets no limit. The run of an epic shows a slot wait the same way.
 
 The reason is the answer to why a run stopped, and automatic recovery reads it: a failed, stalled, denied, or unmet-conditions stop is retried in the saved session, and a usage limit or a missing sign-in hands the card to another agent when one can run it; the bounds, the ledger, and the question raised when the board gives up are in [Automatic recovery](./agents.md#automatic-recovery).
 

@@ -61,9 +61,6 @@ fn run_once(state: &AppState, startup: bool, kept: &mut KeptReasons) {
     let now = SystemClock.now().timestamp();
     match manager.sweep(now, |project, task| fate(state, &files, project, task)) {
         Ok(sweep) => {
-            for row in &sweep.removed {
-                let _ = files.unbind_worktree(&row.path);
-            }
             for line in log_lines(&sweep, kept) {
                 eprintln!("{line}");
             }

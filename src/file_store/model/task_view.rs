@@ -107,14 +107,12 @@ impl TaskView {
     pub fn runs_on_board(&self) -> bool {
         self.run_state
             .as_ref()
-            .is_some_and(|info| info.source == crate::domain::StateSource::Scheduler)
+            .is_some_and(crate::domain::RunStateInfo::replaces_stored)
     }
 
     /// The run state readers see: derived for a card the board runs, stored otherwise.
     pub fn effective_state(&self) -> RunState {
-        self.run_state
-            .as_ref()
-            .map_or(self.agent_status, |info| info.state)
+        crate::domain::shown_state(self.run_state.as_ref(), self.agent_status)
     }
 
     /// Whether a session may take the card up now. A card the board has queued, or whose run waits

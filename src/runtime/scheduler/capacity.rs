@@ -7,8 +7,7 @@
 use std::collections::HashSet;
 use std::path::Path;
 
-use rusqlite::{Connection, OptionalExtension, params};
-use serde::Serialize;
+use rusqlite::{Connection, OptionalExtension};
 
 use crate::domain::ProjectId;
 use crate::file_store::FileStore;
@@ -16,22 +15,7 @@ use crate::file_store::FileStore;
 use super::SchedulerStore;
 use crate::runtime::{RuntimeError, WorkId};
 
-/// The agent whose session limit is currently full.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct AgentLimit {
-    pub name: String,
-    pub limit: u32,
-}
-
-impl std::fmt::Display for AgentLimit {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(
-            f,
-            "Agent {} has reached its limit of {}.",
-            self.name, self.limit
-        )
-    }
-}
+pub use crate::runtime::run_state::AgentLimit;
 
 /// Why a run cannot start now.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -63,32 +47,19 @@ impl SchedulerStore {
             .shared
             .as_ref()
             .ok_or(RuntimeError::InvalidInput("board registry required"))?;
-        let project_id = project
-            .parse::<ProjectId>()
-            .map_err(|_| RuntimeError::InvalidInput("invalid board project id"))?;
-        let agent = FileStore::open(shared)
-            .registered_agent(&project_id, agent_id)
-            .map_err(|error| RuntimeError::Io(std::io::Error::other(error.to_string())))?
-            .ok_or(RuntimeError::NotFound("agent"))?;
-        let busy: i64 = connection.query_row(
-            "SELECT COUNT(*) FROM scheduler_dispatches d
-             JOIN work_items w ON w.id = d.work_id
-             WHERE d.state != 'released' AND w.project_id = ?1 AND d.agent_id = ?2
-                AND d.work_id NOT IN (SELECT work_id FROM scheduler_waiting)",
-            params![project, agent_id],
-            |row| row.get(0),
-        )?;
-        let limit = agent.max_sessions.get();
-        Ok((busy >= i64::from(limit)).then_some(AgentLimit {
-            name: agent.name,
-            limit,
-        }))
+        // The same check the run state makes to show that a run waits for a slot.
+        crate::runtime::run_state::agent_full(
+            &FileStore::open(shared),
+            connection,
+            project,
+            agent_id,
+        )?
+        .map_err(|error| RuntimeError::Io(std::io::Error::other(error.to_string())))
     }
 
-    /// The agent a run that has not started yet starts as: the one kept for a run without a card
-    /// (`stored`), or else the agent of its card (`task_id`) as the card file names it now, so a
-    /// change of the card's agent while the run waits reaches the run. `None` for a run with
-    /// neither, and when the card cannot be read.
+    /// The agent a run that has not started yet starts as ([`starting_agent`]).
+    ///
+    /// [`starting_agent`]: crate::runtime::run_state::starting_agent
     pub(super) fn starting_agent(
         &self,
         project: &str,
@@ -98,13 +69,13 @@ impl SchedulerStore {
         if stored.is_some() {
             return stored;
         }
-        let task_id = task_id.filter(|id| !crate::runtime::is_run_key(*id))?;
         let shared = self.shared.as_ref()?;
-        let project = project.parse::<ProjectId>().ok()?;
-        FileStore::open(shared)
-            .agent_of_card(&project, task_id)
-            .ok()
-            .flatten()
+        crate::runtime::run_state::starting_agent(
+            &FileStore::open(shared),
+            project,
+            stored,
+            task_id,
+        )
     }
 
     /// Current session limit preventing a queued run from starting.

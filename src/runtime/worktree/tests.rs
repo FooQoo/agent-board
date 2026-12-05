@@ -1021,3 +1021,26 @@ fn a_removal_under_way_takes_no_place_and_a_full_limit_says_which_cards_hold_it(
     );
     assert!(!reason.contains("#64"), "{reason}");
 }
+
+#[test]
+fn a_worktree_stops_resolving_once_a_removal_is_finished_at_start() {
+    let f = fixture();
+    let project = "0123456789abcdef0123456789abcdef";
+    let shared = f.repo.parent().unwrap().join("shared");
+    let row = f
+        .manager
+        .ensure_worktree(project, 64, "Half", &f.repo)
+        .unwrap();
+    let bound = crate::runtime::folders::worktree_bindings(&shared);
+    assert!(bound.iter().any(|b| b.folder == row.path));
+    std::fs::remove_file(row.path.join("a.txt")).unwrap();
+    f.manager
+        .store
+        .set_worktree_state(project, 64, State::Removing, None)
+        .unwrap();
+    // The server stopped half way through the removal; the restart finishes it.
+    let report = f.manager.reconcile().unwrap();
+    assert_eq!(report.removals_finished, vec![(project.to_owned(), 64)]);
+    let bound = crate::runtime::folders::worktree_bindings(&shared);
+    assert!(bound.iter().all(|b| b.folder != row.path));
+}

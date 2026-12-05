@@ -1,7 +1,8 @@
 //! The sweep that derives the run state of every card the board runs.
 //!
 //! It reads the scheduler's facts for all cards with one query, derives each card's state with
-//! the card's own file data from the index, replaces the cache the Summary reads, and announces
+//! the card's own file data from the index (`run_state::derive_cards`, the derivation every reader
+//! uses), replaces the cache the Summary and a card's detail read, and announces
 //! the cards whose state changed with the `runState` facet. It runs after each round of the
 //! scheduler's worker, and at least every two seconds.
 
@@ -14,7 +15,7 @@ use super::run_state_cache::ProjectStates;
 use crate::domain::ProjectId;
 use crate::file_store::FileStore;
 use crate::file_store::projection::{ChangeSet, Facet, Resource, ResourceChange, ResourceId};
-use crate::runtime::run_state::{card_facts, derive, read_epic_run_keys, read_facts, run_of_card};
+use crate::runtime::run_state::{derive_cards, read_epic_run_keys, read_facts};
 
 /// The longest wait between two sweeps.
 const INTERVAL: Duration = Duration::from_secs(2);
@@ -39,18 +40,9 @@ pub(super) fn refresh_run_states(state: &Arc<AppState>) {
     // The runs of finished cards give back their slot and workspace before states are derived.
     super::finished_runs::release_finished_runs(state);
     let files = FileStore::open(&state.shared);
-    let limit = |project: &str, agent: &str| {
-        let project = project.parse::<ProjectId>().ok()?;
-        let agent = files.registered_agent(&project, agent).ok().flatten()?;
-        Some(agent.max_sessions.get())
-    };
-    let card_agent = |project: &str, id: i64| {
-        let project = project.parse::<ProjectId>().ok()?;
-        files.agent_of_card(&project, id).ok().flatten()
-    };
     let (facts, epics) = match state.runtime.store.read(|connection| {
         Ok((
-            read_facts(connection, None, &limit, &card_agent)?,
+            read_facts(connection, None, Some(&files))?,
             read_epic_run_keys(connection, None)?,
         ))
     }) {
@@ -70,22 +62,20 @@ pub(super) fn refresh_run_states(state: &Arc<AppState>) {
             let Some(view) = entry.last_good() else {
                 continue;
             };
+            let cards = derive_cards(&facts, &epics, project.as_str(), &view.tasks, now);
             for task in &view.tasks {
-                let Some(run) = run_of_card(&facts, &epics, project.as_str(), task) else {
-                    continue;
-                };
-                let info = derive(&card_facts(task), Some(run), now);
-                if super::recovery::wants(task, &info) {
+                if let Some(info) = cards.get(&task.id)
+                    && super::recovery::wants(task, info)
+                {
                     stopped.push(super::recovery::Stopped::card(
                         project.clone(),
                         task.clone(),
                         info.clone(),
                     ));
                 }
-                next.entry(project.to_string())
-                    .or_default()
-                    .cards
-                    .insert(task.id, info);
+            }
+            if !cards.is_empty() {
+                next.entry(project.to_string()).or_default().cards = cards;
             }
             // The runs of the epics are recovered like the runs of cards.
             super::recovery::collect_epics(state, project, view, &facts, now, &mut stopped);

@@ -1,7 +1,9 @@
 //! The run states of the cards, as the last sweep derived them.
 //!
-//! The Summary reads the cache, so listing the cards costs no query however many there are. The
-//! sweep (`run_state_sweep`) replaces it every two seconds and announces what changed.
+//! The Summary, a card's detail, and the resume note read the cache, so they show the same state
+//! and listing the cards costs no query however many there are. The sweep (`run_state_sweep`)
+//! replaces it every two seconds and announces what changed. It holds the result of
+//! `run_state::derive_cards`, the derivation every reader uses.
 
 use std::collections::HashMap;
 use std::sync::RwLock;
@@ -9,6 +11,8 @@ use std::sync::RwLock;
 use sha2::{Digest, Sha256};
 
 use crate::domain::RunStateInfo;
+use crate::file_store::FileStore;
+use crate::file_store::reader::ProjectSnapshot;
 
 /// The derived states of one project's cards that have a run.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -47,6 +51,16 @@ impl RunStateCache {
             .get(project)
             .cloned()
             .unwrap_or_default()
+    }
+
+    /// A project read from the index with the states of the last sweep put on its cards, by the
+    /// same rule as the Summary (`run_state::apply_states`): a card's detail and the board show the
+    /// same state.
+    pub(crate) fn board_of(&self, files: &FileStore, read: &ProjectSnapshot) -> ProjectSnapshot {
+        let mut snapshot = files.board_of(read);
+        let states = self.project(snapshot.project.id.as_str());
+        crate::runtime::run_state::apply_states(&mut snapshot.tasks, &states.cards);
+        snapshot
     }
 
     /// Replace everything; the cards whose state is new, changed, or gone, by project.

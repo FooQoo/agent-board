@@ -183,3 +183,31 @@ fn a_card_the_board_does_not_run_keeps_the_state_a_session_reports() {
     assert_eq!(board.stored_state(), "running");
     assert_eq!(board.show()["agentStatus"], "running");
 }
+
+#[test]
+fn the_board_summary_and_the_command_line_show_the_same_state() {
+    let board = board();
+    let server = common::Running::start(board.home.path());
+    let path = format!("/api/projects/{}/summary", board.project);
+    // The server shows the state its sweep derived; wait for the first sweep.
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
+    let summary = loop {
+        let summary = server.get(&path).json();
+        let card = summary["tasks"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|task| task["id"] == 1)
+            .cloned()
+            .unwrap();
+        if !card["runState"].is_null() || std::time::Instant::now() > deadline {
+            break card;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    };
+    let shown = board.show();
+    assert_eq!(summary["agentStatus"], shown["agentStatus"]);
+    assert_eq!(summary["runState"]["reason"], "queued");
+    assert_eq!(summary["runState"], shown["runState"]);
+    server.stop();
+}

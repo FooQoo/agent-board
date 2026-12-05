@@ -37,8 +37,7 @@ fn reason(
             Ok(read_facts(
                 connection,
                 Some(project.as_str()),
-                &|_, _| None,
-                &|_, _| None,
+                Some(&files),
             )?)
         })
         .ok()?;

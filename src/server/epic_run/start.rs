@@ -194,8 +194,8 @@ pub(crate) fn start(
         }
     }
     let (project_name, repo) = resolve_project(&files, project)?;
-    let workspace = card_workspace(state, &files, project, key, &facts.name, &repo)
-        .map_err(|e| refused(e.reason))?;
+    let workspace =
+        card_workspace(state, project, key, &facts.name, &repo).map_err(|e| refused(e.reason))?;
     // What the instruction says is read before the lock: git, `gh`, and the logs can be slow, and
     // another start must not wait behind them.
     let choice = choose_session(state, project, key, provider, &agent_id)?;
