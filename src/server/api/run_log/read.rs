@@ -8,7 +8,7 @@ use std::path::PathBuf;
 use axum::response::sse::Event;
 use tokio::sync::mpsc::Sender;
 
-use crate::nudge::Lang;
+use crate::foundation::lang::Lang;
 use crate::runtime::RuntimeStore;
 use crate::runtime::run_log_source::LogAttempt;
 use crate::runtime::runlog::{LogEvent, LogKind, LogProvider, LogStatus, LogTail, notes_path};

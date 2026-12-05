@@ -15,7 +15,7 @@ use std::time::{Duration, Instant};
 
 use crate::domain::ProjectId;
 use crate::error::{CliError, PortHolder};
-use crate::file_store::lock::AutostartLock;
+use crate::foundation::lock::AutostartLock;
 
 /// The variable that tells the child which descriptor holds `autostart.lock`.
 const LOCK_FD: &str = crate::env_name!("AUTOSTART_LOCK_FD");

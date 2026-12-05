@@ -7,8 +7,8 @@ impl StartError {
     /// A refusal whose kind fixes its meaning gets its own Japanese sentence; a busy slot or
     /// workspace, a failed workspace, and an error keep their text, which can carry the output
     /// of git or the runtime.
-    pub(crate) fn reason_in(&self, lang: crate::nudge::Lang) -> String {
-        use crate::nudge::Lang;
+    pub(crate) fn reason_in(&self, lang: crate::foundation::lang::Lang) -> String {
+        use crate::foundation::lang::Lang;
         match (self, lang) {
             (StartError::Refused { reason, .. }, Lang::En) => reason.clone(),
             (StartError::Refused { kind, reason }, Lang::Ja) => match kind {

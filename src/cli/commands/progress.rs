@@ -31,7 +31,7 @@ pub fn run(ctx: &Context, args: &ProgressCommandArgs) -> Result<Outcome, CliErro
         filter.as_ref(),
         scope.as_ref(),
     );
-    table.locale = crate::server::preferences::saved_language(ctx.files.shared_dir());
+    table.locale = crate::foundation::lang::saved_language(ctx.files.shared_dir());
     crate::mode::fill_progress(
         &mut table,
         ctx.files.shared_dir(),

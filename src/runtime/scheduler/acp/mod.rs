@@ -38,7 +38,7 @@ use std::thread::JoinHandle;
 
 use serde_json::Value;
 
-use crate::nudge::Lang;
+use crate::foundation::lang::Lang;
 
 use self::channel::AcpDialect;
 use super::claude_policy;

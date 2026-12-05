@@ -19,8 +19,8 @@ use crate::file_store::qa::{
     self, MAX_QUESTIONS, Message, Question, QuestionKind, question_defect,
 };
 use crate::file_store::{io, layout, reader, validate};
-use crate::nudge::Lang;
-use crate::server::preferences::saved_lang;
+use crate::foundation::lang::Lang;
+use crate::foundation::lang::saved_lang;
 
 /// One question as an agent asks it.
 #[derive(Debug, Clone)]

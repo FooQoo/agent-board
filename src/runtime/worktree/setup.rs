@@ -9,7 +9,7 @@ use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
 use super::seed_note::SeedNote;
-use crate::nudge::Lang;
+use crate::foundation::lang::Lang;
 
 /// The most of a setup command's output that is kept: its end, where the failure is.
 const OUTPUT_KEEP: usize = 16 * 1024;

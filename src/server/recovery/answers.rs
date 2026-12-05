@@ -9,7 +9,7 @@ use super::ask::{RESUME_PREFIX, RESUME_SAME, STOP};
 use crate::domain::ProjectId;
 use crate::file_store::FileStore;
 use crate::file_store::qa::QuestionView;
-use crate::nudge::Lang;
+use crate::foundation::lang::Lang;
 use crate::runtime::{RunOwner, WorkId};
 use crate::server::AppState;
 use crate::server::api::board_run_start::options::release_waiting_run;

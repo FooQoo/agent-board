@@ -21,8 +21,8 @@ use super::result_record::{remove_files, store_images};
 use crate::domain::{Actor, Assignee, AttachmentInput, Column, ProjectId};
 use crate::error::CliError;
 use crate::file_store::{AskInput, AskQuestion};
-use crate::nudge::Lang;
-use crate::server::preferences::saved_lang;
+use crate::foundation::lang::Lang;
+use crate::foundation::lang::saved_lang;
 
 /// The choice that removes the unmet conditions and completes the card.
 pub(super) const REMOVE: &str = "remove";

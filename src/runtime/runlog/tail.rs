@@ -8,7 +8,7 @@ use std::path::PathBuf;
 use super::event::{LogEvent, LogKind, LogStatus};
 use super::normalizer::{LogProvider, Normalizer};
 use super::notes::{RunNote, read_notes};
-use crate::nudge::Lang;
+use crate::foundation::lang::Lang;
 
 /// The longest line read, in bytes. A longer line is skipped with a note.
 pub const LINE_LIMIT: usize = 1024 * 1024;

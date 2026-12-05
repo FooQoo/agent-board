@@ -10,10 +10,10 @@ use crate::runtime::{BoardRunLink, SessionPhase, is_run_key};
 impl CliProviderAdapter {
     /// The language of the lines the board writes to a run's log: the board's saved language,
     /// read at each launch, and English for an adapter with no data area.
-    pub(super) fn log_lang(&self) -> crate::nudge::Lang {
+    pub(super) fn log_lang(&self) -> crate::foundation::lang::Lang {
         self.data_dir
             .as_deref()
-            .map(crate::server::preferences::saved_lang)
+            .map(crate::foundation::lang::saved_lang)
             .unwrap_or_default()
     }
 

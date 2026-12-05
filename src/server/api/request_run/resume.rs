@@ -11,7 +11,7 @@ use crate::error::CliError;
 use crate::file_store::bindings::resolve_project;
 use crate::file_store::qa::MessageView;
 use crate::file_store::{FileStore, PlanningAgent};
-use crate::runtime::scheduler::process::STOP_GRACE;
+use crate::foundation::process::STOP_GRACE;
 use crate::runtime::scheduler::{Provider, stop_run};
 use crate::runtime::{NewWork, RunOwner, RuntimeError, SavedSession, WorkId, WorkKind};
 use crate::server::AppState;

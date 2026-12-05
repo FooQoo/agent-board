@@ -15,7 +15,7 @@ use std::process::{Command, Stdio};
 
 use super::seed_note::SeedNote;
 use super::setup::{SEED_TIMEOUT, run_shell_args};
-use crate::nudge::Lang;
+use crate::foundation::lang::Lang;
 
 /// Folders, relative to the project's folder, that hold dependencies or build output.
 pub const AUTO_SEED_CANDIDATES: &[&str] = &[

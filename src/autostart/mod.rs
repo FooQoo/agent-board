@@ -17,10 +17,10 @@ use std::time::{Duration, Instant};
 
 use crate::domain::ProjectId;
 use crate::error::CliError;
-use crate::file_store::lock::AutostartLock;
+use crate::foundation::lock::AutostartLock;
 use crate::lifecycle::LifecycleGuard;
 use crate::paths::{self, ServeInfo};
-use crate::server::{bind, idle, instance};
+use crate::server::{idle, instance};
 
 pub use spawn::inherited_lock;
 
@@ -220,7 +220,7 @@ pub(crate) fn connection_denied(port: u16) -> bool {
     let addr = std::net::SocketAddr::from((std::net::Ipv4Addr::LOCALHOST, port));
     std::net::TcpStream::connect_timeout(&addr, Duration::from_millis(500))
         .err()
-        .is_some_and(|error| bind::is_denied(&error))
+        .is_some_and(|error| crate::foundation::local_server::is_denied(&error))
 }
 
 fn unavailable(reason: String) -> CliError {

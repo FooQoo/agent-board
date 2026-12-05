@@ -17,7 +17,7 @@ use super::parse_task_id;
 use super::runtime::now_secs;
 use crate::domain::ProjectId;
 use crate::file_store::model::TaskView;
-use crate::runtime::scheduler::process::STOP_GRACE;
+use crate::foundation::process::STOP_GRACE;
 use crate::runtime::scheduler::stop_run;
 use crate::runtime::{BoardRunState, WorkId};
 use crate::server::AppState;

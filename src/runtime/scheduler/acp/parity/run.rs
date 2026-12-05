@@ -128,7 +128,7 @@ pub(super) async fn adapter(
         resume: ResumeMode::Advertised,
         queue_notes: false,
         board: None,
-        lang: crate::nudge::Lang::En,
+        lang: crate::foundation::lang::Lang::En,
     };
     let wiring = Wiring {
         commands: receiver,

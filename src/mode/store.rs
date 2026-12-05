@@ -68,9 +68,9 @@ pub(super) fn update_with<E>(
 ) -> std::io::Result<Result<(), E>> {
     let path = path_in(data_dir);
     let dir = path.parent().unwrap_or(data_dir);
-    crate::server::preferences::create_private_dir(dir)?;
+    crate::foundation::storage::create_private_dir(dir)?;
     // Exclusive from the read to the rename: the board and the CLI cannot overwrite each other.
-    let _lock = crate::file_store::lock::WriteLock::acquire(&dir.join(LOCK_NAME))
+    let _lock = crate::foundation::lock::WriteLock::acquire(&dir.join(LOCK_NAME))
         .map_err(std::io::Error::other)?;
     let mut projects = read_projects_strict(data_dir)?;
     let mut entry = projects
@@ -92,12 +92,12 @@ pub(super) fn update_with<E>(
     }))
     .map_err(std::io::Error::other)?;
     let temporary = dir.join(format!("{FILE_NAME}.{}.tmp", std::process::id()));
-    let result = crate::server::preferences::write_owner_only(&temporary, &bytes)
+    let result = crate::foundation::storage::write_owner_only(&temporary, &bytes)
         .and_then(|()| std::fs::rename(&temporary, &path));
     if result.is_err() {
         let _ = std::fs::remove_file(&temporary);
     } else {
-        crate::server::preferences::sync_dir(dir);
+        crate::foundation::storage::sync_dir(dir);
     }
     result.map(|()| Ok(()))
 }

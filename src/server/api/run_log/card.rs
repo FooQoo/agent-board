@@ -83,7 +83,7 @@ pub(super) struct Ctx {
     pub(super) owner: RunOwner,
     pub(super) dir: std::path::PathBuf,
     /// The board's saved language, which the lines the board adds are written in.
-    pub(super) lang: crate::nudge::Lang,
+    pub(super) lang: crate::foundation::lang::Lang,
 }
 
 /// Events of the newest runs before `upto` (all of them without it), oldest first.

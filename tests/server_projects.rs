@@ -1090,7 +1090,7 @@ fn a_busy_database_is_503() {
     let (home, a, _) = two_projects();
     let server = Running::start(home.path());
     let project_dir = home.path().join("shared/projects").join(a.as_str());
-    let _held = board_core::file_store::lock::WriteLock::acquire(
+    let _held = board_core::foundation::lock::WriteLock::acquire(
         &board_core::file_store::layout::write_lock(&project_dir),
     )
     .unwrap();

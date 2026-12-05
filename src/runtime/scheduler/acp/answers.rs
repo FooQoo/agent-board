@@ -12,7 +12,7 @@ use serde_json::Value;
 
 use super::policy::{Denial, Kind, Verdict, allowed_commands, decide};
 use super::transport::notice;
-use crate::nudge::Lang;
+use crate::foundation::lang::Lang;
 use crate::runtime::SessionPhase;
 use crate::runtime::scheduler::output::{DeniedCall, Observed};
 

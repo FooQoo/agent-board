@@ -3,7 +3,7 @@
 use std::time::Duration;
 
 use super::live::LiveHub;
-use super::process::{is_alive_as, stop_group, wait_gone};
+use crate::foundation::process::{is_alive_as, stop_group, wait_gone};
 
 /// How long the process group gets, after an interrupt signal, before it is killed.
 const FINAL_GRACE: Duration = Duration::from_secs(1);
@@ -29,7 +29,7 @@ pub fn stop_run(hub: &LiveHub, work_id: i64, pid: u32, fingerprint: &str, grace:
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::runtime::scheduler::process::fingerprint_of;
+    use crate::foundation::process::fingerprint_of;
     use std::os::unix::process::CommandExt;
     use std::process::{Command, Stdio};
 

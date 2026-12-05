@@ -8,35 +8,7 @@ use std::io;
 use std::net::TcpListener;
 
 use crate::error::{CliError, PortHolder};
-
-/// The kind of a failure to listen.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum BindFailure {
-    InUse,
-    Denied,
-    Other,
-}
-
-/// Sort a failure to listen by the reason the OS gave.
-pub(crate) fn classify(error: &io::Error) -> BindFailure {
-    let raw = error.raw_os_error();
-    if error.kind() == io::ErrorKind::AddrInUse || raw == Some(libc::EADDRINUSE) {
-        BindFailure::InUse
-    } else if error.kind() == io::ErrorKind::PermissionDenied
-        || raw == Some(libc::EACCES)
-        || raw == Some(libc::EPERM)
-    {
-        BindFailure::Denied
-    } else {
-        BindFailure::Other
-    }
-}
-
-/// Whether a failed connection to 127.0.0.1 was refused by the OS or a sandbox,
-/// rather than by a port that nothing listens on.
-pub(crate) fn is_denied(error: &io::Error) -> bool {
-    classify(error) == BindFailure::Denied
-}
+use crate::foundation::local_server::{BindFailure, classify};
 
 /// The error of a failure to listen on `port`.
 pub(crate) fn bind_error(error: &io::Error, port: u16) -> CliError {

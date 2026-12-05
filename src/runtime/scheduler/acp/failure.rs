@@ -8,7 +8,7 @@ use std::sync::atomic::Ordering;
 use agent_client_protocol::ErrorCode;
 
 use super::transport::notice;
-use crate::nudge::Lang;
+use crate::foundation::lang::Lang;
 use crate::runtime::scheduler::output::Observed;
 
 /// What the log says when a provider asks for authentication, in English and in Japanese.

@@ -14,7 +14,7 @@ use std::sync::{Arc, Mutex};
 
 use serde::{Deserialize, Serialize};
 
-use super::preferences::{create_private_dir, sync_dir, write_owner_only};
+use crate::foundation::storage::{create_private_dir, sync_dir, write_owner_only};
 
 /// The only file format this build reads and writes.
 const FORMAT_VERSION: u32 = 1;

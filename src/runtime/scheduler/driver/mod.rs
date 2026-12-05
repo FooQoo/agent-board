@@ -51,7 +51,7 @@ pub(super) struct Attach<'a> {
     pub(super) board: Option<BoardTurn>,
     /// The language of the lines the board itself writes to the log. What the agent is told
     /// stays in English.
-    pub(super) lang: crate::nudge::Lang,
+    pub(super) lang: crate::foundation::lang::Lang,
 }
 
 /// One way of driving a provider over ACP.

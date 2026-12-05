@@ -14,7 +14,7 @@ use axum::middleware::Next;
 use axum::response::Response;
 use serde_json::Value;
 
-use crate::nudge::Lang;
+use crate::foundation::lang::Lang;
 use crate::server::AppState;
 use crate::server::refusal_text::localize;
 
@@ -28,7 +28,7 @@ pub(crate) fn response_lang(state: &AppState, headers: &HeaderMap) -> Lang {
     if !from_page(headers) {
         return Lang::En;
     }
-    crate::server::preferences::saved_lang(&state.shared)
+    crate::foundation::lang::saved_lang(&state.shared)
 }
 
 /// Whether a browser page sent the request, rather than a program.
@@ -58,7 +58,7 @@ pub(in crate::server::api) async fn localize_refusals(
     if !json {
         return response;
     }
-    let lang = crate::server::preferences::saved_lang(&state.shared);
+    let lang = crate::foundation::lang::saved_lang(&state.shared);
     if lang == Lang::En {
         return response;
     }

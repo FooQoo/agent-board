@@ -14,7 +14,6 @@ mod idle;
 mod lifecycle;
 mod live;
 mod output;
-pub mod process;
 pub mod providers;
 mod queued;
 mod record;

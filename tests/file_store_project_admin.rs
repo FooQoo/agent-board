@@ -10,7 +10,7 @@ use std::time::Duration;
 use board_core::domain::{Actor, Assignee, NewTask, ProjectId};
 use board_core::error::CliError;
 use board_core::file_store::FileStore;
-use board_core::file_store::lock::WriteLock;
+use board_core::foundation::lock::WriteLock;
 use chrono::{TimeZone, Utc};
 
 fn now() -> chrono::DateTime<Utc> {

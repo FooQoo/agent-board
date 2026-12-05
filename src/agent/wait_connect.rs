@@ -50,7 +50,7 @@ fn reach_error(
     let mut source: Option<&(dyn std::error::Error + 'static)> = Some(&error);
     while let Some(current) = source {
         if let Some(io) = current.downcast_ref::<std::io::Error>()
-            && crate::server::bind::is_denied(io)
+            && crate::foundation::local_server::is_denied(io)
         {
             return CliError::LocalNetworkDenied;
         }
@@ -128,7 +128,7 @@ pub(crate) async fn connect(
     let request = client
         .get(format!("{base}/api/events"))
         .header("Host", format!("127.0.0.1:{}", info.port))
-        .header(crate::server::WAITING_COMMAND_HEADER, "1");
+        .header(crate::foundation::local_server::WAITING_COMMAND_HEADER, "1");
     let connecting = tokio::time::timeout(budget, request.send()).await;
     match connecting {
         Ok(Ok(response)) => response

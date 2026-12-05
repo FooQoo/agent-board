@@ -16,7 +16,7 @@ use std::path::Path;
 
 use super::answers::{denial_note, denial_text};
 use super::transport::notice;
-use crate::nudge::Lang;
+use crate::foundation::lang::Lang;
 use crate::runtime::SessionPhase;
 use crate::runtime::scheduler::output::Observed;
 

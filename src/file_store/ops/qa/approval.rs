@@ -14,7 +14,7 @@ use crate::file_store::qa::{
     question_defect, urgent_reason,
 };
 use crate::file_store::{io, reader};
-use crate::server::preferences::saved_lang;
+use crate::foundation::lang::saved_lang;
 
 /// A request as the board holds it after `file_orchestrator_request`.
 #[derive(Debug, Clone, PartialEq, Eq)]

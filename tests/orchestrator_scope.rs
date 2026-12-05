@@ -90,7 +90,7 @@ fn store_of(home: &Path) -> (FileStore, ProjectId) {
 /// of gone chats leaves it alone. Returns its secret.
 fn approved_live(home: &Path) -> String {
     use board_core::file_store::qa::{Approval, ApprovalKind};
-    use board_core::runtime::scheduler::process::fingerprint_of;
+    use board_core::foundation::process::fingerprint_of;
     use sha2::{Digest, Sha256};
     let secret = "orch_0123456789abcdef0123456789abcdef0123456789abcdef";
     let digest: String = Sha256::digest(secret.as_bytes())
