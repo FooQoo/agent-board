@@ -24,3 +24,5 @@ pub use request::request_run_state;
 
 #[cfg(test)]
 mod facts_tests;
+#[cfg(test)]
+mod slots_tests;

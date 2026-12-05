@@ -7,6 +7,7 @@ mod open_ended_epic;
 mod project;
 mod rules;
 mod run_state;
+mod run_state_shown;
 mod task;
 mod version;
 mod work;
@@ -24,8 +25,8 @@ pub use open_ended_epic::is_open_ended_epic;
 pub use project::{ChangeCursor, ProjectCatalog, ProjectId, ProjectMeta};
 pub use run_state::{
     CardFacts, Policy, RunFacts, RunReason, RunStateInfo, StateSource, derive_run_state,
-    shown_since, shown_state,
 };
+pub use run_state_shown::{shown_since, shown_state};
 pub use task::BoardMeta;
 pub use version::{
     MAX_VERSION_CHARS, MAX_VERSIONS, VersionFilter, compare_versions, validate_version_name,
