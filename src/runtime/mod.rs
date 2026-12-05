@@ -45,9 +45,8 @@ use std::time::Duration;
 /// The one schema of the database. There are no migrations: a change to the schema raises
 /// [`SCHEMA_VERSION`], and a database at another version is refused.
 const SCHEMA: &str = include_str!("schema.sql");
-/// The version stamped in `user_version`. 27 is the version databases already in use reached
-/// with the same tables, so they open as they are.
-pub(crate) const SCHEMA_VERSION: i64 = 27;
+/// The version stamped in `user_version`.
+pub(crate) const SCHEMA_VERSION: i64 = 28;
 /// Marks the file as an Agent Board database (`application_id`), so another SQLite file at the
 /// same path is never written to.
 const APPLICATION_ID: i64 = 0x0052_4150;

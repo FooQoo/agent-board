@@ -30,7 +30,7 @@ mod version;
 mod version_names;
 mod version_plan;
 
-pub(crate) use assignment::{AgentRecord, registered_agents, registered_execution_agent_id};
+pub(crate) use assignment::{AgentRecord, registered_agents};
 pub use assignment::{
     AgentRef, AgentRole, AgentRoles, AgentScope, AgentView, AgentsFile, ApprovedVia, Connected,
     ConnectionRole, ConnectionView, EpicAssignReport, EpicAssignRow, EpicAssignState,

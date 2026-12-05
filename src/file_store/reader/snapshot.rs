@@ -112,21 +112,15 @@ pub(crate) fn read_snapshot_locked(
     let release_version =
         crate::file_store::releases::effective_release(&versions, file.release_version.as_deref());
     let project = meta_of(file);
-    // Read the registry once for the snapshot, then resolve legacy AI cards in memory. A
-    // missing registry intentionally leaves legacy boards untouched.
+    // The registry is read once for the snapshot.
     let agents = crate::file_store::ops::registered_agents(shared, &project_dir);
-    let legacy_default = agents
-        .first_with_role(crate::file_store::AgentRole::Execution)
-        .map(|agent| agent.id.clone());
     let mut tasks = Vec::new();
     let (epics, mut problems) = read_epics(shared, &project_dir);
     for task_id in task_ids(&project_dir)? {
         match read_task_lenient(shared, project_id, task_id) {
             Ok(load) => {
                 let mut view = load.view;
-                if view.agent_id.is_none() && view.assignee == crate::domain::Assignee::Ai {
-                    view.agent_id = legacy_default.clone();
-                }
+                fill_card_agent(&mut view, &agents);
                 tasks.push(view);
                 problems.extend(load.problems);
             }
@@ -241,5 +235,14 @@ impl FileStore {
             catalog_version,
             projects,
         })
+    }
+}
+
+/// Show an AI card that names no agent with the agent that runs it
+/// ([`AgentsFile::agent_of_card`](crate::file_store::AgentsFile::agent_of_card)). Every view of a
+/// card, alone or in a snapshot, is filled here.
+pub(crate) fn fill_card_agent(view: &mut TaskView, agents: &crate::file_store::AgentsFile) {
+    if view.agent_id.is_none() && view.assignee == crate::domain::Assignee::Ai {
+        view.agent_id = agents.agent_of_card(None);
     }
 }

@@ -115,7 +115,10 @@ END;
 -- Scheduler ------------------------------------------------------------------------------------
 
 -- `provider` is a built-in provider or `external:<id>` for one the user registered in
--- providers.json.
+-- providers.json. `agent_id` is the agent of a run that has no card (an epic's run or a
+-- request's planning run), and of a card's run that runs as another agent than the card's (a
+-- hand-over to recover it). A card's run of the card's own agent keeps none here: its agent is
+-- read from the card file when the run starts (see `scheduler_dispatches.agent_id`).
 CREATE TABLE scheduler_work (
     work_id INTEGER PRIMARY KEY REFERENCES work_items(id) ON DELETE CASCADE,
     provider TEXT NOT NULL CHECK (trim(provider) <> ''),
@@ -138,10 +141,13 @@ CREATE TABLE scheduler_workspaces (
 
 -- A reservation is committed before any agent can start. Starting is a separate durable step so
 -- recovery can distinguish an unused reservation from an attempt for which a child process may
--- already exist.
+-- already exist. `agent_id` is the agent the attempt runs as, fixed when it is reserved: the
+-- card's agent for a card's run, `scheduler_work.agent_id` for a run without a card. It is what
+-- an attempt holds a slot of, and which agent a saved session belongs to.
 CREATE TABLE scheduler_dispatches (
     attempt_id INTEGER PRIMARY KEY REFERENCES attempts(id),
     work_id INTEGER NOT NULL REFERENCES work_items(id),
+    agent_id TEXT,
     state TEXT NOT NULL CHECK (state IN ('reserved', 'starting', 'running', 'stopping', 'unknown', 'released')),
     pid INTEGER CHECK (pid IS NULL OR pid > 0),
     process_fingerprint TEXT,

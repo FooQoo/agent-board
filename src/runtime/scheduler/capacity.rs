@@ -57,12 +57,35 @@ impl SchedulerStore {
         .map_err(|error| RuntimeError::Io(std::io::Error::other(error.to_string())))
     }
 
+    /// The agent a run that has not started yet starts as ([`starting_agent`]).
+    ///
+    /// [`starting_agent`]: crate::runtime::run_state::starting_agent
+    pub(super) fn starting_agent(
+        &self,
+        project: &str,
+        stored: Option<String>,
+        task_id: Option<i64>,
+    ) -> Option<String> {
+        if stored.is_some() {
+            return stored;
+        }
+        let shared = self.shared.as_ref()?;
+        crate::runtime::run_state::starting_agent(
+            &FileStore::open(shared),
+            project,
+            stored,
+            task_id,
+        )
+    }
+
     /// Current session limit preventing a queued run from starting.
     pub fn queued_agent_limit(&self, work: WorkId) -> Result<Option<AgentLimit>, RuntimeError> {
         self.store.read(|connection| {
             let target = connection
                 .query_row(
-                    "SELECT w.project_id, sw.agent_id FROM work_items w
+                    "SELECT w.project_id, sw.agent_id,
+                        (SELECT b.task_id FROM board_runs b WHERE b.work_id = w.id)
+                 FROM work_items w
                  JOIN scheduler_work sw ON sw.work_id = w.id WHERE w.id = ?1
                    AND w.phase IN ('ready', 'requested')
                    AND NOT EXISTS (
@@ -70,11 +93,20 @@ impl SchedulerStore {
                        WHERE d.work_id = w.id AND d.state != 'released'
                    )",
                     [work.0],
-                    |row| Ok((row.get::<_, String>(0)?, row.get::<_, Option<String>>(1)?)),
+                    |row| {
+                        Ok((
+                            row.get::<_, String>(0)?,
+                            row.get::<_, Option<String>>(1)?,
+                            row.get::<_, Option<i64>>(2)?,
+                        ))
+                    },
                 )
                 .optional()?;
             match target {
-                Some((project, id)) => self.agent_limit_in(connection, &project, id.as_deref()),
+                Some((project, stored, task_id)) => {
+                    let agent = self.starting_agent(&project, stored, task_id);
+                    self.agent_limit_in(connection, &project, agent.as_deref())
+                }
                 None => Ok(None),
             }
         })
@@ -158,13 +190,16 @@ impl SchedulerStore {
 }
 
 impl crate::runtime::RuntimeStore {
-    /// The agent selected when the board queued this run. IDs are scoped to the project.
-    pub(super) fn run_agent(&self, work: WorkId) -> Result<Option<String>, RuntimeError> {
+    /// The agent an attempt runs as, fixed when it was reserved. IDs are scoped to the project.
+    pub(super) fn attempt_agent(
+        &self,
+        attempt: super::AttemptId,
+    ) -> Result<Option<String>, RuntimeError> {
         self.read(|connection| {
             Ok(connection
                 .query_row(
-                    "SELECT agent_id FROM scheduler_work WHERE work_id = ?1",
-                    [work.0],
+                    "SELECT agent_id FROM scheduler_dispatches WHERE attempt_id = ?1",
+                    [attempt.0],
                     |row| row.get(0),
                 )
                 .optional()?

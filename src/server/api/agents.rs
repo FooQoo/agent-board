@@ -209,10 +209,15 @@ pub(super) async fn assign_task_agent(
         Ok(id) => id,
         Err(response) => return *response,
     };
+    // The card's run follows the card's agent (see `agent_change`): a run that waits to start is
+    // given up first, and queued again once the change is made or refused.
+    let held = super::agent_change::hold_waiting_runs(&state, &project, id);
+    let assigned = project.clone();
     let saved = with_request_files(&state, &headers, move |files| {
-        files.assign_task_agent(&project, id, input.agent_id.as_deref(), SystemClock.now())
+        files.assign_task_agent(&assigned, id, input.agent_id.as_deref(), SystemClock.now())
     })
     .await;
+    super::agent_change::follow_agent_change(&state, &headers, &project, id, held).await;
     match saved {
         Ok(task) => {
             refresh_index(&state);

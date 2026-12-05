@@ -106,8 +106,9 @@ impl Db {
         let attempt = self.conn.last_insert_rowid();
         self.conn
             .execute(
-                "INSERT INTO scheduler_dispatches (attempt_id, work_id, state) VALUES (?1, ?2, ?3)",
-                rusqlite::params![attempt, work, state],
+                "INSERT INTO scheduler_dispatches (attempt_id, work_id, agent_id, state)
+                 VALUES (?1, ?2, ?3, ?4)",
+                rusqlite::params![attempt, work, self.agent, state],
             )
             .unwrap();
     }

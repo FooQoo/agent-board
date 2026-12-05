@@ -21,6 +21,56 @@ fn a_full_agent_holds_a_queued_run_back_with_its_reason() {
 }
 
 #[test]
+fn a_queued_card_run_waits_for_a_slot_of_the_agent_its_card_has_now() {
+    let db = Db::new();
+    let now = crate::clock::now();
+    let card = db
+        .files
+        .create_task(
+            &db.project,
+            crate::domain::NewTask {
+                title: "Card".into(),
+                description:
+                    "---\nacceptance:\n  - id: AC-1\n    text: Works\n    done: false\n---\n\nx\n"
+                        .into(),
+                assignee: crate::domain::Assignee::Ai,
+                actor: crate::domain::Actor::Human,
+                draft: None,
+            },
+            now,
+        )
+        .unwrap()
+        .id;
+    let busy = db.run(card + 1, "doing", "executing", None);
+    db.dispatch(busy, "running");
+    // A card's run keeps no agent: it waits for a slot of the card's agent, the full one.
+    db.run(card, "doing", "ready", None);
+    assert_eq!(
+        derived(&db.facts(1), card),
+        (RunState::Idle, Some(RunReason::SlotWait))
+    );
+    // Given to another agent while it waits, the run waits for that agent instead.
+    let other = db
+        .files
+        .register_agent(
+            &db.project,
+            "Codex",
+            crate::file_store::AgentRoles::BOTH,
+            None,
+            now,
+        )
+        .unwrap()
+        .id;
+    db.files
+        .assign_task_agent(&db.project, card, Some(&other), now)
+        .unwrap();
+    assert_eq!(
+        derived(&db.facts(1), card),
+        (RunState::Idle, Some(RunReason::Queued))
+    );
+}
+
+#[test]
 fn the_session_limit_is_read_in_one_place_and_an_archived_agent_keeps_it() {
     let db = Db::new();
     let busy = db.run(1, "doing", "executing", Some(db.agent.as_str()));

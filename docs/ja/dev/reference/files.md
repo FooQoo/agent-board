@@ -253,7 +253,9 @@ history:
 
 `<project>/agents.json`は`{formatVersion: 1, nextAgentId, agents: [{id, name, roles: {planning, execution}, maxSessions, tool?, createdAt, archivedAt}]}`です。`tool`はエージェントのタスクを実行するAIツール（`codex`、`claude-code`、または`providers.json`のプロバイダーの`external:<id>`）で、設定したときだけ書かれます。`tool`のないファイルは、同じ`formatVersion`のまま「ツールなし」として読み込まれます。`roles.planning`と`roles.execution`は真偽値で、両方`false`のエージェントは役割なしです。役割に応じたエージェントは、その役割を持つ有効なエージェントのうちID番号が最も小さいものです（[エージェントの選び方と書き込み保護](../concepts/agents.md#write-guard)を参照）。以前の`role`や`isDefault`など、この版が知らない項目が残ったファイルは、理由を付けて無効なファイル（`file_invalid`）として拒否します。ID（`A-1`、`A-2`…）は変わらず再利用もしないので、改名や役割の編集をしても、カードの`agentId`はそのまま残ります。有効な名前は重複できず、50文字までです。エージェントを削除すると`archivedAt`が入ります。
 
-`maxSessions` は 1 以上の整数で、省略時は 3 です。スケジューラは `scheduler_work.agent_id` に、その実行や計画を待機列に入れた時点のエージェント ID を記録します。
+`maxSessions` は 1 以上の整数で、省略時は 3 です。
+
+カードの担当エージェントは、カードの `agentId` の 1 か所だけが持ち、`agboard.db` は持ちません。`agentId` が `null` の AI のカードは、実行の役割を持つ最初の有効なエージェントで動きます。カードの表示や担当の確認は、どれもこの 1 つの規則（`AgentsFile::agent_of_card`）で補います。開始を待つカードの実行は、始まるときにカードの担当を読みます。そのため、待っている間に担当を変えると、その実行は新しい担当で始まります。始まった実行は、動いたエージェントを `scheduler_dispatches.agent_id` に記録します。
 
 `<project>/.internal/connections.json`は`{formatVersion: 1, connections}`です。接続は`id`（`C-<hex>`）、`role`、`agentId`、`secretDigest`、`tool`、`sessionLabel`、`sessionKey`、`workingFolder`、`processPid`、`processFingerprint`、`approvedAt`、`approvedVia`、`issuedAt`、`lastActivityAt`、`revokedAt`、`replacedBy`を持ち、Agent Boardが自分の実行のために開いたagentの接続は`run`も持ちます。秘密値そのものは共有ファイルに書きません。Agent Boardは、起動するセッションに`AGBOARD_CONNECTION_SECRET`で渡します。
 
@@ -358,8 +360,8 @@ createdAt: 2026-11-14T03:00:00Z
 | テーブル | 内容 |
 | --- | --- |
 | `work_items`、`sessions`、`attempts` | エンジンが知るカードやエピックごとの行（`lane`、`phase`）、作業項目のプロバイダーのセッション（`native_id`はプロバイダー自身のセッションID）、セッションを実行する試行。 |
-| `scheduler_work` | 実行を待つもの。`work_id`、`provider`（`codex`、`claude_code`、または`external:<id>`）、`agent_id`（実行や計画を待機列に入れたときに選ばれたエージェント。エージェントごとのセッション上限が数えるもの）、`planning_authorized`、`waiting_reason`、`retry_at`、`retry_count`。 |
-| `scheduler_dispatches`、`scheduler_workspaces`、`scheduler_waiting`、`scheduler_provider_wait` | 子プロセスを起動する前のセッション枠とワークスペースの確保、プロセスIDとフィンガープリント、答えを待つセッション、レート制限のあとにプロバイダーを再び試せる時刻。セッションの全体の上限はなく、上限は各エージェントの`maxSessions`です。 |
+| `scheduler_work` | 実行を待つもの。`work_id`、`provider`（`codex`、`claude_code`、または`external:<id>`）、`agent_id`（カードのない実行、つまりエピックの実行と依頼の計画のエージェントと、復帰のための引き継ぎのようにカードの担当とは別のエージェントで動くカードの実行のエージェント。カードの担当で動くカードの実行では`NULL`で、始まるときにカードから担当を読む）、`planning_authorized`、`waiting_reason`、`retry_at`、`retry_count`。 |
+| `scheduler_dispatches`、`scheduler_workspaces`、`scheduler_waiting`、`scheduler_provider_wait` | 子プロセスを起動する前のセッション枠とワークスペースの確保と、その実行が動くエージェント（`scheduler_dispatches.agent_id`。確保のときに決まり、エージェントごとのセッション上限はこれを数え、保存したセッションがどのエージェントのものかもこれでわかる）、プロセスIDとフィンガープリント、答えを待つセッション、レート制限のあとにプロバイダーを再び試せる時刻。セッションの全体の上限はなく、上限は各エージェントの`maxSessions`です。 |
 | `board_runs` | 作業項目と、Agent Boardがそれを何のために始めたかの結び付け、およびその終わり方。1行はカード（`task_id`）か、計画の実行ではリクエスト（`request_id`）のどちらか一方だけを指します。エピックの実行では`task_id`は負の数です（`epic_runs`のキー）。ほかに、`brief`（計画の実行の最初の指示）、`baseline`（実行を結び付けたときにAgent Boardが持っていたもの）、`linked_at`、`started_at`、`state_changed_at`、`ended_at`、`exit_code`、`denied_tools`、`stopped_at`、`resume_failed_at`、`resume_fallback`、実装まで進めるリクエストの`implement`、`follow_up_at`、`follow_up`、`follow_up_task`を持ちます。1つのリクエストが、順に複数の実行を持つことがあります。 |
 | `epic_runs` | エピックの実行。`project_id`、`epic_id`、`run_key`（一度だけ割り当て、再利用しない負の数）、`updated_at`。エージェントの列はありません。エージェントは各カードの項目です。 |
 | `board_recovery` | 自動の復帰の台帳。所有者（`card:<id>`か`request:<id>`）と止まり方ごとの`attempts`、`first_at`、`last_at`、`progress`、`left_agents`、復帰を諦めたときに起票した質問の`question_id`。 |

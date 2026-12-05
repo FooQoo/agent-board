@@ -208,10 +208,11 @@ impl FileStore {
             return Ok(false);
         }
         let connections: ConnectionsFile = load(shared, &connections_path(&dir))?;
+        // The card's agent as the run took it: a card that names none runs as the default agent.
+        let owner = resolve_agent_id_locked(shared, &dir, task.agent_id.as_deref())?;
         let on_connection = connections.connections.iter().any(|c| {
             c.id == connection_id
-                && task
-                    .agent_id
+                && owner
                     .as_deref()
                     .is_some_and(|agent| is_agent_connection(c, agent))
         });

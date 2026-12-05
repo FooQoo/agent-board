@@ -120,6 +120,10 @@ pub fn read_facts(
             && run.waiting_reason.is_none()
             && run.stopped_at.is_none()
             && run.ended_at.is_none();
+        let agent = match agents {
+            Some(agents) if queued => starting_agent(agents, &project_id, agent, Some(task_id)),
+            _ => agent,
+        };
         if let (true, Some(agent), Some(agents)) = (queued, agent, agents) {
             let key = (project_id.clone(), agent);
             if !full.contains_key(&key) {
@@ -221,13 +225,30 @@ pub fn agent_full(
     ))
 }
 
+/// The agent a run that has not started yet starts as: the one kept for a run without a card
+/// (`stored`), or else the agent of its card (`task_id`) as the card file names it now, so a
+/// change of the card's agent while the run waits reaches the run. `None` for a run with
+/// neither, and when the card cannot be read. The scheduler claims a run with the same answer.
+pub fn starting_agent(
+    agents: &FileStore,
+    project: &str,
+    stored: Option<String>,
+    task_id: Option<i64>,
+) -> Option<String> {
+    if stored.is_some() {
+        return stored;
+    }
+    let task_id = task_id.filter(|id| !crate::runtime::is_run_key(*id))?;
+    let project = project.parse::<ProjectId>().ok()?;
+    agents.agent_of_card(&project, task_id).ok().flatten()
+}
+
 /// The sessions of an agent that hold a slot: a session waiting for an answer holds none.
 fn busy_sessions(connection: &Connection, project: &str, agent: &str) -> rusqlite::Result<i64> {
     connection.query_row(
         "SELECT COUNT(*) FROM scheduler_dispatches d
-         JOIN scheduler_work sw ON sw.work_id = d.work_id
          JOIN work_items w ON w.id = d.work_id
-         WHERE d.state != 'released' AND w.project_id = ?1 AND sw.agent_id = ?2
+         WHERE d.state != 'released' AND w.project_id = ?1 AND d.agent_id = ?2
             AND d.work_id NOT IN (SELECT work_id FROM scheduler_waiting)",
         [project, agent],
         |row| row.get(0),

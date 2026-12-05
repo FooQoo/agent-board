@@ -42,7 +42,11 @@ impl RuntimeStore {
         self.read(|conn| {
             Ok(conn
                 .query_row(
-                    "SELECT s.work_id, s.provider, s.native_id, sw.agent_id
+                    "SELECT s.work_id, s.provider, s.native_id,
+                        COALESCE((SELECT d.agent_id FROM attempts a
+                                  JOIN scheduler_dispatches d ON d.attempt_id = a.id
+                                  WHERE a.session_id = s.id ORDER BY a.epoch DESC LIMIT 1),
+                                 sw.agent_id)
                      FROM board_runs b JOIN sessions s ON s.work_id = b.work_id
                      LEFT JOIN scheduler_work sw ON sw.work_id = s.work_id
                      WHERE b.project_id = ?1
@@ -114,8 +118,12 @@ impl RuntimeStore {
         self.read(|conn| {
             Ok(conn
                 .query_row(
-                    "SELECT sw.agent_id FROM board_runs b
-                     JOIN scheduler_work sw ON sw.work_id = b.work_id
+                    "SELECT COALESCE((SELECT d.agent_id FROM scheduler_dispatches d
+                                      WHERE d.work_id = b.work_id
+                                      ORDER BY d.attempt_id DESC LIMIT 1),
+                                     sw.agent_id)
+                     FROM board_runs b
+                     LEFT JOIN scheduler_work sw ON sw.work_id = b.work_id
                      WHERE b.project_id = ?1
                        AND ((?2 IS NOT NULL AND b.task_id = ?2)
                             OR (?3 IS NOT NULL AND b.request_id = ?3))
