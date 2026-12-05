@@ -41,11 +41,23 @@ Recovery follows from the commit point:
 
 Everything that changes a task goes through this path: state changes, answers, draft toggles, epic changes, archive, restore, automatic Done, and `history add`. Each keeps the latest body, acceptance, and unknown frontmatter keys. `history add` checks the AI guards (Done, draft, archive) under the lock and refuses invalid history without changing anything.
 
+When automatic Done finds a task saved before the digests existed, it adds them to `task.json` alone, through the batch journal described in [Saving messages](#saving-messages), so `TASK.md` keeps its modification time.
+
+### Who writes each file
+
+Each stored file has one writer. Operations call these entry points and never write the files themselves; `tests/write_boundaries.rs` searches the sources and fails when a new direct writer appears.
+
+| File | Its only writer | Notes |
+| --- | --- | --- |
+| `tasks/<id>/task.json` and `TASK.md` | The task save in `src/file_store/ops/save.rs`, over `src/file_store/transaction/` | Updates commit the pair through the task journal, or as part of a batch. Creating and deleting a task folder (`ops/save/folder.rs`) and adding missing digests use the same entry. |
+| `qa/Q-<n>/QA.md` | The message operations in `src/file_store/ops/qa/`, through the batch of the task save | A message commits together with the task pairs it touches. |
+| `agents.json` | `save_agents` in `src/file_store/ops/assignment/store.rs` | Registering, editing, and archiving agents, and the first agent that a project's first AI task creates. |
+| `.internal/connections.json` | `save_connections` in `src/file_store/ops/assignment/store.rs` | Opening and closing board connections, orchestrators, and the activity time. Approving an orchestrator puts the file in the same batch as the answer (`connections_change`), so a failure leaves neither and the approval can be tried again. |
+| `agboard.db` | The runtime store in `src/runtime/` | Only the server process writes it. When the runtime changes a card, it calls a FileStore operation rather than writing the card's files. |
+
 ### Saving messages
 
-Asking, answering, accepting, withdrawing, and linking messages can change several `QA.md` files and several task pairs at once. These are committed as one change through a journal in `.internal/batches/` that lists every target file with its old and new contents (none for a file that does not exist before or after). The phases and recovery match the task journal: `prepared` rolls back to the old files, `committed` keeps the new ones, and bytes that no longer match block recovery rather than overwrite a direct edit. A request sent from the board is published with one rename of `qa/Q-<n>/`, so it is never seen without its images. The message numbers are reserved in `project.json` before the files are written, so a failed ask can leave numbers unused. An answer writes its images before the batch and removes them only when the batch fails before its commit point; once `committed` is written, recovery keeps the replies, so the images they name stay.
-
-The first time a project is read or written, under its lock, Agent Board converts data left by an earlier format once. Questions that were still open become `qa/Q-<n>/QA.md` with the same number, and answered and withdrawn ones are dropped. A start approval is not carried over: the AI tasks that waited on it move to the Backlog, and a person sends them to Todo again. References to dropped questions leave the tasks. A `qa/` folder that cannot be read is moved to `.internal/legacy-qa/`. After that only the current format is read.
+Asking, answering, accepting, withdrawing, and linking messages can change several `QA.md` files and several task pairs at once. These are committed as one change through a journal in `.internal/batches/` that lists every target file (a batch may hold message files, task and epic files, and `.internal/connections.json`) with its old and new contents (none for a file that does not exist before or after). The phases and recovery match the task journal: `prepared` rolls back to the old files, `committed` keeps the new ones, and bytes that no longer match block recovery rather than overwrite a direct edit. A request sent from the board is published with one rename of `qa/Q-<n>/`, so it is never seen without its images. The message numbers are reserved in `project.json` before the files are written, so a failed ask can leave numbers unused. An answer writes its images before the batch and removes them only when the batch fails before its commit point; once `committed` is written, recovery keeps the replies, so the images they name stay.
 
 Only the `TASK.md`/`task.json` pair, and a message change with the task pairs it touches, are atomic. Images, `EPIC.md`, and `epic.json` are saved separately; if a task save fails after its images were saved, the response states what was saved and the UI keeps the input. A web save of a task composes the whole `TASK.md` from frontmatter and body, validates it, and writes it once; if validation fails nothing is written. Unknown keys are preserved, key order follows the YAML writer, and comments are not preserved.
 
@@ -58,6 +70,7 @@ A `task.json` must declare `formatVersion: 3`. A Backlog `epic.json` has `format
 ## Creating and deleting
 
 - Creating a task reserves `nextTaskId` under the lock, writes `task.json` and `TASK.md` (with its generated creation entry) into `tasks/.new-<random>/`, and renames the folder to `tasks/<task-id>/`. Epics work the same way. A failure never exposes a half-created task; the reserved number stays unused.
+- Deleting a task, from the board or the CLI, renames its folder to `tasks/.deleting-<random>/` and then removes it, so a failure never leaves a half-deleted task on the board. When `serve` starts, it removes `.new-` and `.deleting-` folders left by a crash, together with other stale temporary files.
 - `init` renames the project's `tasks/`, `epics/`, and `qa/` to temporary names before deleting them, keeping the ID, name, `nextTaskId`, and `nextQuestionId`.
 - `init` and `project rm` delete the named project's data, including archived tasks and images, and nothing else.
 - Bulk archive commits task by task; there is no rollback across tasks.
@@ -66,7 +79,7 @@ A `task.json` must declare `formatVersion: 3`. A Backlog `epic.json` has `format
 
 The short request form sends the description, optional epic, and images together through `POST /api/projects/{projectId}/tasks/multipart`. FileStore validates the project, epic, description, and every image under one project lock. Each accepted submission creates a new task; the server does not compare content to recognize retries, so resubmitting after an uncertain network failure can create a second task.
 
-The task metadata and body are written into a private staging directory, followed by the image files. One same-filesystem directory rename publishes the complete task. Until that rename, task listing and the wait selector cannot see it. The success response and change notification happen after publication. A failure removes the staging directory; an already-reserved task number may remain unused. This path creates an AI-owned Todo task and keeps the submitted text under `## 元の依頼`; creating a task with its own metadata, and editing, retain their existing behavior.
+The task metadata and body are written into a staging directory, `tasks/.new-<random>/` as for any other new task, followed by the image files. One same-filesystem directory rename publishes the complete task. Until that rename, task listing and the wait selector cannot see it. The success response and change notification happen after publication. A failure removes the staging directory; an already-reserved task number may remain unused. This path creates an AI-owned Todo task and keeps the submitted text under `## 元の依頼`; creating a task with its own metadata, and editing, retain their existing behavior.
 
 ## Project docs
 
@@ -97,7 +110,7 @@ The first-run guide runs in the web UI. The server keeps one fact for the whole 
 
 `GET /api/onboarding` reads it, and `POST /api/onboarding/seen` with `{ "outcome": "completed" | "skipped" }` records how the guide ended. A later call replaces the earlier outcome, so finishing a replay after a skip records `completed`. Both take the guide lock and save the file atomically.
 
-Releases before this format kept a whole run in the file, with sample cards on the board. Version 1 of the file is read as follows: `completed` and `skipped` keep their meaning, and every other status is `unseen`. If the old file names a run that was still open (`offered`, `active`, `closing`, or `interrupted`), its sample cards are archived once, and then the file is rewritten as version 2. This happens when the server starts, and on the first read if the file has not been rewritten yet. If archiving fails, the old file stays, and the next read tries again.
+A file at another version, such as version 1 from earlier releases, is unsupported like any other shared file: both routes fail with the format error, and the file is left unchanged.
 
 ## Failure behavior at a glance
 

@@ -239,8 +239,6 @@ CLIは別のプロセスでモードを変えるので、`/api/events`は開い�
 
 `PUT`は、`kinds`、`summary`、またはその両方を持つJSONの本文を取ります。`kinds`はすべての項目（`results`・`questions`・`history`）を持つ必要があります（`summary`は省略でき、省略するとオンとして読みます）。`summary`は`intervalMinutes`を持ち、`0`（オフ）・`30`・`60`・`120`・`240`のいずれかです。ほかの値は422です。`GET`と同じ形を、`revision`を1増やして返します。書き込みの保護は`PUT /api/preferences`と同じです。
 
-定期的な状況通知とカードの状態変化の通知は廃止しました。古いバージョンのまま開いているページがそれらの項目を送ることがあるため、`stateChanges`と`periodic`、および`kinds.stateChanges`は、受け取っても無視します。廃止した項目だけを持つ本文は、保存するものがないので422です。`GET`はそれらを返しません。
-
 JSONとして読めない本文は400です。空の本文、未知の項目、足りない項目は422 `invalid_notification_settings`、書き込みの失敗は500 `notification_settings_unavailable`です。拒否した場合は何も保存しません。revisionの確認はなく、後から保存した内容が優先されます。
 
 ### 定期サマリー

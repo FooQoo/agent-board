@@ -19,7 +19,7 @@ impl From<RuntimeError> for CliError {
             RuntimeError::Database(_)
             | RuntimeError::Io(_)
             | RuntimeError::ForeignDatabase
-            | RuntimeError::NewerSchema(_) => CliError::ServerFailed { reason },
+            | RuntimeError::UnsupportedSchema(_) => CliError::ServerFailed { reason },
         }
     }
 }

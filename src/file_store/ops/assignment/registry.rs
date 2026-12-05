@@ -153,7 +153,7 @@ impl FileStore {
         };
         file.next_agent_id += 1;
         file.agents.push(record.clone());
-        save(shared, &agents_path(&dir), &file)?;
+        save_agents(shared, &dir, &file)?;
         Ok(view_of(&record, &ConnectionsFile::default()))
     }
 
@@ -199,7 +199,7 @@ impl FileStore {
         let record = record.clone();
         // Read the connections first so a malformed registry fails before the edit is saved.
         let connections: ConnectionsFile = load(shared, &connections_path(&dir))?;
-        save(shared, &agents_path(&dir), &file)?;
+        save_agents(shared, &dir, &file)?;
         Ok(view_of(&record, &connections))
     }
 
@@ -239,7 +239,7 @@ impl FileStore {
             record.archived_at = Some(stamp(now));
         }
         let record = record.clone();
-        save(shared, &agents_path(&dir), &file)?;
+        save_agents(shared, &dir, &file)?;
         Ok(view_of(&record, &connections))
     }
 }

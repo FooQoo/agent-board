@@ -99,22 +99,3 @@ describe('useProjectMode', () => {
     expect(result.current?.mode).toBe('sleep');
   });
 });
-
-describe('a brainstorm from an older server', () => {
-  it('is shown as sparring, and sleep can still be set', async () => {
-    setProjectMode('p9', SPARRING);
-    const { result } = renderHook(() => useProjectMode('p9'));
-    act(() => {
-      applyModeEvent({
-        data: JSON.stringify({
-          projects: { p9: { mode: 'brainstorm', target: { type: 'task', id: '680' } } },
-        }),
-      });
-    });
-    expect(result.current?.mode).toBe('sparring');
-    act(() => {
-      applyModeEvent({ data: JSON.stringify({ projects: { p9: { mode: 'sleep' } } }) });
-    });
-    expect(result.current?.mode).toBe('sleep');
-  });
-});

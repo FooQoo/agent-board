@@ -93,7 +93,6 @@ pub fn read_snapshot(shared: &Path, project_id: &ProjectId) -> Result<ProjectSna
     let project_dir = project_dir_checked(shared, project_id)?;
     let _lock = WriteLock::acquire(&layout::write_lock(&project_dir))?;
     transaction::recover_locked(&project_dir)?;
-    crate::file_store::ops::migrate_legacy_locked(shared, project_id, &project_dir)?;
     read_snapshot_locked(shared, project_id)
 }
 

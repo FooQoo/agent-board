@@ -487,7 +487,11 @@ fn waiting_chat(home: &Path, reply: &str) -> (i32, Vec<Value>) {
         &format!("reply:\n  choice: {reply}\n  via: ui\n  at: 2026-11-30T09:01:00Z"),
     );
     assert_ne!(text, answered);
-    std::fs::write(&path, answered).unwrap();
+    // Replace the file in one step, as the board does: the waiting chat must never read it
+    // half written.
+    let staged = path.with_extension("md.tmp");
+    std::fs::write(&staged, answered).unwrap();
+    std::fs::rename(&staged, &path).unwrap();
     let mut rest = String::new();
     std::io::Read::read_to_string(&mut out, &mut rest).unwrap();
     child.wait().unwrap();

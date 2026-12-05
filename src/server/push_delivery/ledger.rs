@@ -55,10 +55,6 @@ pub(super) struct Entry {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct File {
     format_version: u32,
-    /// Written by older builds for the removed periodic notification; read and dropped.
-    #[serde(default, skip_serializing)]
-    #[allow(dead_code)]
-    periodic_at: Option<serde_json::Value>,
     entries: Vec<Entry>,
 }
 
@@ -98,7 +94,6 @@ impl Ledger {
         };
         let file = File {
             format_version: FORMAT_VERSION,
-            periodic_at: None,
             entries: entries.to_vec(),
         };
         if let Ok(mut text) = serde_json::to_string_pretty(&file) {

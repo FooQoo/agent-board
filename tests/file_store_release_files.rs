@@ -195,13 +195,6 @@ fn project_json_keeps_no_version_list_and_setting_current_lists_the_version() {
     assert!(text.contains("\"releaseVersion\": \"v1.8.0\""), "{text}");
     assert!(!text.contains("\"versions\""), "{text}");
 
-    // A leftover `versions` field of an earlier build does not break loading and is dropped.
-    let legacy = text.replace(
-        "\"releaseVersion\"",
-        "\"versions\": [\"old\"],\n  \"releaseVersion\"",
-    );
-    fs::write(f.dir().join("project.json"), legacy).unwrap();
-    assert_eq!(f.versions(), ["v1.8.0"]);
     f.store
         .set_release_version(&f.project, None, at(5))
         .unwrap();

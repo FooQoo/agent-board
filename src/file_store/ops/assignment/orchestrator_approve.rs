@@ -3,10 +3,10 @@
 
 use super::orchestrator::push_orchestrator_locked;
 use super::*;
+use crate::file_store::ops::save::save_changes;
 use crate::file_store::qa::{
     self, APPROVE, AnswerVia, DENY, Message, MessageState, QaIndex, Question, Reply,
 };
-use crate::file_store::transaction::save_batch_locked;
 
 /// An orchestrator connection with no activity for this long is ended.
 pub const ORCHESTRATOR_IDLE_HOURS: i64 = 12;
@@ -141,18 +141,26 @@ fn answered(question: &Question, choice: &str, at: DateTime<Utc>) -> Question {
     next
 }
 
+/// Save the person's answer, with `connections` when the answer opens a connection: one batch,
+/// so a failure never leaves a connection open for a request that is still waiting, nor a
+/// request approved without its connection. Either way the approval can simply be tried again.
 fn save_answer(
+    shared: &std::path::Path,
     project_dir: &std::path::Path,
     question: &Question,
     choice: &str,
     at: DateTime<Utc>,
+    connections: Option<&ConnectionsFile>,
 ) -> Result<(), CliError> {
-    let change = super::super::qa::message_change(
+    let mut changes = vec![super::super::qa::message_change(
         project_dir,
         &Message::Question(answered(question, choice, at)),
         false,
-    )?;
-    save_batch_locked(project_dir, vec![change])
+    )?];
+    if let Some(connections) = connections {
+        changes.push(connections_change(shared, project_dir, connections)?);
+    }
+    save_changes(project_dir, changes)
 }
 
 impl FileStore {
@@ -218,8 +226,7 @@ impl FileStore {
                     && c.tool == approval.tool
             },
         )?;
-        save(shared, &connections_path(&dir), &connections)?;
-        save_answer(&dir, question, APPROVE, at)?;
+        save_answer(shared, &dir, question, APPROVE, at, Some(&connections))?;
         Ok(OrchestratorView::from(&record))
     }
 
@@ -235,6 +242,6 @@ impl FileStore {
         let at = stamp(now);
         let index = QaIndex::load(shared, &dir)?;
         let question = pending_request(&index, question_id, at)?;
-        save_answer(&dir, question, DENY, at)
+        save_answer(shared, &dir, question, DENY, at, None)
     }
 }

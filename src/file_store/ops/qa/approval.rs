@@ -8,11 +8,11 @@ use super::message_change;
 use crate::domain::ProjectId;
 use crate::error::CliError;
 use crate::file_store::FileStore;
+use crate::file_store::ops::save::save_changes;
 use crate::file_store::qa::{
     self, Approval, MAX_OPEN_APPROVALS, Message, QaIndex, Question, approval_choices, body_of,
     question_defect, urgent_reason,
 };
-use crate::file_store::transaction::save_batch_locked;
 use crate::file_store::{io, reader};
 use crate::foundation::lang::saved_lang;
 
@@ -100,7 +100,7 @@ impl FileStore {
         save_project(shared, &project_dir, &project_file)?;
         question.id = format!("Q-{number}");
         let change = message_change(&project_dir, &Message::Question(question.clone()), true)?;
-        save_batch_locked(&project_dir, vec![change])?;
+        save_changes(&project_dir, vec![change])?;
         Ok(FiledApproval {
             question,
             existing: false,
@@ -144,7 +144,7 @@ impl FileStore {
             ids.push(question.id.clone());
         }
         if !changes.is_empty() {
-            save_batch_locked(&project_dir, changes)?;
+            save_changes(&project_dir, changes)?;
         }
         Ok(ids)
     }

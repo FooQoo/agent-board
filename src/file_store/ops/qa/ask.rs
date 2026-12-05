@@ -14,10 +14,10 @@ use crate::file_store::FileStore;
 use crate::file_store::frontmatter::compose_questions;
 use crate::file_store::history::{ParseMode, parse_task};
 use crate::file_store::model::{Choice, HistoryRecord};
+use crate::file_store::ops::save::save_changes;
 use crate::file_store::qa::{
     self, MAX_QUESTIONS, Message, Question, QuestionKind, question_defect,
 };
-use crate::file_store::transaction::save_batch_locked;
 use crate::file_store::{io, layout, reader, validate};
 use crate::foundation::lang::Lang;
 use crate::foundation::lang::saved_lang;
@@ -266,7 +266,7 @@ impl FileStore {
             )?);
         }
         let staging = stage_images(&project_dir, &staged_images)?;
-        if let Err(error) = save_batch_locked(&project_dir, changes) {
+        if let Err(error) = save_changes(&project_dir, changes) {
             if let Some(dir) = &staging {
                 let _ = std::fs::remove_dir_all(dir);
             }

@@ -47,10 +47,6 @@ pub struct ProjectFile {
     /// which read it as 1.
     #[serde(default = "first_question_id")]
     pub next_question_id: i64,
-    /// The list of versions that an earlier build kept here. Read and ignored; never written
-    /// again: the versions are the files in `docs/release/`.
-    #[serde(default, skip_serializing)]
-    pub versions: Option<serde_json::Value>,
     /// The project's release version; `null` or absent when none is set. It names a file in
     /// `docs/release/`; while that file is missing the project has no release version.
     #[serde(default, skip_serializing_if = "Option::is_none")]

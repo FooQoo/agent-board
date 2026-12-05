@@ -7,8 +7,8 @@ use super::message_change;
 use crate::domain::ProjectId;
 use crate::error::CliError;
 use crate::file_store::FileStore;
+use crate::file_store::ops::save::save_changes;
 use crate::file_store::qa::{Message, QaIndex};
-use crate::file_store::transaction::save_batch_locked;
 
 impl FileStore {
     /// Withdraw the open notices older than `NOTICE_LIFETIME_DAYS` that have no reply. A
@@ -35,7 +35,7 @@ impl FileStore {
             ids.push(question.id.clone());
         }
         if !changes.is_empty() {
-            save_batch_locked(&project_dir, changes)?;
+            save_changes(&project_dir, changes)?;
         }
         Ok(ids)
     }

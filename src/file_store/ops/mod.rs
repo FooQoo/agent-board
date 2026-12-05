@@ -38,7 +38,6 @@ pub use assignment::{
     OrchestratorView, PlanningAgent, RunCards, RunScope, RunsBoardWork, STALE_RUN_SECONDS,
     SessionWrites, Verified, enter_session_writes,
 };
-pub(in crate::file_store) use qa::migrate_legacy_locked;
 use qa::task_waits;
 pub use qa::{
     Accepted, AnswerItem, AskInput, AskQuestion, FiledApproval, RequestImage, SendRequestInput,
@@ -82,7 +81,6 @@ pub(crate) fn lock_project(
     let dir = reader::project_dir_checked(shared, project)?;
     let lock = WriteLock::acquire(&layout::write_lock(&dir))?;
     transaction::recover_locked(&dir)?;
-    migrate_legacy_locked(shared, project, &dir)?;
     Ok((dir, lock))
 }
 

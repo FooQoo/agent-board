@@ -99,7 +99,7 @@ fn forgetting_a_device_removes_its_entries() {
 }
 
 #[test]
-fn a_ledger_written_with_the_removed_periodic_time_still_loads() {
+fn a_ledger_with_the_removed_periodic_time_is_an_invalid_file_and_reads_as_empty() {
     let dir = tempfile::tempdir().unwrap();
     let internal = dir.path().join(".internal");
     std::fs::create_dir_all(&internal).unwrap();
@@ -113,9 +113,5 @@ fn a_ledger_written_with_the_removed_periodic_time_still_loads() {
     });
     std::fs::write(internal.join("push-ledger.json"), old.to_string()).unwrap();
     let ledger = Ledger::open(dir.path());
-    assert!(ledger.has("dev_a", "k"));
-    ledger.record(entry("dev_b", "k", State::Sent, 0));
-    let saved = std::fs::read_to_string(internal.join("push-ledger.json")).unwrap();
-    assert!(!saved.contains("periodicAt"));
-    assert!(Ledger::open(dir.path()).has("dev_b", "k"));
+    assert!(!ledger.has("dev_a", "k"));
 }
