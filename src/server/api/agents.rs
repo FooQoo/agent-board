@@ -209,23 +209,17 @@ pub(super) async fn assign_task_agent(
         Ok(id) => id,
         Err(response) => return *response,
     };
+    // The card's run follows the card's agent (see `agent_change`): a run that waits to start is
+    // given up first, and queued again once the change is made or refused.
+    let held = super::agent_change::hold_waiting_runs(&state, &project, id);
     let assigned = project.clone();
     let saved = with_request_files(&state, &headers, move |files| {
-        let before = files.agent_of_card(&assigned, id).ok().flatten();
-        files
-            .assign_task_agent(&assigned, id, input.agent_id.as_deref(), SystemClock.now())
-            .map(|task| (before, task))
+        files.assign_task_agent(&assigned, id, input.agent_id.as_deref(), SystemClock.now())
     })
     .await;
+    super::agent_change::follow_agent_change(&state, &headers, &project, id, held).await;
     match saved {
-        Ok((before, task)) => {
-            // The card's run follows the card's agent (see `agent_change`).
-            if let Some(agent) = task.agent_id.as_deref()
-                && before.as_deref() != Some(agent)
-            {
-                super::agent_change::follow_agent_change(&state, &headers, &project, id, agent)
-                    .await;
-            }
+        Ok(task) => {
             refresh_index(&state);
             json_response(StatusCode::OK, &json!({"task": task}))
         }

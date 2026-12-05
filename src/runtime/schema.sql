@@ -115,9 +115,10 @@ END;
 -- Scheduler ------------------------------------------------------------------------------------
 
 -- `provider` is a built-in provider or `external:<id>` for one the user registered in
--- providers.json. `agent_id` is the agent of a run that has no card: an epic's run or a
--- request's planning run. A card's run keeps none here: its agent is the card's, read from the
--- card file when the run starts (see `scheduler_dispatches.agent_id`).
+-- providers.json. `agent_id` is the agent of a run that has no card (an epic's run or a
+-- request's planning run), and of a card's run that runs as another agent than the card's (a
+-- hand-over to recover it). A card's run of the card's own agent keeps none here: its agent is
+-- read from the card file when the run starts (see `scheduler_dispatches.agent_id`).
 CREATE TABLE scheduler_work (
     work_id INTEGER PRIMARY KEY REFERENCES work_items(id) ON DELETE CASCADE,
     provider TEXT NOT NULL CHECK (trim(provider) <> ''),

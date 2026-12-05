@@ -84,7 +84,7 @@ fn epic_run_blocker(state: &AppState, project: &ProjectId, task_id: i64) -> Opti
 }
 
 /// The work item of the card's run that only waits to start, if it has one.
-pub(super) fn waiting_work(state: &AppState, project: &ProjectId, task_id: i64) -> Option<i64> {
+pub(crate) fn waiting_work(state: &AppState, project: &ProjectId, task_id: i64) -> Option<i64> {
     let run = state
         .runtime
         .store
