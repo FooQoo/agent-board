@@ -70,7 +70,7 @@ fn only_the_save_entry_reaches_the_journals() {
             "save_batch_locked(",
             "save_batch_reporting(",
         ],
-        &["file_store/transaction", "file_store/ops/save.rs"],
+        &["file_store/transaction", "file_store/ops/save"],
     );
     assert!(found.is_empty(), "call the save entry instead: {found:?}");
 }
