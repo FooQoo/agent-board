@@ -68,7 +68,7 @@ pub(super) fn save_agents(
 
 /// Save `.internal/connections.json`. Nothing else writes the file, apart from
 /// [`connections_change`] for a change that must commit with a message. Both save only the
-/// active connections (see [`kept`]).
+/// active connections (see `revoke::kept`).
 pub(super) fn save_connections(
     shared: &std::path::Path,
     project_dir: &std::path::Path,
@@ -80,22 +80,6 @@ pub(super) fn save_connections(
         &kept(connections),
         &layout::shared_label(shared, &path),
     )
-}
-
-/// The records worth saving: the active ones. A revoked record authorizes nothing and nothing
-/// reads it (a secret without a record is refused the same way, and a card whose connection is
-/// gone is paused the same way), so it is dropped when the file is next saved instead of
-/// piling up with every run.
-fn kept(connections: &ConnectionsFile) -> ConnectionsFile {
-    ConnectionsFile {
-        format_version: connections.format_version,
-        connections: connections
-            .connections
-            .iter()
-            .filter(|c| is_active(c))
-            .cloned()
-            .collect(),
-    }
 }
 
 /// `connections` as one change of a batch, so it commits together with the other files of the
@@ -170,32 +154,6 @@ pub(super) fn check_tool(shared: &std::path::Path, tool: &str) -> Result<String,
 
 pub(super) fn is_active(record: &ConnectionRecord) -> bool {
     record.revoked_at.is_none()
-}
-
-/// The one way a connection ends: every active record `which` picks is revoked at `now`, and
-/// marked as replaced by `replaced_by` when a new connection takes its place. Returns the IDs
-/// of the agent connections it revoked, the only ones a card can run on; the caller puts those
-/// cards back to waiting (see `FileStore::revoke_locked`). An orchestrator holds no run, so
-/// revoking one needs nothing more.
-pub(super) fn revoke_where(
-    connections: &mut ConnectionsFile,
-    now: DateTime<Utc>,
-    replaced_by: Option<&str>,
-    which: impl Fn(&ConnectionRecord) -> bool,
-) -> Vec<String> {
-    let mut agents = Vec::new();
-    for record in connections
-        .connections
-        .iter_mut()
-        .filter(|c| is_active(c) && which(c))
-    {
-        record.revoked_at = Some(now);
-        record.replaced_by = replaced_by.map(str::to_string);
-        if record.role == ConnectionRole::Agent {
-            agents.push(record.id.clone());
-        }
-    }
-    agents
 }
 
 /// Whether the record is an active connection of this agent. An orchestrator never is.

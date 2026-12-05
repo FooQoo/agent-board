@@ -19,6 +19,7 @@ mod orchestrator_approve;
 mod orchestrator_end;
 mod planning_agent;
 mod registry;
+mod revoke;
 mod roles;
 mod run_cards;
 mod stop;
@@ -56,6 +57,7 @@ pub use orchestrator_approve::{
 pub use planning_agent::PlanningAgent;
 pub(crate) use registry::registered_agents;
 pub(in crate::file_store::ops) use registry::{ensure_agent_live_locked, resolve_agent_id_locked};
+use revoke::{kept, revoke_where};
 pub use roles::AgentRole;
 pub use run_cards::RunCards;
 pub(crate) use store::digest_of;
