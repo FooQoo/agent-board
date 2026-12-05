@@ -10,8 +10,7 @@ use crate::{
     error::CliError,
     file_store::FileStore,
     foundation::lang::saved_language,
-    nudge::Reminder,
-    progress::{self, Include},
+    progress::{self, Include, nudge::Reminder},
 };
 
 /// Largest progress JSON passed on, in UTF-8 bytes.

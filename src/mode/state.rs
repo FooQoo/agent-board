@@ -4,7 +4,7 @@ use chrono::{DateTime, TimeZone, Utc};
 use serde_json::{Value, json};
 
 use super::ProjectMode;
-use crate::mode_schedule::{Effective, Schedule, Source, resolve};
+use crate::mode::schedule::{Effective, Schedule, Source, resolve};
 
 /// What a project has saved: the manual mode and the daily window, either of which may be absent.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]

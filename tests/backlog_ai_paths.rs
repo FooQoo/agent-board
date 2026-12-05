@@ -72,7 +72,7 @@ impl Fx {
     fn start_reminders(&self) -> Vec<Option<i64>> {
         let snapshot = self.store.board(&self.project).unwrap();
         let table = board_core::progress::build(&snapshot, &self.shared, now());
-        board_core::nudge::state_reminders(&table, now(), false)
+        board_core::progress::nudge::state_reminders(&table, now(), false)
             .into_iter()
             .filter(|r| r.rule == "next-task")
             .map(|r| r.task_id)

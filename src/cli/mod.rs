@@ -3,6 +3,8 @@
 pub mod args;
 pub mod commands;
 pub mod errors;
+#[cfg(test)]
+mod nudge_coverage;
 pub mod output;
 pub mod run;
 

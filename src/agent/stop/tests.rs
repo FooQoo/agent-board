@@ -1,6 +1,6 @@
 use super::*;
 use crate::file_store::FileStore;
-use crate::nudge::test_support::{Scenario, call, progress_with};
+use crate::progress::nudge::test_support::{Scenario, call, progress_with};
 
 fn decide_for(scenario: &Scenario) -> Option<String> {
     decide(&scenario.facts(), RULES)
@@ -109,7 +109,9 @@ fn commands_stay_verbatim_in_every_japanese_rule_text() {
     assert!(r.contains("`agboard message wait <Q-id>`"));
     let edited = Scenario::turn(
         "終わりました。",
-        vec![crate::nudge::test_support::write_call("/work/src/a.rs")],
+        vec![crate::progress::nudge::test_support::write_call(
+            "/work/src/a.rs",
+        )],
         Some(ja(progress_with(false, &[]))),
     );
     let r = reason(&decide_for(&edited).unwrap());

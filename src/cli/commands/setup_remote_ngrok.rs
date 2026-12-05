@@ -2,7 +2,7 @@
 
 use super::setup_remote::{Answers, cancel_false, confirm};
 use crate::error::CliError;
-use crate::remote_settings::{self as saved, Saved};
+use crate::server::monitor_connection::settings::{self as saved, Saved};
 
 /// The ngrok-only questions: the fixed domain and the token.
 /// Returns `false` when a question was cancelled, so the caller saves nothing.

@@ -720,8 +720,8 @@ fn an_unreadable_settings_file_keeps_the_pc_entrance_and_can_be_replaced() {
 
 #[test]
 fn settings_saved_from_the_command_line_show_in_a_running_board_without_a_reload() {
-    use board_core::remote_settings::{Change, apply};
     use board_core::server::monitor_connection::keychain::NoKeychain;
+    use board_core::server::monitor_connection::settings::{Change, apply};
 
     let home = home();
     let s = Server::start(home.path(), Opts::default());
@@ -752,8 +752,8 @@ fn settings_saved_from_the_command_line_show_in_a_running_board_without_a_reload
 
 #[test]
 fn a_stop_keeps_a_domain_saved_from_the_command_line_meanwhile() {
-    use board_core::remote_settings::{Change, apply};
     use board_core::server::monitor_connection::keychain::NoKeychain;
+    use board_core::server::monitor_connection::settings::{Change, apply};
 
     let home = home();
     let s = Server::start(home.path(), Opts::default());

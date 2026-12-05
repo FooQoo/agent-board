@@ -16,7 +16,7 @@ pub fn run(ctx: &mut Context, args: &ShowArgs) -> Result<Outcome, CliError> {
         return super::remote::run(
             &data_dir,
             Some((meta.id.to_string(), meta.name.clone())),
-            &*crate::remote_settings::vault_from_process(),
+            &*crate::server::monitor_connection::settings::vault_from_process(),
         );
     }
     let Some(id) = args.id else {

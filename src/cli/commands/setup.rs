@@ -104,7 +104,10 @@ pub fn run(request: &Request) -> Result<Finished, CliError> {
         && !request.dry_run
         && let Ok(dir) = crate::paths::data_dir()
     {
-        super::setup_remote::offer(&dir, &*crate::remote_settings::vault_from_process());
+        super::setup_remote::offer(
+            &dir,
+            &*crate::server::monitor_connection::settings::vault_from_process(),
+        );
     }
     Ok(Finished::Report(report))
 }

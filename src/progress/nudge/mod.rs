@@ -26,11 +26,9 @@ mod cases_state;
 #[cfg(test)]
 mod commands_tests;
 #[cfg(test)]
-mod coverage;
-#[cfg(test)]
 mod record_cases;
 #[cfg(test)]
-pub mod test_support;
+pub(crate) mod test_support;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
