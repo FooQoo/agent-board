@@ -311,7 +311,7 @@ A run that waits for a free slot and is stopped by a person ends like a running 
 
 Every release works from the stored records alone, with nothing kept in memory. A connection is found by the attempt saved on its record, so the first sweep after a restart releases the connection of a run the earlier server launched. A revoked connection authorizes nothing, so `connections.json` keeps only the active records: a revoked one is dropped the next time the file is saved, whether it was released, replaced, or an ended orchestrator.
 
-Every agent connection ends through `FileStore::revoke_locked` (`src/file_store/ops/assignment/board_connect.rs`), which revokes the records and puts the cards running on them back to waiting with one history entry. An orchestrator connection holds no run, so ending one only revokes its record (`revoke_where` in `store.rs`).
+Every connection ends through `revoke_where` (`src/file_store/ops/assignment/revoke.rs`). An agent connection ends through `FileStore::revoke_locked` in the same file, which revokes the records and puts the cards running on them back to waiting with one history entry. The one exception is a run that ends for good from outside the worker (`FileStore::end_run_connections`, see [Ending a run](#run-end)): how the run ended already says how its card stands, so no card is put back to waiting. An orchestrator connection holds no run, so ending one only revokes its record.
 
 The set of runs that wait for an answer (`scheduler_waiting`) is not a resource of its own: the scheduler replaces the whole set on every pass (`set_waiting`), and a row of a finished work item counts for nothing, because its slot is released.
 

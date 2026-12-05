@@ -129,18 +129,22 @@ pub(super) fn question_open(files: &FileStore, project: &ProjectId, id: &str) ->
 
 /// Leave a run stopped after a person chose so: it counts as stopped by a person, so nothing
 /// resumes it again. A run that waits to start is ended at once (see `runtime::run_end`); one
-/// that has already ended only has the stop recorded.
+/// that has already ended, or that started meanwhile, only has the stop recorded.
 fn leave_stopped(state: &AppState, work: crate::runtime::WorkId, queued: bool) {
     let runtime = &state.runtime;
-    let result = if queued {
-        let files = FileStore::open(&state.shared);
-        runtime
-            .end_run(&files, work, crate::runtime::run_end::RunEnd::Stopped)
-            .map(|_| ())
-    } else {
-        runtime
+    let files = FileStore::open(&state.shared);
+    let ended = match queued {
+        true => runtime.end_run(&files, work, crate::runtime::run_end::RunEnd::Stopped),
+        false => Ok(crate::runtime::run_end::Ended::Starting),
+    };
+    // A run that has ended, or that a dispatch took meanwhile, keeps the stop all the same: its
+    // end is then read as a stop and nothing resumes it.
+    let result = match ended {
+        Ok(crate::runtime::run_end::Ended::Released) => Ok(()),
+        Ok(_) => runtime
             .store
-            .request_board_run_stop(work, chrono::Utc::now().timestamp())
+            .request_board_run_stop(work, chrono::Utc::now().timestamp()),
+        Err(error) => Err(error),
     };
     if let Err(error) = result {
         eprintln!("recovery: leaving work {} stopped failed: {error}", work.0);

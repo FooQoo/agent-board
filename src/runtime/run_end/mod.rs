@@ -10,10 +10,11 @@
 //!    stopped. The slot stays: the worker releases it when it sees the process leave, together
 //!    with the connection of the attempt and the child it collects. Releasing the slot first
 //!    would hide that end from the worker.
-//! 2. Once no dispatch holds a slot, the work item is closed in one transaction
-//!    (`finish_run`): its reservation, its wait, and its worktree are released and its end
-//!    time is set. Then the connections opened for its attempts are revoked and its card lets
-//!    go of the one it ran on, and a deleted owner's recovery ledger is forgotten.
+//! 2. Once no dispatch holds a slot, the connections opened for its attempts are revoked and
+//!    its card lets go of the one it ran on, and a deleted owner's recovery ledger is
+//!    forgotten. Then the work item is closed in one transaction (`finish_run`): its
+//!    reservation, its wait, and its worktree are released and its end time is set. The work
+//!    item is closed last, so a failure before it leaves the run open for the next call.
 //!
 //! Whether a card is done, archived, or deleted is judged in [`fate`] alone.
 
@@ -118,10 +119,9 @@ impl RuntimeHost {
             self.wake_worker();
             return Ok(Ended::Stopping);
         }
-        if !self.store.finish_run(work, now, end)? {
-            // A dispatch took the run between the two reads.
-            return Ok(Ended::Starting);
-        }
+        // What lives outside the database goes first: a failure here leaves the work item open,
+        // so the next call does it again. Only the attempts that have ended are revoked, so a
+        // dispatch that takes the run meanwhile keeps the connection of its own attempt.
         if let Some((project, task)) = self.store.board_run_of(work)? {
             let owner = if is_run_key(task) {
                 RunOwner::Epic(task)
@@ -144,6 +144,10 @@ impl RuntimeHost {
             if end == RunEnd::Deleted {
                 self.store.forget_recovery(&project, &owner)?;
             }
+        }
+        if !self.store.finish_run(work, now, end)? {
+            // A dispatch took the run between the two reads.
+            return Ok(Ended::Starting);
         }
         // The slot, the workspace, or the worktree is free: a queued run may take it.
         self.wake_worker();
