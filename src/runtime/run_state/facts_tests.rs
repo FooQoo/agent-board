@@ -2,16 +2,23 @@ use std::collections::HashMap;
 
 use rusqlite::Connection;
 
-use super::facts::{CardKey, open_read_only, read_facts};
+use std::num::NonZeroU32;
+
+use super::facts::{CardKey, agent_full, open_read_only, read_facts};
 use crate::domain::{
-    Assignee, CardFacts, Column, Policy, RunFacts, RunReason, RunState, derive_run_state,
+    Assignee, CardFacts, Column, Policy, ProjectId, RunFacts, RunReason, RunState, derive_run_state,
 };
+use crate::file_store::{AgentRoles, FileStore};
 use crate::runtime::RuntimeStore;
 
 struct Db {
     _root: tempfile::TempDir,
     path: std::path::PathBuf,
     conn: Connection,
+    files: FileStore,
+    project: ProjectId,
+    /// The ID of the one registered agent.
+    agent: String,
 }
 
 impl Db {
@@ -20,11 +27,38 @@ impl Db {
         let path = root.path().join(crate::brand::DB_FILE);
         RuntimeStore::open(&path).unwrap();
         let conn = Connection::open(&path).unwrap();
+        let files = FileStore::open(&root.path().join("shared"));
+        let now = crate::clock::now();
+        let project = files.create_project("Demo", now).unwrap().id;
+        let agent = files
+            .register_agent(&project, "Claude", AgentRoles::BOTH, None, now)
+            .unwrap()
+            .id;
         Self {
             _root: root,
             path,
             conn,
+            files,
+            project,
+            agent,
         }
+    }
+
+    fn key(&self, task: i64) -> CardKey {
+        (self.project.to_string(), task)
+    }
+
+    fn set_limit(&self, limit: u32) {
+        self.files
+            .update_agent(
+                &self.project,
+                &self.agent,
+                None,
+                None,
+                None,
+                NonZeroU32::new(limit),
+            )
+            .unwrap();
     }
 
     /// A card's run: a work item in a lane and phase, linked to the card, with its scheduler row.
@@ -32,15 +66,15 @@ impl Db {
         self.conn
             .execute(
                 "INSERT INTO work_items (project_id, workspace, kind, title, rank, lane, phase)
-                 VALUES ('demo', '/work', 'task', 'Card', 1, ?1, ?2)",
-                [lane, phase],
+                 VALUES (?3, '/work', 'task', 'Card', 1, ?1, ?2)",
+                [lane, phase, self.project.as_str()],
             )
             .unwrap();
         let work = self.conn.last_insert_rowid();
         self.conn
             .execute(
-                "INSERT INTO board_runs (work_id, project_id, task_id) VALUES (?1, 'demo', ?2)",
-                [work, task],
+                "INSERT INTO board_runs (work_id, project_id, task_id) VALUES (?1, ?3, ?2)",
+                rusqlite::params![work, task, self.project.as_str()],
             )
             .unwrap();
         self.conn
@@ -78,13 +112,20 @@ impl Db {
             .unwrap();
     }
 
+    /// The facts with the agent's limit as it is.
+    fn facts_unchanged(&self) -> HashMap<CardKey, RunFacts> {
+        let connection = open_read_only(&self.path).unwrap();
+        read_facts(&connection, None, Some(&self.files)).unwrap()
+    }
+
     fn set(&self, sql: &str, work: i64) {
         self.conn.execute(sql, [work]).unwrap();
     }
 
     fn facts(&self, limit: u32) -> HashMap<CardKey, RunFacts> {
+        self.set_limit(limit);
         let connection = open_read_only(&self.path).unwrap();
-        read_facts(&connection, None, &|_, _| Some(limit)).unwrap()
+        read_facts(&connection, None, Some(&self.files)).unwrap()
     }
 }
 
@@ -108,7 +149,11 @@ fn derived(facts: &HashMap<CardKey, RunFacts>, task: i64) -> (RunState, Option<R
         now: chrono::Utc::now().timestamp(),
         stall_secs: 1_800,
     };
-    let run = &facts[&("demo".to_owned(), task)];
+    let run = facts
+        .iter()
+        .find(|((_, id), _)| *id == task)
+        .map(|(_, run)| run)
+        .unwrap();
     let out = derive_run_state(&card(), Some(run), &policy);
     (out.state, out.reason)
 }
@@ -145,9 +190,9 @@ fn the_newest_run_of_a_card_decides() {
 #[test]
 fn a_full_agent_holds_a_queued_run_back_with_its_reason() {
     let db = Db::new();
-    let busy = db.run(1, "doing", "executing", Some("A-1"));
+    let busy = db.run(1, "doing", "executing", Some(db.agent.as_str()));
     db.dispatch(busy, "running");
-    db.run(2, "doing", "ready", Some("A-1"));
+    db.run(2, "doing", "ready", Some(db.agent.as_str()));
     let full = db.facts(1);
     assert_eq!(derived(&full, 1), (RunState::Running, None));
     assert_eq!(
@@ -205,7 +250,7 @@ fn waits_stops_and_ends_are_read_from_the_rows() {
         derived(&facts, 1),
         (RunState::Paused, Some(RunReason::RateLimited))
     );
-    assert_eq!(facts[&("demo".to_owned(), 1)].retry_at, Some(4_000_000_000));
+    assert_eq!(facts[&db.key(1)].retry_at, Some(4_000_000_000));
     assert_eq!(
         derived(&facts, 2),
         (RunState::Paused, Some(RunReason::AuthRequired))
@@ -218,10 +263,7 @@ fn waits_stops_and_ends_are_read_from_the_rows() {
         derived(&facts, 4),
         (RunState::Paused, Some(RunReason::Denied))
     );
-    assert_eq!(
-        facts[&("demo".to_owned(), 4)].denied_tools,
-        ["Bash(rm)".to_owned()]
-    );
+    assert_eq!(facts[&db.key(4)].denied_tools, ["Bash(rm)".to_owned()]);
 }
 
 #[test]
@@ -229,13 +271,13 @@ fn the_times_of_a_run_follow_the_scheduler() {
     let db = Db::new();
     let work = db.run(1, "doing", "executing", None);
     db.dispatch(work, "starting");
-    assert!(db.facts(3)[&("demo".to_owned(), 1)].started_at.is_none());
+    assert!(db.facts(3)[&db.key(1)].started_at.is_none());
     db.set(
         "UPDATE scheduler_dispatches SET state = 'running' WHERE work_id = ?1",
         work,
     );
     let facts = db.facts(3);
-    let run = &facts[&("demo".to_owned(), 1)];
+    let run = &facts[&db.key(1)];
     assert!(run.started_at.is_some() && run.state_changed_at.is_some());
     db.set(
         "UPDATE scheduler_dispatches SET state = 'released' WHERE work_id = ?1",
@@ -246,9 +288,37 @@ fn the_times_of_a_run_follow_the_scheduler() {
         work,
     );
     let facts = db.facts(3);
-    assert!(!facts[&("demo".to_owned(), 1)].dispatched);
+    assert!(!facts[&db.key(1)].dispatched);
     assert_eq!(
         derived(&facts, 1),
         (RunState::Paused, Some(RunReason::EndedUnmet))
     );
+}
+
+#[test]
+fn the_session_limit_is_read_in_one_place_and_an_archived_agent_keeps_it() {
+    let db = Db::new();
+    let busy = db.run(1, "doing", "executing", Some(db.agent.as_str()));
+    db.dispatch(busy, "running");
+    db.run(2, "doing", "ready", Some(db.agent.as_str()));
+    db.set_limit(1);
+    let full = |agent: &str| {
+        let connection = open_read_only(&db.path).unwrap();
+        agent_full(&db.files, &connection, db.project.as_str(), agent)
+            .unwrap()
+            .unwrap()
+    };
+    assert_eq!(full(&db.agent).map(|limit| limit.limit), Some(1));
+    // An agent archived while a run of it waits keeps its limit, so the run waits for a slot
+    // and then starts: it holds no other run up.
+    db.files
+        .archive_agent(&db.project, &db.agent, crate::clock::now())
+        .unwrap();
+    assert_eq!(full(&db.agent).map(|limit| limit.limit), Some(1));
+    assert_eq!(
+        derived(&db.facts_unchanged(), 2),
+        (RunState::Idle, Some(RunReason::SlotWait))
+    );
+    // An agent the registry does not have sets no limit.
+    assert_eq!(full("A-999"), None);
 }

@@ -4,9 +4,11 @@ use std::collections::HashMap;
 use std::path::Path;
 
 use rusqlite::{Connection, OpenFlags};
+use serde::Serialize;
 
-use crate::domain::RunFacts;
+use crate::domain::{ProjectId, RunFacts};
 use crate::error::CliError;
+use crate::file_store::FileStore;
 
 /// A card: its project and number.
 pub type CardKey = (String, i64);
@@ -56,12 +58,13 @@ pub fn database_error(error: rusqlite::Error) -> CliError {
     }
 }
 
-/// The facts of the newest run of each card, for one project or for all. `session_limit` gives
-/// the session limit of an agent (`project`, `agent`), which only a run that waits to start needs.
+/// The facts of the newest run of each card, for one project or for all. `agents` is the
+/// registry the session limits are read from ([`agent_full`]), which only a run that waits to
+/// start needs; without it no run counts as waiting for a slot.
 pub fn read_facts(
     connection: &Connection,
     project: Option<&str>,
-    session_limit: &dyn Fn(&str, &str) -> Option<u32>,
+    agents: Option<&FileStore>,
 ) -> rusqlite::Result<HashMap<CardKey, RunFacts>> {
     let mut statement = connection.prepare(
         "SELECT b.project_id, b.task_id, w.lane, w.phase, w.id, w.workspace, sw.agent_id,
@@ -83,7 +86,7 @@ pub fn read_facts(
     )?;
     let mut rows = statement.query([project])?;
     let mut out = HashMap::new();
-    let mut busy: HashMap<(String, String), i64> = HashMap::new();
+    let mut full: HashMap<(String, String), bool> = HashMap::new();
     while let Some(row) = rows.next()? {
         let (project_id, task_id): (String, i64) = (row.get(0)?, row.get(1)?);
         let lane: String = row.get(2)?;
@@ -117,15 +120,16 @@ pub fn read_facts(
             && run.waiting_reason.is_none()
             && run.stopped_at.is_none()
             && run.ended_at.is_none();
-        if let (true, Some(agent)) = (queued, agent)
-            && let Some(limit) = session_limit(&project_id, &agent)
-        {
-            let key = (project_id.clone(), agent.clone());
-            if !busy.contains_key(&key) {
-                let count = busy_sessions(connection, &project_id, &agent)?;
-                busy.insert(key.clone(), count);
+        if let (true, Some(agent), Some(agents)) = (queued, agent, agents) {
+            let key = (project_id.clone(), agent);
+            if !full.contains_key(&key) {
+                // A registry that cannot be read shows no wait: the scheduler, which reads the
+                // same limit, refuses the claim and says why.
+                let limited = agent_full(agents, connection, &key.0, &key.1)?
+                    .is_ok_and(|full| full.is_some());
+                full.insert(key.clone(), limited);
             }
-            run.slot_wait = busy[&key] >= i64::from(limit);
+            run.slot_wait = full[&key];
         }
         out.insert((project_id, task_id), run);
     }
@@ -173,6 +177,48 @@ pub fn run_of_card<'a>(
         (Some(own), Some(epic)) if own.linked_at > epic.linked_at => Some(own),
         (own, epic) => epic.or(own),
     }
+}
+
+/// The agent whose session limit is full: its name and its limit.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct AgentLimit {
+    pub name: String,
+    pub limit: u32,
+}
+
+impl std::fmt::Display for AgentLimit {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "Agent {} has reached its limit of {}.",
+            self.name, self.limit
+        )
+    }
+}
+
+/// Whether the agent `agent` of `project` has every slot taken now: the one check of the session
+/// limit, which the scheduler makes before it claims a run and the run state makes to say a run
+/// waits for a slot. `Ok(Ok(None))` when a slot is free or the registry has no such agent; the
+/// inner error is a registry that cannot be read.
+pub fn agent_full(
+    agents: &FileStore,
+    connection: &Connection,
+    project: &str,
+    agent: &str,
+) -> rusqlite::Result<Result<Option<AgentLimit>, CliError>> {
+    let limit = project
+        .parse::<ProjectId>()
+        .and_then(|project| agents.session_limit(&project, agent));
+    let (name, limit) = match limit {
+        Ok(Some(found)) => found,
+        Ok(None) => return Ok(Ok(None)),
+        Err(error) => return Ok(Err(error)),
+    };
+    let busy = busy_sessions(connection, project, agent)?;
+    let limit = limit.get();
+    Ok(Ok(
+        (busy >= i64::from(limit)).then_some(AgentLimit { name, limit })
+    ))
 }
 
 /// The sessions of an agent that hold a slot: a session waiting for an answer holds none.

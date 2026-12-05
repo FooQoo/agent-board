@@ -86,6 +86,26 @@ impl FileStore {
             .find(|agent| agent.id == id && agent.archived_at.is_none()))
     }
 
+    /// How many sessions an agent may run at once, with its name: the one place the limit is
+    /// read, for the scheduler that claims a run and for the run state that says a run waits for
+    /// a slot. An archived agent keeps its limit, so a run queued before it was archived still
+    /// waits for a slot and then starts, and holds up no other run. `None` when the registry has
+    /// no such agent.
+    pub(crate) fn session_limit(
+        &self,
+        project: &ProjectId,
+        id: &str,
+    ) -> Result<Option<(String, NonZeroU32)>, CliError> {
+        let shared = self.shared_dir();
+        let dir = layout::project_dir(shared, project);
+        let file: AgentsFile = load(shared, &agents_path(&dir))?;
+        Ok(file
+            .agents
+            .into_iter()
+            .find(|agent| agent.id == id)
+            .map(|agent| (agent.name, agent.max_sessions)))
+    }
+
     /// The project's agents, oldest first, archived ones last.
     pub fn list_agents(&self, project: &ProjectId) -> Result<Vec<AgentView>, CliError> {
         let shared = self.shared_dir();

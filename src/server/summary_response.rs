@@ -69,7 +69,8 @@ fn matches_etag(headers: &HeaderMap, etag: &str) -> bool {
 }
 
 /// The Summary a projection stands for, with the run states the server's sweep derived. The
-/// archived tasks are not in it. A card with a derived state shows it as its `agentStatus`.
+/// archived tasks are not in it. A card the board runs shows its derived state as its
+/// `agentStatus`, by the rule every reader applies (`domain::shown_state`).
 pub(crate) fn summary_of(projection: &Projection, states: &ProjectStates) -> Summary {
     Summary {
         project: SummaryProject {
@@ -86,13 +87,11 @@ pub(crate) fn summary_of(projection: &Projection, states: &ProjectStates) -> Sum
             .map(|task| {
                 let f = &task.fields;
                 let derived = states.cards.get(&f.id);
-                let scheduler =
-                    derived.filter(|info| info.source == crate::domain::StateSource::Scheduler);
                 SummaryTask {
                     id: f.id,
                     title: f.title.clone(),
                     task_status: f.task_status,
-                    agent_status: scheduler.map_or(f.agent_status, |info| info.state),
+                    agent_status: crate::domain::shown_state(derived, f.agent_status),
                     assignee: f.assignee,
                     assigned_agent: f.assigned_agent.clone(),
                     draft: f.draft,
@@ -121,7 +120,7 @@ pub(crate) fn summary_of(projection: &Projection, states: &ProjectStates) -> Sum
                     question_ids: f.question_ids.clone(),
                     open_question_ids: f.open_question_ids.clone(),
                     task_status_changed_at: f.task_status_changed_at.clone(),
-                    agent_status_changed_at: scheduler.and_then(|info| info.since).map_or_else(
+                    agent_status_changed_at: crate::domain::shown_since(derived).map_or_else(
                         || f.agent_status_changed_at.clone(),
                         crate::clock::format_utc,
                     ),

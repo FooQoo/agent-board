@@ -29,15 +29,6 @@ pub fn board(files: &FileStore, project: &ProjectId) -> Result<ProjectSnapshot, 
     Ok(snapshot)
 }
 
-/// [`board`] made from a read of the project already in memory (the server's index), so the
-/// files are not read again.
-pub fn board_of(files: &FileStore, read: &ProjectSnapshot) -> ProjectSnapshot {
-    let mut snapshot = files.board_of(read);
-    let id = snapshot.project.id.clone();
-    overlay_tasks(files.shared_dir(), &id, &mut snapshot.tasks);
-    snapshot
-}
-
 /// Every project's unarchived cards with their run states, in name order, with the catalog
 /// version.
 pub fn all_boards(files: &FileStore) -> Result<AllSnapshots, CliError> {

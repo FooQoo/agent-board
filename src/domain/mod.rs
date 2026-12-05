@@ -24,6 +24,7 @@ pub use open_ended_epic::is_open_ended_epic;
 pub use project::{ChangeCursor, ProjectCatalog, ProjectId, ProjectMeta};
 pub use run_state::{
     CardFacts, Policy, RunFacts, RunReason, RunStateInfo, StateSource, derive_run_state,
+    shown_since, shown_state,
 };
 pub use task::BoardMeta;
 pub use version::{

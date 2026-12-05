@@ -41,7 +41,8 @@ pub(super) fn run_event(
             .is_some_and(|agent| agent.tool.is_some()),
         None => false,
     };
-    let board = crate::runtime::run_state::view::board_of(&files, read);
+    // The states the Summary shows, so the detail and the board agree.
+    let board = state.run_states.board_of(&files, read);
     let run = board_run_json_in(state, &board, task.id).ok()?;
     let epic_run = match &task.epic_id {
         Some(epic) => {
