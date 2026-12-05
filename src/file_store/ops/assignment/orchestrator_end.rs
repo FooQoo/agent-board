@@ -62,16 +62,13 @@ impl FileStore {
         let shared = self.shared_dir();
         let (dir, _lock) = lock_project(shared, project)?;
         let mut connections: ConnectionsFile = load(shared, &connections_path(&dir))?;
-        let Some(record) = connections
-            .connections
-            .iter_mut()
-            .find(|c| c.id == connection_id && is_orchestrator(c))
-        else {
+        let target = |c: &ConnectionRecord| c.id == connection_id && is_orchestrator(c);
+        let Some(record) = connections.connections.iter().find(|c| target(c)) else {
             return Ok(None);
         };
-        record.revoked_at = Some(stamp(now));
-        let view = OrchestratorView::from(&*record);
+        let view = OrchestratorView::from(record);
         let secret_of = secret_owner(record);
+        revoke_where(&mut connections, stamp(now), None, target);
         save_connections(shared, &dir, &connections)?;
         forget_secrets(shared, secret_of.into_iter());
         Ok(Some(view))
@@ -94,7 +91,7 @@ impl FileStore {
         let mut secrets = Vec::new();
         for record in connections
             .connections
-            .iter_mut()
+            .iter()
             .filter(|c| is_orchestrator(c))
         {
             let idle = at - record.last_activity_at >= Duration::hours(ORCHESTRATOR_IDLE_HOURS);
@@ -106,12 +103,14 @@ impl FileStore {
                 _ => true,
             };
             if idle || gone {
-                record.revoked_at = Some(at);
                 ended.push(record.id.clone());
                 secrets.extend(secret_owner(record));
             }
         }
         if !ended.is_empty() {
+            revoke_where(&mut connections, at, None, |c| {
+                is_orchestrator(c) && ended.contains(&c.id)
+            });
             save_connections(shared, &dir, &connections)?;
             forget_secrets(shared, secrets.into_iter());
         }

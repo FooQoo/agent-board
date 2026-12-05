@@ -93,6 +93,7 @@ impl Fx {
                 "claude-code",
                 "board run",
                 run,
+                None,
                 Utc::now(),
             )
             .unwrap()

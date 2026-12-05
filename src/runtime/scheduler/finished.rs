@@ -8,6 +8,9 @@
 use rusqlite::params;
 
 use super::SchedulerStore;
+use crate::runtime::resources::reservation::{self, Reservation};
+use crate::runtime::resources::slot::{self, Slot};
+use crate::runtime::resources::worktree::{self, Worktree};
 use crate::runtime::{RuntimeError, WorkId};
 
 /// A work item started from a card that is not finished, with the process it still holds.
@@ -51,11 +54,7 @@ impl SchedulerStore {
     /// caller has stopped the process, if one was alive.
     pub fn finish_card_work(&self, work: WorkId, now: i64) -> Result<(), RuntimeError> {
         self.store.write(|tx| {
-            tx.execute(
-                "UPDATE scheduler_dispatches SET state = 'released'
-                 WHERE work_id = ?1 AND state != 'released'",
-                [work.0],
-            )?;
+            slot::release(tx, Slot::Work(work))?;
             tx.execute(
                 "UPDATE attempts SET state = 'failed'
                  WHERE state IN ('queued', 'starting', 'running', 'stopping', 'suspended',
@@ -63,11 +62,7 @@ impl SchedulerStore {
                    AND session_id IN (SELECT id FROM sessions WHERE work_id = ?1)",
                 [work.0],
             )?;
-            tx.execute(
-                "DELETE FROM scheduler_workspaces WHERE work_id = ?1",
-                [work.0],
-            )?;
-            tx.execute("DELETE FROM scheduler_waiting WHERE work_id = ?1", [work.0])?;
+            reservation::release(tx, Reservation::Work(work))?;
             tx.execute(
                 "UPDATE scheduler_work SET waiting_reason = NULL, retry_at = NULL, retry_count = 0
                  WHERE work_id = ?1",
@@ -77,7 +72,7 @@ impl SchedulerStore {
                 "UPDATE board_runs SET ended_at = COALESCE(ended_at, ?2) WHERE work_id = ?1",
                 params![work.0, now],
             )?;
-            crate::runtime::worktree_release::release_worktree_after(tx, work)?;
+            worktree::release(tx, Worktree::After(work))?;
             tx.execute(
                 "UPDATE work_items SET lane = 'done', phase = 'completed', version = version + 1
                  WHERE id = ?1 AND lane NOT IN ('done', 'canceled')",
@@ -91,8 +86,12 @@ impl SchedulerStore {
     ///
     /// - An attempt left in `retry_wait` that nothing will retry becomes `failed`: a newer
     ///   attempt of its session exists, or its work item ran out of retries.
-    /// - A workspace reservation or a wait of a finished work item is deleted, so it does not hold
-    ///   the folder against the next run.
+    /// - A workspace reservation of a finished work item is released, so it does not hold the
+    ///   folder against the next run.
+    ///
+    /// The set of runs waiting for an answer (`scheduler_waiting`) is not touched here: the
+    /// scheduler replaces the whole set on every pass (`set_waiting`), and a row of a finished
+    /// work item counts for nothing, because its slot is already released.
     pub fn tidy_stale_rows(&self) -> Result<usize, RuntimeError> {
         self.store.write(|tx| {
             let mut changed = tx.execute(
@@ -107,16 +106,7 @@ impl SchedulerStore {
                             WHERE sw.waiting_reason = 'retry_exhausted'))",
                 [],
             )?;
-            changed += tx.execute(
-                "DELETE FROM scheduler_workspaces WHERE work_id IN
-                    (SELECT id FROM work_items WHERE lane IN ('done', 'canceled'))",
-                [],
-            )?;
-            changed += tx.execute(
-                "DELETE FROM scheduler_waiting WHERE work_id IN
-                    (SELECT id FROM work_items WHERE lane IN ('done', 'canceled'))",
-                [],
-            )?;
+            changed += reservation::release(tx, Reservation::Finished)?;
             Ok(changed)
         })
     }

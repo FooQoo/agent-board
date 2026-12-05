@@ -6,28 +6,15 @@
 //! off waits for a retry that may never come (the retry sweep only picks up cards), so the
 //! scheduler drops such reservations each time it reconciles, at start and afterwards.
 
-use super::capacity::PLANNING_ONLY;
 use super::{RuntimeError, SchedulerStore};
+use crate::runtime::resources::reservation::{self, Reservation};
 
 impl SchedulerStore {
     /// Drops the workspace reservation of every work item whose latest session plans and that
     /// no dispatch holds. Returns how many were dropped. The next claim reserves again.
     pub fn release_idle_planning(&self) -> Result<usize, RuntimeError> {
-        let planning = PLANNING_ONLY.replace("{w}", "r.work_id");
-        self.store.write(|tx| {
-            Ok(tx.execute(
-                &format!(
-                    "DELETE FROM scheduler_workspaces WHERE work_id IN (
-                        SELECT r.work_id FROM scheduler_workspaces r
-                        WHERE {planning} AND NOT EXISTS (
-                            SELECT 1 FROM scheduler_dispatches d
-                            WHERE d.work_id = r.work_id AND d.state != 'released'
-                        )
-                     )"
-                ),
-                [],
-            )?)
-        })
+        self.store
+            .write(|tx| Ok(reservation::release(tx, Reservation::IdlePlanning)?))
     }
 }
 

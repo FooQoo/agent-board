@@ -54,7 +54,15 @@ fn as_secret(secret: Option<&str>) {
 impl Fx {
     fn secret_of(&self, run: RunScope) -> String {
         self.store
-            .open_board_run_connection(&self.project, "A-1", "claude-code", "board run", run, t0())
+            .open_board_run_connection(
+                &self.project,
+                "A-1",
+                "claude-code",
+                "board run",
+                run,
+                None,
+                t0(),
+            )
             .unwrap()
             .secret
     }

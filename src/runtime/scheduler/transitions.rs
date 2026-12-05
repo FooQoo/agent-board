@@ -1,6 +1,8 @@
 use rusqlite::{Transaction, params};
 
 use super::{Claim, RuntimeError};
+use crate::runtime::resources::reservation::{self, Reservation};
+use crate::runtime::resources::slot::{self, Slot};
 use crate::runtime::{AttemptState, SessionPhase, WorkId};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -24,10 +26,12 @@ pub enum StoppedOutcome {
 }
 
 pub(super) fn release_unstarted(tx: &Transaction<'_>, claim: &Claim) -> Result<(), RuntimeError> {
-    let n = tx.execute(
-        "UPDATE scheduler_dispatches SET state = 'released'
-         WHERE attempt_id = ?1 AND work_id = ?2 AND state = 'reserved'",
-        params![claim.attempt_id.0, claim.work_id.0],
+    let n = slot::release(
+        tx,
+        Slot::Unstarted {
+            attempt: claim.attempt_id,
+            work: claim.work_id,
+        },
     )?;
     if n != 1 {
         return Err(RuntimeError::Conflict(
@@ -50,12 +54,12 @@ pub(super) fn restore_queue(tx: &Transaction<'_>, claim: &Claim) -> Result<(), R
     )?;
     // A suspended or interrupted earlier execution may have partial writes.
     // Transfer the reservation to the next attempt rather than releasing it.
-    tx.execute(
-        "DELETE FROM scheduler_workspaces WHERE work_id = ?1 AND NOT EXISTS (
-            SELECT 1 FROM scheduler_dispatches d JOIN attempts a ON a.id = d.attempt_id
-            WHERE d.work_id = ?1 AND d.attempt_id <> ?2 AND a.state IN ('suspended', 'retry_wait')
-         )",
-        params![claim.work_id.0, claim.attempt_id.0],
+    reservation::release(
+        tx,
+        Reservation::Unclaimed {
+            work: claim.work_id,
+            attempt: claim.attempt_id,
+        },
     )?;
     Ok(())
 }

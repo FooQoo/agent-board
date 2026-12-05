@@ -78,12 +78,7 @@ impl RuntimeStore {
                 params![work_id.0, project_id, task_id],
             )?;
             // The card's worktree is in use from the moment a run is linked to the card.
-            tx.execute(
-                "UPDATE board_worktrees SET state = 'in_use'
-                 WHERE project_id = ?1 AND task_id = ?2 AND mode = 'worktree'
-                   AND state IN ('ready', 'retained')",
-                params![project_id, task_id],
-            )?;
+            super::resources::worktree::allocate(tx, project_id, task_id)?;
             Ok(())
         })
     }
@@ -118,7 +113,10 @@ impl RuntimeStore {
                  WHERE work_id = ?4",
                 params![ended_at, exit_code, denied_tools.join("\n"), work_id.0],
             )?;
-            super::worktree_release::release_worktree_after(tx, work_id)?;
+            super::resources::worktree::release(
+                tx,
+                super::resources::worktree::Worktree::After(work_id),
+            )?;
             Ok(())
         })
     }

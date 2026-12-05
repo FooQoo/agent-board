@@ -6,7 +6,7 @@
 
 use rusqlite::{OptionalExtension, params};
 
-use super::{RuntimeError, RuntimeStore};
+use super::{RuntimeError, RuntimeStore, WorkId};
 
 /// What is stored of one epic's run.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -138,9 +138,9 @@ impl RuntimeStore {
                  WHERE id = ?1 AND lane NOT IN ('done', 'canceled')",
                 [work_id],
             )?;
-            tx.execute(
-                "DELETE FROM scheduler_workspaces WHERE work_id = ?1",
-                [work_id],
+            super::resources::reservation::release(
+                tx,
+                super::resources::reservation::Reservation::Work(WorkId(work_id)),
             )?;
             Ok(())
         })

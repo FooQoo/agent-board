@@ -131,6 +131,11 @@ pub(super) struct ConnectionRecord {
     /// connection, which is the agent's one connection outside the board's runs.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(super) run: Option<RunScope>,
+    /// Board run only: the attempt (`attempts.id` in `agboard.db`) the board opened the
+    /// connection for. The board releases the connection by this id when the attempt ends, so
+    /// the release needs no memory of the server that opened it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) attempt_id: Option<i64>,
 }
 
 /// The board run an agent connection belongs to. Each run of a card has its own connection, so

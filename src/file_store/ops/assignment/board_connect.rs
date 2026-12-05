@@ -10,23 +10,21 @@ pub(super) struct NewConnection<'a> {
     pub(super) session_label: &'a str,
     /// The board run it belongs to; `None` for the agent's session connection.
     pub(super) run: Option<RunScope>,
+    /// The attempt the board opened it for, when the board launches the session itself.
+    pub(super) attempt_id: Option<i64>,
 }
 
 /// Whether an active connection of the agent is replaced by a new one opened for `run`. A
-/// session connection replaces the agent's earlier session connection; the run of a card
-/// replaces only the earlier run of the same card; a request's planning run replaces nothing.
-/// So the runs of different cards of one agent never cut each other off.
+/// session connection replaces the agent's earlier session connection; the run of a card or an
+/// epic replaces only the earlier run of the same card or epic; a request's planning run
+/// replaces nothing. So the runs of different cards of one agent never cut each other off. A
+/// planning run's connection ends with its attempt (`release_run_connection`), so they do not
+/// pile up.
 fn replaced_by_new(old: &ConnectionRecord, run: Option<&RunScope>) -> bool {
     match run {
         None => old.run.is_none(),
-        Some(RunScope::Card { task_id }) => old.run == Some(RunScope::Card { task_id: *task_id }),
-        Some(RunScope::Epic { epic_id }) => {
-            old.run
-                == Some(RunScope::Epic {
-                    epic_id: epic_id.clone(),
-                })
-        }
         Some(RunScope::Request { .. }) => false,
+        Some(run) => old.run.as_ref() == Some(run),
     }
 }
 
@@ -47,24 +45,16 @@ impl FileStore {
         let agent = new.agent;
         let id = format!("C-{}", hex(&random_bytes::<6>()?));
         let secret = format!("{SECRET_PREFIX}{}", hex(&random_bytes::<24>()?));
-        let active: Vec<usize> = connections
-            .connections
-            .iter()
-            .enumerate()
-            .filter(|(_, c)| {
-                is_agent_connection(c, &agent.id) && replaced_by_new(c, new.run.as_ref())
-            })
-            .map(|(i, _)| i)
-            .collect();
-        let replaced: Vec<String> = active
-            .iter()
-            .map(|&i| connections.connections[i].id.clone())
-            .collect();
-        for &i in &active {
-            let old = &mut connections.connections[i];
-            old.revoked_at = Some(now);
-            old.replaced_by = Some(id.clone());
-        }
+        let reason = match new.run {
+            Some(RunScope::Card { .. } | RunScope::Epic { .. }) => (
+                "The board started this task again in a new session; the task is waiting.",
+                "ボードが新しいセッションでこのタスクを始め直したため、タスクを待機にしました。",
+            ),
+            _ => (
+                "The agent was switched to another session; the task is waiting.",
+                "エージェントが別のセッションに切り替わったため、タスクを待機にしました。",
+            ),
+        };
         let record = ConnectionRecord {
             id,
             role: ConnectionRole::Agent,
@@ -83,32 +73,59 @@ impl FileStore {
             revoked_at: None,
             replaced_by: None,
             run: new.run.clone(),
+            attempt_id: new.attempt_id,
         };
         connections.connections.push(record.clone());
         store_secret(&secret)?;
-        let reason = match new.run {
-            Some(RunScope::Card { .. } | RunScope::Epic { .. }) => (
-                "The board started this task again in a new session; the task is waiting.",
-                "ボードが新しいセッションでこのタスクを始め直したため、タスクを待機にしました。",
-            ),
-            _ => (
-                "The agent was switched to another session; the task is waiting.",
-                "エージェントが別のセッションに切り替わったため、タスクを待機にしました。",
-            ),
-        };
-        // The tasks go back to waiting first: if the save by the caller fails, the old
+        // The tasks go back to waiting before the caller saves: if that save fails, the old
         // connection is still the live one and nothing runs on a connection that was meant to
         // be replaced.
-        for old in &replaced {
-            self.pause_runs_locked(
-                project,
-                dir,
-                |task| task.run_connection_id.as_deref() == Some(old.as_str()),
-                reason,
-                now,
-            )?;
-        }
+        self.revoke_locked(
+            project,
+            dir,
+            connections,
+            Some(&record.id),
+            |c| {
+                c.id != record.id
+                    && is_agent_connection(c, &agent.id)
+                    && replaced_by_new(c, new.run.as_ref())
+            },
+            reason,
+            now,
+        )?;
         Ok((record, secret))
+    }
+
+    /// Revoke the active connections `which` picks (see [`revoke_where`]) and put the cards
+    /// running on them back to waiting, with `reason` in their history. Every agent connection
+    /// ends here: replaced by a new one, released at the end of its run, or revoked by id. The
+    /// caller holds the project lock and saves `connections` afterwards.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn revoke_locked(
+        &self,
+        project: &ProjectId,
+        dir: &std::path::Path,
+        connections: &mut ConnectionsFile,
+        replaced_by: Option<&str>,
+        which: impl Fn(&ConnectionRecord) -> bool,
+        reason: (&str, &str),
+        now: DateTime<Utc>,
+    ) -> Result<Vec<i64>, CliError> {
+        let revoked = revoke_where(connections, now, replaced_by, which);
+        if revoked.is_empty() {
+            return Ok(Vec::new());
+        }
+        self.pause_runs_locked(
+            project,
+            dir,
+            |task| {
+                task.run_connection_id
+                    .as_deref()
+                    .is_some_and(|id| revoked.iter().any(|r| r == id))
+            },
+            reason,
+            now,
+        )
     }
 
     /// Open a session connection for `agent_id`, without a code: the agent's one connection
@@ -124,13 +141,16 @@ impl FileStore {
         session_label: &str,
         now: DateTime<Utc>,
     ) -> Result<Connected, CliError> {
-        self.open_connection(project, agent_id, tool, session_label, None, now)
+        self.open_connection(project, agent_id, tool, session_label, (None, None), now)
     }
 
-    /// Open the connection of one board run for `agent_id`: the run of a card, or the planning
-    /// run of a request. Every run has its own connection, so runs of the same agent go on side
-    /// by side; only a new run of the same card replaces the earlier run's connection and puts
-    /// its running card back to waiting.
+    /// Open the connection of one board run for `agent_id`: the run of a card, an epic, or the
+    /// planning run of a request. Every run has its own connection, so runs of the same agent go
+    /// on side by side; only a new run of the same card replaces the earlier run's connection and
+    /// puts its running card back to waiting. `attempt` is the attempt the board launches the
+    /// session for, by which [`release_run_connection`](Self::release_run_connection) finds the
+    /// connection again when the attempt ends.
+    #[allow(clippy::too_many_arguments)]
     pub fn open_board_run_connection(
         &self,
         project: &ProjectId,
@@ -138,9 +158,17 @@ impl FileStore {
         tool: &str,
         session_label: &str,
         run: RunScope,
+        attempt: Option<i64>,
         now: DateTime<Utc>,
     ) -> Result<Connected, CliError> {
-        self.open_connection(project, agent_id, tool, session_label, Some(run), now)
+        self.open_connection(
+            project,
+            agent_id,
+            tool,
+            session_label,
+            (Some(run), attempt),
+            now,
+        )
     }
 
     fn open_connection(
@@ -149,7 +177,7 @@ impl FileStore {
         agent_id: &str,
         tool: &str,
         session_label: &str,
-        run: Option<RunScope>,
+        (run, attempt_id): (Option<RunScope>, Option<i64>),
         now: DateTime<Utc>,
     ) -> Result<Connected, CliError> {
         let shared = self.shared_dir();
@@ -170,6 +198,7 @@ impl FileStore {
                 tool,
                 session_label,
                 run,
+                attempt_id,
             },
             now,
             |_| Ok(()),
@@ -252,31 +281,54 @@ impl FileStore {
         Ok(true)
     }
 
-    /// The run a board-opened connection belonged to has ended or was stopped: its running
-    /// tasks go back to waiting and the connection is revoked, so its secret works no more.
-    /// A connection that is already gone is not an error.
+    /// Revoke the agent connection `connection_id`: its running tasks go back to waiting and
+    /// its secret works no more. A connection that is already gone is not an error.
     pub fn revoke_board_connection(
         &self,
         project: &ProjectId,
         connection_id: &str,
         now: DateTime<Utc>,
     ) -> Result<Vec<i64>, CliError> {
+        self.end_agent_connections(project, |c| c.id == connection_id, now)
+    }
+
+    /// The attempt the board opened a connection for has ended: the connection is revoked by
+    /// the attempt saved on its record, and its running tasks go back to waiting. It works the
+    /// same after a restart of the server, and an attempt without an open connection is not an
+    /// error.
+    pub fn release_run_connection(
+        &self,
+        project: &ProjectId,
+        attempt: i64,
+        now: DateTime<Utc>,
+    ) -> Result<Vec<i64>, CliError> {
+        self.end_agent_connections(project, |c| c.attempt_id == Some(attempt), now)
+    }
+
+    fn end_agent_connections(
+        &self,
+        project: &ProjectId,
+        which: impl Fn(&ConnectionRecord) -> bool,
+        now: DateTime<Utc>,
+    ) -> Result<Vec<i64>, CliError> {
         let shared = self.shared_dir();
         let (dir, _lock) = lock_project(shared, project)?;
         let now = stamp(now);
         let mut connections: ConnectionsFile = load(shared, &connections_path(&dir))?;
-        let Some(record) = connections
+        let which = |c: &ConnectionRecord| c.role == ConnectionRole::Agent && which(c);
+        if !connections
             .connections
-            .iter_mut()
-            .find(|c| c.id == connection_id && is_active(c))
-        else {
+            .iter()
+            .any(|c| is_active(c) && which(c))
+        {
             return Ok(Vec::new());
-        };
-        record.revoked_at = Some(now);
-        let paused = self.pause_runs_locked(
+        }
+        let paused = self.revoke_locked(
             project,
             &dir,
-            |task| task.run_connection_id.as_deref() == Some(connection_id),
+            &mut connections,
+            None,
+            which,
             (
                 "The board's session ended; the task is waiting.",
                 "ボードのセッションが終わったため、タスクを待機にしました。",

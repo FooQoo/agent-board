@@ -1,8 +1,8 @@
 //! Transactional scheduler for authorized work in local workspaces.
 
 mod acp;
-mod board_session;
 mod capacity;
+mod card_notes;
 mod claim;
 pub mod claude_policy;
 mod codex_network;
@@ -30,8 +30,8 @@ mod wait_tests;
 pub mod worker;
 mod workspace;
 
-pub use board_session::BoardSessions;
 pub use capacity::{AgentLimit, Hold};
+pub use card_notes::CardNotes;
 pub use finished::OpenCardWork;
 pub use lifecycle::{InFlight, ProcessIdentity};
 pub use live::{LiveError, LiveHub};
