@@ -94,7 +94,7 @@ fn epic_awaits_answer(
     let Ok(Some(epic)) = scheduler.store.epic_of_run_key(project.as_str(), key) else {
         return false;
     };
-    crate::runtime::run_state::view::board(&files, project).is_ok_and(|board| {
+    crate::runtime::run_state::view::board(files, project).is_ok_and(|board| {
         board
             .tasks
             .iter()
