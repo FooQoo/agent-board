@@ -7,7 +7,7 @@
 //! setting and does not travel with the project. A project with no entry is in sparring.
 //!
 //! The mode is independent of who the task is assigned to. The entry has a `kind`; an unknown
-//! `kind` (including one saved by an older version) reads as no manual mode, so the daily window
+//! `kind` reads as no manual mode, so the daily window
 //! decides. A manual mode holds until the next sleep window starts, and then sleep takes over.
 
 use std::path::{Path, PathBuf};

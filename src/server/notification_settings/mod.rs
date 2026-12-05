@@ -35,8 +35,7 @@ pub(crate) struct Kinds {
     pub summary: bool,
 }
 
-/// How [`Kinds`] is read. Older builds also saved a `stateChanges` kind for the removed card
-/// state change notifications; it is accepted and dropped.
+/// How [`Kinds`] is read.
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct KindsWire {
@@ -46,9 +45,6 @@ struct KindsWire {
     /// Absent from files and pages that predate the summary kind: it reads as on.
     #[serde(default)]
     summary: Option<bool>,
-    #[serde(default)]
-    #[allow(dead_code)]
-    state_changes: Option<bool>,
 }
 
 impl From<KindsWire> for Kinds {
@@ -120,19 +116,9 @@ impl Default for NotificationSettings {
 pub(crate) struct Patch {
     pub kinds: Option<Kinds>,
     pub summary: Option<SummarySettings>,
-    /// The removed state-change and periodic groups. Older pages may still send them; they are
-    /// accepted and ignored, so they never count as a change to save.
-    #[serde(default)]
-    #[allow(dead_code)]
-    state_changes: Option<serde_json::Value>,
-    #[serde(default)]
-    #[allow(dead_code)]
-    periodic: Option<serde_json::Value>,
 }
 
-/// The saved file, as written. Unknown keys make it invalid, except the removed `stateChanges`
-/// and `periodic` groups that older builds wrote: they are read and dropped, and the next save
-/// leaves them out.
+/// The saved file, as written. Unknown keys make it invalid.
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct StoredFile {
@@ -143,12 +129,6 @@ struct StoredFile {
     /// left as it is until the next save.
     #[serde(default)]
     summary: Option<SummarySettings>,
-    #[serde(default, skip_serializing)]
-    #[allow(dead_code)]
-    state_changes: Option<serde_json::Value>,
-    #[serde(default, skip_serializing)]
-    #[allow(dead_code)]
-    periodic: Option<serde_json::Value>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -229,8 +209,6 @@ impl NotificationSettingsStore {
             revision: settings.revision,
             kinds: settings.kinds,
             summary: Some(settings.summary),
-            state_changes: None,
-            periodic: None,
         };
         let bytes = serde_json::to_vec_pretty(&stored).map_err(|_| UpdateError::Unavailable)?;
         let dir = self.path.parent().ok_or(UpdateError::Unavailable)?;

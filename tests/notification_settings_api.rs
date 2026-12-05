@@ -37,15 +37,11 @@ fn a_save_is_read_back_and_kept_across_a_restart() {
     let saved = put(
         &server,
         &json!({
-            "kinds": {"results": false, "questions": true, "stateChanges": true, "history": false},
-            "stateChanges": {"started": false, "pending": true, "done": true},
-            "periodic": {"enabled": true, "intervalMinutes": 120}
+            "kinds": {"results": false, "questions": true, "history": false},
+            "summary": {"intervalMinutes": 120}
         }),
     );
     assert_eq!(saved.status, 200, "{}", saved.body);
-    // The removed periodic and state-change groups are accepted from older pages, ignored, and never returned.
-    assert!(saved.json().get("periodic").is_none());
-    assert!(saved.json().get("stateChanges").is_none());
     assert_eq!(
         server.get("/api/notification-settings").json(),
         saved.json()

@@ -150,8 +150,6 @@ impl Watch {
 
         // Reconcile completed AI work before the first snapshot is published.
         FileStore::open(&root).auto_complete_all(crate::clock::now())?;
-        // Sample cards that an older release's guide left behind are archived now.
-        FileStore::open(&root).guide_upgrade(crate::clock::now())?;
 
         {
             let mut guard = index.write().unwrap_or_else(|e| e.into_inner());

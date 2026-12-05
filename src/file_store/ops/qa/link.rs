@@ -11,8 +11,8 @@ use crate::file_store::FileStore;
 use crate::file_store::frontmatter::compose_questions;
 use crate::file_store::history::{ParseMode, parse_task};
 use crate::file_store::model::{HistoryRecord, TaskView};
+use crate::file_store::ops::save::save_changes;
 use crate::file_store::qa::{Message, MessageState, QaIndex};
-use crate::file_store::transaction::save_batch_locked;
 use crate::file_store::{layout, reader};
 
 impl FileStore {
@@ -165,7 +165,7 @@ impl FileStore {
                 &task,
                 Some(&composed),
             )?);
-            save_batch_locked(&project_dir, changes)?;
+            save_changes(&project_dir, changes)?;
         }
         reader::read_task_locked(shared, project, task_id)
     }

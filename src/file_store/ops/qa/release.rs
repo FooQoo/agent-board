@@ -9,8 +9,8 @@ use crate::domain::{ProjectId, RunState};
 use crate::error::CliError;
 use crate::file_store::FileStore;
 use crate::file_store::model::HistoryRecord;
+use crate::file_store::ops::save::save_changes;
 use crate::file_store::qa::{self, Message, MessageState, Question, message_ids, read_message};
-use crate::file_store::transaction::save_batch_locked;
 
 impl FileStore {
     /// Release every held question of the project, in the order they were held. Each becomes an
@@ -107,7 +107,7 @@ impl FileStore {
                 Some(&referrer.text),
             )?);
         }
-        save_batch_locked(&project_dir, changes)?;
+        save_changes(&project_dir, changes)?;
         Ok(ids)
     }
 }

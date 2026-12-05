@@ -49,10 +49,14 @@ fn hashes(changes: &[FileChange]) -> Vec<(Option<String>, Option<String>)> {
         .collect()
 }
 
-/// Only a message file and the files of a task or an epic may be part of a batch.
+/// Only a message file, the files of a task or an epic, and the connections file may be part of
+/// a batch.
 fn validate_target(project: &Path, target: &Path) -> Result<(), CliError> {
     let parts: Vec<_> = target.components().collect();
     let ok = match parts.as_slice() {
+        [Component::Normal(a), Component::Normal(b)] => {
+            a.to_str() == Some(".internal") && b.to_str() == Some("connections.json")
+        }
         [
             Component::Normal(a),
             Component::Normal(b),
@@ -75,7 +79,7 @@ fn validate_target(project: &Path, target: &Path) -> Result<(), CliError> {
     if !ok {
         return Err(write_error(
             DIR,
-            "Batch targets must be message, task or epic files.",
+            "Batch targets must be message, task, epic or connections files.",
         ));
     }
     reject_symlinks(project, target)
@@ -331,6 +335,28 @@ mod tests {
             fs::read_to_string(project.join("tasks/1/TASK.md")).unwrap(),
             "new"
         );
+    }
+
+    #[test]
+    fn the_connections_file_commits_with_a_message() {
+        let root = tempfile::tempdir().unwrap();
+        let project = root.path();
+        save_batch_locked(
+            project,
+            vec![
+                change(&format!("qa/{QID}/QA.md"), None, Some("{}")),
+                change(".internal/connections.json", None, Some("{}")),
+            ],
+        )
+        .unwrap();
+        assert!(project.join(".internal/connections.json").is_file());
+        // Other files under `.internal` are not batch targets.
+        let err = save_batch_locked(
+            project,
+            vec![change(".internal/bindings.json", None, Some("{}"))],
+        );
+        assert!(err.is_err());
+        assert!(!project.join(".internal/bindings.json").exists());
     }
 
     #[test]

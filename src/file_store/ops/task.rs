@@ -4,6 +4,7 @@
 mod acceptance;
 mod archive;
 mod create;
+pub(super) use create::{NewTaskFields, new_task_file, new_task_markdown};
 mod delete;
 mod draft;
 mod edit;

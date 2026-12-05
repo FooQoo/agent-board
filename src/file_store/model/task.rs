@@ -115,12 +115,6 @@ pub struct TaskMetadata {
     pub draft: Option<Draft>,
     #[serde(with = "crate::clock::serde_opt_utc")]
     pub archived_at: Option<DateTime<Utc>>,
-    /// The decision request of earlier versions. Read and ignored; never written again.
-    #[serde(default, skip_serializing)]
-    pub pending_request_id: Option<serde_json::Value>,
-    /// The question of that request. Read and ignored; never written again.
-    #[serde(default, skip_serializing)]
-    pub pending_request: Option<serde_json::Value>,
     #[serde(default)]
     pub request_answers: Vec<RequestAnswer>,
     #[serde(with = "crate::clock::serde_utc")]
@@ -149,13 +143,6 @@ pub struct TaskMetadata {
         with = "crate::clock::serde_opt_utc"
     )]
     pub release_completed_at: Option<DateTime<Utc>>,
-    /// The planned version that an earlier build kept here. Read and ignored; never written
-    /// again: it is the `plannedVersion` key of TASK.md.
-    #[serde(default, skip_serializing)]
-    pub planned_version: Option<serde_json::Value>,
-    /// The changes of that field. Read and ignored; never written again.
-    #[serde(default, skip_serializing)]
-    pub planned_version_changes: Option<serde_json::Value>,
     /// See `TaskFile::held_final`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub held_final: Option<HeldFinal>,
@@ -171,9 +158,6 @@ pub struct TaskMetadata {
     /// SHA-256 of the last valid ordered list of acceptance IDs and texts.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub acceptance_digest: Option<String>,
-    /// Older builds hashed the whole document with checkbox states normalized.
-    #[serde(default, rename = "shapeDigest", skip_serializing)]
-    _legacy_shape_digest: Option<String>,
     /// A direct edit awaits human review.
     #[serde(default)]
     pub external_edit: bool,
@@ -210,8 +194,6 @@ impl From<&TaskFile> for TaskMetadata {
             position: task.position,
             draft: task.draft,
             archived_at: task.archived_at,
-            pending_request_id: None,
-            pending_request: None,
             request_answers: task.request_answers.clone(),
             created_at: task.created_at,
             updated_at: task.updated_at,
@@ -223,15 +205,12 @@ impl From<&TaskFile> for TaskMetadata {
             onboarding_sample: task.onboarding_sample.clone(),
             release_notes_version: task.release_notes_version.clone(),
             release_completed_at: task.release_completed_at,
-            planned_version: None,
-            planned_version_changes: None,
             held_final: task.held_final.clone(),
             agent_id: task.agent_id.clone(),
             assignment_generation: task.assignment_generation,
             run_connection_id: task.run_connection_id.clone(),
             content_digest: task.content_digest.clone(),
             acceptance_digest: None,
-            _legacy_shape_digest: None,
             external_edit: task.external_edit,
         }
     }

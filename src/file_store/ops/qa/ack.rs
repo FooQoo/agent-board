@@ -9,9 +9,9 @@ use crate::domain::{Actor, Assignee, Column, ProjectId};
 use crate::error::CliError;
 use crate::file_store::FileStore;
 use crate::file_store::model::HistoryRecord;
+use crate::file_store::ops::save::save_changes;
 use crate::file_store::qa::{Message, RequestView, read_message};
 use crate::file_store::reader;
-use crate::file_store::transaction::save_batch_locked;
 
 impl FileStore {
     /// The agent that works the card acknowledges the note `id`, and the result says whether
@@ -99,7 +99,7 @@ impl FileStore {
             &task,
             Some(&text),
         )?);
-        save_batch_locked(&project_dir, changes)?;
+        save_changes(&project_dir, changes)?;
         Ok((RequestView::of(&request), true))
     }
 }

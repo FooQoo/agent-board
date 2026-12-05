@@ -215,9 +215,8 @@ fn watcher_reconciliation_bootstraps_acceptance_digest_without_touching_task_mar
     let mut metadata: crate::file_store::model::TaskMetadata =
         serde_json::from_slice(&std::fs::read(&metadata_path).unwrap()).unwrap();
     metadata.acceptance_digest = None;
-    let mut json = serde_json::to_value(&metadata).unwrap();
-    json["shapeDigest"] = serde_json::json!("v2:legacy-shape-digest");
-    std::fs::write(&metadata_path, serde_json::to_vec_pretty(&json).unwrap()).unwrap();
+    let json = serde_json::to_vec_pretty(&metadata).unwrap();
+    std::fs::write(&metadata_path, json).unwrap();
 
     assert!(f.store.auto_complete_all(at(2)).unwrap());
     let upgraded: crate::file_store::model::TaskMetadata =

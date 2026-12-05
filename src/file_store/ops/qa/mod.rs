@@ -17,7 +17,6 @@ mod ask_text;
 mod deliver;
 mod history_images;
 mod link;
-mod migrate;
 mod note_route;
 mod notice;
 mod plan;
@@ -30,7 +29,6 @@ pub use accept::Accepted;
 pub use answer::AnswerItem;
 pub use approval::FiledApproval;
 pub use ask::{AskInput, AskQuestion};
-pub(in crate::file_store) use migrate::migrate_legacy_locked;
 pub use send::{RequestImage, SendRequestInput};
 
 use std::path::Path;
@@ -40,8 +38,8 @@ use crate::error::CliError;
 use crate::file_store::history::{ParseMode, parse_task};
 use crate::file_store::io;
 use crate::file_store::model::{Choice, TaskFile};
+use crate::file_store::ops::save::FileChange;
 use crate::file_store::qa::{self, Message, QaIndex, render_message};
-use crate::file_store::transaction::FileChange;
 use crate::file_store::{layout, reader};
 
 /// The bytes of a message file as it is stored.

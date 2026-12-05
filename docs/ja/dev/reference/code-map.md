@@ -12,7 +12,7 @@
 | `docs` | プロジェクトのドキュメント。パスの規則（`paths`）、共通の型（`model`）、ツリー・ファイル・画像の読み込み（`reader`）、ファイルの内容の`revision`の計算（`revision`）、新しい`docs/`に置くREADME（`templates`）。 |
 | `domain` | 作業モデルの型（レーン、稼働状態、担当、下書き、成果、プロジェクト、バージョン）、入力の上限、稼働状態の規則（`run_state.rs`）、カードの操作の規則（`rules/`：移動、送付、稼働状態の報告、Doneのカードにエージェントが変えられること、Agent Boardが走らせているカードかどうかの判定）。<br>I/Oなし。 |
 | `foundation` | どの層にも属さない部品。Agent Boardが自分で書く文の言語と保存した言語（`lang.rs`）、保存した表示の設定（`preferences/`）、アプリ自身のファイルを本人だけが読める形で書く補助（`storage.rs`）、ファイルのロック（`lock.rs`：`write.lock`・`lifecycle.lock`・`autostart.lock`）、プロセスをIDを再利用した後のプロセスと区別する処理（`process.rs`）、ローカルのサーバーとそこへつなぐコマンドが共有するもの（`local_server.rs`）、文字列の補助（`text/`：本文のトップレベルのMarkdownブロック、平文のタイトル、成果のタイトル）。 |
-| `runtime` | 作業を実行するエンジン。`agboard.db`の`RuntimeStore`とそのマイグレーション（`mod.rs`。マイグレーションごとに1つの`.sql`ファイル）、スケジューラ（`scheduler/`：エージェントごとのセッション上限、枠とワークスペースの確保、ワーカー、プロバイダーのプロセス、`worker/orphan.rs`による取り残されたプロセスの回収）、自前のACPエージェント（`acp_agent/`。内部用の引数`acp codex`と`acp claude`で起動）、プロバイダーに依存しない実行ログ（`runlog/`）、カードやエピックの実行のgit worktree（`worktree/`）、導き出した実行状態と、それを読み手が見るカードに重ねるカードの見え方の関数（`run_state/`と`run_state/view.rs`）、セッションに見せる進行表の文脈（`board_context.rs`）と、Hookのないプロバイダーにメッセージごとに添える文（`turn_context.rs`）、Agent Boardの実行とエピックの実行（`board_runs.rs`、`epic_runs.rs`、`run_owner.rs`）、自動の復帰の台帳（`recovery.rs`）。 |
+| `runtime` | 作業を実行するエンジン。`agboard.db`の`RuntimeStore`（`mod.rs`）と1つだけのスキーマ（`schema.sql`）、スケジューラ（`scheduler/`：エージェントごとのセッション上限、枠とワークスペースの確保、ワーカー、プロバイダーのプロセス、`worker/orphan.rs`による取り残されたプロセスの回収）、自前のACPエージェント（`acp_agent/`。内部用の引数`acp codex`と`acp claude`で起動）、プロバイダーに依存しない実行ログ（`runlog/`）、カードやエピックの実行のgit worktree（`worktree/`）、導き出した実行状態と、それを読み手が見るカードに重ねるカードの見え方の関数（`run_state/`と`run_state/view.rs`）、セッションに見せる進行表の文脈（`board_context.rs`）と、Hookのないプロバイダーにメッセージごとに添える文（`turn_context.rs`）、Agent Boardの実行とエピックの実行（`board_runs.rs`、`epic_runs.rs`、`run_owner.rs`）、自動の復帰の台帳（`recovery.rs`）。 |
 | `server` | axumのアプリ、API、SSE、書き込みの保護、埋め込んだWeb資産、ngrokの入口と、サーバーと並んで動く見回り：実行状態（`run_state_sweep.rs`）、自動の復帰（`recovery/`）、エピックの実行（`epic_run/`）、終わった実行（`finished_runs.rs`）、活動のない接続（`stale_runs.rs`）、worktree（`worktree_sweep.rs`）。 |
 | `agent` | Hookと質問の待機、セッションがカードを書くときの秘密値（`connection_store.rs`）、Hookが加えるノート（`hook_notes.rs`）、orchestratorのチャットの識別（`orchestrator_identity/`）。 |
 | `providers` | 外部のACPプロバイダーの登録：`providers.json`、その解析と検査。 |
@@ -76,7 +76,7 @@ flowchart LR
 | `reader` | JSONとMarkdownから、スナップショットと`problems`を組み立てる。 |
 | `projection` | 解析済みのスナップショットから作るプロジェクトのSummaryと、2つの投影の間の変更の組。タスクとエピックごとのversionを持つ。 |
 | `detail_version` | タスクのDetailの2つの節と、エピックの文書のversion。解析した内容のハッシュ。Detailのストリームそのものは`server/detail.rs`が作る。 |
-| `ops/` | タスク・稼働状態・メッセージ（`qa/`: 質問・回答・依頼の送信・受け付け・取り下げ・参照・読み出しと、旧形式の一度きりの変換`migrate.rs`）・人による完了条件のチェック・エピック・画像・自動完了の操作・`send.rs`（人によるバックログのタスクの未着手への送信。1件、エピック全体、選んだ一部を一回の保存で。CLIのバックログのタスクへの`mv <id> todo`も同じコードに行き着きます）・`version.rs`（プロジェクトのリリースバージョンと一覧にあるバージョン、タスクまたはエピックの全タスクのリリース予定のバージョン）。`file_store/releases.rs`は`docs/release/*.md`からバージョンを一覧にし、バージョンの空ファイルを作ります。`frontmatter/planned.rs`は`TASK.md`の`plannedVersion`キーを読み書きします。 |
+| `ops/` | タスク・稼働状態・メッセージ（`qa/`: 質問・回答・依頼の送信・受け付け・取り下げ・参照・読み出し）・人による完了条件のチェック・エピック・画像・自動完了の操作・`send.rs`（人によるバックログのタスクの未着手への送信。1件、エピック全体、選んだ一部を一回の保存で。CLIのバックログのタスクへの`mv <id> todo`も同じコードに行き着きます）・`version.rs`（プロジェクトのリリースバージョンと一覧にあるバージョン、タスクまたはエピックの全タスクのリリース予定のバージョン）。`file_store/releases.rs`は`docs/release/*.md`からバージョンを一覧にし、バージョンの空ファイルを作ります。`frontmatter/planned.rs`は`TASK.md`の`plannedVersion`キーを読み書きします。 |
 | `io` | renameによる置き換え保存。ロックは`foundation/lock.rs`にある。 |
 | `project`・`bindings` | プロジェクトの一覧と、フォルダの紐付け。 |
 | `index`・`watch` | `serve`内のメモリ上の索引と、OSイベントの監視。 |

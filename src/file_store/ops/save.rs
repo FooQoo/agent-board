@@ -1,8 +1,13 @@
 //! Saving a task's `task.json` and `TASK.md` as one pair.
 
+mod batch;
 mod digest;
+mod folder;
 
+pub(super) use crate::file_store::transaction::{BatchFailure, FileChange};
+pub(super) use batch::{save_changes, save_changes_reporting, save_task_metadata_only};
 pub(super) use digest::{acceptance_digest, content_digest};
+pub(super) use folder::{NewAsset, create_task_folder, delete_task_folder};
 
 use std::path::Path;
 
@@ -101,8 +106,7 @@ pub(super) fn task_pair_changes(
     project_dir: &Path,
     task: &TaskFile,
     replacement: Option<&str>,
-) -> Result<Vec<crate::file_store::transaction::FileChange>, CliError> {
-    use crate::file_store::transaction::FileChange;
+) -> Result<Vec<FileChange>, CliError> {
     let (targets, old, new) = task_pair(shared, project_dir, task, replacement)?;
     Ok(vec![
         FileChange {

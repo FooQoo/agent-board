@@ -239,8 +239,6 @@ The CLI changes the mode in another process, so `/api/events` compares the saved
 
 `PUT` takes a JSON body with `kinds`, `summary`, or both. `kinds` must carry all of its fields (`results`, `questions`, `history`; `summary` may be left out and then reads as on). `summary` carries `intervalMinutes`, one of `0` (off), `30`, `60`, `120`, or `240`; any other value is 422. It returns the same shape as `GET` with `revision` raised by one. The write guards are the same as for `PUT /api/preferences`.
 
-The periodic status notification and the card state change notifications were removed. A page that is still open from an older version may send their old fields: `stateChanges` and `periodic` are accepted and ignored, and `kinds.stateChanges` is accepted and ignored too. A body that carries only those removed fields has nothing to save and is 422. `GET` never returns them.
-
 A malformed JSON body is 400. An empty body, an unknown field, or a missing field is 422 `invalid_notification_settings`; a failed write is 500 `notification_settings_unavailable`. Nothing is saved on a refusal. There is no revision check: the last save wins.
 
 ### Periodic summaries
