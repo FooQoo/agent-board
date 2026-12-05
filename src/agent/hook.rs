@@ -4,27 +4,11 @@
 use std::io::Read;
 use std::path::{Path, PathBuf};
 
-use super::hook_output::error_context;
 pub(crate) use super::hook_output::output;
 
-use super::hook_progress::progress_context;
 use super::hook_state::{self, SessionState};
+use crate::runtime::board_context::{Context, Failure, error_context, progress_context};
 use crate::{domain::ProjectId, progress::Include};
-
-/// Why no snapshot could be produced. Shown to the agent as `AGBOARD_ERROR`.
-pub(super) struct Failure {
-    pub(super) code: &'static str,
-    pub(super) reason: String,
-}
-
-impl Failure {
-    pub(super) fn new(code: &'static str, reason: impl Into<String>) -> Failure {
-        Failure {
-            code,
-            reason: reason.into(),
-        }
-    }
-}
 
 /// Run the hook for an explicitly named project, or infer it from the nearest
 /// registered ancestor of the `cwd` supplied in the hook input. When the input
@@ -151,7 +135,8 @@ fn hook_output(
         return None;
     }
     *seen_event = Some(event.to_string());
-    let context = match progress_context(shared, project, input.cwd.as_ref(), include) {
+    let folder = || hook_folder(input.cwd.as_ref());
+    let context = match progress_context(shared, project, folder, include) {
         Ok(Some(found)) => {
             *board = Some(found.project.clone());
             // Only a session with an ID can be remembered; any other gets every table.
@@ -184,12 +169,7 @@ fn hook_output(
 /// Records what this table tells the session, and says whether it is worth
 /// adding: always at the start of a session, afterwards only when the board
 /// changed or a reminder appeared that the session has not been shown.
-fn remember(
-    data_dir: &Path,
-    key: &str,
-    event: &str,
-    found: &super::hook_progress::Context,
-) -> bool {
+fn remember(data_dir: &Path, key: &str, event: &str, found: &Context) -> bool {
     let start = event == "SessionStart";
     let mut state = if start {
         hook_state::prune(data_dir, std::time::SystemTime::now());
@@ -202,16 +182,6 @@ fn remember(
     state.reminders = found.reminders.clone();
     hook_state::save(data_dir, key, &state);
     news
-}
-
-/// The framed progress table of `project`, as the hook adds it to a session; the reason, when
-/// it cannot be made. For a provider that has no hook, whose client adds it to each message.
-pub fn progress_for(shared: &Path, project: &str) -> String {
-    match progress_context(shared, Some(project), None, Include::default()) {
-        Ok(Some(found)) => found.text,
-        Ok(None) => String::new(),
-        Err(failure) => error_context(&failure),
-    }
 }
 
 /// Adds a SessionStart `notice` to the hook's `output`. With no output (an

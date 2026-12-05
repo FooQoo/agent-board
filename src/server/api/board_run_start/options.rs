@@ -63,7 +63,9 @@ pub(super) fn start_blocker(
 /// does the card.
 fn epic_run_blocker(state: &AppState, project: &ProjectId, task_id: i64) -> Option<String> {
     let files = crate::file_store::FileStore::open(&state.shared);
-    let epic = files.task(project, task_id).ok()?.epic_id?;
+    let epic = crate::runtime::run_state::view::task(&files, project, task_id)
+        .ok()?
+        .epic_id?;
     let row = state
         .runtime
         .store

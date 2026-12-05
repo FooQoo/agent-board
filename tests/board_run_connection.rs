@@ -11,6 +11,7 @@ use std::time::{Duration, Instant};
 use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState};
 use board_core::file_store::FileStore;
 use board_core::file_store::watch::WatchMode;
+use board_core::runtime::run_state::view;
 use board_core::server::{self, ServeConfig};
 use chrono::{TimeZone, Utc};
 use serde_json::{Value, json};
@@ -320,7 +321,7 @@ fn a_run_now_session_updates_only_its_own_card_and_its_connection_ends_with_the_
     assert_eq!(first.session_label, "board run");
     // The board put the Todo card in Doing when the process started, with one history line. The
     // run state is derived from the run, and the card file keeps its stored value.
-    let started = board.store.task(&board.project, board.own).unwrap();
+    let started = view::task(&board.store, &board.project, board.own).unwrap();
     assert_eq!(started.task_status, Column::Doing);
     assert_eq!(started.agent_status, RunState::Running);
     assert_eq!(started.run_connection_id, None);
@@ -370,7 +371,7 @@ fn a_run_now_session_updates_only_its_own_card_and_its_connection_ends_with_the_
         "{}",
         board.read("own_note.txt")
     );
-    let own = board.store.task(&board.project, board.own).unwrap();
+    let own = view::task(&board.store, &board.project, board.own).unwrap();
     assert!(
         own.history.iter().any(|e| format!("{e:?}").contains(NOTE)),
         "the work note is in the history"
@@ -390,7 +391,7 @@ fn a_run_now_session_updates_only_its_own_card_and_its_connection_ends_with_the_
         other_out.contains("not assigned to this session"),
         "{other_out}"
     );
-    let other = board.store.task(&board.project, board.other).unwrap();
+    let other = view::task(&board.store, &board.project, board.other).unwrap();
     assert_eq!(other.agent_status, RunState::Idle);
 
     // The run ended: its connection is revoked and the card shows that the run ended with the

@@ -13,6 +13,7 @@ mod epic_close;
 mod final_result;
 mod narrow;
 mod next;
+pub mod nudge;
 mod requests;
 mod task_entry;
 mod text;
@@ -27,7 +28,7 @@ use crate::file_store::layout;
 use crate::file_store::model::{EpicView, TaskView};
 use crate::file_store::onboarding_model::is_onboarding_sample;
 use crate::file_store::reader::ProjectSnapshot;
-use crate::nudge::Reminder;
+use nudge::Reminder;
 
 /// The table as the CLI and the hook give it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -45,7 +46,7 @@ pub struct Progress {
     pub locale: Option<String>,
     /// `mode`, `modeSource`, `modeUntil`, and `modeTarget`; all left out for sparring.
     #[serde(flatten)]
-    pub mode: crate::mode::ProgressMode,
+    pub mode: crate::domain::ProgressMode,
     /// Epics in ID order. An epic with no listed task is left out.
     pub epics: Vec<ProgressEpic>,
     pub unassigned: Vec<ProgressTask>,
@@ -62,7 +63,7 @@ pub struct Progress {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub epics_to_close: Vec<EpicToClose>,
     /// What the nudge rules remind the agent of, from this table alone (see
-    /// `crate::nudge`); left out when none.
+    /// [`nudge`]); left out when none.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub reminders: Vec<Reminder>,
     /// Tasks waiting for a decision, in ID order. Only when asked for.
@@ -230,8 +231,7 @@ pub fn build_scoped(
     };
     // The reminders are written in the project's language.
     table.locale = crate::foundation::lang::saved_language(shared);
-    table.reminders =
-        crate::nudge::state_reminders(&table, fetched_at, crate::nudge::in_board_session());
+    table.reminders = nudge::state_reminders(&table, fetched_at, nudge::in_board_session());
     narrow::apply(&mut table, snapshot, scope, filter);
     table
 }

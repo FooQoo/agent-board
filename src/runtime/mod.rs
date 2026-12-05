@@ -1,6 +1,7 @@
 //! Durable work and execution state for Agent Board.
 
 pub mod acp_agent;
+pub mod board_context;
 mod board_process;
 mod board_resume;
 mod board_run_implement;
@@ -20,6 +21,7 @@ mod run_owner;
 pub mod run_state;
 pub mod runlog;
 pub mod scheduler;
+pub mod turn_context;
 pub mod worktree;
 
 pub use board_process::runs_board_work;

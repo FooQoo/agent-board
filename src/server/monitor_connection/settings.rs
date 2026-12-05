@@ -16,13 +16,11 @@ use std::sync::Arc;
 
 use serde_json::{Value, json};
 
+use super::config::{ConfigError, ConfigStore};
+use super::contracts::{ConnectionConfig, Provider};
+use super::keychain::{NoKeychain, OsKeychain, TokenVault, put_back, replace_token};
+use super::lifecycle::{Secret, parse_domain, parse_token};
 use crate::error::{CliError, FileAction};
-use crate::server::monitor_connection::config::{ConfigError, ConfigStore};
-use crate::server::monitor_connection::contracts::{ConnectionConfig, Provider};
-use crate::server::monitor_connection::keychain::{
-    NoKeychain, OsKeychain, TokenVault, put_back, replace_token,
-};
-use crate::server::monitor_connection::lifecycle::{Secret, parse_domain, parse_token};
 
 /// The file, as the data area's users see it in messages.
 const FILE: &str = ".internal/monitor-connection.json";

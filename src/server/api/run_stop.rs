@@ -85,7 +85,12 @@ pub(crate) async fn stop_card_run(
     let read = |state: &Arc<AppState>, project: &ProjectId| {
         let project = project.clone();
         let state = state.clone();
-        async move { with_files(&state, move |store| store.task(&project, task_id)).await }
+        async move {
+            with_files(&state, move |store| {
+                crate::runtime::run_state::view::task(&store, &project, task_id)
+            })
+            .await
+        }
     };
     let task = read(state, project)
         .await

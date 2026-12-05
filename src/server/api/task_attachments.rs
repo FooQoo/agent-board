@@ -30,7 +30,11 @@ pub(super) async fn list_task_attachments(
         Ok(id) => id,
         Err(response) => return *response,
     };
-    match with_files(&state, move |store| store.task(&project_id, id)).await {
+    match with_files(&state, move |store| {
+        crate::runtime::run_state::view::task(&store, &project_id, id)
+    })
+    .await
+    {
         Ok(task) => json_response(
             StatusCode::OK,
             &serde_json::json!({"taskId": task.id, "attachments": task.attachments}),
@@ -52,7 +56,11 @@ pub(super) async fn list_task_results(
         Ok(id) => id,
         Err(response) => return *response,
     };
-    match with_files(&state, move |store| store.task(&project_id, id)).await {
+    match with_files(&state, move |store| {
+        crate::runtime::run_state::view::task(&store, &project_id, id)
+    })
+    .await
+    {
         Ok(task) => json_response(
             StatusCode::OK,
             &serde_json::json!({
@@ -106,7 +114,7 @@ pub(super) async fn add_task_attachment(
         for input in additions {
             store.add_attachment_for_user(&project_id, &owner, input, crate::clock::now())?;
         }
-        store.task(&project_id, id)
+        crate::runtime::run_state::view::task(&store, &project_id, id)
     })
     .await;
     match result {
@@ -161,7 +169,7 @@ pub(super) async fn delete_task_attachment(
             &attachment_id,
             crate::clock::now(),
         )?;
-        store.task(&project_id, id)
+        crate::runtime::run_state::view::task(&store, &project_id, id)
     })
     .await;
     match result {

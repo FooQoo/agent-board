@@ -10,6 +10,7 @@ use board_core::file_store::model::NewEpic;
 use board_core::file_store::validate::EpicId;
 use board_core::file_store::{Connected, FileStore, RunScope};
 use board_core::runtime::RuntimeStore;
+use board_core::runtime::run_state::view;
 use chrono::{DateTime, TimeZone, Utc};
 use rusqlite::Connection;
 
@@ -168,7 +169,7 @@ impl Fx {
     }
 
     fn card(&self, index: usize) -> board_core::file_store::model::TaskView {
-        self.store.task(&self.project, self.cards[index]).unwrap()
+        view::task(&self.store, &self.project, self.cards[index]).unwrap()
     }
 
     fn lane_lines(&self, index: usize) -> usize {
@@ -192,7 +193,7 @@ impl Fx {
     }
 
     fn board_state(&self, index: usize) -> (Column, RunState) {
-        let board = self.store.board(&self.project).unwrap();
+        let board = view::board(&self.store, &self.project).unwrap();
         let task = board
             .tasks
             .iter()

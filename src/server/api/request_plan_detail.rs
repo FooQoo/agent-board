@@ -51,7 +51,7 @@ impl Baseline {
         files: &FileStore,
         project: &ProjectId,
     ) -> Result<Self, crate::error::CliError> {
-        let board = files.board(project)?;
+        let board = crate::runtime::run_state::view::board(files, project)?;
         Ok(Self {
             next_task_id: board.next_task_id,
             epics: board.epics.iter().map(|e| e.id.to_string()).collect(),
@@ -77,7 +77,7 @@ pub(super) fn created_during(
     });
     let to = run.ended_at.map_or(i64::MAX, |end| end.saturating_add(5));
     let before_end = |at: chrono::DateTime<chrono::Utc>| at.timestamp() <= to;
-    let board = files.board(project)?;
+    let board = crate::runtime::run_state::view::board(files, project)?;
     Ok(CreatedByPlan {
         epics: board
             .epics

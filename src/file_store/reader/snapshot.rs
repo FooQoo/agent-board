@@ -192,18 +192,17 @@ impl FileStore {
     }
 
     /// One project's unarchived tasks, with its version, its cursor, and the
-    /// defects of its files.
+    /// defects of its files. The tasks hold the state their files hold; the board's view, with
+    /// the run state derived from the runs, is `crate::runtime::run_state::view::board`.
     pub fn board(&self, id: &ProjectId) -> Result<ProjectSnapshot, CliError> {
-        let mut snapshot = read_snapshot(self.shared_dir(), id)?.without_archived();
-        crate::runtime::run_state::overlay_tasks(self.shared_dir(), id, &mut snapshot.tasks);
-        Ok(snapshot)
+        Ok(read_snapshot(self.shared_dir(), id)?.without_archived())
     }
 
-    /// [`FileStore::board`] made from a read of the project already in memory (the server's
-    /// index), so the files are not read again. Reading them takes the project's lock and parses
-    /// every task, archived ones too, which takes long on a large project.
+    /// [`FileStore::board`] made from a read of the project already in memory (the
+    /// server's index), so the files are not read again. Reading them takes the project's lock and
+    /// parses every task, archived ones too, which takes long on a large project.
     pub fn board_of(&self, read: &ProjectSnapshot) -> ProjectSnapshot {
-        let mut snapshot = ProjectSnapshot {
+        ProjectSnapshot {
             project: read.project.clone(),
             next_task_id: read.next_task_id,
             version: read.version.clone(),
@@ -221,14 +220,12 @@ impl FileStore {
             questions: read.questions.clone(),
             requests: read.requests.clone(),
             agents: read.agents.clone(),
-        };
-        let id = snapshot.project.id.clone();
-        crate::runtime::run_state::overlay_tasks(self.shared_dir(), &id, &mut snapshot.tasks);
-        snapshot
+        }
     }
 
     /// Every project's unarchived snapshot in name order, with the catalog
-    /// version. A project whose `project.json` is defective fails the whole read.
+    /// version. A project whose `project.json` is defective fails the whole read. The tasks hold
+    /// the state their files hold (see [`FileStore::board`]).
     pub fn all_snapshots(&self) -> Result<AllSnapshots, CliError> {
         let mut projects = Vec::new();
         for meta in list_projects(self.shared_dir())? {

@@ -18,7 +18,7 @@ pub fn run(ctx: &Context, args: &ProgressCommandArgs) -> Result<Outcome, CliErro
         .resolve(|| Ok(ctx.files.project_versions(project)?.release))?;
     // The end of a sleep window is noticed here: held questions are delivered before the table.
     let released = crate::mode::release_held(ctx.files.shared_dir(), project)?;
-    let snapshot = ctx.files.board(project)?;
+    let snapshot = crate::runtime::run_state::view::board(&ctx.files, project)?;
     let scope = crate::file_store::session_secret::session_scope(ctx.files.shared_dir(), project);
     let mut table = progress::build_scoped(
         &snapshot,

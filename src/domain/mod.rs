@@ -2,6 +2,7 @@
 
 mod column;
 mod limits;
+mod mode;
 mod open_ended_epic;
 mod project;
 mod rules;
@@ -18,6 +19,7 @@ pub use limits::{
     validate_board_name, validate_project_name, validate_reason, validate_title,
     validate_work_reason,
 };
+pub use mode::{ModeKind, ProgressMode};
 pub use open_ended_epic::is_open_ended_epic;
 pub use project::{ChangeCursor, ProjectCatalog, ProjectId, ProjectMeta};
 pub use run_state::{

@@ -4,6 +4,7 @@
 use board_core::domain::{Actor, Assignee, NewTask, ProjectId, RunReason, RunState, StateSource};
 use board_core::file_store::FileStore;
 use board_core::runtime::RuntimeStore;
+use board_core::runtime::run_state::view;
 use chrono::{TimeZone, Utc};
 use rusqlite::Connection;
 
@@ -69,7 +70,7 @@ impl Fixture {
 #[test]
 fn a_card_without_a_database_keeps_its_stored_state() {
     let fx = fixture();
-    let task = fx.store.task(&fx.project, 1).unwrap();
+    let task = view::task(&fx.store, &fx.project, 1).unwrap();
     assert_eq!(task.agent_status, RunState::Idle);
     assert!(task.run_state.is_none());
 }
@@ -78,13 +79,13 @@ fn a_card_without_a_database_keeps_its_stored_state() {
 fn a_queued_run_shows_idle_with_its_reason_on_every_read() {
     let fx = fixture();
     fx.run("ready");
-    let task = fx.store.task(&fx.project, 1).unwrap();
+    let task = view::task(&fx.store, &fx.project, 1).unwrap();
     let info = task.run_state.unwrap();
     assert_eq!(task.agent_status, RunState::Idle);
     assert_eq!(info.reason, Some(RunReason::Queued));
     assert_eq!(info.source, StateSource::Scheduler);
     assert!(!info.startable);
-    let board = fx.store.board(&fx.project).unwrap();
+    let board = view::board(&fx.store, &fx.project).unwrap();
     assert_eq!(
         board.tasks[0].run_state.as_ref().unwrap().reason,
         Some(RunReason::Queued)
@@ -101,7 +102,10 @@ fn a_stopped_run_and_a_usage_limit_show_paused_with_their_times() {
         [],
     )
     .unwrap();
-    let info = fx.store.task(&fx.project, 1).unwrap().run_state.unwrap();
+    let info = view::task(&fx.store, &fx.project, 1)
+        .unwrap()
+        .run_state
+        .unwrap();
     assert_eq!(info.reason, Some(RunReason::RateLimited));
     assert_eq!(info.retry_at.unwrap().timestamp(), 4_000_000_000);
 
@@ -111,7 +115,7 @@ fn a_stopped_run_and_a_usage_limit_show_paused_with_their_times() {
         [],
     )
     .unwrap();
-    let task = fx.store.task(&fx.project, 1).unwrap();
+    let task = view::task(&fx.store, &fx.project, 1).unwrap();
     assert_eq!(task.agent_status, RunState::Paused);
     assert_eq!(
         task.run_state.unwrap().reason,
@@ -128,7 +132,10 @@ fn a_stopped_run_and_a_usage_limit_show_paused_with_their_times() {
         [],
     )
     .unwrap();
-    let info = fx.store.task(&fx.project, 1).unwrap().run_state.unwrap();
+    let info = view::task(&fx.store, &fx.project, 1)
+        .unwrap()
+        .run_state
+        .unwrap();
     assert_eq!(info.reason, Some(RunReason::StoppedByPerson));
     assert!(info.startable);
 }

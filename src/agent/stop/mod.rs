@@ -1,5 +1,5 @@
 //! The Stop hook: at the end of a turn, runs the rules of the nudge registry
-//! (`crate::nudge`) that apply at the turn end, and blocks the turn once, with
+//! (`crate::progress::nudge`) that apply at the turn end, and blocks the turn once, with
 //! the checklist, when any gives a reminder. Every failure means "do nothing":
 //! this hook must never fail a turn.
 
@@ -9,7 +9,7 @@ use super::hook_state;
 use crate::clock::{Clock, SystemClock};
 use crate::domain::{ProjectId, validate_project_name};
 use crate::file_store::FileStore;
-use crate::nudge::{self, Facts, Kind, Lang, RULES};
+use crate::progress::nudge::{self, Facts, Kind, Lang, RULES};
 use crate::progress::{self, Include};
 
 /// The fields of a Stop event's input the rules use.
@@ -67,7 +67,7 @@ pub(crate) fn run(
         .as_deref()
         .and_then(|path| nudge::read_turn(path, input.turn_id.as_deref()));
     let now = SystemClock.now();
-    let snapshot = store.board(project).ok();
+    let snapshot = crate::runtime::run_state::view::board(&store, project).ok();
     // A session the board started for cards is checked against those cards only, as the table
     // the hook adds to its context is; any other session is checked against the whole board.
     let scope = crate::file_store::session_secret::session_scope(shared, project)

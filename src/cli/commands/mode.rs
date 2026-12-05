@@ -5,8 +5,8 @@ use serde_json::{Value, json};
 use crate::cli::args::{ModeArg, ModeArgs};
 use crate::cli::{Context, Outcome};
 use crate::error::CliError;
+use crate::mode::schedule::{format_time, parse_time};
 use crate::mode::{self, ModeKind, Schedule, Source};
-use crate::mode_schedule::{format_time, parse_time};
 
 fn write_failed(error: std::io::Error) -> CliError {
     CliError::FileError {

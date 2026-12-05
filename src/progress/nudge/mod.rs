@@ -26,11 +26,9 @@ mod cases_state;
 #[cfg(test)]
 mod commands_tests;
 #[cfg(test)]
-mod coverage;
-#[cfg(test)]
 mod record_cases;
 #[cfg(test)]
-pub mod test_support;
+pub(crate) mod test_support;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
@@ -146,6 +144,16 @@ pub struct Reminder {
     pub message_id: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub epic_id: Option<String>,
+}
+
+impl Reminder {
+    /// The key a session remembers the reminder by: the rule and what it is about.
+    pub fn key(&self) -> String {
+        format!(
+            "{}|{:?}|{:?}|{:?}",
+            self.rule, self.task_id, self.message_id, self.epic_id
+        )
+    }
 }
 
 /// What a rule can look at.

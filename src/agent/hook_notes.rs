@@ -15,7 +15,7 @@ use crate::file_store::qa::{DeliveryWay, NoteState, RequestStatus};
 pub(super) fn take(shared: &Path, project: &ProjectId) -> Option<String> {
     let scope = crate::file_store::session_secret::session_scope(shared, project)?;
     let files = FileStore::open(shared);
-    let snapshot = files.board(project).ok()?;
+    let snapshot = crate::runtime::run_state::view::board(&files, project).ok()?;
     let mut shown = Vec::new();
     for task in &snapshot.tasks {
         let own = task.assignee == crate::domain::Assignee::Ai

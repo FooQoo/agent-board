@@ -18,7 +18,8 @@ pub fn run(ctx: &mut Context, args: &ResultArgs) -> Result<Outcome, CliError> {
 }
 
 fn list(ctx: &mut Context, args: &ResultLsArgs) -> Result<Outcome, CliError> {
-    let results = ctx.files.task(ctx.project_id()?, args.task_id)?.results;
+    let results =
+        crate::runtime::run_state::view::task(&ctx.files, ctx.project_id()?, args.task_id)?.results;
     let human = if results.is_empty() {
         format!("#{} has no results.\n", args.task_id)
     } else {

@@ -8,6 +8,7 @@
 mod facts;
 mod overlay;
 mod request;
+pub mod view;
 
 pub use facts::{CardKey, EpicKey, open_read_only, read_epic_run_keys, read_facts, run_of_card};
 pub use overlay::{

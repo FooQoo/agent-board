@@ -13,41 +13,14 @@
 use std::path::{Path, PathBuf};
 
 use chrono::{DateTime, Local, TimeZone, Utc};
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use serde_json::{Value, json};
 
-pub use crate::mode_schedule::{Effective, Schedule, Source};
+pub use crate::domain::{ModeKind, ProgressMode};
+pub use crate::mode::schedule::{Effective, Schedule, Source};
 pub use held::{held_count, held_ids, release_held};
-pub use progress_fields::ProgressMode;
 
 use store::{read_projects, update, update_with};
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum ModeKind {
-    /// The default: the agent handles requests and answers.
-    #[default]
-    Sparring,
-    /// Questions to the user are not accepted; a subagent decides.
-    Sleep,
-}
-
-impl ModeKind {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            ModeKind::Sparring => "sparring",
-            ModeKind::Sleep => "sleep",
-        }
-    }
-
-    pub fn parse(text: &str) -> Option<ModeKind> {
-        match text {
-            "sparring" => Some(ModeKind::Sparring),
-            "sleep" => Some(ModeKind::Sleep),
-            _ => None,
-        }
-    }
-}
 
 /// A project's saved mode and when it was set (`None` for the default that was never set).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize)]
@@ -207,7 +180,7 @@ pub fn change_schedule<E>(
 }
 
 mod held;
-mod progress_fields;
+pub mod schedule;
 mod state;
 mod store;
 #[cfg(test)]

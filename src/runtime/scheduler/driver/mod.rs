@@ -9,7 +9,7 @@
 //! opens that channel in `attach`, and from then on the hub sends a message, an interrupt, or
 //! a close through it without knowing the provider.
 
-use crate::agent::turn_context::BoardTurn;
+use crate::runtime::turn_context::BoardTurn;
 
 use std::path::Path;
 use std::process::Child;

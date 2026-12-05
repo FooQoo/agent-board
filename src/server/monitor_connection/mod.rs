@@ -14,6 +14,7 @@ pub mod push;
 mod restore;
 pub mod router;
 mod run;
+pub mod settings;
 mod start;
 pub mod tailscale;
 mod token;

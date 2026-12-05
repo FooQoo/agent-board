@@ -23,8 +23,8 @@ use serde_json::{Value, json};
 
 use crate::cli::Outcome;
 use crate::error::CliError;
-use crate::remote_settings::{self as saved, Saved};
 use crate::server::monitor_connection::keychain::TokenVault;
+use crate::server::monitor_connection::settings::{self as saved, Saved};
 
 /// How long the server gets to answer, in total for each step.
 const TIMEOUT: Duration = Duration::from_secs(3);

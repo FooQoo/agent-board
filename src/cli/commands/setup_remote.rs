@@ -2,7 +2,7 @@
 //! optional remote step of plain `agboard setup`.
 //!
 //! The settings are global to the data area, so no project is needed. Storage
-//! and validation are in [`crate::remote_settings`], which the interactive
+//! and validation are in [`crate::server::monitor_connection::settings`], which the interactive
 //! questions, the saving options and the board's own dialog all share. This
 //! starts and stops nothing.
 //!
@@ -22,10 +22,10 @@ use super::setup_remote_tailscale as advice;
 use crate::cli::Outcome;
 use crate::cli::args::SetupRemoteArgs;
 use crate::error::CliError;
-use crate::remote_settings::{self as saved, APPLIES_NOTE, Change, Saved};
 use crate::server::monitor_connection::contracts::Provider;
 use crate::server::monitor_connection::keychain::TokenVault;
 use crate::server::monitor_connection::lifecycle::Secret;
+use crate::server::monitor_connection::settings::{self as saved, APPLIES_NOTE, Change, Saved};
 
 /// A token is short; more than this on standard input is not one.
 const MAX_STDIN: u64 = 4096;

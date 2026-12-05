@@ -51,8 +51,7 @@ pub(super) fn plan(
     project: &ProjectId,
     task_id: i64,
 ) -> Result<Option<ResumePlan>, ResumeRefusal> {
-    let task = files
-        .task(project, task_id)
+    let task = crate::runtime::run_state::view::task(files, project, task_id)
         .map_err(|e| ResumeRefusal::plain(e.to_string()))?;
     if task.agent_status == RunState::Running || task.assignee != Assignee::Ai {
         return Ok(None);
@@ -118,7 +117,8 @@ pub(super) fn deliver(
     if let Some(reason) = duplicate_run_blocker(state, project, task_id) {
         return Err(reason);
     }
-    let task = files.task(project, task_id).map_err(|e| e.to_string())?;
+    let task = crate::runtime::run_state::view::task(files, project, task_id)
+        .map_err(|e| e.to_string())?;
     let workspace = card_workspace(state, files, project, task_id, &task.title, &repo)?;
     if let Some(RunBlock::Refused(reason)) = run_blocker(
         state,

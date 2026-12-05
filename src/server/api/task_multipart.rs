@@ -246,7 +246,7 @@ pub(super) async fn create_task_multipart(
         for input in additions {
             store.add_attachment_for_user(&project_id, &owner, input, now)?;
         }
-        store.task(&project_id, task.id)
+        crate::runtime::run_state::view::task(&store, &project_id, task.id)
     })
     .await;
     match result {

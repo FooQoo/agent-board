@@ -9,8 +9,8 @@
 
 use clap::CommandFactory;
 
-use super::RULES;
 use crate::cli::args::Cli;
+use crate::progress::nudge::{self, RULES};
 use crate::progress::{ProgressAnswer, ProgressRequest};
 
 /// What watches a command or a field.
@@ -194,7 +194,7 @@ fn command_paths() -> Vec<String> {
 
 /// The top-level fields of a progress table with every optional field set.
 fn field_names() -> Vec<String> {
-    let mut table = super::test_support::progress_with(true, &[1]);
+    let mut table = nudge::test_support::progress_with(true, &[1]);
     table.locale = Some("ja".into());
     let at = chrono::Utc::now();
     table.requests.push(ProgressRequest {
@@ -212,7 +212,7 @@ fn field_names() -> Vec<String> {
         answered_at: at,
         image_paths: Vec::new(),
     });
-    table.reminders = super::state_reminders(&table, at, false);
+    table.reminders = nudge::state_reminders(&table, at, false);
     table.epics_to_close.push(crate::progress::EpicToClose {
         id: "E".into(),
         name: "E".into(),
