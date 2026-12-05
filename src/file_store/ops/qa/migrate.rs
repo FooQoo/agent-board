@@ -19,8 +19,8 @@ use crate::domain::{Assignee, Column, ProjectId, RunState};
 use crate::error::CliError;
 use crate::file_store::frontmatter::{compose_questions, questions_of};
 use crate::file_store::model::{Choice, HistoryRecord};
+use crate::file_store::ops::save::{FileChange, save_changes};
 use crate::file_store::qa::{self, Message, Question, question_defect, question_number};
-use crate::file_store::transaction::{FileChange, save_batch_locked};
 use crate::file_store::validate::is_hex32;
 use crate::file_store::{FileStore, io, layout, reader};
 
@@ -213,7 +213,7 @@ pub(in crate::file_store) fn migrate_legacy_locked(
         )?);
     }
     if !changes.is_empty() {
-        save_batch_locked(project_dir, changes_ordered(changes))?;
+        save_changes(project_dir, changes_ordered(changes))?;
     }
 
     // Only now are the old folders removed; an interrupted run finds them again and finishes.

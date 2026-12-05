@@ -18,9 +18,9 @@ use crate::file_store::FileStore;
 use crate::file_store::history_language::HistoryLanguage;
 use crate::file_store::layout;
 use crate::file_store::model::{EpicView, HistoryRecord, TaskFile, TaskView};
+use crate::file_store::ops::save::save_changes;
 use crate::file_store::qa::{QaIndex, question_number};
 use crate::file_store::reader;
-use crate::file_store::transaction::save_batch_locked;
 use crate::file_store::validate::EpicId;
 
 use super::epic::{epic_view, read_epic_file};
@@ -221,7 +221,7 @@ impl FileStore {
                 markdown.as_deref(),
             )?);
         }
-        save_batch_locked(&project_dir, changes)?;
+        save_changes(&project_dir, changes)?;
         Ok(Changed {
             value: EpicSent {
                 epic: epic_view(shared, project, id)?,

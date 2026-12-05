@@ -8,8 +8,8 @@ use super::message_change;
 use crate::domain::ProjectId;
 use crate::error::CliError;
 use crate::file_store::FileStore;
+use crate::file_store::ops::save::save_changes;
 use crate::file_store::qa::{DeliveryWay, Message, RequestView, read_message};
-use crate::file_store::transaction::save_batch_locked;
 
 impl FileStore {
     /// Record that the note `id` was delivered the given way. A request with no target is
@@ -43,7 +43,7 @@ impl FileStore {
             request.delivery.delivered_at = Some(stamp(now));
             request.delivery.way = Some(way);
             let change = message_change(&project_dir, &Message::Request(request.clone()), false)?;
-            save_batch_locked(&project_dir, vec![change])?;
+            save_changes(&project_dir, vec![change])?;
         }
         Ok(RequestView::of(&request))
     }
