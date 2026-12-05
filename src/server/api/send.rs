@@ -70,7 +70,7 @@ pub(super) async fn send_task(
     let result = with_request_files(&state, &headers, move |store| {
         let sent =
             store.send_tasks_with_epics(&project_id, &[id], input.ack, crate::clock::now())?;
-        let task = store.task(&project_id, id)?;
+        let task = crate::runtime::run_state::view::task(&store, &project_id, id)?;
         Ok((task, sent))
     })
     .await;

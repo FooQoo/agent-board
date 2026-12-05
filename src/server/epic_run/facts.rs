@@ -82,7 +82,10 @@ pub(crate) fn gather(
     project: &ProjectId,
     epic: &EpicId,
 ) -> Result<Facts, CliError> {
-    gather_from(&files.board(project)?, epic)
+    gather_from(
+        &crate::runtime::run_state::view::board(files, project)?,
+        epic,
+    )
 }
 
 /// The facts of `epic` in a read of its project.

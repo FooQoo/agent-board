@@ -49,7 +49,7 @@ pub(super) fn progress_context(
     };
     // The end of a sleep window is noticed here; the file watcher tells the board.
     let _ = crate::mode::release_held(store.shared_dir(), &meta.id);
-    let snapshot = store.board(&meta.id).map_err(failed)?;
+    let snapshot = crate::runtime::run_state::view::board(&store, &meta.id).map_err(failed)?;
     let scope = crate::file_store::session_secret::session_scope(store.shared_dir(), &meta.id);
     let mut value = progress::build_scoped(
         &snapshot,

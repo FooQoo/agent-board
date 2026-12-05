@@ -127,7 +127,7 @@ pub(super) fn fate(state: &AppState, files: &FileStore, project: &str, task: i64
             Ok(None) => return CardFate::Gone,
             Err(_) => return CardFate::Active,
         };
-        let Ok(view) = files.board(&id) else {
+        let Ok(view) = crate::runtime::run_state::view::board(&files, &id) else {
             return CardFate::Active;
         };
         return match super::epic_run::epic_fate(&state.shared, &id, &view, &epic) {
@@ -136,7 +136,7 @@ pub(super) fn fate(state: &AppState, files: &FileStore, project: &str, task: i64
             super::epic_run::EpicFate::Gone => CardFate::Gone,
         };
     }
-    match files.task(&id, task) {
+    match crate::runtime::run_state::view::task(&files, &id, task) {
         Ok(view) if view.archived_at.is_some() => CardFate::Archived,
         Ok(view) if view.task_status == Column::Done => CardFate::Done,
         Ok(_) => CardFate::Active,

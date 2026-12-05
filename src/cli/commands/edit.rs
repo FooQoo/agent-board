@@ -82,7 +82,7 @@ pub fn run(ctx: &mut Context, args: &EditArgs) -> Result<Outcome, CliError> {
     }
     let task = match task {
         Some(task) => task,
-        None => ctx.files.task(&project, args.id)?,
+        None => crate::runtime::run_state::view::task(&ctx.files, &project, args.id)?,
     };
     Ok(Outcome {
         changed,

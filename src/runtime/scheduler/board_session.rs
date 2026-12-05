@@ -68,7 +68,8 @@ impl BoardSessions {
                 task_id,
             } => {
                 let project = project_id.parse::<ProjectId>().map_err(|e| failed(&e))?;
-                let task = self.files.task(&project, task_id).map_err(|e| failed(&e))?;
+                let task = crate::runtime::run_state::view::task(&self.files, &project, task_id)
+                    .map_err(|e| failed(&e))?;
                 let Some(agent_id) = configured.or(task.agent_id) else {
                     return Ok(None);
                 };
@@ -187,7 +188,7 @@ impl BoardSessions {
         if is_run_key(task_id) {
             // An epic's run records on its cards: the sum of theirs grows with its progress.
             let epic = self.store.epic_of_run_key(&project_id, task_id).ok()??;
-            let board = self.files.board(&project).ok()?;
+            let board = crate::runtime::run_state::view::board(&self.files, &project).ok()?;
             return Some(
                 board
                     .tasks
@@ -197,7 +198,7 @@ impl BoardSessions {
                     .sum(),
             );
         }
-        let task = self.files.task(&project, task_id).ok()?;
+        let task = crate::runtime::run_state::view::task(&self.files, &project, task_id).ok()?;
         Some(task.history.len() + task.results.len())
     }
 

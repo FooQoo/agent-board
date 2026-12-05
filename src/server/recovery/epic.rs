@@ -121,7 +121,7 @@ pub(super) fn start(
 /// Says in the history of the epic's first open card what the board did.
 fn say(state: &AppState, project: &ProjectId, epic: &EpicId, english: &str, japanese: &str) {
     let files = FileStore::open(&state.shared);
-    let Ok(snapshot) = files.board(project) else {
+    let Ok(snapshot) = crate::runtime::run_state::view::board(&files, project) else {
         return;
     };
     if let Ok(facts) = gather_from(&snapshot, epic)

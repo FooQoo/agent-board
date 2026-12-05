@@ -132,7 +132,7 @@ async fn start_card(
         if let MessageView::Request(request) = files.message(&pid, &request_id)? {
             assign_plan_cards(&files, &pid, &request, [id]);
         }
-        Ok(files.task(&pid, id)?.assignee)
+        Ok(crate::runtime::run_state::view::task(&files, &pid, id)?.assignee)
     })
     .await;
     match checked {

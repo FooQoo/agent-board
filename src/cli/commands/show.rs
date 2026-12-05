@@ -26,7 +26,7 @@ pub fn run(ctx: &mut Context, args: &ShowArgs) -> Result<Outcome, CliError> {
             command: Some("show".to_string()),
         });
     };
-    let task = ctx.files.task(ctx.project_id()?, id)?;
+    let task = crate::runtime::run_state::view::task(&ctx.files, ctx.project_id()?, id)?;
     let human = crate::cli::output::show_text(&task);
     Ok(Outcome {
         changed: false,

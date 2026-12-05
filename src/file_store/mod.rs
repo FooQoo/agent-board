@@ -138,10 +138,9 @@ impl FileStore {
         reader::read_snapshot(&self.shared, id)
     }
 
-    /// One task, read strictly.
+    /// One task, read strictly, with the state its files hold. The board's view of a card, with
+    /// the run state derived from its runs, is `crate::runtime::run_state::view::task`.
     pub fn task(&self, id: &ProjectId, task_id: i64) -> Result<TaskView, CliError> {
-        let mut task = reader::read_task(&self.shared, id, task_id)?;
-        crate::runtime::run_state::overlay_tasks(&self.shared, id, std::slice::from_mut(&mut task));
-        Ok(task)
+        reader::read_task(&self.shared, id, task_id)
     }
 }

@@ -180,7 +180,8 @@ pub(crate) fn start_card_run_with(
     options: &StartOptions<'_>,
 ) -> Result<WorkId, StartError> {
     let files = FileStore::open(&state.shared);
-    let task = files.task(project, task_id).map_err(StartError::Cli)?;
+    let task =
+        crate::runtime::run_state::view::task(&files, project, task_id).map_err(StartError::Cli)?;
     if options.order == Order::Keep
         && let Some(blocker) = order_blocker(&files, project, task_id).map_err(StartError::Cli)?
     {

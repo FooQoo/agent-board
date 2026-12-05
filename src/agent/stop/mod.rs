@@ -67,7 +67,7 @@ pub(crate) fn run(
         .as_deref()
         .and_then(|path| nudge::read_turn(path, input.turn_id.as_deref()));
     let now = SystemClock.now();
-    let snapshot = store.board(project).ok();
+    let snapshot = crate::runtime::run_state::view::board(&store, project).ok();
     // A session the board started for cards is checked against those cards only, as the table
     // the hook adds to its context is; any other session is checked against the whole board.
     let scope = crate::file_store::session_secret::session_scope(shared, project)

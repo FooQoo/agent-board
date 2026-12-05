@@ -24,7 +24,9 @@ pub fn run(
 }
 
 fn list(ctx: &mut Context, args: &AttachmentLsArgs) -> Result<Outcome, CliError> {
-    let attachments = ctx.files.task(ctx.project_id()?, args.task_id)?.attachments;
+    let attachments =
+        crate::runtime::run_state::view::task(&ctx.files, ctx.project_id()?, args.task_id)?
+            .attachments;
     let human = if attachments.is_empty() {
         format!("#{} has no attachments.\n", args.task_id)
     } else {

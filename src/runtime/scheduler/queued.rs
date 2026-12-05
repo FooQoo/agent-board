@@ -64,7 +64,7 @@ pub(super) fn refresh_waiting(scheduler: &SchedulerStore, shared: &Path) {
             if is_run_key(*task) {
                 return epic_awaits_answer(scheduler, &files, &project, *task);
             }
-            match files.task(&project, *task) {
+            match crate::runtime::run_state::view::task(&files, &project, *task) {
                 // A session that waits for an answer, and the run of a card that is done or
                 // archived, hold no slot.
                 Ok(card) => {
@@ -94,7 +94,7 @@ fn epic_awaits_answer(
     let Ok(Some(epic)) = scheduler.store.epic_of_run_key(project.as_str(), key) else {
         return false;
     };
-    files.board(project).is_ok_and(|board| {
+    crate::runtime::run_state::view::board(&files, project).is_ok_and(|board| {
         board
             .tasks
             .iter()

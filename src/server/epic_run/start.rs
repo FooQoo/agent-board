@@ -230,7 +230,11 @@ pub(crate) fn start(
     // Only a start that passed every check changes the cards. The agent does every card of the run, so the session's connection may write them. Giving
     // one card the agent gives it every open card of the epic.
     for id in &remaining {
-        if files.task(project, *id)?.agent_id.as_deref() != Some(agent_id.as_str()) {
+        if crate::runtime::run_state::view::task(&files, project, *id)?
+            .agent_id
+            .as_deref()
+            != Some(agent_id.as_str())
+        {
             files
                 .assign_task_agent(project, *id, Some(&agent_id), crate::clock::now())
                 .map_err(|error| match error {
@@ -258,7 +262,7 @@ pub(crate) fn start(
     };
     let build = |input: &crate::server::api::card_session::BriefInput<'_>| brief(&plan, input);
     let title = format!("Epic {}: {}", epic.as_str(), facts.name);
-    let rank = files.task(project, first)?.position;
+    let rank = crate::runtime::run_state::view::task(&files, project, first)?.position;
     enqueue_card_run(
         state,
         &CardRun {
