@@ -185,11 +185,7 @@ pub(super) async fn run_log(
         Err(response) => return *response,
     };
     let check = project.clone();
-    if let Err(error) = with_files(&state, move |store| {
-        crate::runtime::run_state::view::task(&store, &check, task_id)
-    })
-    .await
-    {
+    if let Err(error) = with_files(&state, move |store| store.task(&check, task_id)).await {
         return runtime_error_response(&error);
     }
     let store = state.runtime.store.clone(); // RuntimeStore is a cheap handle

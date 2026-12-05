@@ -11,6 +11,7 @@ use crate::error::CliError;
 use crate::file_store::FileStore;
 use crate::file_store::reader::ProjectSnapshot;
 use crate::file_store::validate::EpicId;
+use crate::runtime::run_state::view;
 use crate::server::epic_order::ordered_waves;
 
 /// What the run needs to know about a card.
@@ -82,10 +83,7 @@ pub(crate) fn gather(
     project: &ProjectId,
     epic: &EpicId,
 ) -> Result<Facts, CliError> {
-    gather_from(
-        &crate::runtime::run_state::view::board(files, project)?,
-        epic,
-    )
+    gather_from(&view::board(files, project)?, epic)
 }
 
 /// The facts of `epic` in a read of its project.

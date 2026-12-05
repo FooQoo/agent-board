@@ -33,7 +33,7 @@ pub struct BoardTurn {
 impl BoardTurn {
     /// `text` with the progress table in front and the usage block after it.
     pub fn wrap(&self, text: &str) -> String {
-        let table = super::hook::progress_for(&self.shared, &self.project);
+        let table = super::board_context::progress_for(&self.shared, &self.project);
         let mut message = String::new();
         if !table.is_empty() {
             message.push_str(&table);

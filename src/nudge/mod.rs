@@ -148,6 +148,16 @@ pub struct Reminder {
     pub epic_id: Option<String>,
 }
 
+impl Reminder {
+    /// The key a session remembers the reminder by: the rule and what it is about.
+    pub fn key(&self) -> String {
+        format!(
+            "{}|{:?}|{:?}|{:?}",
+            self.rule, self.task_id, self.message_id, self.epic_id
+        )
+    }
+}
+
 /// What a rule can look at.
 #[derive(Clone, Copy)]
 pub struct Facts<'a> {

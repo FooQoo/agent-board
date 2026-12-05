@@ -2,9 +2,9 @@
 //! a person asked to stop it.
 
 use super::CliProviderAdapter;
-use crate::agent::turn_context::BoardTurn;
 use crate::file_store::FileStore;
 use crate::runtime::scheduler::Claim;
+use crate::runtime::turn_context::BoardTurn;
 use crate::runtime::{BoardRunLink, SessionPhase, is_run_key};
 
 impl CliProviderAdapter {

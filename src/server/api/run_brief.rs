@@ -71,9 +71,11 @@ fn rules(task_id: i64, project: &str, finish: Finish) -> String {
          it.\n\
          - Work on this card only. Do not pick up another card.\n\
          - {}\n",
-        crate::agent::turn_context::EXECUTION_COMMANDS
+        crate::runtime::turn_context::EXECUTION_COMMANDS
     );
-    rules.push_str(&crate::agent::turn_context::working_rules(task_id, project));
+    rules.push_str(&crate::runtime::turn_context::working_rules(
+        task_id, project,
+    ));
     rules.push_str(&finish_rules(task_id, project));
     match finish {
         Finish::Merge => {

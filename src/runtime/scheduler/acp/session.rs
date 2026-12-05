@@ -2,9 +2,9 @@
 
 use std::path::PathBuf;
 
-use crate::agent::turn_context::BoardTurn;
 use crate::providers::ResumeMode;
 use crate::runtime::SessionPhase;
+use crate::runtime::turn_context::BoardTurn;
 
 /// What the client needs to know about the session it opens.
 pub(super) struct Session {

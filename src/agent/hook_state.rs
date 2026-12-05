@@ -6,8 +6,6 @@
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
-use crate::nudge::Reminder;
-
 /// A state file this old belongs to a session that never reported its end
 /// (Codex has no end event) and is removed at the next session start.
 const STALE_AFTER: Duration = Duration::from_secs(7 * 24 * 60 * 60);
@@ -24,14 +22,6 @@ pub(crate) struct SessionState {
     /// Tasks the Stop hook already asked this session to start.
     #[serde(default)]
     pub next_task_sent: Vec<i64>,
-}
-
-/// The key a reminder is remembered by: the rule and what it is about.
-pub(crate) fn reminder_key(reminder: &Reminder) -> String {
-    format!(
-        "{}|{:?}|{:?}|{:?}",
-        reminder.rule, reminder.task_id, reminder.message_id, reminder.epic_id
-    )
 }
 
 impl SessionState {
