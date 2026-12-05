@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use assert_cmd::Command;
 use board_core::error::CliError;
 use board_core::file_store::FileStore;
+use board_core::file_store::bindings::Binding;
 use chrono::{TimeZone, Utc};
 use serde_json::Value;
 use tempfile::{TempDir, tempdir};
@@ -38,14 +39,22 @@ fn the_nearest_bound_folder_decides_and_an_unbound_folder_is_an_error() {
     store.bind_folder(&outer.id, &work.join("x")).unwrap();
     store.bind_folder(&inner.id, &work.join("x/y")).unwrap();
 
-    let deep = store.project_for_folder(&work.join("x/y/z")).unwrap();
+    let deep = store
+        .project_for_folder_among(&work.join("x/y/z"), &[])
+        .unwrap();
     assert_eq!(deep.id, inner.id);
-    let sibling = store.project_for_folder(&work.join("x/q")).unwrap();
+    let sibling = store
+        .project_for_folder_among(&work.join("x/q"), &[])
+        .unwrap();
     assert_eq!(sibling.id, outer.id);
-    let exact = store.project_for_folder(&work.join("x/y")).unwrap();
+    let exact = store
+        .project_for_folder_among(&work.join("x/y"), &[])
+        .unwrap();
     assert_eq!(exact.id, inner.id);
 
-    let unbound = store.project_for_folder(&work.join("other")).unwrap_err();
+    let unbound = store
+        .project_for_folder_among(&work.join("other"), &[])
+        .unwrap_err();
     assert_eq!(unbound.code(), "folder_unbound");
     assert_eq!(unbound.exit_code(), 4);
 }
@@ -77,11 +86,17 @@ fn one_project_may_have_several_folders() {
     store.bind_folder(&alpha.id, &work.join("other")).unwrap();
 
     assert_eq!(
-        store.project_for_folder(&work.join("x/q")).unwrap().id,
+        store
+            .project_for_folder_among(&work.join("x/q"), &[])
+            .unwrap()
+            .id,
         alpha.id
     );
     assert_eq!(
-        store.project_for_folder(&work.join("other")).unwrap().id,
+        store
+            .project_for_folder_among(&work.join("other"), &[])
+            .unwrap()
+            .id,
         alpha.id
     );
 }
@@ -93,7 +108,9 @@ fn a_rename_keeps_the_binding() {
     store.bind_folder(&alpha.id, &work.join("x")).unwrap();
 
     store.rename_project(&alpha.id, "Renamed").unwrap();
-    let found = store.project_for_folder(&work.join("x/q")).unwrap();
+    let found = store
+        .project_for_folder_among(&work.join("x/q"), &[])
+        .unwrap();
     assert_eq!(found.id, alpha.id);
     assert_eq!(found.name, "Renamed");
 }
@@ -105,7 +122,9 @@ fn a_deleted_project_is_never_replaced_by_a_new_one_with_the_same_name() {
     store.bind_folder(&old.id, &work.join("x")).unwrap();
     store.delete_project(&old.id).unwrap();
 
-    let missing = store.project_for_folder(&work.join("x/q")).unwrap_err();
+    let missing = store
+        .project_for_folder_among(&work.join("x/q"), &[])
+        .unwrap_err();
     assert_eq!(missing.code(), "bound_project_missing");
     assert_eq!(missing.exit_code(), 4);
 
@@ -113,7 +132,7 @@ fn a_deleted_project_is_never_replaced_by_a_new_one_with_the_same_name() {
     assert_ne!(new.id, old.id);
     assert_eq!(
         store
-            .project_for_folder(&work.join("x/q"))
+            .project_for_folder_among(&work.join("x/q"), &[])
             .unwrap_err()
             .code(),
         "bound_project_missing"
@@ -342,7 +361,10 @@ fn a_folder_of_a_deleted_project_can_be_bound_to_a_new_project() {
     let rebound = store.bind_folder(&new.id, &work.join("x")).unwrap();
     assert!(rebound.changed);
     assert_eq!(
-        store.project_for_folder(&work.join("x/q")).unwrap().id,
+        store
+            .project_for_folder_among(&work.join("x/q"), &[])
+            .unwrap()
+            .id,
         new.id
     );
     assert_eq!(store.bindings().unwrap().len(), 1);
@@ -372,18 +394,30 @@ fn resolve_binding_returns_the_nearest_project_and_the_folder_that_decided_it() 
     store.bind_folder(&outer.id, &work.join("x")).unwrap();
     store.bind_folder(&inner.id, &work.join("x/y")).unwrap();
 
-    let root = store.resolve_binding(&work.join("x")).unwrap().unwrap();
+    let root = store
+        .resolve_binding_among(&work.join("x"), &[])
+        .unwrap()
+        .unwrap();
     assert_eq!(root.project.id, outer.id);
     assert_eq!(root.bound_root, work.join("x"));
-    let child = store.resolve_binding(&work.join("x/q")).unwrap().unwrap();
+    let child = store
+        .resolve_binding_among(&work.join("x/q"), &[])
+        .unwrap()
+        .unwrap();
     assert_eq!(child.project.id, outer.id);
     assert_eq!(child.bound_root, work.join("x"));
-    let nested = store.resolve_binding(&work.join("x/y/z")).unwrap().unwrap();
+    let nested = store
+        .resolve_binding_among(&work.join("x/y/z"), &[])
+        .unwrap()
+        .unwrap();
     assert_eq!(nested.project.id, inner.id);
     assert_eq!(nested.bound_root, work.join("x/y"));
-    // project_for_folder delegates and agrees.
+    // project_for_folder_among delegates and agrees.
     assert_eq!(
-        store.project_for_folder(&work.join("x/y/z")).unwrap().id,
+        store
+            .project_for_folder_among(&work.join("x/y/z"), &[])
+            .unwrap()
+            .id,
         nested.project.id
     );
 }
@@ -396,13 +430,17 @@ fn resolve_binding_has_no_match_for_an_unbound_folder_and_an_unresolvable_start_
 
     assert!(
         store
-            .resolve_binding(&work.join("other"))
+            .resolve_binding_among(&work.join("other"), &[])
             .unwrap()
             .is_none()
     );
-    let unbound = store.project_for_folder(&work.join("other")).unwrap_err();
+    let unbound = store
+        .project_for_folder_among(&work.join("other"), &[])
+        .unwrap_err();
     assert_eq!(unbound.code(), "folder_unbound");
-    let gone = store.resolve_binding(&work.join("nope")).unwrap_err();
+    let gone = store
+        .resolve_binding_among(&work.join("nope"), &[])
+        .unwrap_err();
     assert_eq!(gone.code(), "folder_unbound");
 }
 
@@ -415,14 +453,18 @@ fn resolve_binding_never_falls_back_to_a_parent_when_the_nearest_project_is_miss
     store.bind_folder(&inner.id, &work.join("x/y")).unwrap();
     store.delete_project(&inner.id).unwrap();
 
-    let err = store.resolve_binding(&work.join("x/y/z")).unwrap_err();
+    let err = store
+        .resolve_binding_among(&work.join("x/y/z"), &[])
+        .unwrap_err();
     assert_eq!(err.code(), "bound_project_missing");
-    let err = store.project_for_folder(&work.join("x/y/z")).unwrap_err();
+    let err = store
+        .project_for_folder_among(&work.join("x/y/z"), &[])
+        .unwrap_err();
     assert_eq!(err.code(), "bound_project_missing");
     // The parent folder itself still resolves.
     assert_eq!(
         store
-            .resolve_binding(&work.join("x/q"))
+            .resolve_binding_among(&work.join("x/q"), &[])
             .unwrap()
             .unwrap()
             .project
@@ -435,6 +477,34 @@ fn resolve_binding_never_falls_back_to_a_parent_when_the_nearest_project_is_miss
 fn resolve_binding_reports_a_broken_bindings_file_instead_of_no_match() {
     let (root, store, work) = fixture();
     fs::write(root.path().join("bindings.json"), "{ not json").unwrap();
-    let err = store.resolve_binding(&work.join("x")).unwrap_err();
+    let err = store
+        .resolve_binding_among(&work.join("x"), &[])
+        .unwrap_err();
     assert_eq!(err.code(), "file_invalid");
+}
+
+#[test]
+fn a_worktree_folder_handed_in_resolves_to_its_project_but_is_never_its_folder() {
+    let (_root, store, work) = fixture();
+    let alpha = store.create_project("Alpha", now()).unwrap();
+    store.bind_folder(&alpha.id, &work.join("x")).unwrap();
+    let worktrees = [Binding {
+        project_id: alpha.id.clone(),
+        folder: work.join("other"),
+    }];
+
+    let inside = store
+        .resolve_binding_among(&work.join("other"), &worktrees)
+        .unwrap()
+        .unwrap();
+    assert_eq!(inside.project.id, alpha.id);
+    assert_eq!(inside.bound_root, work.join("other"));
+    // Without it the same folder is unbound, and nothing about it was written.
+    let unbound = store
+        .project_for_folder_among(&work.join("other"), &[])
+        .unwrap_err();
+    assert_eq!(unbound.code(), "folder_unbound");
+    assert_eq!(store.bindings().unwrap().len(), 1);
+    let (_, folder) = board_core::file_store::bindings::resolve_project(&store, &alpha.id).unwrap();
+    assert_eq!(folder, work.join("x"));
 }

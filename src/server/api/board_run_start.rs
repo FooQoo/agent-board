@@ -199,16 +199,15 @@ pub(crate) fn start_card_run_with(
         return Err(refused(Refusal::Busy, reason));
     }
     // Git runs here, outside the lock: another start must not wait behind a fetch.
-    let workspace =
-        card_workspace(state, &files, project, task_id, &task.title, &repo).map_err(|e| {
-            // At the worktree limit the card waits, as it does for a session slot.
-            let kind = if e.waits {
-                Refusal::Busy
-            } else {
-                Refusal::Workspace
-            };
-            refused(kind, e.reason)
-        })?;
+    let workspace = card_workspace(state, project, task_id, &task.title, &repo).map_err(|e| {
+        // At the worktree limit the card waits, as it does for a session slot.
+        let kind = if e.waits {
+            Refusal::Busy
+        } else {
+            Refusal::Workspace
+        };
+        refused(kind, e.reason)
+    })?;
     let _guard = RUN_NOW_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(reason) = start_blocker(state, project, task_id, takeover) {
         return Err(refused(Refusal::Busy, reason));

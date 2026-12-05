@@ -46,7 +46,9 @@ pub(crate) fn run_hook(
             .ok()?
     } else {
         let folder = super::hook::folder_or_none(cwd)?;
-        store.resolve_binding(&folder).ok()??.project
+        crate::runtime::folders::resolve_binding(&store, &folder)
+            .ok()??
+            .project
     };
     run(input, shared, &meta.id, session_id)
 }

@@ -11,8 +11,8 @@ use std::time::{Duration, Instant};
 
 use board_core::domain::{Actor, Assignee, NewTask, ProjectId};
 use board_core::file_store::FileStore;
-use board_core::runtime::RuntimeStore;
 use board_core::runtime::worktree::State;
+use board_core::runtime::{RuntimeStore, folders};
 use chrono::Utc;
 use common::Running;
 
@@ -214,9 +214,37 @@ fn two_cards_of_a_git_project_run_in_their_own_worktrees_at_once() {
             || second.ends_with(format!("t{}", board.cards[0]))
     );
     // The agent's own commands resolve the project from inside a worktree, and a worktree is
-    // never taken for the project's folder.
-    let resolved = board.store.resolve_binding(&first).unwrap().unwrap();
+    // never taken for the project's folder. The worktree is not written to `bindings.json`: its
+    // row in `agboard.db` is what binds it.
+    let resolved = folders::resolve_binding(&board.store, &first)
+        .unwrap()
+        .unwrap();
     assert_eq!(resolved.project.id, board.project);
+    assert_eq!(resolved.bound_root, first);
+    assert!(
+        board
+            .store
+            .bindings()
+            .unwrap()
+            .iter()
+            .all(|b| !b.folder.starts_with(&root))
+    );
+    let listed = Command::new(env!("CARGO_BIN_EXE_agboard"))
+        .env("AGBOARD_AUTOSTART", "0")
+        .env("AGBOARD_OPEN_BROWSER", "0")
+        .env("AGBOARD_HOME", board.home.path())
+        .env_remove("AGBOARD_CONNECTION_SECRET")
+        .current_dir(&first)
+        .args(["progress"])
+        .stdin(std::process::Stdio::null())
+        .output()
+        .unwrap();
+    let stdout = String::from_utf8_lossy(&listed.stdout);
+    assert!(
+        listed.status.success() && stdout.contains("Card 1"),
+        "{stdout}{}",
+        String::from_utf8_lossy(&listed.stderr)
+    );
     let (_, workspace) =
         board_core::file_store::bindings::resolve_project(&board.store, &board.project).unwrap();
     assert_eq!(workspace, board.repo);
@@ -311,7 +339,11 @@ fn a_person_removes_a_worktree_after_seeing_what_it_would_lose() {
     );
     assert_eq!(removed.status, 200, "{}", removed.body);
     assert!(!cwd.exists());
-    assert!(board.store.bindings().unwrap().iter().all(|b| !b.worktree));
+    assert!(
+        folders::worktree_bindings(board.store.shared_dir())
+            .iter()
+            .all(|b| b.folder != cwd)
+    );
     assert_eq!(
         board.server.get(&base).json()["worktree"]["state"],
         "removed"

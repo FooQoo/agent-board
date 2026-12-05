@@ -193,3 +193,39 @@ fn an_attempt_that_nothing_will_retry_fails_and_a_finished_works_reservation_goe
         1
     );
 }
+
+#[test]
+fn the_end_of_an_earlier_run_leaves_the_worktree_a_later_run_of_the_card_holds() {
+    let db = Db::new();
+    let earlier = db.live_run(7, "/ws/a");
+    let later = db.live_run(7, "/ws/a");
+    db.conn
+        .execute(
+            "INSERT INTO board_worktrees (project_id, task_id, path, branch, base_ref, base_sha,
+                    repo_root, mode, state, reason)
+             VALUES ('demo', 7, '/wt/t7', 'agboard/t7', 'main', 'abc', '/repo', 'worktree',
+                     'in_use', '')",
+            [],
+        )
+        .unwrap();
+    let state = || -> String {
+        db.conn
+            .query_row(
+                "SELECT state FROM board_worktrees WHERE task_id = 7",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap()
+    };
+    let path = db.conn.path().unwrap().to_owned();
+    let runtime = RuntimeStore::open(std::path::Path::new(&path)).unwrap();
+    runtime
+        .record_board_run_end(WorkId(earlier), 10, Some(0), &[])
+        .unwrap();
+    assert_eq!(state(), "in_use");
+    db.scheduler.finish_card_work(WorkId(earlier), 11).unwrap();
+    assert_eq!(state(), "in_use");
+    assert!(!runtime.release_unheld_worktree("demo", 7).unwrap());
+    db.scheduler.finish_card_work(WorkId(later), 12).unwrap();
+    assert_eq!(state(), "ready");
+}

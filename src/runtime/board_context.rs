@@ -79,7 +79,7 @@ pub(crate) fn progress_context(
         store.project_by_name(&name).map_err(failed)?
     } else {
         let cwd = folder()?;
-        match store.resolve_binding(&cwd).map_err(failed)? {
+        match super::folders::resolve_binding(&store, &cwd).map_err(failed)? {
             Some(resolved) => resolved.project,
             None => return Ok(None),
         }

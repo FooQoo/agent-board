@@ -118,12 +118,7 @@ impl RuntimeStore {
                  WHERE work_id = ?4",
                 params![ended_at, exit_code, denied_tools.join("\n"), work_id.0],
             )?;
-            tx.execute(
-                "UPDATE board_worktrees SET state = 'ready'
-                 WHERE state = 'in_use' AND (project_id, task_id) =
-                    (SELECT project_id, task_id FROM board_runs WHERE work_id = ?1)",
-                [work_id.0],
-            )?;
+            super::worktree_release::release_worktree_after(tx, work_id)?;
             Ok(())
         })
     }

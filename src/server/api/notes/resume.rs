@@ -85,7 +85,7 @@ pub(super) fn plan(
         return Err(ResumeRefusal::plain(reason));
     }
     // The saved session continues in the card's own worktree, the one it started in.
-    let workspace = card_workspace(state, files, project, task_id, &task.title, &repo)
+    let workspace = card_workspace(state, project, task_id, &task.title, &repo)
         .map_err(ResumeRefusal::plain)?;
     if let Some(RunBlock::Refused(reason)) = run_blocker(
         state,
@@ -119,7 +119,7 @@ pub(super) fn deliver(
     }
     let task = crate::runtime::run_state::view::task(files, project, task_id)
         .map_err(|e| e.to_string())?;
-    let workspace = card_workspace(state, files, project, task_id, &task.title, &repo)?;
+    let workspace = card_workspace(state, project, task_id, &task.title, &repo)?;
     if let Some(RunBlock::Refused(reason)) = run_blocker(
         state,
         &workspace,

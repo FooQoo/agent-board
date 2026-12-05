@@ -88,7 +88,7 @@ Agent Boardが保存するすべてのファイルを、項目と例とともに
 - `cli-secret`は、動いているサーバーが`agboard`コマンドのために作る秘密値で、モードは0600です。サーバーが起動時に書き、止まるときに消します。`message send --plan`がこれを`X-Agboard-Cli`で送ります（[agboardコマンドからの書き込み](../concepts/security.md#writes-from-the-agboard-command)を参照）。そのマシンだけで使うファイルです。
 - `<データフォルダ>/agboard-logs/attempt-<attempt-id>.jsonl`と`.err`は、実行（カード、エピック、またはリクエストの計画の実行）のためにAgent Boardが起動したプロバイダーのプロセスの標準出力と標準エラー出力です。`attempt-<attempt-id>.notes.jsonl`は、Agent Boardがその実行中のセッションに入力したノートを記録します。子プロセスはパイプではなくこのファイルに書くので、サーバーより長く生き残れます（パイプはサーバーの終了で壊れ、Codexは次の書き込みで答えを失います）。サーバーは子プロセスの実行中に`.jsonl`を追いかけて、セッションID、レート制限の通知、拒否されたツールを読み取り、再起動後にも読み直します。ファイルはプロバイダーの出力そのままで、接続の秘密値は含みません（秘密値は子プロセスの環境にだけ渡ります）。このマシンだけのファイルで、自動では削除しません。カードのログはこれらを読み直すので、カードが完了したあとも読めます（[実行ログのイベント](./agent-output.md#実行ログのイベント)を参照）。
 - `<データフォルダ>/agboard.db`は、作業を実行するエンジンのデータベースです（[実行のデータベース](#runtime-database)を参照）。隣の`agboard.db.objects/`には、データベースがハッシュで参照する文書を置きます。
-- `<データフォルダ>/worktrees/`には、Agent Boardが作ったカードまたはエピックの実行ごとのgit worktreeを置きます。それを説明する行は`board_worktrees`にあります。
+- `<データフォルダ>/worktrees/`には、Agent Boardが作ったカードまたはエピックの実行ごとのgit worktreeを置きます。それを説明する行は`board_worktrees`にあり、この行が各worktreeとプロジェクトの紐付けにもなります（[フォルダの紐付け](#folder-bindings)を参照）。
 - `<データフォルダ>/providers.json`は、外部のACPプロバイダーの登録です（`id`・`label`・`command`・`args`・`env`と、任意の`resume`・`planning`・`cwdArg`を持つオブジェクトの配列）。`agboard provider`が編集し、リクエストのたびに読み直します。`GET /api/providers`は、コマンド・引数・変数を除いて一覧にします。エージェントでのプロバイダーのツール名は`external:<id>`です。`<データフォルダ>/agent-policy.json`は任意で、実行セッションが実行・書き込み・到達してよいものの組み込みの規則に重ねて適用します。項目は`deny`・`allow`・`allowWrite`・`allowedDomains`・`sandbox`・`allowScriptRunners`・`publish`・`codexPublish`・`codexSubagents`・`autoRecovery`（`false`で自動の復帰を止めます）です。この項目として読めないファイルは読み飛ばし、既定のままにします。
 - `.internal/modes.json`は、プロジェクトごとのスリープモードとスケジュールを持ちます（[スリープモード](../concepts/agents.md#sleep-mode)を参照）。`modes.lock`で排他します。
 
@@ -569,9 +569,11 @@ CLI・Web API・Hookは、camelCaseの同じタスクの表現を使います。
 - 導入したプラグインは、各エージェントがプラグインを置く場所にあり、agboardはそこに書き込みません。
 - `agboard update`は、これらのファイルを変更しません。
 
-## フォルダの紐付け
+## フォルダの紐付け {#folder-bindings}
 
 フォルダの紐付けは、実フォルダとProjectIdを対応づけ、Hookと`agboard progress`が作業フォルダが属するプロジェクトを識別できるようにします。端末ローカルのデータ領域にだけ保存し、共有領域や追跡ファイルには保存しません。ProjectIdを保存するので、名前変更に追従し、同じ名前で作り直したプロジェクトへは移りません。最も近い紐付け済みの祖先フォルダを使います。存在しないフォルダ・壊れた紐付け・削除済みのProjectIdは、説明つきのエラーにします。
+
+カードのgit worktreeもカードのプロジェクトに属し、Hookと`agboard`はworktreeの中からでもプロジェクトを見つけます。ただし`bindings.json`には書きません。worktreeの紐付けは`board_worktrees`の行から導きます。`worktree`モードで、状態が`removed`でも`failed`でもない行を、そのプロジェクトの紐付け済みフォルダとして扱います（`src/runtime/folders.rs`）。worktreeの削除が終われば、どの経路で終わったかにかかわらず、そのworktreeからはプロジェクトが見つからなくなります。worktreeをプロジェクト本来のフォルダと取り違えることはありません。`agboard.db`を読めないときは、`bindings.json`のフォルダだけで探します。
 
 ## プロジェクトのドキュメント
 
