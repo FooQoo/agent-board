@@ -24,6 +24,7 @@ pub mod runlog;
 pub mod scheduler;
 pub mod turn_context;
 pub mod worktree;
+mod worktree_release;
 
 pub use board_process::runs_board_work;
 pub use board_resume::SavedSession;
