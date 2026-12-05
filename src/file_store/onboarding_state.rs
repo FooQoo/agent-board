@@ -1,10 +1,6 @@
 //! The first-run guide's state: one file for the whole shared directory,
 //! `shared/.internal/onboarding.json`. It records only whether this data area has
 //! already seen the guide, and how it ended. The guide itself runs in the web UI.
-//!
-//! Releases before this format kept a whole run in the file (a tab lease, sample
-//! cards, applied commands). [`read`] maps such a version 1 file to the three
-//! statuses below, and [`legacy_run`] names the sample cards it may have left behind.
 
 use std::path::{Path, PathBuf};
 
@@ -16,7 +12,6 @@ use crate::error::CliError;
 
 /// The only format this build writes.
 pub const STATE_FORMAT_VERSION: u32 = 2;
-const LEGACY_FORMAT_VERSION: u32 = 1;
 
 pub fn state_file(shared: &Path) -> PathBuf {
     shared.join(".internal").join("onboarding.json")
@@ -74,89 +69,20 @@ impl OnboardingFile {
     }
 }
 
-/// The sample cards a version 1 file may have left in a project.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct LegacyRun {
-    pub project_id: String,
-    pub run_id: String,
-}
-
-/// What a read found: the state, and the leftover run of a version 1 file whose
-/// sample cards have not been archived yet.
-pub struct Loaded {
-    pub file: OnboardingFile,
-    pub legacy_run: Option<LegacyRun>,
-    /// Whether the file on disk is a version 1 file that still needs rewriting.
-    pub legacy: bool,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct LegacyFile {
-    format_version: u32,
-    status: String,
-    run: Option<LegacyRunFields>,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct LegacyRunFields {
-    project_id: String,
-    run_id: String,
-    #[serde(default)]
-    sample_ids: Vec<i64>,
-}
-
-/// Read the state; a data area without the file has never shown the guide.
-pub fn read(shared: &Path) -> Result<Loaded, CliError> {
+/// Read the state; a data area without the file has never shown the guide. A file of any
+/// other format version is an invalid file.
+pub fn read(shared: &Path) -> Result<OnboardingFile, CliError> {
     let path = state_file(shared);
     let label = super::layout::shared_label(shared, &path);
     if !path.exists() {
-        return Ok(Loaded {
-            file: OnboardingFile::fresh(),
-            legacy_run: None,
-            legacy: false,
-        });
+        return Ok(OnboardingFile::fresh());
     }
     let text = io::read_text(&path, &label)?;
     let value: serde_json::Value =
         serde_json::from_str(&text).map_err(|error| io::read_error(&label, error))?;
     match value.get("formatVersion").and_then(|v| v.as_u64()) {
         Some(version) if version == u64::from(STATE_FORMAT_VERSION) => {
-            let file: OnboardingFile =
-                serde_json::from_value(value).map_err(|error| io::read_error(&label, error))?;
-            Ok(Loaded {
-                file,
-                legacy_run: None,
-                legacy: false,
-            })
-        }
-        Some(version) if version == u64::from(LEGACY_FORMAT_VERSION) => {
-            let old: LegacyFile =
-                serde_json::from_value(value).map_err(|error| io::read_error(&label, error))?;
-            debug_assert_eq!(old.format_version, LEGACY_FORMAT_VERSION);
-            let status = match old.status.as_str() {
-                "completed" => GuideStatus::Completed,
-                "skipped" => GuideStatus::Skipped,
-                _ => GuideStatus::Unseen,
-            };
-            // Only a run that was still open can have left sample cards in a lane.
-            let open = matches!(
-                old.status.as_str(),
-                "offered" | "active" | "closing" | "interrupted"
-            );
-            let legacy_run = old
-                .run
-                .filter(|run| open && !run.sample_ids.is_empty())
-                .map(|run| LegacyRun {
-                    project_id: run.project_id,
-                    run_id: run.run_id,
-                });
-            Ok(Loaded {
-                file: OnboardingFile::with_status(status),
-                legacy_run,
-                legacy: true,
-            })
+            serde_json::from_value(value).map_err(|error| io::read_error(&label, error))
         }
         other => Err(io::read_error(
             &label,

@@ -1,8 +1,7 @@
 /**
  * The phone notification settings as the server saves them (`/api/notification-settings`). The
  * kinds and defaults are defined once on the server (`notification_settings` module);
- * this file mirrors them for the screen. The removed periodic and state-change groups that an older
- * server may still send are ignored.
+ * this file mirrors them for the screen.
  */
 
 export const KIND_KEYS = ['results', 'questions', 'history', 'summary'] as const;

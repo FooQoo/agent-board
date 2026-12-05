@@ -51,13 +51,8 @@ function parseSchedule(value: unknown): Schedule | null {
   return { enabled, start, end };
 }
 
-/**
- * A server of an older release may still send `brainstorm`; it is read as sparring, so the page
- * keeps working and every other operation stays available.
- */
 function readMode(value: unknown): ModeKind | null {
   if (value === 'sparring' || value === 'sleep') return value;
-  if (value === 'brainstorm') return 'sparring';
   return null;
 }
 

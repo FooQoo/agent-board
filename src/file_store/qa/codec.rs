@@ -50,13 +50,6 @@ struct QuestionFront {
     choices: Vec<Choice>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     recommended: Option<String>,
-    /// Read and dropped: files an earlier version wrote carry it, and `deny_unknown_fields`
-    /// would refuse them without it.
-    #[serde(default, rename = "askedBy", skip_serializing)]
-    _asked_by: Option<String>,
-    /// Read and dropped: questions saved while brainstorm mode existed carry it.
-    #[serde(default, rename = "brainstorm", skip_serializing)]
-    _brainstorm: Option<serde_yaml_ng::Value>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     urgent: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -202,8 +195,6 @@ pub fn render_message(message: &Message) -> Result<String, Defect> {
                 tasks: q.tasks.clone(),
                 choices: q.choices.clone(),
                 recommended: q.recommended.clone(),
-                _asked_by: None,
-                _brainstorm: None,
                 urgent: q.urgent.clone(),
                 approval: q.approval.clone(),
                 kind: q.kind,

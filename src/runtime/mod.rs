@@ -14,8 +14,6 @@ mod documents;
 mod epic_runs;
 pub mod host;
 mod model;
-#[cfg(test)]
-mod old_database_tests;
 mod recovery;
 pub mod run_log_source;
 mod run_owner;
@@ -39,39 +37,14 @@ use rusqlite::{Connection, OptionalExtension, Row, Transaction, TransactionBehav
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-const RETIRED: &str = "";
-const MIGRATIONS: &[&str] = &[
-    include_str!("schema.sql"),
-    include_str!("documents.sql"),
-    include_str!("contracts.sql"),
-    scheduler::MIGRATION,
-    // Retired models (questions, sleep, results, notifications, file migration). A database
-    // counts migrations by position, so the slots stay; `drop_old_models.sql` removes their tables.
-    RETIRED,
-    RETIRED,
-    RETIRED,
-    RETIRED,
-    RETIRED,
-    include_str!("board_runs.sql"),
-    include_str!("board_run_stop.sql"),
-    include_str!("board_run_implement.sql"),
-    include_str!("epic_series.sql"),
-    include_str!("scheduler_waiting.sql"),
-    include_str!("board_run_resume.sql"),
-    include_str!("worktree.sql"),
-    include_str!("worktree_settings.sql"),
-    include_str!("worktree_seed_auto.sql"),
-    // Always append: a database records how many of these it has run.
-    include_str!("scheduler_providers.sql"),
-    include_str!("epic_runs.sql"),
-    include_str!("run_state.sql"),
-    include_str!("run_resume_fallback.sql"),
-    include_str!("run_recovery.sql"),
-    include_str!("run_recovery_question.sql"),
-    include_str!("request_reruns.sql"),
-    include_str!("epic_session.sql"),
-    include_str!("drop_old_models.sql"),
-];
+/// The one schema of the database. There are no migrations: a change to the schema raises
+/// [`SCHEMA_VERSION`], and a database at another version is refused.
+const SCHEMA: &str = include_str!("schema.sql");
+/// The version stamped in `user_version`. 27 is the version databases already in use reached
+/// with the same tables, so they open as they are.
+pub(crate) const SCHEMA_VERSION: i64 = 27;
+/// Marks the file as an Agent Board database (`application_id`), so another SQLite file at the
+/// same path is never written to.
 const APPLICATION_ID: i64 = 0x0052_4150;
 
 #[derive(Debug, thiserror::Error)]
@@ -82,8 +55,10 @@ pub enum RuntimeError {
     Io(#[from] std::io::Error),
     #[error("the file is not a Agent Board database")]
     ForeignDatabase,
-    #[error("Agent Board database schema version {0} is newer than this binary")]
-    NewerSchema(i64),
+    #[error(
+        "the Agent Board database is at schema version {0}, but this build uses only version {SCHEMA_VERSION}; move the database aside to start with a new one"
+    )]
+    UnsupportedSchema(i64),
     #[error("{0}")]
     InvalidInput(&'static str),
     #[error("{0} conflicts with current Agent Board state")]
@@ -101,7 +76,8 @@ pub struct RuntimeStore {
 }
 
 impl RuntimeStore {
-    /// Opens and migrates a Agent Board database at the supplied file path.
+    /// Opens an Agent Board database at the supplied file path, creating its schema when the
+    /// file is new or empty. A database at another schema version is refused, never changed.
     ///
     /// The caller must supply a trusted, user-private data directory. This path is
     /// local runtime configuration, never a path taken from a remote request.
@@ -122,18 +98,13 @@ impl RuntimeStore {
             if has_tables {
                 return Err(RuntimeError::ForeignDatabase);
             }
+            tx.execute_batch(SCHEMA)?;
             tx.pragma_update(None, "application_id", APPLICATION_ID)?;
+            tx.pragma_update(None, "user_version", SCHEMA_VERSION)?;
         } else if application_id != APPLICATION_ID {
             return Err(RuntimeError::ForeignDatabase);
-        }
-
-        let version_index = usize::try_from(version)
-            .ok()
-            .filter(|index| *index <= MIGRATIONS.len())
-            .ok_or(RuntimeError::NewerSchema(version))?;
-        for (migration, version) in MIGRATIONS.iter().zip(1_i64..).skip(version_index) {
-            tx.execute_batch(migration)?;
-            tx.pragma_update(None, "user_version", version)?;
+        } else if version != SCHEMA_VERSION {
+            return Err(RuntimeError::UnsupportedSchema(version));
         }
         store.recover_documents(&tx)?;
         tx.commit()?;
@@ -379,5 +350,31 @@ mod tests {
             .pragma_query_value(None, "application_id", |row| row.get(0))
             .unwrap();
         assert_eq!(application_id, 0);
+    }
+
+    #[test]
+    fn a_new_database_is_stamped_and_one_at_another_version_is_refused_untouched() {
+        let root = tempfile::tempdir().unwrap();
+        let db = root.path().join(crate::brand::DB_FILE);
+        RuntimeStore::open(&db).unwrap();
+        let connection = Connection::open(&db).unwrap();
+        let version: i64 = connection
+            .pragma_query_value(None, "user_version", |row| row.get(0))
+            .unwrap();
+        assert_eq!(version, SCHEMA_VERSION);
+
+        connection
+            .pragma_update(None, "user_version", SCHEMA_VERSION - 1)
+            .unwrap();
+        let error = RuntimeStore::open(&db).unwrap_err();
+        assert!(matches!(error, RuntimeError::UnsupportedSchema(v) if v == SCHEMA_VERSION - 1));
+        assert!(
+            error.to_string().contains("move the database aside"),
+            "{error}"
+        );
+        let version: i64 = connection
+            .pragma_query_value(None, "user_version", |row| row.get(0))
+            .unwrap();
+        assert_eq!(version, SCHEMA_VERSION - 1);
     }
 }
