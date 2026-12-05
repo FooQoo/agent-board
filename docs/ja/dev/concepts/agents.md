@@ -154,7 +154,7 @@ Hookは、入力の`cwd`（なければプロセスのcwd）に最も近い登�
 
 共有ファイルを直接書き換える操作は拒否できません。エディターはロックを取らずに書くためです（[保存と復旧](./saving-and-recovery.md)）。保護の対象は、CLIとWebサーバーが行うすべての書き込みです。それ以外で行われた編集は、これまでどおり変更として読み戻されます。
 
-エージェントにはセッションの上限`maxSessions`もあります（正の整数で、未設定なら3です。`src/file_store/ops/assignment/registry.rs`の`default_session_limit`）。上限はエージェントごとで、プロジェクト全体の上限はありません。スケジューラが仕事を確保するとき（`src/runtime/scheduler/capacity.rs`の`agent_limit_in`）、回答待ちのセッションを除いて、そのエージェントの未解放のディスパッチを、計画と実行を合わせて数えます。上限を超える実行は理由`slot_wait`で待ちます。別のエージェントの実行同士が枠を奪い合うことはありません。worktreeにも既定の上限はありません。[Agent Boardから始める実行](#runs-from-the-board)の**カードのworktree**を参照してください。
+エージェントにはセッションの上限`maxSessions`もあります（正の整数で、未設定なら3です。`src/file_store/ops/assignment/registry.rs`の`default_session_limit`）。上限はエージェントごとで、プロジェクト全体の上限はありません。スケジューラが仕事を確保するとき（`src/runtime/scheduler/capacity.rs`の`agent_limit_in`）、回答待ちのセッションを除いて、そのエージェントの未解放のディスパッチを、計画と実行を合わせて数えます。上限を超える実行は理由`slot_wait`で待ちます。上限と数え方は`src/runtime/run_state/facts.rs`の`agent_full`の 1 か所で読み、稼働状態の導出もこれを使います。アーカイブしたエージェントも上限を保ちます（[導き出した稼働状態](./tasks-and-states.md#導き出した稼働状態)を参照）。別のエージェントの実行同士が枠を奪い合うことはありません。worktreeにも既定の上限はありません。[Agent Boardから始める実行](#runs-from-the-board)の**カードのworktree**を参照してください。
 
 ### orchestrator接続 {#orchestrator-connection}
 

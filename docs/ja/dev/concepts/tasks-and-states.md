@@ -67,7 +67,16 @@ Agent Boardが走らせるカードの`agentStatus`は、カードのファイ�
 | 稼働待 | `ended_unmet` | run は正常に終わりましたが、カードは完了していません。 |
 | 稼働待 | `denied` | プロバイダが操作を拒否したあとで run が終わりました。`detail`にその操作の名前が入ります。 |
 
-停滞時間は30分で、サーバでは`AGBOARD_STALL_MINUTES`で変えられます。サーバは、scheduler のワーカーが1周するたびに、少なくとも2秒ごとに、run を持つすべてのカードを掃き、結果をメモリに保ち、変化を`runState`ファセットで通知します。Summary はこのキャッシュを読むので、一覧の取得でクエリは走らず、`version`と`ETag`にも状態が含まれます。CLI は`agboard.db`を読み取り専用で開いて同じ状態を導き、開けないときは保存値を表示します。`since`の時刻は`board_runs.started_at`と`state_changed_at`から取ります。
+停滞時間は30分で、サーバでは`AGBOARD_STALL_MINUTES`で変えられます。`since`の時刻は`board_runs.started_at`と`state_changed_at`から取ります。
+
+カードの状態は、どの読み手も 1 つの源から得ます。
+
+- プロジェクトのカードの状態を導く関数は 1 つです。`src/runtime/run_state/overlay.rs` の `derive_cards` が、`run_of_card` で各カードの run を選び、`derive_run_state` を当てはめます。
+- カードがどの状態を見せるかの規則も 1 つです。`src/domain/run_state.rs` の `shown_state` と `shown_since` です。ボードが走らせるカード(`source` が `scheduler`)は導いた状態を見せ、それ以外のカードはファイルの値を見せます。Summary、カードのビュー(`apply_states`)、`TaskView::effective_state` がすべてこれを使います。
+- サーバは、scheduler のワーカーが1周するたびに、少なくとも2秒ごとに、run を持つすべてのカードを掃き、結果をメモリに保ち(`src/server/run_state_cache.rs`)、変化を`runState`ファセットで通知します。Summary、カードの詳細の `run` イベント、再開の注記はこのキャッシュを読みます。そのため、カンバンとカードの詳細は同じ状態を見せ、一覧の取得でクエリは走らず、Summary の`version`と`ETag`にも状態が含まれます。
+- コマンドラインのプロセス(`agboard ls` と `show`、フック、進捗の表)と、サーバがカードに対して何かをする前の読み取りは、`agboard.db`を読み取り専用で開き、読み直した事実に同じ関数を使います(`src/runtime/run_state/view.rs`)。データベースを開けないときは保存値を表示します。
+
+run がセッションの枠を待っているかどうかは、scheduler が run を取り出す前に行うのと同じ判定から決まります。`src/runtime/run_state/facts.rs` の `agent_full` が、登録からエージェントの `maxSessions` を読み(`FileStore::session_limit`)、枠を使っているセッションを数えます。アーカイブしたエージェントも上限を保つので、アーカイブの前に待機列に入った run は枠が空くのを待ってから始まり、ほかの run を止めません。登録にないエージェントには上限がありません。エピックの run も同じように枠の待ちを見せます。
 
 理由は「実行がなぜ止まったか」への答えで、自動の復帰がそれを読みます。失敗、停滞、拒否、条件が満たされないままの終了は保存済みのセッションで再試行し、利用上限とサインインなしは、実行できるエージェントがいれば別のエージェントにカードを引き継ぎます。範囲、台帳、あきらめたときに出す質問は[自動の復帰](./agents.md#automatic-recovery)にあります。
 

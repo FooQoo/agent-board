@@ -1,12 +1,13 @@
 //! Putting the derived run state on the views a caller reads.
 
+use std::collections::HashMap;
 use std::path::Path;
 
 use chrono::Utc;
 
 use super::facts::{
-    database_error, open_read_only, open_read_only_checked, read_epic_run_keys, read_facts,
-    run_of_card,
+    CardKey, EpicKey, database_error, open_read_only, open_read_only_checked, read_epic_run_keys,
+    read_facts, run_of_card,
 };
 use crate::domain::{
     CardFacts, Policy, ProjectId, RunFacts, RunReason, RunStateInfo, derive_run_state,
@@ -88,6 +89,27 @@ fn latest_commit_secs(folder: &Path) -> Option<i64> {
         .flatten()
 }
 
+/// The derived state of each of `tasks` the board has a run for, by card number: the one
+/// derivation every reader uses. The server's sweep keeps its result for the Summary, a card's
+/// detail, and the resume note; a command line process (`agboard ls` and `show`, the hook, the
+/// progress table) and the server's own reads of a card make it from a fresh read of the facts.
+/// A card without a run from the board is not in it: it keeps its stored state.
+pub fn derive_cards<'a>(
+    facts: &HashMap<CardKey, RunFacts>,
+    epics: &HashMap<EpicKey, i64>,
+    project: &str,
+    tasks: impl IntoIterator<Item = &'a TaskView>,
+    now: i64,
+) -> HashMap<i64, RunStateInfo> {
+    tasks
+        .into_iter()
+        .filter_map(|task| {
+            let run = run_of_card(facts, epics, project, task)?;
+            Some((task.id, derive(&card_facts(task), Some(run), now)))
+        })
+        .collect()
+}
+
 /// Put the run state on the views of one project's cards. A database that cannot be read leaves
 /// the views as they are, with the stored state.
 pub fn overlay_tasks(shared: &Path, project: &ProjectId, tasks: &mut [TaskView]) {
@@ -96,35 +118,38 @@ pub fn overlay_tasks(shared: &Path, project: &ProjectId, tasks: &mut [TaskView])
         return;
     };
     let files = FileStore::open(shared);
-    let limit = |project: &str, agent: &str| {
-        let project = project.parse::<ProjectId>().ok()?;
-        let agent = files.registered_agent(&project, agent).ok().flatten()?;
-        Some(agent.max_sessions.get())
-    };
-    let Ok(facts) = read_facts(&connection, Some(project.as_str()), &limit) else {
+    let Ok(facts) = read_facts(&connection, Some(project.as_str()), Some(&files)) else {
         return;
     };
     let Ok(epics) = read_epic_run_keys(&connection, Some(project.as_str())) else {
         return;
     };
-    let now = Utc::now().timestamp();
+    let states = derive_cards(
+        &facts,
+        &epics,
+        project.as_str(),
+        tasks.iter(),
+        Utc::now().timestamp(),
+    );
+    apply_states(tasks, &states);
+}
+
+/// Put derived states on the views of one project's cards; a card with none keeps its stored
+/// state and carries no `runState`.
+pub fn apply_states(tasks: &mut [TaskView], states: &HashMap<i64, RunStateInfo>) {
     for task in tasks {
-        // A card without a run from the board keeps its stored state and carries no `runState`.
-        let Some(run) = run_of_card(&facts, &epics, project.as_str(), task) else {
-            continue;
-        };
-        let info = derive(&card_facts(task), Some(run), now);
-        apply(task, info);
+        if let Some(info) = states.get(&task.id) {
+            apply(task, info.clone());
+        }
     }
 }
 
-/// Put one derived state on a view: the state replaces the stored one.
+/// Put one derived state on a view: for a card the board runs, the state replaces the stored one
+/// (`domain::shown_state`).
 pub fn apply(task: &mut TaskView, info: RunStateInfo) {
-    if info.source == crate::domain::StateSource::Scheduler {
-        task.agent_status = info.state;
-        if let Some(since) = info.since {
-            task.agent_status_changed_at = since;
-        }
+    task.agent_status = crate::domain::shown_state(Some(&info), task.agent_status);
+    if let Some(since) = crate::domain::shown_since(Some(&info)) {
+        task.agent_status_changed_at = since;
     }
     task.run_state = Some(info);
 }
@@ -142,8 +167,7 @@ pub fn is_board_managed(
     let Some(connection) = open_read_only_checked(&database)? else {
         return Ok(false);
     };
-    let facts =
-        read_facts(&connection, Some(project.as_str()), &|_, _| None).map_err(database_error)?;
+    let facts = read_facts(&connection, Some(project.as_str()), None).map_err(database_error)?;
     let epics = read_epic_run_keys(&connection, Some(project.as_str())).map_err(database_error)?;
     let key = |task_id: i64| (project.as_str().to_owned(), task_id);
     let own = facts.get(&key(task_id));
