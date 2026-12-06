@@ -79,6 +79,21 @@ Every request goes through the same steps:
 
 Writes always target the ProjectId in the URL. The web `actor` is always `human`; it is never taken from the request. There are no unscoped routes such as `/api/board`, no compatibility aliases, and no HTTP API for creating, renaming, or deleting projects.
 
+### One entrance for the board and the command line {#one-entrance}
+
+The board's routes and the CLI commands that change a task call the same store function, so a check made for one entrance holds for the other. Each route and each command only reads its input and calls the function; the function takes the lock, makes every check, and saves.
+
+| Operation | Function | What the entrance passes |
+| --- | --- | --- |
+| Add | `FileStore::create_task_with` (`TaskCreate`) | The lane (the CLI's `--backlog`), and the epic and planned version saved with the task in one save. |
+| Edit | `FileStore::edit_task_with` (`TaskEdit`, `EditTarget`) | `EditTarget::Draft` for the board's edit of a person's draft, `EditTarget::Card` for the CLI's edit and the board's epic change. |
+| Delete | `FileStore::delete_task` (`DeleteScope`) | `DeleteScope::Archived` for the board (archived cards only), `DeleteScope::Confirmed` for `agboard rm` after a person confirms. |
+| Run state | `runtime::run_state::report` (`Reporter`) | Who reports: a person, a connected agent, or an agent without a connection. A card the board runs is left as it is, decided under the lock. |
+| Send one card | `FileStore::send_task` | Nothing more: only that card moves. |
+| Send an epic | `FileStore::send_epic` | The optional reason, checked the same way for both. |
+
+The route parses the task ID with `api::parse_task_id`, which answers `task_not_found` for anything but a positive number.
+
 The [project docs](../reference/web-api.md#project-docs) routes are an exception to step 3: they read files in the project's `docs/` folder directly, without the index or the project write lock, and they never write. The open route runs on a blocking thread, because starting a program may touch the disk.
 
 JSON and HTML responses are `no-store`. Scripts and stylesheets are named by their content and sent with `Cache-Control: public, max-age=31536000, immutable`, gzip-compressed when the browser accepts gzip; a new build changes the names the HTML loads, so a reload always gets the current UI. HTML responses carry `Referrer-Policy: no-referrer` and a `Content-Security-Policy`: scripts and connections from self only; styles from self and `'unsafe-inline'` (the editor injects `<style>` at runtime); images from self, `data:`, `http`, and `https`.

@@ -79,6 +79,21 @@ Started the Agent Board server at http://127.0.0.1:7420/ in the background. It s
 
 書き込みの対象は、常にURLのProjectIdです。Webの`actor`は常に`human`で、要求から受け取ることはありません。`/api/board`のような対象のない経路、互換の別名、プロジェクトを作成・名前変更・削除するHTTP APIはありません。
 
+### カンバンとコマンドラインの1つの入口 {#one-entrance}
+
+タスクを変えるカンバンのルートとCLIのコマンドは、同じストアの関数を呼びます。そのため、一方の入口のための検査は、もう一方にも効きます。ルートとコマンドは入力を読んで関数を呼ぶだけで、ロックを取り、すべての検査をして、保存するのは関数です。
+
+| 操作 | 関数 | 入口が渡すもの |
+| --- | --- | --- |
+| 追加 | `FileStore::create_task_with`（`TaskCreate`） | レーン（CLIの`--backlog`）と、タスクと一緒に1回で保存するエピックと予定のバージョン。 |
+| 編集 | `FileStore::edit_task_with`（`TaskEdit`、`EditTarget`） | カンバンが人の下書きを編集するときは`EditTarget::Draft`、CLIの編集とカンバンのエピックの変更は`EditTarget::Card`。 |
+| 削除 | `FileStore::delete_task`（`DeleteScope`） | カンバンは`DeleteScope::Archived`（アーカイブしたカードだけ）、`agboard rm`は人が確かめたあとの`DeleteScope::Confirmed`。 |
+| 稼働状態 | `runtime::run_state::report`（`Reporter`） | 報告するのは誰か。人、接続のあるエージェント、接続のないエージェントのどれか。カンバンが実行しているカードは、ロックの下で判断して、そのままにします。 |
+| 1枚の送付 | `FileStore::send_task` | ほかには何も渡しません。そのカードだけが動きます。 |
+| エピックの送付 | `FileStore::send_epic` | 任意の理由。どちらの入口でも同じ検査をします。 |
+
+ルートはタスクIDを`api::parse_task_id`で読み、正の数でなければ`task_not_found`を返します。
+
 [プロジェクトのドキュメント](../reference/web-api.md#プロジェクトのドキュメント)のルートは、手順3の例外です。索引とプロジェクトの書き込みロックを使わず、プロジェクトの`docs/`のファイルを直接読みます。書き込みはしません。開くルートは、プログラムの起動がディスクに触れることがあるため、ブロッキング用のスレッドで動きます。
 
 JSONとHTMLの応答は`no-store`です。スクリプトとスタイルシートは内容から名前を付け、`Cache-Control: public, max-age=31536000, immutable`で送ります。ブラウザがgzipを受け付ける場合はgzipで圧縮して送ります。新しいビルドではHTMLが読み込む名前が変わるため、再読み込みすれば常に最新の画面になります。HTMLの応答には`Referrer-Policy: no-referrer`と`Content-Security-Policy`を付けます。スクリプトと接続は自分自身だけ、スタイルは自分自身と`'unsafe-inline'`（エディターが実行時に`<style>`を挿入するため）、画像は自分自身・`data:`・`http`・`https`です。
