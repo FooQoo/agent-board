@@ -1,4 +1,5 @@
-//! A card of an epic runs only after the cards of the waves before its own are done. The provider
+//! A card of an epic runs only after the cards of the waves before its own are done, also when a
+//! person explicitly runs it alone (`force`) outside the epic's run. The provider
 //! is a stand-in `claude` script on `PATH`. Each test runs in its own process, so the `PATH`
 //! change is private.
 
@@ -233,7 +234,7 @@ impl Board {
 #[test]
 fn a_card_behind_an_unfinished_card_is_refused_with_the_reason() {
     let board = Board::start(&[&[0], &[1]], 2, None);
-    let reply = board.run(1, "{}");
+    let reply = board.run(1, r#"{"force": true}"#);
     assert_eq!(reply.status, 409, "{}", reply.body);
     let body: Value = serde_json::from_str(&reply.body).unwrap();
     assert_eq!(body["error"]["code"], "blocked_by_order");
@@ -260,7 +261,7 @@ fn a_card_runs_once_the_cards_before_it_are_done() {
         )
         .unwrap();
     assert!(board.run_state(1)["orderBlockedBy"].is_null());
-    let reply = board.run(1, "{}");
+    let reply = board.run(1, r#"{"force": true}"#);
     assert_eq!(reply.status, 202, "{}", reply.body);
     board.wait_for_runs(1);
 }
@@ -337,7 +338,7 @@ fn a_card_with_no_epic_runs_as_before() {
 #[test]
 fn running_out_of_order_on_purpose_starts_the_card_and_is_recorded() {
     let board = Board::start(&[&[0], &[1]], 2, None);
-    let reply = board.run(1, r#"{"ignoreOrder": true}"#);
+    let reply = board.run(1, r#"{"ignoreOrder": true, "force": true}"#);
     assert_eq!(reply.status, 202, "{}", reply.body);
     board.wait_for_runs(1);
     let card = board.store.task(&board.project, board.cards[1]).unwrap();

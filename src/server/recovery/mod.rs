@@ -14,7 +14,8 @@
 //! Each automatic recovery is one line in the card's history and never a notification. What the
 //! recovery has done is counted in `board_recovery`; the count is forgotten when the card makes
 //! progress and when it is older than the recovery window. A card of an epic is left to the
-//! epic's own run.
+//! epic's own run, except a run a person explicitly had started alone outside its planned epic's
+//! run (`orchestrate run --force`), which is recovered as the run of a card outside an epic.
 //!
 //! Three limits keep it from running away. Only a stop that happened while this server ran, and
 //! that is not older than `AGBOARD_RECOVERY_WINDOW_MINUTES` (two hours), is recovered, so an install
@@ -115,8 +116,25 @@ fn reason_wanted(info: &RunStateInfo) -> bool {
 }
 
 /// Whether the recovery looks at a card in this state at all.
-pub(super) fn wants(task: &TaskView, info: &RunStateInfo) -> bool {
-    task.epic_id.is_none() && !task.awaiting_answer && reason_wanted(info)
+pub(super) fn wants(
+    state: &AppState,
+    project: &ProjectId,
+    task: &TaskView,
+    info: &RunStateInfo,
+) -> bool {
+    if task.awaiting_answer || !reason_wanted(info) {
+        return false;
+    }
+    let Some(epic) = task.epic_id.as_deref() else {
+        return true;
+    };
+    // A card of an epic is left to the epic's own run, except a run a person explicitly had
+    // started alone outside its planned epic's run: its recovery continues that run.
+    use crate::server::runs::start::alone::{Standing, standing};
+    matches!(
+        standing(state, project, task.id, Some(epic)),
+        Ok(Standing::Continues)
+    )
 }
 
 /// Whether the question of the `raised` row is still open: asked, or held until sleep ends.

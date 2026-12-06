@@ -87,7 +87,7 @@ impl Step<'_> {
                     order: Order::Ignore,
                     agent,
                     recovery: Some(recovery),
-                    alone: Alone::Unchecked,
+                    alone: Alone::Checked,
                 };
                 start_card_run_with(self.state, project, self.card.task.id, &options)
                     .map(|_| ())

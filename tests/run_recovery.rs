@@ -180,6 +180,52 @@ impl Board {
         assert_eq!(reply.status, 202, "{}", reply.body);
     }
 
+    /// Starts the card's run from the board page with `body`: the status and the answer.
+    fn run_with(&self, body: &str) -> (u16, Value) {
+        let reply = self.server.write("POST", &self.url(), Some(body));
+        (
+            reply.status,
+            serde_json::from_str(&reply.body).unwrap_or(Value::Null),
+        )
+    }
+
+    /// Puts the card in the planned epic `PLAN`, whose run does its cards.
+    fn join_planned_epic(&self) {
+        use board_core::business::store::model::NewEpic;
+        use board_core::business::store::validate::EpicId;
+        self.store
+            .create_epic(
+                &self.project,
+                NewEpic {
+                    id: "PLAN".into(),
+                    name: "Plan".into(),
+                    color: None,
+                    draft: None,
+                    document: None,
+                },
+                Utc::now(),
+            )
+            .unwrap();
+        self.store
+            .set_task_epic(
+                &self.project,
+                self.card,
+                Some(&EpicId::normalize("PLAN").unwrap()),
+                Actor::Human,
+                Utc::now(),
+            )
+            .unwrap();
+    }
+
+    /// Runs the card of the planned epic alone, as `orchestrate run --force` asks.
+    fn run_forced(&self) {
+        let (status, body) = self.run_with("{}");
+        assert_eq!(status, 409, "{body}");
+        assert_eq!(body["error"]["code"], "epic_run_required", "{body}");
+        let (status, body) = self.run_with(r#"{"force":true}"#);
+        assert_eq!(status, 202, "{body}");
+    }
+
     fn state(&self) -> Value {
         serde_json::from_str(&self.server.get(&self.url()).body).unwrap()
     }
@@ -445,4 +491,64 @@ fn answering_stop_leaves_the_run_stopped() {
     assert!(board.brief(2).is_empty(), "nothing resumes the run");
     assert!(!board.out.join("codex-cwd.txt").exists());
     assert_eq!(board.state()["stopped"], true, "{}", board.state());
+}
+
+#[test]
+fn a_run_of_a_planned_epics_card_started_alone_with_force_is_resumed_by_the_board() {
+    let board = Board::start(false);
+    board.join_planned_epic();
+    board.run_forced();
+    // The board page reads the run as one a person had started alone.
+    assert_eq!(board.state()["forced"], true, "{}", board.state());
+    board.wait_for("the board to resume the forced run by itself", |b| {
+        !b.brief(1).is_empty()
+    });
+    let brief = board.brief(1);
+    assert!(
+        brief.contains("these acceptance conditions are not met yet"),
+        "{brief}"
+    );
+    board.wait_for("the second run to end", |b| b.state()["state"] == "ended");
+    let retried = board
+        .history()
+        .into_iter()
+        .filter(|h| h.contains("Retried automatically"))
+        .count();
+    assert_eq!(retried, 1);
+}
+
+#[test]
+fn a_planned_epics_card_whose_run_was_not_forced_is_not_recovered_alone() {
+    // The board waits a moment before it retries, so the card joins the epic first.
+    let board = Board::start_waiting(false, "3");
+    board.run();
+    board.join_planned_epic();
+    board.wait_for("the run to end", |b| b.state()["state"] == "ended");
+    assert_eq!(board.state()["forced"], false, "{}", board.state());
+    std::thread::sleep(Duration::from_secs(8));
+    assert!(board.brief(1).is_empty(), "no run of the card alone starts");
+    // A person's start from the board page is refused too, and names the epic.
+    let (status, body) = board.run_with("{}");
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["error"]["code"], "epic_run_required", "{body}");
+    assert_eq!(body["epicId"], "PLAN", "{body}");
+}
+
+#[test]
+fn answering_resume_continues_a_forced_run_of_a_planned_epics_card() {
+    let board = Board::start(true);
+    board.join_planned_epic();
+    board.run_forced();
+    let question = board.wait_for_question();
+    let other = question
+        .choices
+        .iter()
+        .find(|c| c.id.starts_with("resume-A-"))
+        .unwrap()
+        .id
+        .clone();
+    board.answer(&other);
+    board.wait_for("the other agent to continue the forced run", |b| {
+        b.out.join("codex-cwd.txt").exists()
+    });
 }

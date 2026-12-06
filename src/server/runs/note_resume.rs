@@ -3,7 +3,8 @@
 //! saved session, or starts a new one with the reason in the card's history. It is refused
 //! while another run of the card is queued or running, while a paused run reserves the workspace, and
 //! when the assignee has no tool. A card in the Backlog or Done, or archived, starts no run: its
-//! notes wait for its next run.
+//! notes wait for its next run. So does a card of a planned epic, which runs in its epic's run,
+//! unless its latest run was one a person had started alone (`start::alone`).
 
 use crate::business::store::FileStore;
 use crate::business::store::bindings::resolve_project;
@@ -68,6 +69,13 @@ pub(crate) fn plan(
         .board_saved_session(project.as_str(), task_id)
         .map_err(|e| ResumeRefusal::plain(e.to_string()))?;
     if saved.is_none() {
+        return Ok(None);
+    }
+    // A card of a planned epic runs in its epic's run: a note starts no run of the card alone,
+    // and waits for the card's next run. Only a run a person had started alone is continued.
+    let standing = super::start::alone::standing(state, project, task_id, task.epic_id.as_deref())
+        .map_err(|e| ResumeRefusal::plain(e.to_string()))?;
+    if let super::start::alone::Standing::EpicRun(_) = standing {
         return Ok(None);
     }
     let (agent_id, provider) = match resolve_card_agent(files, project, &task) {

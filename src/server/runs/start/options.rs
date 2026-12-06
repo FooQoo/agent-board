@@ -18,7 +18,7 @@ pub(crate) struct StartOptions<'a> {
     /// Why the run recovers an earlier one, so that its first message and the card's history
     /// say so.
     pub recovery: Option<&'a crate::server::runs::resume_note::Recovery>,
-    /// Whether the start is held to the rule that a planned epic's card runs in its epic's run.
+    /// Whether a person explicitly asked to run a planned epic's card alone, outside the epic's run.
     pub alone: Alone,
 }
 
@@ -26,8 +26,6 @@ pub(crate) struct StartOptions<'a> {
 /// `ENHANCEMENT`), whose cards run together in the epic's run.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Alone {
-    /// The start is not held to the rule.
-    Unchecked,
     /// A new start of the card alone is refused (`epic_run_required`); a run that continues a
     /// forced run of the card is not new and starts.
     Checked,
@@ -42,7 +40,7 @@ impl StartOptions<'static> {
         order: Order::Keep,
         agent: None,
         recovery: None,
-        alone: Alone::Unchecked,
+        alone: Alone::Checked,
     };
 }
 

@@ -84,7 +84,7 @@ fn resume(state: &AppState, project: &ProjectId, task_id: i64, agent: Option<&st
         order: Order::Ignore,
         agent,
         recovery: None,
-        alone: Alone::Unchecked,
+        alone: Alone::Checked,
     };
     let Err(error) = start_card_run_with(state, project, task_id, &options) else {
         return;

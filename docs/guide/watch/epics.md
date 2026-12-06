@@ -114,6 +114,10 @@ The button beside a card's agent in its details usually reads **Execution log**.
 
 A card outside an epic that has never run shows **Run now** instead; see [Choose the tool of an agent](../delegate/agents#choose-the-tool). A card of the `BUG` or `ENHANCEMENT` epic behaves like a card outside an epic: it shows **Run now** until it has run and then its own **Execution log**, never **Run epic** or **Waiting for its turn**, even when the epic has run as a whole before.
 
+The cards of any other epic run only in the epic's run, and the board never starts one of them alone. A note to a stopped card of the epic waits for the epic's run instead of resuming the card's own session, the board's automatic recovery leaves the card to the epic's run, and a start of the card alone through the API is refused. To carry out such a card, start the epic's run with **Run epic**, or continue it with **Resume** in the epic's log.
+
+The one exception is a card you explicitly asked an orchestrator chat to run alone (`orchestrate run <id> --force`; see [Manage the board from a chat](../reference/cli#orchestrate)). Its **Execution log** opens the card's own log instead of the epic's, and that run continues the usual way: **Resume** in the log, a note, the answer to a question, and the board's automatic recovery all continue it, also after the server restarts. The exception ends once the epic's run takes the card over; after that, the card follows the epic's run again.
+
 
 ## Plan an epic at once {#plan-an-epic}
 

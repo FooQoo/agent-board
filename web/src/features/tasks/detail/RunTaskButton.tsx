@@ -114,7 +114,10 @@ export function RunTaskButton({
 
   // The Button's own S size in both layouts; the width follows the label.
   const className = compact ? undefined : 'detail-btn';
-  const hasEpicLog = epicId !== null && epicRun?.hasRun === true;
+  // A card of a planned epic that a person explicitly had run alone (`orchestrate run --force`)
+  // keeps its own log, where that run is resumed; the epic's run is started from its other cards.
+  const alone = epicId !== null && runStatus === 'ready' && run.forced === true;
+  const hasEpicLog = epicId !== null && !alone && epicRun?.hasRun === true;
   const hasCardLog =
     (epicId === null || epicStatus !== 'loading') && runStatus === 'ready' && hasCardRun(run);
   // A done card shows only its execution log, and only when the card or its epic has a run.
@@ -173,18 +176,18 @@ export function RunTaskButton({
   };
   // The log of a card of an epic is the epic's: the run belongs to the epic. Only while the epic's
   // run could not be read (or on a done card whose own run exists without an epic run) does the
-  // card open its own log.
+  // card open its own log, and so does a card a person explicitly had run alone.
   const epicLog = done
     ? hasEpicLog
       ? epicId
       : undefined
-    : epicId !== null && epicRun !== null
+    : epicId !== null && !alone && epicRun !== null
       ? epicId
       : undefined;
 
   // Any card of an epic that never ran starts the whole epic: the one way to start an epic's run.
   const runEpic =
-    !done && epicId !== null && epicRun !== null && isCardOfIdleEpic(epicRun, task.id);
+    !done && epicId !== null && !alone && epicRun !== null && isCardOfIdleEpic(epicRun, task.id);
   const blocked = runEpic && cannotStart(epicRun);
   const note = done
     ? null

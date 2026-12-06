@@ -259,7 +259,7 @@ You step in from the request screen, **Ask AI**. Choose the card the request is 
 | None | Starts a planning session. |
 | Backlog or Todo | Saves it as a note on the card; it is added to the first instruction when the card starts. |
 | Doing, Running | Delivers it to the running session. |
-| Doing, Paused or Idle | Resumes the saved session with your note. |
+| Doing, Paused or Idle | Resumes the saved session with your note. A card of a planned epic keeps the note for the epic's run instead, unless you had it run alone (see [Start from a card](../watch/epics#start-from-a-card)). |
 | Doing, Awaiting answer | Records it as the answer to the open question, or withdraws the question and keeps your text as a note. |
 
 A card in Done cannot be chosen. The whole screen, with its toolbar, pictures, and the choice between planning only and going on to implementation, is in [Ask AI](../watch/editing#ask-ai).

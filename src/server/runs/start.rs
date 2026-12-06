@@ -17,7 +17,7 @@ use super::session::{CardRun, choose_session};
 use super::workspace::card_workspace;
 use super::{RUN_START_LOCK, now_secs};
 
-mod alone;
+pub(crate) mod alone;
 pub(crate) mod options;
 mod reason;
 pub(crate) use options::{Alone, StartOptions};

@@ -48,19 +48,13 @@ pub(super) async fn run_board_task(
         .and_then(serde_json::Value::as_str)
         .map(str::to_owned);
     // `{"force": true}` is the user's explicit instruction to run a planned epic's card alone,
-    // outside the epic's run (`orchestrate run --force`). Without it an orchestrator may only
-    // continue a forced run of the card; the board page is not held to the rule yet.
+    // outside the epic's run (`orchestrate run --force`). Without it such a card only continues
+    // a forced run of its own; the board page starts the epic's run instead.
     let force = body
         .get("force")
         .and_then(serde_json::Value::as_bool)
         .unwrap_or(false);
-    let alone = if force {
-        Alone::Forced
-    } else if super::guards::by_orchestrator() {
-        Alone::Checked
-    } else {
-        Alone::Unchecked
-    };
+    let alone = if force { Alone::Forced } else { Alone::Checked };
     let started = tokio::task::spawn_blocking(move || {
         start_by_person(&state, &project_id, task_id, order, agent.as_deref(), alone)
     })
@@ -133,11 +127,10 @@ pub(crate) fn board_run_json(
         .into();
     // The agent that runs the card now, for the resume bar: it offers the agent first, and
     // another to change to.
-    body["agentId"] = files
-        .task(project_id, task_id)
-        .ok()
-        .and_then(|task| task.agent_id)
-        .into();
+    let task = files.task(project_id, task_id).ok();
+    body["agentId"] = task.as_ref().and_then(|task| task.agent_id.clone()).into();
+    let epic = task.as_ref().and_then(|task| task.epic_id.as_deref());
+    body["forced"] = continues_forced(state, project_id, task_id, epic).into();
     Ok(body)
 }
 
@@ -150,13 +143,27 @@ pub(crate) fn board_run_json_in(
 ) -> Result<serde_json::Value, RuntimeError> {
     let mut body = board_run_body(state, &board.project.id, task_id)?;
     body["orderBlockedBy"] = crate::server::epic_order::order_blocker_in(board, task_id).into();
-    body["agentId"] = board
-        .tasks
-        .iter()
-        .find(|task| task.id == task_id)
-        .and_then(|task| task.agent_id.clone())
-        .into();
+    let task = board.tasks.iter().find(|task| task.id == task_id);
+    body["agentId"] = task.and_then(|task| task.agent_id.clone()).into();
+    let epic = task.and_then(|task| task.epic_id.as_deref());
+    body["forced"] = continues_forced(state, &board.project.id, task_id, epic).into();
     Ok(body)
+}
+
+/// Whether the card belongs to a planned epic and its next run continues a run a person
+/// explicitly had started alone: the board page then opens the card's own log, where the run is
+/// resumed, instead of the epic's.
+fn continues_forced(
+    state: &AppState,
+    project_id: &ProjectId,
+    task_id: i64,
+    epic: Option<&str>,
+) -> bool {
+    use crate::server::runs::start::alone::{Standing, standing};
+    matches!(
+        standing(state, project_id, task_id, epic),
+        Ok(Standing::Continues)
+    )
 }
 
 /// The parts of [`board_run_json`] that come from the run database, without the card's order

@@ -177,7 +177,7 @@ Once approved, `run` (the Run button; with `--agent`, another agent takes the ca
 
 The cards of a planned epic run together in the epic's run, so `orchestrate run` does not start one of them alone. It is refused with `epic_run_required`, names the epic, and nothing is queued; start the epic's run instead. The epics `BUG` and `ENHANCEMENT` only sort cards, so their cards, and cards outside an epic, run as before.
 
-`orchestrate run <id> --force` is the exception: it runs that one card alone. The `orchestrate` skill uses it only when you have explicitly asked for that card to run alone, not on a general approval or a general instruction to get on with the work. The card's history records the exception. A run started this way can be resumed later with `orchestrate run <id>` alone. The other checks still apply: a card already running, or a card whose epic is running, is refused either way.
+`orchestrate run <id> --force` is the exception: it runs that one card alone. The `orchestrate` skill uses it only when you have explicitly asked for that card to run alone, not on a general approval or a general instruction to get on with the work. The card's history records the exception. A run started this way can be resumed later with `orchestrate run <id>` alone, or with **Resume** in the card's log on the board, and a note, an answer, and the automatic recovery continue it too. Once the epic's run takes the card over, the exception ends, and starting the card alone again needs `--force` again (see [Start from a card](../watch/epics#start-from-a-card)). The other checks still apply: a card already running, or a card whose epic is running, is refused either way.
 
 ## Register an external agent tool {#provider}
 
