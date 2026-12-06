@@ -7,7 +7,7 @@ use std::path::PathBuf;
 use board_core::domain::{Actor, Assignee, Changed, Draft, NewTask, ProjectId};
 use board_core::error::CliError;
 use board_core::file_store::model::TaskView;
-use board_core::file_store::{DraftSave, FileStore};
+use board_core::file_store::{DeleteScope, DraftSave, FileStore};
 use chrono::{TimeZone, Utc};
 
 fn now() -> chrono::DateTime<Utc> {
@@ -453,14 +453,19 @@ fn archiving_keeps_the_lane_and_position_and_restoring_puts_the_task_at_the_lane
 fn deleting_needs_an_archived_task_and_then_removes_its_folder() {
     let fx = fixture();
     fx.create("one");
-    let err = fx.store.delete_archived_task(&fx.project, 1).unwrap_err();
+    let err = fx
+        .store
+        .delete_task(&fx.project, 1, DeleteScope::Archived)
+        .unwrap_err();
     assert!(
         matches!(err, CliError::TaskNotArchived { id: 1 }),
         "{err:?}"
     );
 
     fx.store.archive_task(&fx.project, 1, later()).unwrap();
-    fx.store.delete_archived_task(&fx.project, 1).unwrap();
+    fx.store
+        .delete_task(&fx.project, 1, DeleteScope::Archived)
+        .unwrap();
     assert!(!fx.task_dir(1).exists());
     assert!(matches!(
         fx.store.task(&fx.project, 1),
@@ -474,7 +479,9 @@ fn task_numbers_are_not_reused_after_a_delete() {
     fx.create("one");
     fx.create("two");
     fx.store.archive_task(&fx.project, 2, later()).unwrap();
-    fx.store.delete_archived_task(&fx.project, 2).unwrap();
+    fx.store
+        .delete_task(&fx.project, 2, DeleteScope::Archived)
+        .unwrap();
     assert_eq!(fx.create("three").id, 3);
 }
 

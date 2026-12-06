@@ -8,23 +8,31 @@ use crate::file_store::reader;
 use super::super::lock_project;
 use super::super::save::delete_task_folder;
 
+/// Which tasks a delete may remove. The entrance says which: the board deletes only from the
+/// archive, and the command line, after a person confirmed it, deletes any task.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DeleteScope {
+    /// Only an archived task; any other is `task_not_archived`.
+    Archived,
+    /// Any task. The caller has asked a person to confirm.
+    Confirmed,
+}
+
 impl FileStore {
-    /// Delete an archived task's folder. Confirmation is the caller's job.
-    pub fn delete_archived_task(&self, project: &ProjectId, id: i64) -> Result<(), CliError> {
+    /// Delete a task's folder, within `scope`: the one delete of the board and the command line.
+    /// Confirmation is the caller's job.
+    pub fn delete_task(
+        &self,
+        project: &ProjectId,
+        id: i64,
+        scope: DeleteScope,
+    ) -> Result<(), CliError> {
         let shared = self.shared_dir();
         let (project_dir, _lock) = lock_project(shared, project)?;
         let task = reader::read_task_strict(shared, project, id)?;
-        if task.archived_at.is_none() {
+        if scope == DeleteScope::Archived && task.archived_at.is_none() {
             return Err(CliError::TaskNotArchived { id });
         }
-        delete_task_folder(shared, &project_dir, id)
-    }
-
-    /// Delete any task's folder. The CLI asks for its own confirmation; the Web API deletes only
-    /// archived tasks.
-    pub fn delete_task(&self, project: &ProjectId, id: i64) -> Result<(), CliError> {
-        let shared = self.shared_dir();
-        let (project_dir, _lock) = lock_project(shared, project)?;
         delete_task_folder(shared, &project_dir, id)
     }
 }

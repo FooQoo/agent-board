@@ -16,6 +16,7 @@ mod result_record;
 mod result_text;
 mod saved;
 
+pub use delete::DeleteScope;
 pub use edit_images::ImageChanges;
 pub use result::{MAX_RESULTS, RecordedResult, ResultInput};
 
