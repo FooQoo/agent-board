@@ -88,7 +88,7 @@ Started the Agent Board server at http://127.0.0.1:7420/ in the background. It s
 | 追加 | `FileStore::create_task_with`（`TaskCreate`） | レーン（CLIの`--backlog`）と、タスクと一緒に1回で保存するエピックと予定のバージョン。 |
 | 編集 | `FileStore::edit_task_with`（`TaskEdit`、`EditTarget`） | カンバンが人の下書きを編集するときは`EditTarget::Draft`、CLIの編集とカンバンのエピックの変更は`EditTarget::Card`。 |
 | 削除 | `FileStore::delete_task`（`DeleteScope`） | カンバンは`DeleteScope::Archived`（アーカイブしたカードだけ）、`agboard rm`は人が確かめたあとの`DeleteScope::Confirmed`。 |
-| 稼働状態 | `runtime::run_state::report`（`Reporter`） | 報告するのは誰か。人、接続のあるエージェント、接続のないエージェントのどれか。カンバンが実行しているカードは、ロックの下で判断して、そのままにします。 |
+| 稼働状態 | `system::runs::state::report`（`Reporter`） | 報告するのは誰か。人、接続のあるエージェント、接続のないエージェントのどれか。カンバンが実行しているカードは、ロックの下で判断して、そのままにします。 |
 | 1枚の送付 | `FileStore::send_task` | ほかには何も渡しません。そのカードだけが動きます。 |
 | エピックの送付 | `FileStore::send_epic` | 任意の理由。どちらの入口でも同じ検査をします。 |
 

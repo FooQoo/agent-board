@@ -17,7 +17,7 @@ flowchart LR
 
 | Fake | Started as | Speaks | Source |
 | --- | --- | --- | --- |
-| `claude` | `claude -p --input-format stream-json --output-format stream-json …`, by the board's own Claude agent (the hidden `acp claude` subcommand) | The JSON lines of Claude Code, in the shapes `src/runtime/acp_agent/claude/items.rs` reads | `e2e/helpers/agents/fake-claude.mjs` |
+| `claude` | `claude -p --input-format stream-json --output-format stream-json …`, by the board's own Claude agent (the hidden `acp claude` subcommand) | The JSON lines of Claude Code, in the shapes `src/system/providers/acp_agent/claude/items.rs` reads | `e2e/helpers/agents/fake-claude.mjs` |
 | `codex` | `codex … app-server --listen stdio://`, by the board's own Codex agent (the hidden `acp codex` subcommand) | The JSON-RPC of the Codex app-server | `e2e/helpers/agents/fake-codex.mjs` |
 | `fake-provider` | The command of a provider registered with `agboard provider add -- <command>` | ACP over stdio, with `session/resume` and the steering extension | `e2e/helpers/agents/fake-provider.mjs` |
 
@@ -217,4 +217,4 @@ The fakes keep everything in the state folder (`fake-state/` below the folder gi
 
 ## Change the fakes
 
-When the board starts to read another line of a CLI, teach the fake that line in the adapter file (`fake-claude.mjs`, `fake-codex.mjs`, or `fake-provider.mjs`), not in a spec. The three adapters implement one small interface that `engine.mjs` plays the steps through (`say`, `toolCall`, `toolResult`, `permission`, `end`, `fail`, `limit`, `stop`, `crash`, `nextMessage`, `onInterrupt`), so a new kind of step is added once in `engine.mjs` and an adapter only maps it onto its protocol. Check what the real CLI prints in `tests/fixtures/acp/` and the translators under `src/runtime/acp_agent/`. A new script needs no code: add the JSON file and choose it with `useScript`.
+When the board starts to read another line of a CLI, teach the fake that line in the adapter file (`fake-claude.mjs`, `fake-codex.mjs`, or `fake-provider.mjs`), not in a spec. The three adapters implement one small interface that `engine.mjs` plays the steps through (`say`, `toolCall`, `toolResult`, `permission`, `end`, `fail`, `limit`, `stop`, `crash`, `nextMessage`, `onInterrupt`), so a new kind of step is added once in `engine.mjs` and an adapter only maps it onto its protocol. Check what the real CLI prints in `tests/fixtures/acp/` and the translators under `src/system/providers/acp_agent/`. A new script needs no code: add the JSON file and choose it with `useScript`.

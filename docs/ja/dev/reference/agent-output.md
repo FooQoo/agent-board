@@ -204,7 +204,7 @@
 
 ## 実行ログのイベント
 
-実行の会話は、`src/runtime/runlog/`にあるプロバイダーに依存しないJSONモデル`LogEvent`から表示します。`normalize_acp`は、`agboard-logs/attempt-N.jsonl`にあるACPの会話の1行をイベントに変換します。以前の実行の行（Claude Codeのstream-json、Codexのapp-serverと`exec --json`の出力）も、`normalize_claude`とCodexの読み取りが同じイベントに変換するので、古い実行も表示できます。`Normalizer`がイベントに番号を振るため、`seq`は読んだ行だけで決まり、ファイルをどう区切って読んでも変わりません。壊れた行、途中までの行、未対応の行はイベントになりません。
+実行の会話は、`src/system/run_log/`にあるプロバイダーに依存しないJSONモデル`LogEvent`から表示します。`normalize_acp`は、`agboard-logs/attempt-N.jsonl`にあるACPの会話の1行をイベントに変換します。以前の実行の行（Claude Codeのstream-json、Codexのapp-serverと`exec --json`の出力）も、`normalize_claude`とCodexの読み取りが同じイベントに変換するので、古い実行も表示できます。`Normalizer`がイベントに番号を振るため、`seq`は読んだ行だけで決まり、ファイルをどう区切って読んでも変わりません。壊れた行、途中までの行、未対応の行はイベントになりません。
 
 ```json
 { "seq": 3, "ts": "2026-11-29T17:54:52.000Z", "kind": "tool_call",

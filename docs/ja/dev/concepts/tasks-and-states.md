@@ -46,7 +46,7 @@
 
 ### 導き出した稼働状態
 
-Agent Boardが走らせるカードの`agentStatus`は、カードのファイルからは読みません。scheduler が把握している、そのカードの最新の run の事実（`agboard.db`の work item、attempt、待ち理由、dispatch、予約、run の`board_runs`行）から導きます。規則は`src/domain/run_state.rs`の`derive_run_state`で、`src/runtime/run_state/`が1回のクエリで事実を読みます。エピックのAIカードのうちDoingにあるものは、エピックの run がカード自身の run より新しければ、エピックの run に従います（`src/runtime/run_state/facts.rs`の`run_of_card`。`epic_runs`の run キーを使います）。run が着手したカードがDoingにあるカードなので、事実はレーンと run で、そのための値は保存しません。エピックのTodoのカードは自身の状態のままです。カードかそのエピックの最新の run が開いている（開始待ちか、セッションの中にある）間、そのカードはAgent Boardが走らせるカードとして扱います（`src/domain/rules/board_run.rs`の`is_board_managed`）。この判定のための run は`src/runtime/run_state/`が読み、DBが読めないときは報告を通さずに判定を失敗にします。DBがまだないときは run がないものとします。run が終わったあとに、人やAgent Boardの外のセッションが run の最後の事実より後に報告した稼働状態は、run の終わり方より優先して表示します（`src/domain/run_state.rs`の`reported_after`）。レーンの移動はIdleを保存するだけで報告ではないので、失敗した run のあとに動かしたカードは、run が止まった理由を表示し続けます。Agent Boardが走らせないカード（人のカード、下書き、アーカイブ済み、BacklogやDoneのカード、手動・外部のセッション）は保存値のままです。ただし、DoingでもTodoでもないカードは未稼働と読みます。
+Agent Boardが走らせるカードの`agentStatus`は、カードのファイルからは読みません。scheduler が把握している、そのカードの最新の run の事実（`agboard.db`の work item、attempt、待ち理由、dispatch、予約、run の`board_runs`行）から導きます。規則は`src/domain/run_state.rs`の`derive_run_state`で、`src/system/runs/state/`が1回のクエリで事実を読みます。エピックのAIカードのうちDoingにあるものは、エピックの run がカード自身の run より新しければ、エピックの run に従います（`src/system/runs/state/facts.rs`の`run_of_card`。`epic_runs`の run キーを使います）。run が着手したカードがDoingにあるカードなので、事実はレーンと run で、そのための値は保存しません。エピックのTodoのカードは自身の状態のままです。カードかそのエピックの最新の run が開いている（開始待ちか、セッションの中にある）間、そのカードはAgent Boardが走らせるカードとして扱います（`src/domain/rules/board_run.rs`の`is_board_managed`）。この判定のための run は`src/system/runs/state/`が読み、DBが読めないときは報告を通さずに判定を失敗にします。DBがまだないときは run がないものとします。run が終わったあとに、人やAgent Boardの外のセッションが run の最後の事実より後に報告した稼働状態は、run の終わり方より優先して表示します（`src/domain/run_state.rs`の`reported_after`）。レーンの移動はIdleを保存するだけで報告ではないので、失敗した run のあとに動かしたカードは、run が止まった理由を表示し続けます。Agent Boardが走らせないカード（人のカード、下書き、アーカイブ済み、BacklogやDoneのカード、手動・外部のセッション）は保存値のままです。ただし、DoingでもTodoでもないカードは未稼働と読みます。
 
 状態は3値のままで、理由を別に示します。理由のコードは安定した名前で、画面や自動復旧が当てにできます。Agent Boardはこのカードの保存値を書きません。run が開いている間、`agboard state`とWebのエンドポイントは何もせず、どちらも`managedByBoardRun: true`つきで成功します（1つの関数`runtime::run_state::report`が保存のロックの下で判定します）。実行が終わっても止められても、カードに行は加わりません。`nextTasks`は、実行が待機中、再試行待ち、回答待ちのカードを配りません（`startable`が偽）。
 
@@ -71,12 +71,12 @@ Agent Boardが走らせるカードの`agentStatus`は、カードのファイ�
 
 カードの状態は、どの読み手も 1 つの源から得ます。
 
-- プロジェクトのカードの状態を導く関数は 1 つです。`src/runtime/run_state/overlay.rs` の `derive_cards` が、`run_of_card` で各カードの run を選び、`derive_run_state` を当てはめます。
+- プロジェクトのカードの状態を導く関数は 1 つです。`src/system/runs/state/overlay.rs` の `derive_cards` が、`run_of_card` で各カードの run を選び、`derive_run_state` を当てはめます。
 - カードがどの状態を見せるかの規則も 1 つです。`src/domain/run_state.rs` の `shown_state` と `shown_since` です。ボードが走らせるカード(`source` が `scheduler`)は導いた状態を見せ、それ以外のカードはファイルの値を見せます。Summary、カードのビュー(`apply_states`)、`TaskView::effective_state` がすべてこれを使います。
 - サーバは、scheduler のワーカーが1周するたびに、少なくとも2秒ごとに、run を持つすべてのカードを掃き、結果をメモリに保ち(`src/server/run_state_cache.rs`)、変化を`runState`ファセットで通知します。Summary、カードの詳細の `run` イベント、再開の注記はこのキャッシュを読みます。そのため、カンバンとカードの詳細は同じ状態を見せ、一覧の取得でクエリは走らず、Summary の`version`と`ETag`にも状態が含まれます。
-- コマンドラインのプロセス(`agboard ls` と `show`、フック、進捗の表)と、サーバがカードに対して何かをする前の読み取りは、`agboard.db`を読み取り専用で開き、読み直した事実に同じ関数を使います(`src/runtime/run_state/view.rs`)。データベースを開けないときは保存値を表示します。
+- コマンドラインのプロセス(`agboard ls` と `show`、フック、進捗の表)と、サーバがカードに対して何かをする前の読み取りは、`agboard.db`を読み取り専用で開き、読み直した事実に同じ関数を使います(`src/system/runs/state/view.rs`)。データベースを開けないときは保存値を表示します。
 
-run がセッションの枠を待っているかどうかは、scheduler が run を取り出す前に行うのと同じ判定から決まります。`src/runtime/run_state/facts.rs` の `agent_full` が、登録からエージェントの `maxSessions` を読み(`FileStore::session_limit`)、枠を使っているセッションを数えます。アーカイブしたエージェントも上限を保つので、アーカイブの前に待機列に入った run は枠が空くのを待ってから始まり、ほかの run を止めません。登録にないエージェントには上限がありません。エピックの run も同じように枠の待ちを見せます。
+run がセッションの枠を待っているかどうかは、scheduler が run を取り出す前に行うのと同じ判定から決まります。`src/system/runs/state/facts.rs` の `agent_full` が、登録からエージェントの `maxSessions` を読み(`FileStore::session_limit`)、枠を使っているセッションを数えます。アーカイブしたエージェントも上限を保つので、アーカイブの前に待機列に入った run は枠が空くのを待ってから始まり、ほかの run を止めません。登録にないエージェントには上限がありません。エピックの run も同じように枠の待ちを見せます。
 
 理由は「実行がなぜ止まったか」への答えで、自動の復帰がそれを読みます。失敗、停滞、拒否、条件が満たされないままの終了は保存済みのセッションで再試行し、利用上限とサインインなしは、実行できるエージェントがいれば別のエージェントにカードを引き継ぎます。範囲、台帳、あきらめたときに出す質問は[自動の復帰](./agents.md#automatic-recovery)にあります。
 

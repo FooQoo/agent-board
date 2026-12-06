@@ -348,9 +348,9 @@ createdAt: 2026-11-14T03:00:00Z
 
 ## 実行のデータベース {#runtime-database}
 
-`<data-root>/agboard.db`は、作業を実行するエンジン（`src/runtime/`）のSQLiteデータベースです。実行についての情報を持ち、カード・エピック・メッセージ・履歴は上のファイルに残ります。データベースはそのマシンだけで使い、共有領域に含まれないので、プロジェクトのバックアップには入りません。ハッシュで参照する文書は、隣の`agboard.db.objects/`にあります。
+`<data-root>/agboard.db`は、作業を実行するエンジン（`src/system/`）のSQLiteデータベースです。実行についての情報を持ち、カード・エピック・メッセージ・履歴は上のファイルに残ります。データベースはそのマシンだけで使い、共有領域に含まれないので、プロジェクトのバックアップには入りません。ハッシュで参照する文書は、隣の`agboard.db.objects/`にあります。
 
-スキーマの定義は`src/runtime/schema.sql`の1つだけで、ファイルはアプリケーションIDと`user_version`（`src/runtime/mod.rs`の`SCHEMA_VERSION`）を持ちます。新しいファイルや空のファイルを開くと、1つのトランザクションでスキーマ全体を作り、この2つを書き込みます。マイグレーションはありません。
+スキーマの定義は`src/system/store/schema.sql`の1つだけで、ファイルはアプリケーションIDと`user_version`（`src/system/store/mod.rs`の`SCHEMA_VERSION`）を持ちます。新しいファイルや空のファイルを開くと、1つのトランザクションでスキーマ全体を作り、この2つを書き込みます。マイグレーションはありません。
 
 - 別のアプリケーションのファイルは、外来として拒否します。
 - ほかのバージョンのファイルは、両方のバージョンを示すエラーで拒否し、変更しません。そのファイルを別の場所に移すと、次の起動で新しいファイルを作ります。
@@ -370,7 +370,7 @@ createdAt: 2026-11-14T03:00:00Z
 
 終わった実行の行は、カードがあるあいだ（Done やアーカイブを含みます）、その実行の履歴として残ります。`work_items`、`sessions`、`attempts`、`scheduler_dispatches`（`released`）、`board_runs`、`board_worktrees`の`removed`の行です。実行ログ、実行状態、実行のまとめはこれらから読みます。実行が終わるときに返すのは、待機中か枠を持つ実行だけが使う行です。作業フォルダーの予約、`scheduler_waiting`の行、削除した持ち主の`board_recovery`の行です。
 
-削除した持ち主の行は、その番号を使うもの（開いた作業項目とworktree）がなくなると消えます。稼働状態の掃引が、`board_runs`、`sessions`、`attempts`、`scheduler_dispatches`、`scheduler_work`、`scheduler_workspaces`、`scheduler_waiting`、`board_worktrees`、`board_recovery`の行を消します（`src/runtime/run_end/purge.rs`の`purge_owner_rows`）。削除した持ち主とは、プロジェクトのフォルダーはあるのにフォルダーがなくなったカードと、記録（`epic_runs`）を手放したエピックの実行です。後者はもう誰も読めません。残るものは3つです。閉じた作業項目は、文書、計画版、実行契約とともに残ります。保存した実行契約は削除できないからです。エピックの実行のgit worktreeの行は、削除済みか作られなかったときに残ります。そのキーと、キーから名付けたブランチを、ほかのエピックに渡さないためです。また、フォルダーごとなくなったプロジェクトの行も残ります。共有領域が一時的に読めないときに、すべてのカードが削除されたように見えないためです。
+削除した持ち主の行は、その番号を使うもの（開いた作業項目とworktree）がなくなると消えます。稼働状態の掃引が、`board_runs`、`sessions`、`attempts`、`scheduler_dispatches`、`scheduler_work`、`scheduler_workspaces`、`scheduler_waiting`、`board_worktrees`、`board_recovery`の行を消します（`src/system/cleanup/purge.rs`の`purge_owner_rows`）。削除した持ち主とは、プロジェクトのフォルダーはあるのにフォルダーがなくなったカードと、記録（`epic_runs`）を手放したエピックの実行です。後者はもう誰も読めません。残るものは3つです。閉じた作業項目は、文書、計画版、実行契約とともに残ります。保存した実行契約は削除できないからです。エピックの実行のgit worktreeの行は、削除済みか作られなかったときに残ります。そのキーと、キーから名付けたブランチを、ほかのエピックに渡さないためです。また、フォルダーごとなくなったプロジェクトの行も残ります。共有領域が一時的に読めないときに、すべてのカードが削除されたように見えないためです。
 
 カードの実行状態は列ではなく、これらの行から導きます。Agent Boardが実行するカードでは、`task.json`の`agentStatus`は読みません（[導出される実行状態](../concepts/tasks-and-states.md#導き出した稼働状態)を参照）。トリガーが、スケジューラ自身の書き込みから`board_runs.started_at`と`state_changed_at`を最新に保ちます。
 
@@ -579,7 +579,7 @@ CLI・Web API・Hookは、camelCaseの同じタスクの表現を使います。
 
 フォルダの紐付けは、実フォルダとProjectIdを対応づけ、Hookと`agboard progress`が作業フォルダが属するプロジェクトを識別できるようにします。端末ローカルのデータ領域にだけ保存し、共有領域や追跡ファイルには保存しません。ProjectIdを保存するので、名前変更に追従し、同じ名前で作り直したプロジェクトへは移りません。最も近い紐付け済みの祖先フォルダを使います。存在しないフォルダ・壊れた紐付け・削除済みのProjectIdは、説明つきのエラーにします。
 
-カードのgit worktreeもカードのプロジェクトに属し、Hookと`agboard`はworktreeの中からでもプロジェクトを見つけます。ただし`bindings.json`には書きません。worktreeの紐付けは`board_worktrees`の行から導きます。`worktree`モードで、状態が`removed`でも`failed`でもない行を、そのプロジェクトの紐付け済みフォルダとして扱います（`src/runtime/folders.rs`）。worktreeの削除が終われば、どの経路で終わったかにかかわらず、そのworktreeからはプロジェクトが見つからなくなります。worktreeをプロジェクト本来のフォルダと取り違えることはありません。`agboard.db`を読めないときは、`bindings.json`のフォルダだけで探します。
+カードのgit worktreeもカードのプロジェクトに属し、Hookと`agboard`はworktreeの中からでもプロジェクトを見つけます。ただし`bindings.json`には書きません。worktreeの紐付けは`board_worktrees`の行から導きます。`worktree`モードで、状態が`removed`でも`failed`でもない行を、そのプロジェクトの紐付け済みフォルダとして扱います（`src/system/worktree/folders.rs`）。worktreeの削除が終われば、どの経路で終わったかにかかわらず、そのworktreeからはプロジェクトが見つからなくなります。worktreeをプロジェクト本来のフォルダと取り違えることはありません。`agboard.db`を読めないときは、`bindings.json`のフォルダだけで探します。
 
 ## プロジェクトのドキュメント
 

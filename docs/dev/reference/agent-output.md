@@ -205,7 +205,7 @@ A question has `id`, `type`, `from`, `to`, `body`, `tasks`, `choices`, `recommen
 The progress table and the hook output leave out the cards that carry an `onboardingSample` identity, whatever their lane or state. See [agent integration](../concepts/agents.md#sample-cards-of-the-first-run-guide).
 ## Run log events
 
-A run's conversation is shown from `LogEvent` values, a provider-neutral JSON model in `src/runtime/runlog/`. `normalize_acp` turns one line of the ACP conversation in `agboard-logs/attempt-N.jsonl` into events, and `normalize_claude` and the Codex reader keep turning the lines of older runs (Claude Code's stream-json, Codex's app-server and `exec --json` output) into the same events, so those runs still show, and a `Normalizer` numbers them so that `seq` depends only on the lines read so far, never on how the file was chunked. Lines that are malformed, partial, or not understood give no events.
+A run's conversation is shown from `LogEvent` values, a provider-neutral JSON model in `src/system/run_log/`. `normalize_acp` turns one line of the ACP conversation in `agboard-logs/attempt-N.jsonl` into events, and `normalize_claude` and the Codex reader keep turning the lines of older runs (Claude Code's stream-json, Codex's app-server and `exec --json` output) into the same events, so those runs still show, and a `Normalizer` numbers them so that `seq` depends only on the lines read so far, never on how the file was chunked. Lines that are malformed, partial, or not understood give no events.
 
 ```json
 { "seq": 3, "ts": "2026-11-29T17:54:52.000Z", "kind": "tool_call",

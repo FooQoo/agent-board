@@ -11,11 +11,9 @@
 | `business` | 事業の層。カードと、人やエージェントがカードに対して行うこと。`store/`は共有領域のデータ形式と読み書き全般で、ほかのモジュールは仕事の部分ごとの操作と規則を持つ（`tasks/`・`epics/`・`decisions/`・`results/`・`completion/`・`versions/`・`docs/`・`progress/`）。[`business`の中](#inside-business)を参照。 |
 | `domain` | 作業モデルの型（レーン、稼働状態、担当、下書き、成果、プロジェクト、バージョン）、入力の上限、稼働状態の規則（`run_state.rs`）、カードの操作の規則（`rules/`：移動、送付、稼働状態の報告、Doneのカードにエージェントが変えられること、Agent Boardが走らせているカードかどうかの判定）。<br>I/Oなし。 |
 | `foundation` | どの層にも属さない部品。Agent Boardが自分で書く文の言語と保存した言語（`lang.rs`）、保存した表示の設定（`preferences/`）、アプリ自身のファイルを本人だけが読める形で書く補助（`storage.rs`）、ファイルのロック（`lock.rs`：`write.lock`・`lifecycle.lock`・`autostart.lock`）、プロセスをIDを再利用した後のプロセスと区別する処理（`process.rs`）、ローカルのサーバーとそこへつなぐコマンドが共有するもの（`local_server.rs`）、文字列の補助（`text/`：本文のトップレベルのMarkdownブロック、平文のタイトル、成果のタイトル）。 |
-| `runtime` | 作業を実行するエンジン。`agboard.db`の`RuntimeStore`（`mod.rs`）と1つだけのスキーマ（`schema.sql`）、作業をいつ、どのエージェントで、いくつ同時に動かすかを決めるスケジューラ（`scheduler/`：待ち行列、エージェントごとのセッション上限、作業フォルダーの予約、実行の確保、再試行）、スケジューラが確保した実行を動かす実行の層（`execution/`：ワーカーの`CliProviderAdapter`、プロバイダーのプロセス、`acp/`のACPクライアント、ライブの経路、試行のログ、`claude_policy/`のセッションの方針、`worker/orphan.rs`による取り残されたプロセスの回収。[スケジューラーと実行の層](../concepts/agents.md#scheduler-and-execution)を参照）、実行が持つものと、その割り当てと解放の1か所（`resources/`：セッションの枠、作業フォルダーの予約、接続、カードのworktree）、自前のACPエージェント（`acp_agent/`。内部用の引数`acp codex`と`acp claude`で起動）、プロバイダーに依存しない実行ログ（`runlog/`）、カードやエピックの実行のgit worktree（`worktree/`）、導き出した実行状態と、それを読み手が見るカードに重ねるカードの見え方の関数（`run_state/`と`run_state/view.rs`）、フォルダが属するプロジェクト（カードのworktreeを含む。`folders.rs`）、セッションに見せる進行表の文脈（`board_context.rs`）と、Hookのないプロバイダーにメッセージごとに添える文（`turn_context.rs`）、Agent Boardの実行とエピックの実行（`board_runs.rs`、`epic_runs.rs`、`run_owner.rs`）、自動の復帰の台帳（`recovery.rs`）。 |
-| `server` | axumのアプリ、API、SSE、書き込みの保護、埋め込んだWeb資産、ngrokの入口と、サーバーと並んで動く見回り：実行状態（`run_state_sweep.rs`）、自動の復帰（`recovery/`）、エピックの実行（`epic_run/`）、終わった実行（`finished_runs.rs`）、活動のない接続（`stale_runs.rs`）、worktree（`worktree_sweep.rs`）。実行の操作（`runs/`）が、どの入口からでも実行を開始・停止・再開します。 |
+| `system` | システムの層。作業を動かすもの。`agboard.db`の実行の記録（`store/`）、実行とその操作（`runs/`）、スケジューラー（`scheduler/`）、セッションの実行（`execution/`）、実行が持つもの（`resources/`）、git worktree（`worktree/`）、実行のあとの片付け（`cleanup/`）、自動の復帰の台帳（`recovery.rs`）、実行ログ（`run_log/`）、プロバイダー（`providers/`）、許可の表（`permissions/`）、スリープモード（`mode/`）。[`system`の中](#inside-system)を参照。 |
+| `server` | axumのアプリ、API、SSE、書き込みの保護、埋め込んだWeb資産、ngrokの入口と、サーバーと並んで動く見回り：実行状態（`run_state_sweep.rs`）、自動の復帰（`recovery/`）、エピックの実行（`epic_run/`）、終わった実行（`finished_runs.rs`）、活動のない接続（`stale_runs.rs`）、worktree（`worktree_sweep.rs`）。実行の操作（`runs/`）が、どの入口からでも実行を開始・停止・再開します。これらの見回りと操作はサーバーの状態（`AppState`）を使うので、`server`に置いたまま、システムの層を呼びます。 |
 | `agent` | Hookと質問の待機、セッションがカードを書くときの秘密値（`connection_store.rs`）、Hookが加えるノート（`hook_notes.rs`）、orchestratorのチャットの識別（`orchestrator_identity/`）。 |
-| `providers` | 外部のACPプロバイダーの登録：`providers.json`、その解析と検査。 |
-| `mode` | プロジェクトのスリープモード（`.internal/modes.json`に保存）と、その毎日の時間帯（`schedule.rs`）。 |
 | `content_language` | エージェントの新しい文章が、カンバンに保存した言語であるかの検査。 |
 | `brand`<br>`brand_file` | `brand.toml`にある製品の名前を定数にしたもの。 |
 | `skills` | `agboard skills`が表示する`agboard`スキルの文章。 |
@@ -31,7 +29,7 @@
 
 ```mermaid
 flowchart LR
-  E["入口<br>server, cli, agent"] --> S["システム<br>runtime, mode, providers"]
+  E["入口<br>server, cli, agent"] --> S["システム<br>system"]
   E --> B["事業<br>business,<br>content_language"]
   S --> B
   B --> D["domain"]
@@ -41,21 +39,23 @@ flowchart LR
 | 層 | モジュール |
 | --- | --- |
 | 入口 | `server`・`cli`・`agent`と、その補助の`setup`・`autostart`・`interact`・`skills` |
-| システム | `runtime`・`mode`・`providers` |
+| システム | `system` |
 | 事業 | `business`・`content_language` |
 | ドメイン | `domain` |
 | 土台 | `foundation`・`brand`・`brand_file`・`clock`・`error`・`lifecycle`・`paths`・`plugin_hash` |
 
-事業の層はシステムの層を使いません。カードの実行状態は`agboard.db`から導くので、`business::store`はカードをファイルにあるとおりに読み（`FileStore::task`・`board`・`board_of`・`all_snapshots`）、`runtime::run_state::view`のカードの見え方の関数が、導いた実行状態を重ねます。カードを表示する処理と、カードの実行状態で動く処理は、すべてカードの見え方の関数で読みます。サーバー、`agboard ls`・`show`・`snapshot`・`progress`、HookとStopのHook、スケジューラーです。システムの層は事業の層を読み、その操作を呼びます。`runtime`がカードを変えるのは`business`の操作を通すときだけで、カンバンのカードを`agboard.db`の作業に変えるのは`server/runs/`の実行の操作です。
+事業の層はシステムの層を使いません。カードの実行状態は`agboard.db`から導くので、`business::store`はカードをファイルにあるとおりに読み（`FileStore::task`・`board`・`board_of`・`all_snapshots`）、`system::runs::state::view`のカードの見え方の関数が、導いた実行状態を重ねます。カードを表示する処理と、カードの実行状態で動く処理は、すべてカードの見え方の関数で読みます。サーバー、`agboard ls`・`show`・`snapshot`・`progress`、HookとStopのHook、スケジューラーです。システムの層は事業の層を読み、その操作を呼びます。`system`がカードを変えるのは`business`の操作を通すときだけで、カンバンのカードを`agboard.db`の作業に変えるのは`server/runs/`の実行の操作です。
 
-入口だけが知っていることは、入口が下へ渡します。コマンドラインは、セッションが書くときの秘密値を見つける関数を書き込みの保護に渡し（`business::store::enter_session_writes`）、サーバーは、チャットがAgent Boardの作業を動かしていないかの確認をorchestratorの承認に渡します（`runtime::runs_board_work`）。セッションに見せる進行表の文脈と、Hookのないプロバイダーにターンごとに添える文は`runtime`で組み立てる（`board_context.rs`・`turn_context.rs`）ので、`agent`のHookとサーバーの最初の指示は、互いに依存せずに同じものを使います。
+3つの入口は、下の層を同じやり方で使います。`server`は要求を読み、`business`か`system`の操作を呼び、応答を書きます。サーバーと並んで動く見回りも`server`にあり、`system::cleanup`・`system::recovery`・`system::worktree`を呼びます。`cli`は引数を解析して同じ操作を呼び、動いているサーバーが要るコマンドではサーバーのクライアントの補助を呼びます。`agent`はHookと質問の待機で、`system::runs`のカードの見え方の関数を読み、`system::runs::board_context`で進行表の文脈を組み立てます。3つとも、自分だけの規則や保存した記録は持ちません。入口もどの層も、パス、ロック、本人だけが読める書き込み、時刻、言語、`CliError`には土台を使い、土台はほかを使いません。
+
+入口だけが知っていることは、入口が下へ渡します。コマンドラインは、セッションが書くときの秘密値を見つける関数を書き込みの保護に渡し（`business::store::enter_session_writes`）、サーバーは、チャットがAgent Boardの作業を動かしていないかの確認をorchestratorの承認に渡します（`system::runs::runs_board_work`）。セッションに見せる進行表の文脈と、Hookのないプロバイダーにターンごとに添える文は`system::runs`で組み立てる（`board_context.rs`・`turn_context.rs`）ので、`agent`のHookとサーバーの最初の指示は、互いに依存せずに同じものを使います。
 
 入口どうしは互いを使いません。例外は次のとおりで、テストにも書いてあります。
 
 - `cli`は`server`と`agent`を使います。コマンドラインがサーバーを起動し（`serve`）、Hookと質問の待機を動かすためです。
 - `autostart`は`server`を使います。`cli`と`agent`のためにローカルのサーバーを起動し、サーバーの`instance`と`idle`の設定を読むためです。
 
-事業の層からシステムの層へ向かう辺が1つ残っています。エージェントの登録（`agents.json`）がまだ`business::store::ops::assignment`にあり、エージェントのツールを`providers.json`と照らし合わせるので、`business`が`providers`を使います。登録がシステムの層へ移るときになくなります。
+事業の層からシステムの層へ向かう辺が1つ残っています。エージェントの登録（`agents.json`）がまだ`business::store::ops::assignment`にあり、エージェントのツールを`providers.json`と照らし合わせるので、`business`が`system::providers`を使います（テストが許すのは`system`のこの部分だけです）。登録がシステムの層へ移るときになくなります。
 
 同じ層の中では、`business::docs`はパスと読み込みのエラーに`business::store`の`layout`と`io`を使い、`business::store`が`business::docs`から使うのは、新しい`docs/`のREADMEを選ぶための`DocsLocale`だけです。`interact::browser`は、`agboard`のコマンドラインで動いているかどうかを`autostart`に尋ね、`server`は、Docsの経路でOSごとに開くプログラムを選ぶのに`interact::browser`を使います。`cli`に依存するモジュールはありません。全コマンドを確かめるリマインダーの対応表は、`cli`の中のテスト（`src/cli/nudge_coverage.rs`）です。
 
@@ -67,7 +67,7 @@ flowchart LR
 
 | モジュール | 責務 |
 | --- | --- |
-| `store/` | 共有領域のデータ形式と読み書き全般。パス、保存、検証、索引、監視。カードはファイルにあるとおりに読み、実行状態は`runtime`のカードの見え方の関数が重ねる。`ops/`は、操作が共有するもの（プロジェクトのロック、`save.rs`のタスクの組の保存、`history_event.rs`の履歴の項目、`text.rs`の本文の書き込み）と、まだ自分の層へ移っていない操作を持つ。エージェントの登録と接続（`assignment/`）、稼働状態（`run_state.rs`）、画像（`attachment.rs`）、初回のガイドを見たかどうか（`onboarding/`）。`session_secret.rs`は、セッションが接続の秘密値を見つける場所と、orchestratorのチャットが自分の秘密値を置く場所を持つ。 |
+| `store/` | 共有領域のデータ形式と読み書き全般。パス、保存、検証、索引、監視。カードはファイルにあるとおりに読み、実行状態は`system::runs`のカードの見え方の関数が重ねる。`ops/`は、操作が共有するもの（プロジェクトのロック、`save.rs`のタスクの組の保存、`history_event.rs`の履歴の項目、`text.rs`の本文の書き込み）と、まだ自分の層へ移っていない操作を持つ。エージェントの登録と接続（`assignment/`）、稼働状態（`run_state.rs`）、画像（`attachment.rs`）、初回のガイドを見たかどうか（`onboarding/`）。`session_secret.rs`は、セッションが接続の秘密値を見つける場所と、orchestratorのチャットが自分の秘密値を置く場所を持つ。 |
 | `tasks/` | カードの作成・編集・アーカイブ・戻し・削除と、エージェントが加える履歴（`mod.rs`）。レーンの間の移動（`move_card.rs`）。人によるバックログのタスクの未着手への送信。1件かエピック全体（`send.rs`）、選んだ一部（`send_group.rs`）を一回の保存で行い、CLIのバックログのタスクへの`mv <id> todo`も同じコードに行き着く。AIのカードがバックログを出る前や開始の前に必要なもの（`ready.rs`）。シンプルな依頼のAPIによる一括の作成（`request_create.rs`）。 |
 | `epics/` | エピックの作成・編集・削除と、タスクが属するエピック（`membership.rs`）。 |
 | `decisions/` | メッセージ。質問、回答、お知らせ、承認、依頼の送信と受け付け、取り下げ、質問とタスクの紐付け、読み出し。`record/`はメッセージのファイルそのもので、質問と依頼のモデル（`model.rs`）、`QA.md`の読み書き（`codec.rs`）、ファイルが満たす規則（`check.rs`）、メッセージの置き場所と読み方（`store.rs`）、タスクに導く状態（`derive.rs`）、質問の種類（`kind.rs`）、呼び出し側が受け取るビュー（`view.rs`）を持つ。`message.rs`は質問と依頼の共通の形（`Message`、`MessageSource`トレイト、`Question`・`Request`の2つの型）と、Summaryの`messages`の一覧。 |
@@ -91,6 +91,25 @@ flowchart LR
 | `io` | renameによる置き換え保存。ロックは`foundation/lock.rs`にある。 |
 | `project`・`bindings` | プロジェクトの一覧と、フォルダの紐付け。 |
 | `index`・`watch` | `serve`内のメモリ上の索引と、OSイベントの監視。 |
+
+### `system`の中 {#inside-system}
+
+システムの層は作業を動かします。実行の記録を持ち、何を動かすかを決め、プロバイダーのセッションを動かし、実行が持っていたものを返します。モジュールの名前は役割の名前です。
+
+| モジュール | 責務 |
+| --- | --- |
+| `store/` | `agboard.db`の`RuntimeStore`（`mod.rs`）と1つだけのスキーマ（`schema.sql`）、保存する記録（`model.rs`・`contracts.rs`）、文書のハッシュ（`documents.rs`）、サーバーが共有する入口（`host.rs`の`RuntimeHost`）、失敗の`CliError`への変換（`cli_error.rs`）。データベースに書くのはシステムの層だけで、ほかのモジュールが書くと`tests/write_boundaries.rs`が失敗する。 |
+| `runs/` | 実行の記録とその操作。カードのAgent Boardの実行（`board_runs.rs`・`board_run_register.rs`・`board_run_stop.rs`・`board_resume.rs`）、依頼の計画の実行（`board_run_requests.rs`・`board_run_implement.rs`）、エピックの実行（`epic_runs.rs`）、実行の持ち主（`run_owner.rs`）、カードのすべての実行と出力ファイル（`card_runs.rs`）、チャットがAgent Boardの作業を動かしているかの確認（`board_process.rs`）、セッションに見せる進行表の文脈（`board_context.rs`）、Hookのないプロバイダーにメッセージごとに添える文（`turn_context.rs`）、導き出した実行状態と、それを読み手が見るカードに重ねるカードの見え方の関数（`state/`と`state/view.rs`）。 |
+| `scheduler/` | 作業をいつ、どのエージェントで、いくつ同時に動かすか。待ち行列、エージェントごとのセッション上限、作業フォルダーの予約、実行の確保、再試行。[スケジューラーと実行の層](../concepts/agents.md#scheduler-and-execution)を参照。 |
+| `execution/` | スケジューラーが確保した実行を動かす。ワーカーの`CliProviderAdapter`、プロバイダーのプロセス、`acp/`のACPクライアント、ライブの経路、試行のログ、`worker/orphan.rs`による取り残されたプロセスの回収。 |
+| `resources/` | 実行が持つものと、その割り当てと解放の1か所。セッションの枠、作業フォルダーの予約、接続、カードのworktree（[実行が持つもの](../concepts/agents.md#run-resources)を参照）。 |
+| `worktree/` | カードやエピックの実行のgit worktreeと、フォルダが属するプロジェクト（カードのworktreeを含む。`folders.rs`）。 |
+| `cleanup/` | ワーカーの外から実行を終わらせる唯一の道。`fate.rs`がカードやエピックの完了・アーカイブ・削除と実行の終わり方を判定し、`finish.rs`が作業を閉じ、`purge.rs`が削除された持ち主の行を消す。 |
+| `recovery.rs` | 自動の復帰の台帳（`board_recovery`）。上限と手順は`server/recovery/`にある。 |
+| `run_log/` | プロバイダーに依存しない実行ログ（`acp.rs`・`claude.rs`・`codex.rs`。人が入力したノートは`notes.rs`）と、ログのストリームが1つの作業について知る必要のあること（`source.rs`）。 |
+| `providers/` | 外部のACPプロバイダーの登録（`providers.json`、その解析と検査）と、自前のACPエージェント（`acp_agent/`。内部用の引数`acp codex`と`acp claude`で起動）。 |
+| `permissions/` | Agent Boardが始めたセッションにできること。Claude Codeの方針と許可の一覧（`mod.rs`・`rules.rs`）、`agent-policy.json`の利用者の設定（`user.rs`）、Codexのセッションのネットワークとサブエージェントの切り替え（`codex_network.rs`・`subagents.rs`）。プロバイダーの許可の求めへの答えは`execution/acp/`（`policy.rs`・`deny.rs`）にある。 |
+| `mode/` | プロジェクトのスリープモード（`.internal/modes.json`に保存）と、その毎日の時間帯（`schedule.rs`）。 |
 
 `server`の中では、ルーター同士が依存し合わず、共有のモジュールに依存します。
 
@@ -166,7 +185,7 @@ flowchart LR
 ### エージェントと接続
 
 - `src/business/store/ops/assignment/`: 登録と接続（`model.rs`: 記録とビュー、`store.rs`: 読み書きと`verify_locked`、`registry.rs`: 登録・改名・削除、`board_connect.rs`: Agent Boardが開く接続、`revoke.rs`: 接続の終わり方、`connect.rs`: 接続の読み取りと稼働中の見回り、`assign.rs`: タスクをエージェントに渡す、`roles.rs`: 役割に応じたエージェントを選ぶ唯一の規則、`planning_agent.rs`: リクエストを計画するエージェント）。`src/business/store/ops/run_state.rs`は実行状態を設定し、プロジェクトにエージェントがあるときは接続を通します。
-- `src/business/store/session_secret.rs`はセッションの秘密値を環境変数から読み、`src/agent/connection_store.rs`はセッションが書くときの秘密値を見つけ、`src/server/stale_runs.rs`は活動のない接続を見回り、`src/server/api/agents.rs`はルート、`src/cli/commands/agent.rs`は`agent ls`です。 `src/server/epic_run/`はエピックを1つのセッションで実行します（`facts.rs`が事実を集めて実行が進む理由・止まる理由を判断し、`brief.rs`が最初の指示を書き、`branch.rs`がブランチについてgitとプルリクエストが示すことを読み、`collect.rs`と`progress.rs`がどこまで進んだかを集め、`summary.rs`が実行のサマリーを返し、`api.rs`がルートを提供します）。そのキーは`src/runtime/epic_runs.rs`が保存します。
+- `src/business/store/session_secret.rs`はセッションの秘密値を環境変数から読み、`src/agent/connection_store.rs`はセッションが書くときの秘密値を見つけ、`src/server/stale_runs.rs`は活動のない接続を見回り、`src/server/api/agents.rs`はルート、`src/cli/commands/agent.rs`は`agent ls`です。 `src/server/epic_run/`はエピックを1つのセッションで実行します（`facts.rs`が事実を集めて実行が進む理由・止まる理由を判断し、`brief.rs`が最初の指示を書き、`branch.rs`がブランチについてgitとプルリクエストが示すことを読み、`collect.rs`と`progress.rs`がどこまで進んだかを集め、`summary.rs`が実行のサマリーを返し、`api.rs`がルートを提供します）。そのキーは`src/system/runs/epic_runs.rs`が保存します。
 
 ### 実行・復帰・orchestrator
 
@@ -174,10 +193,10 @@ flowchart LR
 - `src/server/api/runtime_bridge.rs`と`run_stop.rs`：カードの実行のルート（`POST`と`GET …/tasks/{id}/run`、`POST …/run/stop`）。要求を読み、実行の操作を呼び、応答を返します。
 - `src/server/api/notes/`：カードへのノート。受信箱の一覧（`list.rs`）、カードの状態による依頼の行き先（`route.rs`）、実行中のセッションへの入力（`live.rs`）。ほかの届け方は実行の操作です。止まったセッションの再開時の引き渡し（`src/server/runs/note_resume.rs`）と、最初の指示への組み込み（`src/server/runs/notes.rs`）。4つ目はHookです（`src/agent/hook_notes.rs`）。
 - `src/server/api/request_plan.rs`、`request_plan_end.rs`、`request_plan_detail.rs`、`request_run.rs`（と`request_run/`）、`request_implement.rs`：リクエストの計画の実行、その終わり、そのログ、その続行、実装まで進めること。`plan_answers.rs`は、質問に答えが付いたときに計画を続けます。
-- `src/server/run_state_sweep.rs`と`run_state_cache.rs`は全カードの実行状態を導いてキャッシュします。`src/runtime/run_state/`が事実を読んで、読み手が見るカードに状態を重ね（`view.rs`）、`src/domain/run_state.rs`が規則を持ちます。`src/server/recovery/`は、止まった実行を範囲内で再試行し、別のエージェントへ振り替えます（`policy.rs`が範囲、`step.rs`が1枚のカードの1手、`target.rs`が振り替え先のエージェント、`ask.rs`が復帰を諦めたときの質問、`answers.rs`がその回答の効果）。`src/runtime/recovery.rs`が試行を数えます。`src/runtime/run_end/`は、ワーカーの外から実行を終わらせる唯一の道で、再起動のあとにワーカーが確かめた停止もここを通ります（`fate.rs`がカードやエピックの完了、アーカイブ、削除と実行の終わり方を判定し、`finish.rs`が作業項目を閉じます）。`src/server/finished_runs.rs`は終わった持ち主の実行を終わらせ、終わったエピックの実行の記録を手放し、削除した持ち主の行を消し（消すのは`run_end`の`purge.rs`）、`worktree_sweep.rs`はworktreeを空け、削除し、`stale_runs.rs`は活動のない接続のカードを待機に戻します。
-- `src/runtime/execution/worker/orphan.rs`は再起動後にプロバイダーのプロセスを見つけ直し、`src/foundation/process.rs`はプロセスを、IDを再利用した後のプロセスと区別します。`src/runtime/resources/`は、実行が持つものを割り当てて解放します（`slot.rs`、`reservation.rs`、`connection.rs`、`worktree.rs`。[実行が持つもの](../concepts/agents.md#run-resources)を参照）。
-- `src/runtime/execution/acp/`はすべての起動のACPクライアントです（自前のエージェントは`own.rs`、`providers.json`のプロバイダーは`external.rs`、`tests/fixtures/acp`を再生するスイートは`parity/`）。`src/runtime/acp_agent/`は自前のエージェントで、内部用の引数`acp codex`と`acp claude`で起動します。
-- `src/runtime/runlog/`はプロバイダーの出力をプロバイダーに依存しないログに変換します（`acp.rs`、`claude.rs`、`codex.rs`。人が入力したノートは`notes.rs`）。`src/runtime/card_runs.rs`と`run_log_source.rs`は実行の出力ファイルを列挙し、`src/server/api/run_log.rs`（と`run_log/`）が、カードの全履歴・リクエスト・エピックのログをストリームします。完了したカードでも同じです。
+- `src/server/run_state_sweep.rs`と`run_state_cache.rs`は全カードの実行状態を導いてキャッシュします。`src/system/runs/state/`が事実を読んで、読み手が見るカードに状態を重ね（`view.rs`）、`src/domain/run_state.rs`が規則を持ちます。`src/server/recovery/`は、止まった実行を範囲内で再試行し、別のエージェントへ振り替えます（`policy.rs`が範囲、`step.rs`が1枚のカードの1手、`target.rs`が振り替え先のエージェント、`ask.rs`が復帰を諦めたときの質問、`answers.rs`がその回答の効果）。`src/system/recovery.rs`が試行を数えます。`src/system/cleanup/`は、ワーカーの外から実行を終わらせる唯一の道で、再起動のあとにワーカーが確かめた停止もここを通ります（`fate.rs`がカードやエピックの完了、アーカイブ、削除と実行の終わり方を判定し、`finish.rs`が作業項目を閉じます）。`src/server/finished_runs.rs`は終わった持ち主の実行を終わらせ、終わったエピックの実行の記録を手放し、削除した持ち主の行を消し（消すのは`system/cleanup`の`purge.rs`）、`worktree_sweep.rs`はworktreeを空け、削除し、`stale_runs.rs`は活動のない接続のカードを待機に戻します。
+- `src/system/execution/worker/orphan.rs`は再起動後にプロバイダーのプロセスを見つけ直し、`src/foundation/process.rs`はプロセスを、IDを再利用した後のプロセスと区別します。`src/system/resources/`は、実行が持つものを割り当てて解放します（`slot.rs`、`reservation.rs`、`connection.rs`、`worktree.rs`。[実行が持つもの](../concepts/agents.md#run-resources)を参照）。
+- `src/system/execution/acp/`はすべての起動のACPクライアントです（自前のエージェントは`own.rs`、`providers.json`のプロバイダーは`external.rs`、`tests/fixtures/acp`を再生するスイートは`parity/`）。`src/system/providers/acp_agent/`は自前のエージェントで、内部用の引数`acp codex`と`acp claude`で起動します。
+- `src/system/run_log/`はプロバイダーの出力をプロバイダーに依存しないログに変換します（`acp.rs`、`claude.rs`、`codex.rs`。人が入力したノートは`notes.rs`）。`src/system/runs/card_runs.rs`と`src/system/run_log/source.rs`は実行の出力ファイルを列挙し、`src/server/api/run_log.rs`（と`run_log/`）が、カードの全履歴・リクエスト・エピックのログをストリームします。完了したカードでも同じです。
 - `src/business/store/ops/assignment/orchestrator.rs`、`orchestrator_approve.rs`、`orchestrator_end.rs`、`src/server/api/orchestrators.rs`と`orchestrator_scope.rs`、`src/agent/orchestrator_identity/`、`src/cli/commands/orchestrate/`：orchestratorの接続。チャットが出す依頼から、承認したチャットに許すことの、既定で拒否する表まで。
 - `src/server/notice_actions.rs`と`src/business/decisions/record/kind.rs`：知らせ（答えの要らない質問）と、それに答えたときの動作。
 - `web/src/features/messages/ask/`、`web/src/features/tasks/runlog/`、`web/src/features/agent-connection/`、`web/src/features/orchestrators/`：同じ流れのWeb側。依頼画面（対象の選択、ノート、実行の停止、計画のエージェントの選択）、実行ログのダイアログ（`RunLogDialog.tsx`、`EpicRunLog.tsx`、別のエージェントで再開する`RunStartBar.tsx`、ノートを送る`ChatComposer.tsx`）、エージェントの設定（各エージェントの役割・ツール・セッション上限）、orchestratorの承認依頼と有効なチャット。画面そのものは[ユーザーガイド](../../guide/delegate/agents.md)に書いてあります。

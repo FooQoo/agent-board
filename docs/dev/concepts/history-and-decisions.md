@@ -96,6 +96,6 @@ Done tasks refuse AI changes (edit, state, epic, history, and images) and never 
 
 ## Agent Board execution contracts
 
-This section is about the runtime's work items (`src/runtime/contracts.rs`). The completion of a card on the board is the rule in [Acceptance conditions and automatic Done](#acceptance-conditions-and-automatic-done): the final result is recorded, every planned result has arrived, and every remaining condition is met.
+This section is about the runtime's work items (`src/system/store/contracts.rs`). The completion of a card on the board is the rule in [Acceptance conditions and automatic Done](#acceptance-conditions-and-automatic-done): the final result is recorded, every planned result has arrived, and every remaining condition is met.
 
 Before a session runs, Agent Board freezes what it was asked to do as an immutable execution contract tied to a content-addressed document hash: either a plan revision recorded by a planning session, or the explicit direct-execution authorization the board makes when a person starts a card. Stored revisions and contracts cannot be updated or deleted. Every document a work item references is verified before its session starts, and a document that is missing or has changed refuses the start.
