@@ -32,7 +32,6 @@ pub struct Observed {
     pub native_id: Arc<Mutex<Option<String>>>,
     pub rate_limit_until: Arc<Mutex<Option<i64>>>,
     pub lines: Arc<Mutex<Vec<String>>>,
-    pub denied_tools: Arc<Mutex<Vec<String>>>,
     /// The turns of a session: whether one runs, how many have ended, and when the last turn
     /// event was seen.
     pub turn_active: Arc<AtomicBool>,
@@ -58,13 +57,37 @@ pub struct Observed {
     pub stopped_on_denial: Arc<AtomicBool>,
 }
 
-/// One request the ACP client denied: what was asked (a command, or a tool call's title) and
-/// why, in English and in Japanese.
+/// One request the ACP client denied: the tool it is recorded under (`Bash` for a shell
+/// command of any agent), what was asked (a command, or a tool call's title), and why, in
+/// English and in Japanese. It is the one record of a denial: the run's denied tools are read
+/// from these (see [`Observed::denied`]).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DeniedCall {
+    pub tool: String,
     pub subject: String,
     pub english: &'static str,
     pub japanese: &'static str,
+}
+
+/// The longest request a message quotes; a longer one is cut.
+const QUOTED_CHARS: usize = 200;
+
+impl DeniedCall {
+    /// The subject as a message quotes it: cut to `QUOTED_CHARS` characters.
+    pub fn quoted(&self) -> String {
+        quoted(&self.subject)
+    }
+}
+
+/// `subject`, cut to `QUOTED_CHARS` characters.
+pub fn quoted(subject: &str) -> String {
+    let mut chars = subject.chars();
+    let head: String = chars.by_ref().take(QUOTED_CHARS).collect();
+    if chars.next().is_some() {
+        format!("{head}…")
+    } else {
+        head
+    }
 }
 
 impl Observed {
@@ -121,8 +144,15 @@ impl Observed {
         }
     }
 
+    /// The tools the ACP client denied, each once, in the order they were first denied.
     pub fn denied(&self) -> Vec<String> {
-        lock(&self.denied_tools).clone()
+        let mut tools: Vec<String> = Vec::new();
+        for call in lock(&self.denials).iter() {
+            if !tools.contains(&call.tool) {
+                tools.push(call.tool.clone());
+            }
+        }
+        tools
     }
 
     pub fn denials(&self) -> Vec<DeniedCall> {

@@ -2,8 +2,8 @@
 
 use std::path::PathBuf;
 
+use super::Permissions;
 use crate::providers::ResumeMode;
-use crate::runtime::SessionPhase;
 use crate::runtime::turn_context::BoardTurn;
 
 /// What the client needs to know about the session it opens.
@@ -11,9 +11,8 @@ pub(super) struct Session {
     pub(super) workspace: PathBuf,
     /// The id of the session to resume, when the work item has one.
     pub(super) native_id: Option<String>,
-    pub(super) phase: SessionPhase,
-    /// The agent runs in an OS sandbox the board set up (see `policy`).
-    pub(super) sandboxed: bool,
+    /// The permission table's inputs, read when the launch started (see `permissions`).
+    pub(super) permissions: Permissions,
     /// The adapter's permission mode to select after the session is open, when it has one.
     pub(super) mode: Option<&'static str>,
     /// The first message.

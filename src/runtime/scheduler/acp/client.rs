@@ -63,7 +63,7 @@ pub(super) async fn run(
     observed: Observed,
     input: Arc<LiveInput>,
 ) -> agent_client_protocol::Result<()> {
-    let (phase, sandboxed) = (session.phase, session.sandboxed);
+    let permissions = session.permissions.clone();
     let Wiring {
         mut commands,
         mut ended,
@@ -86,11 +86,10 @@ pub(super) async fn run(
         .on_receive_request(
             async move |request: RequestPermissionRequest, responder, _cx| {
                 responder.respond(answer(
-                    phase,
-                    sandboxed,
+                    &permissions,
                     &denied,
                     &request,
-                    Some((&log, lang)),
+                    Some((log.as_path(), lang)),
                 ))
             },
             agent_client_protocol::on_receive_request!(),
@@ -178,7 +177,7 @@ async fn drive(
     let mut turn: Fuse<BoxFuture<'static, agent_client_protocol::Result<PromptResponse>>> =
         idle_turn();
     let mut running = false;
-    let mut told = Told::new(session.phase);
+    let mut told = Told::new(session.permissions.clone());
     // Set once the board has sent `session/cancel`: a turn that fails after it was cut off.
     let mut cancel_sent = false;
     loop {

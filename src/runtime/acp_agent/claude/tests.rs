@@ -279,3 +279,15 @@ fn the_background_tasks_of_the_cli_are_noted_for_the_board() {
     };
     assert_eq!(update["_meta"]["board"]["backgroundTasks"], 0);
 }
+
+#[test]
+fn an_execution_session_starts_with_the_flags_the_board_gave() {
+    let board = serde_json::json!(["--settings", "{\"board\":true}"]).to_string();
+    assert_eq!(
+        launch_args(Some(&board), Path::new("/w")),
+        ["--settings", "{\"board\":true}"]
+    );
+    // Started without them (not by the board), the agent reads the policy itself.
+    let own = launch_args(None, Path::new("/w"));
+    assert_eq!(own, claude_policy::launch_for(Path::new("/w")).args());
+}

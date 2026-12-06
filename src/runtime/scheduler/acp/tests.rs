@@ -1,7 +1,9 @@
 use std::path::PathBuf;
 use std::sync::atomic::Ordering;
 
+use super::permissions::{NO_BOARD_SANDBOX, Table};
 use super::*;
+use crate::foundation::lang::Lang;
 use crate::runtime::scheduler::acp::transport::LOG_MARKER;
 use crate::runtime::scheduler::output::session_id_in;
 use crate::runtime::scheduler::{AttemptId, Claim, SessionId, WorkId};
@@ -23,6 +25,16 @@ fn request(provider: Provider, phase: SessionPhase) -> LaunchRequest {
         is_direct_execution: false,
         connection_secret: None,
     }
+}
+
+/// The permissions the worker reads for `request`.
+fn permissions(request: &LaunchRequest) -> Permissions {
+    Permissions::of(request, None)
+}
+
+/// The environment our own agent gets for `request`.
+fn env_of(driver: &AcpDriver, request: &LaunchRequest) -> Vec<(String, String)> {
+    driver.env(request, &permissions(request))
 }
 
 #[test]
@@ -74,17 +86,37 @@ fn the_launch_is_our_own_agent_with_the_mode_of_its_phase() {
     let exec = request(Provider::Codex, SessionPhase::Execution);
     let command = CODEX.command(&exec);
     assert_eq!(command.args, ["acp", "codex"]);
-    let env = CODEX.env(&exec);
+    let env = env_of(&CODEX, &exec);
     assert!(env.contains(&(
         "INITIAL_AGENT_MODE".to_owned(),
         "workspace-write".to_owned()
     )));
     let plan = request(Provider::Codex, SessionPhase::Planning);
-    assert_eq!(CODEX.env(&plan)[0].1, "read-only");
+    assert_eq!(env_of(&CODEX, &plan)[0].1, "read-only");
     let claude = request(Provider::ClaudeCode, SessionPhase::Execution);
     assert_eq!(CLAUDE.command(&claude).args, ["acp", "claude"]);
     assert_eq!(CLAUDE.mode(SessionPhase::Execution), Some("acceptEdits"));
     assert_eq!(CLAUDE.mode(SessionPhase::Planning), Some("plan"));
+}
+
+#[test]
+fn our_claude_agent_gets_the_flags_the_board_judges_by() {
+    use crate::runtime::acp_agent::CLAUDE_LAUNCH;
+    let exec = request(Provider::ClaudeCode, SessionPhase::Execution);
+    let env = env_of(&CLAUDE, &exec);
+    let (_, value) = env
+        .iter()
+        .find(|(name, _)| name == CLAUDE_LAUNCH)
+        .expect("the flags of the board");
+    let args: Vec<String> = serde_json::from_str(value).unwrap();
+    assert_eq!(args, permissions(&exec).claude_args().unwrap());
+    assert_eq!(args[0], "--settings");
+    // A planning session starts in `plan` mode, with no such flags.
+    let plan = env_of(
+        &CLAUDE,
+        &request(Provider::ClaudeCode, SessionPhase::Planning),
+    );
+    assert!(plan.iter().all(|(name, _)| name != CLAUDE_LAUNCH));
 }
 
 #[test]
@@ -111,7 +143,7 @@ fn a_session_that_ran_no_turn_did_not_finish() {
 
 /// The `-c` settings in the flags our own Codex agent is given.
 fn codex_flags_of(request: &LaunchRequest) -> Vec<String> {
-    let env = CODEX.env(request);
+    let env = env_of(&CODEX, request);
     let (_, value) = env
         .iter()
         .find(|(name, _)| name == crate::runtime::acp_agent::CODEX_FLAGS)
@@ -152,7 +184,10 @@ fn our_codex_agent_gets_the_network_and_the_subagent_setting_the_hand_written_dr
     assert!(codex_flags_of(&card).is_empty());
     set_user_policy(None);
     // Claude's agent takes no such flags.
-    let claude = CLAUDE.env(&request(Provider::ClaudeCode, SessionPhase::Execution));
+    let claude = env_of(
+        &CLAUDE,
+        &request(Provider::ClaudeCode, SessionPhase::Execution),
+    );
     assert!(
         claude
             .iter()
@@ -164,15 +199,15 @@ fn our_codex_agent_gets_the_network_and_the_subagent_setting_the_hand_written_dr
 fn the_run_log_says_which_permission_rules_decide_and_why() {
     // Our own Codex agent runs in `workspace-write`; Claude, where its sandbox runs.
     assert_eq!(
-        CODEX.table(&request(Provider::Codex, SessionPhase::Execution)),
+        permissions(&request(Provider::Codex, SessionPhase::Execution)).table,
         Table::Sandboxed
     );
     assert_eq!(
-        CLAUDE.table(&request(Provider::ClaudeCode, SessionPhase::Execution)),
+        permissions(&request(Provider::ClaudeCode, SessionPhase::Execution)).table,
         Table::Sandboxed
     );
     assert_eq!(
-        CODEX.table(&request(Provider::Codex, SessionPhase::Planning)),
+        permissions(&request(Provider::Codex, SessionPhase::Planning)).table,
         Table::Planning
     );
     assert!(

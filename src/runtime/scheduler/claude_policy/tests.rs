@@ -29,12 +29,12 @@ pub(crate) fn env_for(workspace: &Path) -> PolicyEnv {
     }
 }
 
-pub(crate) fn launch_for(workspace: &Path) -> Launch {
+pub(crate) fn launch_with(workspace: &Path, _data_dir: Option<&Path>, user: &UserPolicy) -> Launch {
     let support = SUPPORT.with(|cell| cell.borrow().clone());
-    plan(&env_for(workspace), &UserPolicy::default(), support)
+    plan(&env_for(workspace), user, support)
 }
 
-pub(crate) fn current_user_policy() -> UserPolicy {
+pub(crate) fn user_policy(_data_dir: Option<&Path>) -> UserPolicy {
     USER.with(|cell| cell.borrow().clone()).unwrap_or_default()
 }
 
