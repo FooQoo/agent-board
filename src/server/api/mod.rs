@@ -47,6 +47,8 @@ mod summary;
 mod task_acceptance;
 mod task_attachments;
 mod task_edit;
+mod task_id;
+pub(crate) use task_id::parse_task_id;
 mod task_multipart;
 mod tasks;
 mod version_plan;
@@ -57,9 +59,9 @@ mod worktrees;
 use std::sync::Arc;
 
 use axum::routing::{delete, get, patch, post, put};
-use axum::{Router, http::StatusCode, middleware, response::Response};
+use axum::{Router, middleware};
 
-use super::{AppState, events, response::error_response};
+use super::{AppState, events};
 use crate::file_store::ApprovedVia;
 use archive::*;
 use archive_page::archive;
@@ -285,18 +287,4 @@ fn routes(
         .route("/api/health", get(health))
         .merge(preferences::routes())
         .merge(docs::read_routes())
-}
-
-/// A task ID from the URL, read the same way by every route: a positive whole number. One that
-/// cannot be a task (not a number, zero, or negative) is `task_not_found`.
-pub(crate) fn parse_task_id(raw: &str) -> Result<i64, Box<Response>> {
-    match raw.parse::<i64>() {
-        Ok(id) if id > 0 => Ok(id),
-        _ => Err(Box::new(error_response(
-            StatusCode::NOT_FOUND,
-            "task_not_found",
-            "task not found.",
-            "Task ID is invalid.",
-        ))),
-    }
 }

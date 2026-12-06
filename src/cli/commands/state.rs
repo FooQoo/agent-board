@@ -31,7 +31,8 @@ pub fn run(ctx: &mut Context, args: &StateArgs) -> Result<Outcome, CliError> {
         Some(secret) => Reporter::Connection(secret),
         None => Reporter::Unconnected,
     };
-    let result = ctx.files.report_run_state(
+    let result = crate::runtime::run_state::report(
+        &ctx.files,
         project_id,
         args.id,
         state,

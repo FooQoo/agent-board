@@ -30,14 +30,17 @@ pub struct RunReport {
     pub managed_by_board_run: bool,
 }
 
+/// Whether the board runs the card now, asked under the project lock. The run's database is
+/// above the files, so the caller passes the question in (`runtime::run_state::report`).
+pub type BoardRuns<'a> = &'a dyn Fn() -> Result<bool, CliError>;
+
 impl FileStore {
-    /// A run-state report from the board or the command line: the one function both entrances
-    /// call. Under the project lock it first asks whether the board runs the card (the card's or
-    /// its epic's newest run is open); such a card is left as it is and the report succeeds with
-    /// `managed_by_board_run`. A database that cannot be read is an error, so a report is never
-    /// let through on a guess. Otherwise the report follows [`FileStore::set_agent_status`]'s
-    /// rules: a connection is checked, a person cannot report through a connection, and a command
-    /// line without one is refused.
+    /// A run-state report: the store half of `runtime::run_state::report`, the one function both
+    /// entrances call. Under the project lock it first asks `board_runs`; a card the board runs
+    /// is left as it is and the report succeeds with `managed_by_board_run`. Otherwise the report
+    /// follows [`FileStore::set_agent_status`]'s rules: a connection is checked, a person cannot
+    /// report through a connection, and a command line without one is refused.
+    #[allow(clippy::too_many_arguments)]
     pub fn report_run_state(
         &self,
         project: &ProjectId,
@@ -45,9 +48,10 @@ impl FileStore {
         state: RunState,
         ctx: ChangeContext,
         reporter: Reporter<'_>,
+        board_runs: BoardRuns<'_>,
         now: DateTime<Utc>,
     ) -> Result<RunReport, CliError> {
-        self.set_agent_status_guarded(project, id, state, ctx, now, reporter, BoardRun::Ask)
+        self.set_agent_status_guarded(project, id, state, ctx, now, reporter, Some(board_runs))
     }
 
     /// Change a task's run state. Only an AI-owned task in Doing can run or pause, and only
@@ -63,16 +67,8 @@ impl FileStore {
         ctx: ChangeContext,
         now: DateTime<Utc>,
     ) -> Result<Changed<TaskView>, CliError> {
-        self.set_agent_status_guarded(
-            project,
-            id,
-            state,
-            ctx,
-            now,
-            Reporter::Person,
-            BoardRun::Skip,
-        )
-        .map(RunReport::into_changed)
+        self.set_agent_status_guarded(project, id, state, ctx, now, Reporter::Person, None)
+            .map(RunReport::into_changed)
     }
 
     /// [`FileStore::set_agent_status`] for a command line without a connection. AI state changes
@@ -85,16 +81,8 @@ impl FileStore {
         ctx: ChangeContext,
         now: DateTime<Utc>,
     ) -> Result<Changed<TaskView>, CliError> {
-        self.set_agent_status_guarded(
-            project,
-            id,
-            state,
-            ctx,
-            now,
-            Reporter::Unconnected,
-            BoardRun::Skip,
-        )
-        .map(RunReport::into_changed)
+        self.set_agent_status_guarded(project, id, state, ctx, now, Reporter::Unconnected, None)
+            .map(RunReport::into_changed)
     }
 
     /// [`FileStore::set_agent_status`] for a session that acts through its connection. The secret
@@ -117,7 +105,7 @@ impl FileStore {
             ctx,
             now,
             Reporter::Connection(secret),
-            BoardRun::Skip,
+            None,
         )
         .map(RunReport::into_changed)
     }
@@ -131,20 +119,18 @@ impl FileStore {
         ctx: ChangeContext,
         now: DateTime<Utc>,
         reporter: Reporter<'_>,
-        board_run: BoardRun,
+        board_runs: Option<BoardRuns<'_>>,
     ) -> Result<RunReport, CliError> {
         let shared = self.shared_dir();
         let (project_dir, _lock) = lock_project(shared, project)?;
         let mut task = reader::read_task_strict(shared, project, id)?;
         // While the board runs the card its state is derived from the run: checked under the lock,
         // so a run that starts or ends cannot slip between the check and the save.
-        if board_run == BoardRun::Ask
-            && crate::runtime::run_state::is_board_managed(shared, project, id)?
+        if let Some(board_runs) = board_runs
+            && board_runs()?
         {
-            let mut value = reader::read_task_locked(shared, project, id)?;
-            crate::runtime::run_state::view::put_on_task(shared, project, &mut value);
             return Ok(RunReport {
-                value,
+                value: reader::read_task_locked(shared, project, id)?,
                 changed: false,
                 managed_by_board_run: true,
             });
@@ -263,14 +249,6 @@ impl FileStore {
             managed_by_board_run: false,
         })
     }
-}
-
-/// Whether a report asks the board's database first. Only [`FileStore::report_run_state`], the
-/// entrances' function, does; the plain setters are for callers that already know.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum BoardRun {
-    Ask,
-    Skip,
 }
 
 impl RunReport {

@@ -48,7 +48,7 @@
 
 Agent Boardが走らせるカードの`agentStatus`は、カードのファイルからは読みません。scheduler が把握している、そのカードの最新の run の事実（`agboard.db`の work item、attempt、待ち理由、dispatch、予約、run の`board_runs`行）から導きます。規則は`src/domain/run_state.rs`の`derive_run_state`で、`src/runtime/run_state/`が1回のクエリで事実を読みます。エピックのAIカードのうちDoingにあるものは、エピックの run がカード自身の run より新しければ、エピックの run に従います（`src/runtime/run_state/facts.rs`の`run_of_card`。`epic_runs`の run キーを使います）。run が着手したカードがDoingにあるカードなので、事実はレーンと run で、そのための値は保存しません。エピックのTodoのカードは自身の状態のままです。カードかそのエピックの最新の run が開いている（開始待ちか、セッションの中にある）間、そのカードはAgent Boardが走らせるカードとして扱います（`src/domain/rules/board_run.rs`の`is_board_managed`）。この判定のための run は`src/runtime/run_state/`が読み、DBが読めないときは報告を通さずに判定を失敗にします。DBがまだないときは run がないものとします。run が終わったあとに、人やAgent Boardの外のセッションが run の最後の事実より後に報告した稼働状態は、run の終わり方より優先して表示します（`src/domain/run_state.rs`の`reported_after`）。レーンの移動はIdleを保存するだけで報告ではないので、失敗した run のあとに動かしたカードは、run が止まった理由を表示し続けます。Agent Boardが走らせないカード（人のカード、下書き、アーカイブ済み、BacklogやDoneのカード、手動・外部のセッション）は保存値のままです。ただし、DoingでもTodoでもないカードは未稼働と読みます。
 
-状態は3値のままで、理由を別に示します。理由のコードは安定した名前で、画面や自動復旧が当てにできます。Agent Boardはこのカードの保存値を書きません。run が開いている間、`agboard state`とWebのエンドポイントは何もせず、どちらも`managedByBoardRun: true`つきで成功します（1つの関数`FileStore::report_run_state`が保存のロックの下で判定します）。実行が終わっても止められても、カードに行は加わりません。`nextTasks`は、実行が待機中、再試行待ち、回答待ちのカードを配りません（`startable`が偽）。
+状態は3値のままで、理由を別に示します。理由のコードは安定した名前で、画面や自動復旧が当てにできます。Agent Boardはこのカードの保存値を書きません。run が開いている間、`agboard state`とWebのエンドポイントは何もせず、どちらも`managedByBoardRun: true`つきで成功します（1つの関数`runtime::run_state::report`が保存のロックの下で判定します）。実行が終わっても止められても、カードに行は加わりません。`nextTasks`は、実行が待機中、再試行待ち、回答待ちのカードを配りません（`startable`が偽）。
 
 | 状態 | 理由 | 意味 |
 | --- | --- | --- |
