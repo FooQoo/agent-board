@@ -1,12 +1,7 @@
 import { ArchiveIcon } from 'lucide-react';
 import { type KeyboardEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/shared/ui/button';
-import { DialogActions } from '@/shared/ui/dialog-actions';
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/shared/ui/dialog';
-import { SpinnerIcon } from '@/shared/ui/spinner/Spinner';
-import { restoreBoardFocus } from '../../../shared/lib/modals/modalSwitch';
-import { useExclusiveModal } from '../../../shared/lib/modals/useExclusiveModal';
+import { ConfirmPanel } from '@/shared/ui/confirm-panel';
 import type { TaskSummary } from '../../../shared/api/contracts';
 import '../../../shared/styles/modal.css';
 
@@ -54,23 +49,12 @@ export function BulkArchiveDialog({
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const submittingRef = useRef(false);
-  const cancelRef = useRef<HTMLButtonElement>(null);
-  const openerRef = useRef<HTMLElement | null>(null);
   const busy = saving || submitting;
 
   const close = () => {
     if (busy || submittingRef.current) return;
     onCancel();
   };
-
-  useExclusiveModal(true, {
-    requestClose: (after) => {
-      if (busy || submittingRef.current) return;
-      onCancel();
-      after();
-    },
-    getBoardFocus: () => openerRef.current,
-  });
 
   const confirm = async () => {
     if (busy || submittingRef.current || targets.length === 0) return;
@@ -119,70 +103,26 @@ export function BulkArchiveDialog({
       </table>
     </div>
   );
-  const status = (
-    <>
-      {error && (
-        <p className="bulk-archive__error" role="alert">
-          {error}
-        </p>
-      )}
-      <p className="bulk-archive__note">{t('archive.bulkRetentionNote')}</p>
-    </>
-  );
-  const actions = (
-    <DialogActions>
-      <Button ref={cancelRef} type="button" variant="outline" onClick={close} disabled={busy}>
-        {t('delete.cancel')}
-      </Button>
-      <Button
-        type="button"
-        variant="destructive"
-        onClick={() => void confirm()}
-        busy={busy}
-        disabled={targets.length === 0}
-      >
-        {busy ? <SpinnerIcon size="inherit" /> : <ArchiveIcon aria-hidden="true" />}
-        {submitLabel ?? t('archive.bulkSubmit', { count: targets.length })}
-      </Button>
-    </DialogActions>
-  );
   return (
-    <Dialog open onOpenChange={(open) => !open && close()}>
-      <DialogContent
-        className="modal bulk-archive__panel"
-        overlayClassName="bulk-archive__overlay"
-        showCloseButton={false}
-        aria-busy={busy}
-        onEscapeKeyDown={(event) => {
-          if (busy || submittingRef.current) event.preventDefault();
-        }}
-        onPointerDownOutside={(event) => event.preventDefault()}
-        onOpenAutoFocus={(event) => {
-          event.preventDefault();
-          openerRef.current =
-            document.activeElement instanceof HTMLElement ? document.activeElement : null;
-          cancelRef.current?.focus();
-        }}
-        onCloseAutoFocus={(event) => {
-          event.preventDefault();
-          const opener = openerRef.current;
-          const preferred =
-            opener?.isConnected && !opener.matches(':disabled')
-              ? opener
-              : (document.querySelector<HTMLButtonElement>(
-                  '.lane-header__archive:not(:disabled)',
-                ) ?? document.querySelector<HTMLButtonElement>('.header__archive:not(:disabled)'));
-          restoreBoardFocus(preferred);
-        }}
-      >
-        <div className="modal__header">
-          <DialogTitle className="modal__title">{title ?? t('archive.bulkTitle')}</DialogTitle>
-        </div>
-        <DialogDescription className="bulk-archive__description">{description_}</DialogDescription>
-        {table}
-        {status}
-        {actions}
-      </DialogContent>
-    </Dialog>
+    <ConfirmPanel
+      kind="dialog"
+      title={title ?? t('archive.bulkTitle')}
+      message={description_}
+      error={error}
+      note={t('archive.bulkRetentionNote')}
+      confirmLabel={submitLabel ?? t('archive.bulkSubmit', { count: targets.length })}
+      confirmIcon={ArchiveIcon}
+      confirmDisabled={targets.length === 0}
+      cancelLabel={t('delete.cancel')}
+      busy={busy}
+      fallbackFocus={() =>
+        document.querySelector<HTMLButtonElement>('.lane-header__archive:not(:disabled)') ??
+        document.querySelector<HTMLButtonElement>('.header__archive:not(:disabled)')
+      }
+      onConfirm={() => void confirm()}
+      onCancel={close}
+    >
+      {table}
+    </ConfirmPanel>
   );
 }

@@ -168,15 +168,23 @@
   align-self: flex-start;
 }
 
-.bulk-archive__panel {
+/* The confirmation dialog (ConfirmPanel's dialog without a close button): the title, the question,
+   what it touches, the failure, a note, and the buttons, each a row of the panel. */
+.modal.surface-modal.confirm-dialog {
   width: var(--modal-medium-width);
+  max-height: calc(var(--stable-vh, 100svh) - 32px);
   gap: 18px;
   overflow: hidden;
   padding: 23px;
   border-radius: 12px;
 }
 
-.bulk-archive__description {
+.confirm-dialog .surface__body,
+.confirm-dialog .surface__footer {
+  display: contents;
+}
+
+.confirm-dialog .surface__description {
   color: var(--r-text2);
   line-height: 1.6;
   overflow-wrap: anywhere;
@@ -263,19 +271,19 @@
   overflow-wrap: anywhere;
 }
 
-.bulk-archive__error,
-.bulk-archive__note {
+.confirm-dialog__error,
+.confirm-dialog__note {
   margin: 0;
   overflow-wrap: anywhere;
 }
 
-.bulk-archive__error {
+.confirm-dialog__error {
   color: var(--r-danger);
   font-size: 13px;
   line-height: 1.5;
 }
 
-.bulk-archive__note {
+.confirm-dialog__note {
   color: var(--r-text2);
   font-size: 12px;
   line-height: 1.5;

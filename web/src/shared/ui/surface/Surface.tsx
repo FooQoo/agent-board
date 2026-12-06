@@ -2,7 +2,7 @@ import { CloseButton } from '@/shared/ui/button';
 import { type ReactNode, type Ref, useState } from 'react';
 import { restoreBoardFocus } from '../../lib/modals/modalSwitch';
 import { useExclusiveModal } from '../../lib/modals/useExclusiveModal';
-import { Dialog, DialogContent, DialogTitle } from '../dialog';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../dialog';
 import { Drawer } from '../drawer';
 import '../../styles/modal.css';
 import './surface.css';
@@ -28,6 +28,11 @@ export function Surface({
   returnFocusTo,
   overlayClassName,
   initialFocusSelector = '.surface__body',
+  closeButton = true,
+  closeOnOutside = true,
+  busy,
+  description,
+  descriptionClassName,
   children,
 }: {
   kind: 'dialog' | 'sheet';
@@ -60,7 +65,16 @@ export function Surface({
   overlayClassName?: string;
   /** What takes the focus on open: the first match inside the surface (the body by default). */
   initialFocusSelector?: string;
-  children: ReactNode;
+  /** False for a dialog that closes only through its own buttons (a confirmation). */
+  closeButton?: boolean;
+  /** False for a dialog that a press outside it does not close. */
+  closeOnOutside?: boolean;
+  /** Something the dialog started is running. */
+  busy?: boolean;
+  /** The line under a dialog's title that describes it (its accessible description). */
+  description?: ReactNode;
+  descriptionClassName?: string;
+  children?: ReactNode;
 }) {
   // Where the focus was when the dialog opened (the button that opened it).
   const [opener] = useState(() => document.activeElement);
@@ -100,7 +114,9 @@ export function Surface({
         className={`modal surface-modal ${className}`.trim()}
         showCloseButton={false}
         overlayClassName={overlayClassName}
-        aria-describedby={undefined}
+        {...(description === undefined ? { 'aria-describedby': undefined } : {})}
+        aria-busy={busy || undefined}
+        onPointerDownOutside={closeOnOutside ? undefined : (event) => event.preventDefault()}
         onOpenAutoFocus={(event) => {
           // The dialog itself takes the focus, so no button shows a ring on open; a surface that
           // names a target (the checked radio, say) focuses that instead.
@@ -139,8 +155,17 @@ export function Surface({
           ) : (
             <DialogTitle className="modal__title">{title}</DialogTitle>
           )}
-          <CloseButton className="modal__close" aria-label={closeLabel} onClick={onClose} />
+          {closeButton && (
+            <CloseButton className="modal__close" aria-label={closeLabel} onClick={onClose} />
+          )}
         </div>
+        {description !== undefined && (
+          <DialogDescription
+            className={['surface__description', descriptionClassName].filter(Boolean).join(' ')}
+          >
+            {description}
+          </DialogDescription>
+        )}
         <div className="surface__body" ref={bodyRef}>
           {children}
         </div>

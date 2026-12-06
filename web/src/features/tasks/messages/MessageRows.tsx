@@ -1,6 +1,7 @@
 import { type RefObject, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Message } from '@/shared/data/api/contracts';
+import { ownSwipeArea } from '@/shared/ui/drawer-gesture';
 import {
   type PullState,
   REFRESHING_HEIGHT,
@@ -51,19 +52,7 @@ function SwipeRows({
     ignore: () => Boolean(window.getSelection()?.toString()),
   });
   return (
-    <div
-      className="message-list__viewport"
-      ref={viewportRef}
-      data-base-ui-swipe-ignore=""
-      onPointerDown={(event) => event.stopPropagation()}
-      onPointerMove={(event) => event.stopPropagation()}
-      onPointerUp={(event) => event.stopPropagation()}
-      onPointerCancel={(event) => event.stopPropagation()}
-      onTouchStart={(event) => event.stopPropagation()}
-      onTouchMove={(event) => event.stopPropagation()}
-      onTouchEnd={(event) => event.stopPropagation()}
-      onTouchCancel={(event) => event.stopPropagation()}
-    >
+    <div className="message-list__viewport" ref={viewportRef} {...ownSwipeArea}>
       <div className="message-list__track">
         {tabs.map((id) => (
           <div

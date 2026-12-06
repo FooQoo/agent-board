@@ -1,21 +1,11 @@
 import { Trash2Icon } from 'lucide-react';
-import { type CSSProperties, type ReactNode, useRef } from 'react';
-import {
-  actionsWidth,
-  type RevealSide,
-  revealOffset,
-  revealProgress,
-} from '@/shared/lib/gesture/cardReveal';
-import { useCardGesture } from '@/shared/lib/gesture/useCardGesture';
-import { RowButton } from '@/shared/ui/row-button';
-import { SpinnerIcon } from '@/shared/ui/spinner/Spinner';
-import '@/shared/styles/swipe-card.css';
+import type { ReactNode } from 'react';
+import { SwipeRow } from '@/shared/ui/swipe-row/SwipeRow';
 
 /**
- * A row of the Messages list that a left swipe takes to a trash tile: the board card's own swipe
- * (`useCardGesture` slides the row left, and the tile grows from a dot, drawn with the
- * `swipe-card__*` styles). A tap that ends a swipe is not a click: the content gets
- * `consumesClick` to ask. A rightward move is always left to the tab swipe.
+ * A row of the Messages list that a left swipe takes to a trash tile: the shared swipe row with one
+ * tile on the right. A tap that ends a swipe is not a click: the content gets `consumesClick` to
+ * ask. A rightward move is always left to the tab swipe.
  *
  * Without `hold` the gesture is always armed, so a leftward move that starts on the row belongs
  * to the row: the summaries on a phone. With `hold` the row works as a board card does: a hold
@@ -49,62 +39,30 @@ export function SwipeTrash({
   itemKey?: string;
   children: (gesture: { consumesClick: () => boolean }) => ReactNode;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const side: RevealSide | null = revealed ? 'right' : null;
-  const rightWidth = actionsWidth(1);
-  const { drag, consumesClick, handlers } = useCardGesture(ref, {
-    revealed: side,
-    onRevealChange: (next) => onReveal(next === 'right'),
-    armed: hold?.armed ?? true,
-    onArm: hold?.onArm ?? (() => {}),
-    leftWidth: 0,
-    rightWidth,
-    disabled: busy,
-    // A swipe to the right belongs to the tab swipe; only a swipe to the left opens the trash.
-    swipeRight: false,
-  });
-  const offset = drag ?? revealOffset(side, 0, rightWidth);
   return (
-    <div
-      ref={ref}
-      className="swipe-card"
-      data-swipe-card={itemKey}
-      data-armed={hold?.armed || undefined}
-      data-dragging={drag !== null || undefined}
-      {...handlers}
+    <SwipeRow
+      right={[
+        {
+          id: 'trash',
+          label,
+          icon: <Trash2Icon aria-hidden="true" />,
+          danger: true,
+          busy,
+          onClick: onDismiss,
+        },
+      ]}
+      revealed={revealed ? 'right' : null}
+      onRevealChange={(next) => onReveal(next === 'right')}
+      armed={hold?.armed}
+      onArm={hold?.onArm}
+      disabled={busy}
+      // A swipe to the right belongs to the tab swipe; only a swipe to the left opens the trash.
+      swipeRight={false}
+      itemKey={itemKey}
+      closeOnTap={false}
+      bodyClassName={bodyClassName}
     >
-      <div
-        className="swipe-card__actions"
-        data-side="right"
-        data-revealed={offset < 0 || undefined}
-        style={
-          {
-            width: `${offset < 0 ? Math.min(rightWidth, Math.abs(offset)) : 0}px`,
-            '--reveal': offset < 0 ? revealProgress(offset, rightWidth) : 0,
-          } as CSSProperties
-        }
-      >
-        <RowButton
-          type="button"
-          data-swipe-action
-          data-busy={busy ? '' : undefined}
-          className="swipe-card__tile swipe-card__tile--archive"
-          tabIndex={revealed ? 0 : -1}
-          aria-hidden={!revealed}
-          aria-label={label}
-          aria-busy={busy || undefined}
-          disabled={busy}
-          onClick={onDismiss}
-        >
-          {busy ? <SpinnerIcon size="inherit" /> : <Trash2Icon aria-hidden="true" />}
-        </RowButton>
-      </div>
-      <div
-        className={`swipe-card__body ${bodyClassName}`}
-        style={offset !== 0 ? { transform: `translateX(${offset}px)` } : undefined}
-      >
-        {children({ consumesClick })}
-      </div>
-    </div>
+      {children}
+    </SwipeRow>
   );
 }
