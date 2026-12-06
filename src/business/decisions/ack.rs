@@ -4,7 +4,7 @@
 use chrono::{DateTime, Utc};
 
 use super::message_change;
-use crate::business::decisions::record::{Message, RequestView, read_message};
+use super::record::{Message, RequestView, read_message};
 use crate::business::store::FileStore;
 use crate::business::store::model::HistoryRecord;
 use crate::business::store::ops::save::save_changes;
@@ -78,7 +78,7 @@ impl FileStore {
         request.delivery.delivered_at.get_or_insert(at);
         request.delivery.acknowledged_at = Some(at);
         request.accepted_at.get_or_insert(at);
-        let title = crate::business::decisions::message::title_of(&request.body);
+        let title = super::message::title_of(&request.body);
         let language = self.history_language(project, &task)?;
         task.history.push(HistoryRecord {
             at,

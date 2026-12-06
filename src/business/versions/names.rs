@@ -1,15 +1,15 @@
 //! Checking version names against a project's list, and recording a task's planned version.
 
+use super::releases::{effective_release, listed_versions};
 use crate::business::store::{layout, reader};
-use crate::business::versions::releases::{effective_release, listed_versions};
 use crate::domain::{ProjectId, validate_version_name};
 use crate::error::CliError;
 
 use chrono::{DateTime, Utc};
 
+use super::VersionChoice;
 use crate::business::store::model::{HistoryRecord, TaskFile};
 use crate::business::store::ops::{reason_or_default, stamp};
-use crate::business::versions::VersionChoice;
 
 fn invalid(message: impl Into<String>) -> CliError {
     CliError::InvalidArgument {

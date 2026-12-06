@@ -5,14 +5,12 @@
 
 use chrono::{DateTime, Utc};
 
+use super::VersionChoice;
+use super::release_text::{self, SpliceError};
+use super::releases::{create_release_file, effective_release, listed_versions};
 use crate::business::store::history_language::HistoryLanguage;
 use crate::business::store::ops::lock_project;
 use crate::business::store::{FileStore, io, layout, reader};
-use crate::business::versions::VersionChoice;
-use crate::business::versions::release_text::{self, SpliceError};
-use crate::business::versions::releases::{
-    create_release_file, effective_release, listed_versions,
-};
 use crate::domain::{ProjectId, validate_version_name};
 use crate::error::CliError;
 

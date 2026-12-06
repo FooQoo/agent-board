@@ -3,8 +3,8 @@
 
 use chrono::{DateTime, Utc};
 
+use super::record::{Message, MessageState, QaIndex};
 use super::{broken_file_error, message_change};
-use crate::business::decisions::record::{Message, MessageState, QaIndex};
 use crate::business::store::FileStore;
 use crate::business::store::frontmatter::compose_questions;
 use crate::business::store::history::{ParseMode, parse_task};

@@ -4,9 +4,7 @@
 use chrono::{DateTime, Utc};
 
 use super::message_change;
-use crate::business::decisions::record::{
-    Message, MessageState, QaIndex, QuestionView, RequestView, read_message,
-};
+use super::record::{Message, MessageState, QaIndex, QuestionView, RequestView, read_message};
 use crate::business::store::FileStore;
 use crate::business::store::history::{ParseMode, parse_task};
 use crate::business::store::ops::save::save_changes;
@@ -188,7 +186,7 @@ impl FileStore {
         &self,
         project: &ProjectId,
         project_dir: &std::path::Path,
-        answered: &[crate::business::decisions::record::Question],
+        answered: &[super::record::Question],
         now: DateTime<Utc>,
     ) -> Result<(), CliError> {
         let shared = self.shared_dir();

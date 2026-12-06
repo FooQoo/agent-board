@@ -100,7 +100,7 @@ impl FileStore {
         let task = model::TaskFile {
             epic_id: epic.map(|value| value.to_string()),
             attachments: stored_attachments,
-            ..crate::business::tasks::new_task_file(crate::business::tasks::NewTaskFields {
+            ..super::new_task_file(super::NewTaskFields {
                 id,
                 title,
                 assignee: crate::domain::Assignee::Ai,
@@ -117,8 +117,7 @@ impl FileStore {
         // The card starts in Todo, so it needs what a send needs. A request carries no acceptance
         // conditions of its own, so it is refused until the planning gives it some.
         let full_body = super::ready::ready_text(id, &full_body, language)?.unwrap_or(full_body);
-        let markdown =
-            crate::business::tasks::new_task_markdown(shared, &project_dir, &task, &full_body)?;
+        let markdown = super::new_task_markdown(shared, &project_dir, &task, &full_body)?;
         let mut assets = Vec::with_capacity(request.images.len());
         for (image, (media_type, _)) in request.images.iter().zip(&attachments) {
             let ext = layout::asset_extension(media_type)

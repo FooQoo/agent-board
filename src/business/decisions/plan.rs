@@ -5,9 +5,7 @@
 use chrono::{DateTime, Utc};
 
 use super::message_change;
-use crate::business::decisions::record::{
-    Message, MessageState, Plan, PlanState, RequestView, read_message,
-};
+use super::record::{Message, MessageState, Plan, PlanState, RequestView, read_message};
 use crate::business::store::FileStore;
 use crate::business::store::ops::save::save_changes;
 use crate::business::store::ops::{lock_project, stamp};

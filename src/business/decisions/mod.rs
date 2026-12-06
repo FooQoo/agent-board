@@ -35,7 +35,7 @@ pub use send::{RequestImage, SendRequestInput};
 
 use std::path::Path;
 
-use crate::business::decisions::record::{Message, QaIndex, render_message};
+use self::record::{Message, QaIndex, render_message};
 use crate::business::store::history::{ParseMode, parse_task};
 use crate::business::store::io;
 use crate::business::store::model::{Choice, TaskFile};

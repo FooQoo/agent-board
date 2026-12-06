@@ -5,11 +5,11 @@ use chrono::{DateTime, Utc};
 use super::answer_images::{free_names, place_images, remove_placed};
 use super::history_images::qualify_attachment_refs;
 use super::read::views_locked;
-use super::send::{RequestImage, checked_images};
-use super::{broken_file_error, message_change, referrers};
-use crate::business::decisions::record::{
+use super::record::{
     self, AnswerVia, Message, MessageState, QaIndex, Question, QuestionView, Reply,
 };
+use super::send::{RequestImage, checked_images};
+use super::{broken_file_error, message_change, referrers};
 use crate::business::store::FileStore;
 use crate::business::store::model::HistoryRecord;
 use crate::business::store::ops::save::{BatchFailure, save_changes_reporting};

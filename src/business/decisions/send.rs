@@ -5,7 +5,7 @@ use std::fs;
 
 use chrono::{DateTime, Utc};
 
-use crate::business::decisions::record::{
+use super::record::{
     self, Delivery, MAX_REQUEST_CHARS, Message, Request, RequestView, check_message, render_message,
 };
 use crate::business::store::FileStore;

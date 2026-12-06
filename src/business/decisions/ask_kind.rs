@@ -1,6 +1,6 @@
 //! What the kind of a question changes in how it is stored.
 
-use crate::business::decisions::record::{NOTICE_OK, QuestionKind, notice_choices};
+use super::record::{NOTICE_OK, QuestionKind, notice_choices};
 use crate::business::store::model::Choice;
 use crate::business::store::validate;
 use crate::error::CliError;

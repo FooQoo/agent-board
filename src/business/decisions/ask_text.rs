@@ -1,6 +1,6 @@
 //! The words of `message ask`: an urgent question's reason and the history entry of a question.
 
-use crate::business::decisions::record::Question;
+use super::record::Question;
 use crate::error::CliError;
 
 /// The reason of an urgent question, trimmed to one line; it is required and at most 500

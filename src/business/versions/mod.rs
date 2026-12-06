@@ -13,15 +13,13 @@ pub use release_doc::ReleaseDoc;
 
 use chrono::{DateTime, Utc};
 
+use self::releases::{create_release_file, effective_release, listed_versions};
 use crate::business::epics::read_epic_file;
 use crate::business::store::FileStore;
 use crate::business::store::model::{ProjectFile, TaskFile, TaskView};
 use crate::business::store::ops::{lock_project, save_project, save_task_planning};
 use crate::business::store::reader;
 use crate::business::store::validate::EpicId;
-use crate::business::versions::releases::{
-    create_release_file, effective_release, listed_versions,
-};
 use crate::domain::{Actor, Changed, Draft, ProjectId, validate_version_name};
 use crate::error::CliError;
 use names::resolve;
@@ -276,6 +274,6 @@ impl FileStore {
             return Ok(false);
         }
         let language = self.history_language(project, task)?;
-        crate::business::versions::names::apply_version_in(task, target, language, now)
+        self::names::apply_version_in(task, target, language, now)
     }
 }

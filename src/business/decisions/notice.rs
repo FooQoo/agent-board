@@ -3,7 +3,7 @@
 use chrono::{DateTime, Utc};
 
 use super::message_change;
-use crate::business::decisions::record::{Message, QaIndex};
+use super::record::{Message, QaIndex};
 use crate::business::store::FileStore;
 use crate::business::store::ops::save::save_changes;
 use crate::business::store::ops::{lock_project, stamp};

@@ -3,8 +3,8 @@
 
 use chrono::{DateTime, Utc};
 
+use super::record::{Message, MessageState, MessageView, read_message};
 use super::{message_change, referrers};
-use crate::business::decisions::record::{Message, MessageState, MessageView, read_message};
 use crate::business::store::FileStore;
 use crate::business::store::model::HistoryRecord;
 use crate::business::store::ops::save::save_changes;

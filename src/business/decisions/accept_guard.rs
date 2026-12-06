@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use crate::business::decisions::record::Question;
+use super::record::Question;
 use crate::business::store::FileStore;
 use crate::business::store::history::{ParseMode, parse_task};
 use crate::business::store::reader;

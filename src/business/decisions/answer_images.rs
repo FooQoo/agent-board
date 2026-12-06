@@ -1,6 +1,6 @@
 //! The images of an answer: written next to the question's own images before the reply is saved.
 
-use crate::business::decisions::record::{self, Question};
+use super::record::{self, Question};
 use crate::business::store::{io, layout};
 use crate::error::CliError;
 

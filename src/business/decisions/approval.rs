@@ -4,7 +4,7 @@
 use chrono::{DateTime, Utc};
 
 use super::message_change;
-use crate::business::decisions::record::{
+use super::record::{
     self, Approval, MAX_OPEN_APPROVALS, Message, QaIndex, Question, approval_choices, body_of,
     question_defect, urgent_reason,
 };

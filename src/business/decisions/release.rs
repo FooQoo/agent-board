@@ -3,10 +3,8 @@
 use chrono::{DateTime, Utc};
 
 use super::history_images::qualify_attachment_refs;
+use super::record::{self, Message, MessageState, Question, message_ids, read_message};
 use super::{message_change, options_line, referrers};
-use crate::business::decisions::record::{
-    self, Message, MessageState, Question, message_ids, read_message,
-};
 use crate::business::store::FileStore;
 use crate::business::store::model::HistoryRecord;
 use crate::business::store::ops::save::save_changes;

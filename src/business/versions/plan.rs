@@ -3,13 +3,13 @@
 
 use chrono::{DateTime, Utc};
 
+use super::names::resolve;
+use super::{EpicVersionSet, VersionChoice};
 use crate::business::store::FileStore;
 use crate::business::store::model::TaskView;
 use crate::business::store::ops::{lock_project, save_task_planning};
 use crate::business::store::reader;
 use crate::business::store::validate::EpicId;
-use crate::business::versions::names::resolve;
-use crate::business::versions::{EpicVersionSet, VersionChoice};
 use crate::domain::Column;
 use crate::error::CliError;
 

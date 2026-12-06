@@ -3,12 +3,12 @@
 
 use chrono::{DateTime, Utc};
 
+use super::releases::{effective_release, listed_versions};
 use crate::business::store::FileStore;
 use crate::business::store::history_language::HistoryLanguage;
 use crate::business::store::layout;
 use crate::business::store::model::{HistoryRecord, ProjectFile, TaskFile, TaskMetadata};
 use crate::business::store::reader;
-use crate::business::versions::releases::{effective_release, listed_versions};
 use crate::domain::{Actor, Assignee, Column, NewTask, ProjectId, compare_versions};
 use crate::error::CliError;
 

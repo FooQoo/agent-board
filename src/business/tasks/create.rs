@@ -223,7 +223,7 @@ impl FileStore {
             .unwrap_or_else(|| HistoryLanguage::infer(&body, &title));
         // A card created straight in Todo or Doing is sent at once, so it needs what a send needs.
         let body = if lane != Column::Backlog && new.assignee == crate::domain::Assignee::Ai {
-            crate::business::tasks::ready::ready_text(id, &body, language)?.unwrap_or(body)
+            super::ready::ready_text(id, &body, language)?.unwrap_or(body)
         } else {
             body
         };

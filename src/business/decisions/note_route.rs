@@ -1,6 +1,6 @@
 //! Finding the question a request sent to a card answers.
 
-use crate::business::decisions::record::{QuestionStatus, QuestionView};
+use super::record::{QuestionStatus, QuestionView};
 use crate::business::store::FileStore;
 use crate::domain::ProjectId;
 use crate::error::CliError;

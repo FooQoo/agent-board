@@ -5,7 +5,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::business::decisions::record::{
+use super::record::{
     PlanState, PlanView, QuestionStatus, QuestionView, RequestStatus, RequestView,
 };
 use crate::business::store::reader::ProjectSnapshot;

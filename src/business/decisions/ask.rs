@@ -5,11 +5,9 @@ use chrono::{DateTime, Utc};
 use super::ask_kind::choices_for;
 use super::ask_text::{asked_text, urgent_reason};
 use super::history_images::qualify_attachment_refs;
+use super::record::{self, MAX_QUESTIONS, Message, Question, QuestionKind, question_defect};
 use super::send::{RequestImage, checked_images, stage_images};
 use super::{message_change, options_line};
-use crate::business::decisions::record::{
-    self, MAX_QUESTIONS, Message, Question, QuestionKind, question_defect,
-};
 use crate::business::store::FileStore;
 use crate::business::store::frontmatter::compose_questions;
 use crate::business::store::history::{ParseMode, parse_task};
