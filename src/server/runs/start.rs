@@ -12,7 +12,8 @@ use crate::server::epic_order::order_blocker;
 
 use super::agent::resolve_run_agent;
 use super::blockers::{RunBlock, run_blocker_except};
-use super::session::{CardRun, choose_session, enqueue_prepared, prepare_card_run};
+use super::enqueue::{enqueue_prepared, prepare_card_run};
+use super::session::{CardRun, choose_session};
 use super::workspace::card_workspace;
 use super::{RUN_START_LOCK, now_secs};
 
@@ -169,9 +170,37 @@ pub(crate) fn start_card_run_with(
         };
         refused(kind, e.reason)
     })?;
+    // A card that ran before, stopped or not, resumes its saved session when the same agent
+    // runs it again (see `session`).
+    let choice = choose_session(state, project, task_id, provider, &agent_id)
+        .map_err(StartError::Runtime)?;
+    // Why the run stopped, as the run state derived it, becomes a short note in the first
+    // message and one line in the card's history (see `resume_note`).
+    let note = super::resume_note::note_for(state, project, &task, provider, options.recovery);
+    let run = CardRun {
+        project,
+        project_name: &project_name,
+        workspace: &workspace,
+        task_id,
+        title: &task.title,
+        description: &task.description,
+        rank: task.position,
+        provider,
+        agent_id: &agent_id,
+        brief: None,
+        note: note.as_ref(),
+    };
+    // What git and the earlier logs say is read here too, before the lock.
+    let prepared = prepare_card_run(state, &run, &choice);
     let _guard = RUN_START_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(reason) = start_blocker(state, project, task_id, takeover) {
         return Err(refused(Refusal::Busy, reason));
+    }
+    // A card moved out of Todo or Doing meanwhile does not run.
+    let now =
+        crate::runtime::run_state::view::task(&files, project, task_id).map_err(StartError::Cli)?;
+    if let Some(reason) = super::blockers::lane_blocker(&now) {
+        return Err(refused(Refusal::Lane, reason));
     }
     // A run that only waits to start gives way to the run of another agent a person or the board
     // chose. It keeps the workspace reserved, so the checks leave its reservation out, and it is
@@ -203,29 +232,6 @@ pub(crate) fn start_card_run_with(
     {
         let _ = files.assign_task_agent(project, task_id, Some(&agent_id), crate::clock::now());
     }
-    // A card that ran before, stopped or not, resumes its saved session when the same agent
-    // runs it again (see `session`).
-    let choice = choose_session(state, project, task_id, provider, &agent_id)
-        .map_err(StartError::Runtime)?;
-    // Why the run stopped, as the run state derived it, becomes a short note in the first
-    // message and one line in the card's history (see `resume_note`).
-    let note = super::resume_note::note_for(state, project, &task, provider, options.recovery);
-    let run = CardRun {
-        project,
-        project_name: &project_name,
-        workspace: &workspace,
-        task_id,
-        title: &task.title,
-        description: &task.description,
-        rank: task.position,
-        provider,
-        agent_id: &agent_id,
-        brief: None,
-        note: note.as_ref(),
-    };
-    // Everything the new run starts with is worked out before the waiting run gives way, so a
-    // start that fails here leaves the waiting run queued.
-    let prepared = prepare_card_run(state, &run, &choice).map_err(StartError::Runtime)?;
     // The run that waits gives way to this one. One that started meanwhile keeps the card, so a
     // second run is never queued beside it.
     if let Some(work) = waiting {

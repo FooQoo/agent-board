@@ -19,8 +19,9 @@ use crate::server::epic_run::progress::render;
 use super::RUN_START_LOCK;
 use super::agent::provider_for_tool;
 use super::blockers::{RunBlock, duplicate_run_blocker, run_blocker};
+use super::enqueue::enqueue_card_run;
 use super::resume_note::{Recovery, Stop, build as resume_note};
-use super::session::{CardRun, SessionChoice, choose_session, enqueue_card_run};
+use super::session::{CardRun, SessionChoice, choose_session};
 use super::workspace::card_workspace;
 
 /// Why the epic's run did not start.

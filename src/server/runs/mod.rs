@@ -15,6 +15,7 @@
 pub(crate) mod agent;
 pub(crate) mod blockers;
 pub(crate) mod brief;
+pub(crate) mod enqueue;
 pub(crate) mod epic_start;
 pub(crate) mod note_resume;
 pub(crate) mod notes;

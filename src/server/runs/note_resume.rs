@@ -14,8 +14,9 @@ use crate::server::AppState;
 
 use super::agent::resolve_card_agent;
 use super::blockers::{RunBlock, duplicate_run_blocker, lane_blocker, run_blocker};
+use super::enqueue::enqueue_card_run;
 use super::notes::pending_notes;
-use super::session::{CardRun, choose_session, enqueue_card_run};
+use super::session::{CardRun, choose_session};
 use super::start::{Refusal, StartError};
 use super::workspace::card_workspace;
 use super::{RUN_START_LOCK, now_secs};
