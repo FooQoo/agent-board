@@ -6,11 +6,11 @@ use chrono::{DateTime, Utc};
 use super::epic::read_epic_file;
 pub(super) use super::version_names::resolve;
 use super::version_plan::EpicVersionScope;
-use super::{lock_project, reason_or_default, save_project, save_task_planning, stamp};
+use super::{lock_project, save_project, save_task_planning};
 use crate::domain::{Actor, Changed, Draft, ProjectId, validate_version_name};
 use crate::error::CliError;
 use crate::file_store::FileStore;
-use crate::file_store::model::{HistoryRecord, ProjectFile, TaskFile, TaskView};
+use crate::file_store::model::{ProjectFile, TaskFile, TaskView};
 use crate::file_store::reader;
 use crate::file_store::releases::{create_release_file, effective_release, listed_versions};
 use crate::file_store::validate::EpicId;
@@ -262,27 +262,7 @@ impl FileStore {
         if task.planned_version == target {
             return Ok(false);
         }
-        let at = stamp(now);
         let language = self.history_language(project, task)?;
-        let from = task.planned_version.take();
-        let english = format!(
-            "Changed planned version from {} to {}.",
-            from.as_deref().unwrap_or("none"),
-            target.as_deref().unwrap_or("none")
-        );
-        let japanese = format!(
-            "リリース予定のバージョンを{}から{}に変更しました。",
-            from.as_deref().unwrap_or("なし"),
-            target.as_deref().unwrap_or("なし")
-        );
-        let reason = reason_or_default(None, language.text(&english, &japanese).to_owned())?;
-        task.history.push(HistoryRecord {
-            at,
-            reason,
-            by: crate::file_store::writer::by(),
-        });
-        task.planned_version = target;
-        task.updated_at = at;
-        Ok(true)
+        super::version_names::apply_version_in(task, target, language, now)
     }
 }

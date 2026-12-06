@@ -51,7 +51,7 @@ pub use ops::{
     OrchestratorView, PlanningAgent, RunCards, RunScope, RunsBoardWork, STALE_RUN_SECONDS,
     SessionWrites, Verified, enter_session_writes,
 };
-pub use ops::{DeleteScope, Reporter, RunReport};
+pub use ops::{DeleteScope, EditTarget, EditText, Reporter, RunReport, TaskCreate, TaskEdit};
 pub use ops::{EpicVersionPlan, EpicVersionScope, SkipReason};
 use reader::ProjectSnapshot;
 

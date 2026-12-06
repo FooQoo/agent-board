@@ -16,11 +16,20 @@ use crate::file_store::model::{TaskFile, TaskView};
 use crate::file_store::reader;
 use crate::file_store::validate;
 
+use super::super::epic::set_epic_in;
 use super::super::save::create_task_folder;
+use super::super::version_names::apply_version_in;
 use super::super::{
     HistoryKind, Transition, lane_end, lock_project, save_project, stamp, transition_event,
 };
 use super::{normalize_description, view};
+
+/// Where a new task goes: its lane, and the epic and planned version it starts with.
+pub(super) struct Placement {
+    pub lane: Column,
+    pub epic: Option<String>,
+    pub plan: Option<String>,
+}
 
 /// The `TASK.md` of a new task: `body` with the creation history composed in, result plans given
 /// their IDs, and the planned version written.
@@ -169,6 +178,33 @@ impl FileStore {
         release_notes_version: Option<String>,
         now: DateTime<Utc>,
     ) -> Result<TaskView, CliError> {
+        let placement = Placement {
+            lane,
+            epic: None,
+            plan: None,
+        };
+        self.create_task_locked_with(
+            project_dir,
+            project,
+            new,
+            placement,
+            release_notes_version,
+            now,
+        )
+    }
+
+    /// [`FileStore::create_task_locked`] with the epic and the planned version, checked by the
+    /// caller, set in the same save.
+    pub(super) fn create_task_locked_with(
+        &self,
+        project_dir: &Path,
+        project: &ProjectId,
+        new: NewTask,
+        placement: Placement,
+        release_notes_version: Option<String>,
+        now: DateTime<Utc>,
+    ) -> Result<TaskView, CliError> {
+        let lane = placement.lane;
         let title = validate_title(&new.title)?;
         let description = normalize_description(&new.description)?;
         let shared = self.shared_dir();
@@ -198,7 +234,7 @@ impl FileStore {
         } else {
             None
         };
-        let task = TaskFile {
+        let mut task = TaskFile {
             draft: new.draft,
             planned_version: release_notes_version.clone(),
             release_notes_version,
@@ -213,6 +249,12 @@ impl FileStore {
                 language,
             })?
         };
+        if placement.epic.is_some() {
+            set_epic_in(&mut task, placement.epic, language, now)?;
+        }
+        if placement.plan.is_some() {
+            apply_version_in(&mut task, placement.plan, language, now)?;
+        }
         file.next_task_id = id
             .checked_add(1)
             .ok_or_else(|| io::write_error("project.json", "The task number overflowed."))?;

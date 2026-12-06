@@ -15,7 +15,7 @@ use crate::domain::{Actor, Draft};
 use crate::error::CliError;
 use crate::file_store::frontmatter::{self, AcceptanceItem, ResultPlan};
 use crate::file_store::validate::{self, EpicId};
-use crate::file_store::{DraftSave, TaskTextParts};
+use crate::file_store::{DraftSave, EditTarget, EditText, TaskEdit, TaskTextParts};
 use crate::server::AppState;
 use crate::server::request::StrictJson;
 use crate::server::response::{error_response, runtime_error_response};
@@ -115,33 +115,34 @@ pub(super) async fn edit_task(
     let finalize = DraftSave {
         target: finalize_target(input.finalize, input.draft),
     };
+    // The same edit as the command line's `edit`; the board edits a person's draft.
     let result = with_request_files(&state, &headers, move |store| {
-        if input.body.is_some() || input.acceptance.is_some() || input.result_plans.is_some() {
-            if input.description.is_some() {
-                return Err(whole_or_parts());
-            }
-            store.edit_draft_task_parts_to(
-                &project_id,
-                id,
-                input.title.as_deref(),
-                TaskTextParts {
+        let text =
+            if input.body.is_some() || input.acceptance.is_some() || input.result_plans.is_some() {
+                if input.description.is_some() {
+                    return Err(whole_or_parts());
+                }
+                EditText::Parts(TaskTextParts {
                     body: input.body.as_deref(),
                     acceptance: input.acceptance.as_deref(),
                     result_plans: input.result_plans.as_deref(),
-                },
-                finalize,
-                crate::clock::now(),
-            )
-        } else {
-            store.edit_draft_task_to(
-                &project_id,
-                id,
-                input.title.as_deref(),
-                input.description.as_deref(),
-                finalize,
-                crate::clock::now(),
-            )
-        }
+                })
+            } else {
+                EditText::Whole(input.description.as_deref())
+            };
+        store.edit_task_with(
+            &project_id,
+            id,
+            TaskEdit {
+                title: input.title.as_deref(),
+                text,
+                epic: None,
+                plan: None,
+                actor: Actor::Human,
+            },
+            EditTarget::Draft(finalize),
+            crate::clock::now(),
+        )
     })
     .await;
     changed_task_response(&state, result)
@@ -260,12 +261,17 @@ pub(super) async fn set_task_epic(
             Err(error) => return runtime_error_response(&error),
         },
     };
+    // The same edit as the command line's `edit --epic`, as a person.
     let result = with_request_files(&state, &headers, move |store| {
-        store.set_task_epic(
+        store.edit_task_with(
             &project_id,
             id,
-            epic.as_ref(),
-            Actor::Human,
+            TaskEdit {
+                epic: Some(epic),
+                actor: Actor::Human,
+                ..TaskEdit::default()
+            },
+            EditTarget::Card,
             crate::clock::now(),
         )
     })

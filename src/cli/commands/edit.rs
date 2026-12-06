@@ -3,31 +3,14 @@ use crate::cli::{Context, Outcome};
 use crate::domain::Actor;
 use crate::error::CliError;
 use crate::file_store::validate::EpicId;
+use crate::file_store::{EditTarget, EditText, TaskEdit};
 use serde_json::json;
 
+/// `edit`: the title, the text, the epic, and the planned version in one save, through the same
+/// edit as the board's. The store makes every check before anything is written.
 pub fn run(ctx: &mut Context, args: &EditArgs) -> Result<Outcome, CliError> {
     let mut stdin = std::io::stdin();
     let description = args.description.resolve(&mut stdin)?;
-    {
-        let shared = ctx.files.shared_dir();
-        // The limits are checked first, so a text that is too long says so in any language.
-        if let Some(title) = &args.title {
-            crate::domain::validate_title(title)?;
-            crate::content_language::ensure(shared, &[title])?;
-        }
-        if let Some(text) = &description {
-            crate::domain::normalize_and_validate_description(
-                &crate::file_store::frontmatter::parse(text).body,
-            )?;
-            let previous = ctx
-                .files
-                .task(ctx.project_id()?, args.id)
-                .ok()
-                .map(|t| t.description);
-            crate::content_language::ensure_document(shared, [text.as_str()], previous.as_deref())?;
-        }
-    }
-    // The target epic is checked first, so a wrong EPIC-ID changes nothing.
     let epic: Option<Option<EpicId>> = if args.clear_epic {
         Some(None)
     } else if let Some(raw) = &args.epic {
@@ -35,57 +18,25 @@ pub fn run(ctx: &mut Context, args: &EditArgs) -> Result<Outcome, CliError> {
     } else {
         None
     };
+    let plan = args.plan.choice()?;
     let project = ctx.project_id()?.clone();
-    if let Some(Some(id)) = &epic {
-        ctx.files.epic(&project, id)?;
-    }
-    let plan = match args.plan.choice()? {
-        Some(choice) => Some(ctx.files.resolve_version_choice(&project, &choice)?),
-        None => None,
-    };
-    let mut changed = false;
-    let mut task = None;
-    if args.title.is_some() || description.is_some() {
-        let result = ctx.files.edit_task(
-            &project,
-            args.id,
-            args.title.as_deref(),
-            description.as_deref(),
-            ctx.clock.now(),
-        )?;
-        changed |= result.changed;
-        task = Some(result.value);
-    }
-    if let Some(target) = &epic {
-        let result = ctx.files.set_task_epic(
-            &project,
-            args.id,
-            target.as_ref(),
-            Actor::Ai,
-            ctx.clock.now(),
-        )?;
-        changed |= result.changed;
-        task = Some(result.value);
-    }
-    // The plan goes last: it is the one change a Done task accepts, so an edit that also
-    // touches another field is refused before anything is saved.
-    if let Some(choice) = &plan {
-        let result = ctx.files.set_task_planned_version(
-            &project,
-            args.id,
-            choice,
-            Actor::Ai,
-            ctx.clock.now(),
-        )?;
-        changed |= result.changed;
-        task = Some(result.value);
-    }
-    let task = match task {
-        Some(task) => task,
-        None => crate::runtime::run_state::view::task(&ctx.files, &project, args.id)?,
-    };
+    let result = ctx.files.edit_task_with(
+        &project,
+        args.id,
+        TaskEdit {
+            title: args.title.as_deref(),
+            text: EditText::Whole(description.as_deref()),
+            epic,
+            plan,
+            actor: Actor::Ai,
+        },
+        EditTarget::Card,
+        ctx.clock.now(),
+    )?;
+    let mut task = result.value;
+    crate::runtime::run_state::view::put_on_task(ctx.files.shared_dir(), &project, &mut task);
     Ok(Outcome {
-        changed,
+        changed: result.changed,
         human: format!("Updated #{}.\n", args.id),
         json: json!({"task": task}),
     })
