@@ -231,14 +231,19 @@ pub(super) async fn create_task_multipart(
     let additions = payload.additions;
     let result = with_request_files(&state, &headers, move |store| {
         let now = crate::clock::now();
-        let task = store.create_task(
+        let task = store.create_task_with(
             &project_id,
-            NewTask {
-                title,
-                description,
-                assignee,
-                actor: Actor::Human,
-                draft,
+            crate::file_store::TaskCreate {
+                task: NewTask {
+                    title,
+                    description,
+                    assignee,
+                    actor: Actor::Human,
+                    draft,
+                },
+                lane: crate::domain::Column::Todo,
+                epic: None,
+                plan: None,
             },
             now,
         )?;

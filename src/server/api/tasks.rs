@@ -1,4 +1,4 @@
-//! Task routes: create, move, reorder, and the run state.
+//! Task routes: move, reorder, and the run state. The create is in `task_create`.
 
 use std::sync::Arc;
 
@@ -7,10 +7,8 @@ use axum::http::{HeaderMap, StatusCode};
 use axum::response::Response;
 use serde::Deserialize;
 
-use super::task_edit::create_description;
-use crate::domain::{Actor, Assignee, ChangeContext, Changed, Column, Draft, NewTask, RunState};
+use crate::domain::{Actor, ChangeContext, Changed, Column, RunState};
 use crate::error::CliError;
-use crate::file_store::frontmatter::{AcceptanceItem, ResultPlan};
 use crate::file_store::model::TaskView;
 use crate::server::AppState;
 use crate::server::request::ApiJson;
@@ -19,28 +17,6 @@ use crate::server::response::{
 };
 use crate::server::store::{parse_project_id, refresh_index, with_files, with_request_files};
 
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub(super) struct CreateTaskInput {
-    title: String,
-    /// The whole TASK.md text, frontmatter included. Not combined with `body` or `acceptance`.
-    #[serde(default)]
-    description: Option<String>,
-    /// The body without its frontmatter, and the conditions the server writes into it.
-    #[serde(default)]
-    body: Option<String>,
-    #[serde(default)]
-    acceptance: Option<Vec<AcceptanceItem>>,
-    /// The planned results; an `id` left out is assigned by the server.
-    #[serde(default)]
-    result_plans: Option<Vec<ResultPlan>>,
-    assignee: Assignee,
-    /// `"human"` creates a person's draft.
-    #[serde(default)]
-    draft: Option<Draft>,
-    #[serde(rename = "actor", default)]
-    _actor: Option<serde_json::Value>,
-}
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(super) struct MoveInput {
@@ -72,48 +48,6 @@ pub(super) struct AgentStateInput {
     _actor: Option<serde_json::Value>,
     #[serde(default)]
     reason: String,
-}
-
-pub(super) async fn create_task(
-    headers: HeaderMap,
-    State(state): State<Arc<AppState>>,
-    Path(raw_project): Path<String>,
-    ApiJson(input): ApiJson<CreateTaskInput>,
-) -> Response {
-    let project_id = match parse_project_id(&raw_project) {
-        Ok(id) => id,
-        Err(error) => return runtime_error_response(&error),
-    };
-    let description = match create_description(
-        input.description,
-        input.body,
-        input.acceptance,
-        input.result_plans,
-    ) {
-        Ok(description) => description,
-        Err(error) => return runtime_error_response(&error),
-    };
-    match with_request_files(&state, &headers, move |store| {
-        store.create_task(
-            &project_id,
-            NewTask {
-                title: input.title,
-                description,
-                assignee: input.assignee,
-                actor: Actor::Human,
-                draft: input.draft,
-            },
-            crate::clock::now(),
-        )
-    })
-    .await
-    {
-        Ok(task) => {
-            refresh_index(&state);
-            json_response(StatusCode::CREATED, &serde_json::json!({"task": task}))
-        }
-        Err(error) => runtime_error_response(&error),
-    }
 }
 
 pub(super) async fn move_task(

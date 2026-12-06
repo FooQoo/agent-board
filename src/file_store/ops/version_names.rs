@@ -1,11 +1,15 @@
-//! Checking version names against a project's list.
+//! Checking version names against a project's list, and recording a task's planned version.
 
 use crate::domain::{ProjectId, validate_version_name};
 use crate::error::CliError;
 use crate::file_store::releases::{effective_release, listed_versions};
 use crate::file_store::{layout, reader};
 
+use chrono::{DateTime, Utc};
+
 use super::version::VersionChoice;
+use super::{reason_or_default, stamp};
+use crate::file_store::model::{HistoryRecord, TaskFile};
 
 fn invalid(message: impl Into<String>) -> CliError {
     CliError::InvalidArgument {
@@ -39,4 +43,38 @@ pub(super) fn resolve(
             }
         }
     }
+}
+
+/// [`FileStore::apply_version`] with the history language given, for a task that is not saved
+/// yet: set `target` and record the change. Unchanged is `false` and records nothing.
+pub(in crate::file_store::ops) fn apply_version_in(
+    task: &mut TaskFile,
+    target: Option<String>,
+    language: crate::file_store::history_language::HistoryLanguage,
+    now: DateTime<Utc>,
+) -> Result<bool, CliError> {
+    if task.planned_version == target {
+        return Ok(false);
+    }
+    let at = stamp(now);
+    let from = task.planned_version.take();
+    let english = format!(
+        "Changed planned version from {} to {}.",
+        from.as_deref().unwrap_or("none"),
+        target.as_deref().unwrap_or("none")
+    );
+    let japanese = format!(
+        "リリース予定のバージョンを{}から{}に変更しました。",
+        from.as_deref().unwrap_or("なし"),
+        target.as_deref().unwrap_or("なし")
+    );
+    let reason = reason_or_default(None, language.text(&english, &japanese).to_owned())?;
+    task.history.push(HistoryRecord {
+        at,
+        reason,
+        by: crate::file_store::writer::by(),
+    });
+    task.planned_version = target;
+    task.updated_at = at;
+    Ok(true)
 }

@@ -1,22 +1,23 @@
-//! Editing a task's title and body, and editing a draft.
+//! Editing a task: the one edit of the board and the command line, and the edit of a card that is
+//! not a draft. The edit of a draft is in `edit_draft`.
 
 use std::path::Path;
 
 use chrono::{DateTime, Utc};
 
-use crate::domain::{Actor, Attachment, Changed, Draft, ProjectId, validate_title};
+use crate::domain::{Actor, Changed, Draft, ProjectId, validate_title};
 use crate::error::CliError;
 use crate::file_store::history_language::HistoryLanguage;
 use crate::file_store::model::TaskView;
 use crate::file_store::reader;
 use crate::file_store::{DraftSave, FileStore, TaskTextParts};
 
-use super::super::{
-    lock_project, save_task_text, save_task_with_markdown, stamp, write_parts, write_text,
-};
-use super::draft::draft_event;
-use super::saved::SavedDraft;
+use super::super::epic::{read_epic_file, set_epic_in};
+use super::super::version_names::{apply_version_in, resolve};
+use super::super::{lock_project, save_task_planning, save_task_with_markdown, stamp, write_text};
 use super::{normalize_description, view};
+use crate::file_store::VersionChoice;
+use crate::file_store::validate::EpicId;
 
 impl FileStore {
     /// Change the title and/or the body of a task that is neither archived nor
@@ -29,179 +30,233 @@ impl FileStore {
         description: Option<&str>,
         now: DateTime<Utc>,
     ) -> Result<Changed<TaskView>, CliError> {
-        let title = title.map(validate_title).transpose()?;
+        let edit = TaskEdit {
+            title,
+            text: EditText::Whole(description),
+            ..TaskEdit::default()
+        };
+        self.edit_task_with(project, id, edit, EditTarget::Card, now)
+    }
+
+    /// Edit a task: the one edit of the board and the command line. `target` is the entrance's
+    /// kind of edit: the board edits a person's draft and ends it as `DraftSave` says, the command
+    /// line edits a card that is not one. One readability check serves both (`read_editable`).
+    ///
+    /// A card edit sets the title, the text, the epic, and the planned version in one save; every
+    /// check runs before anything is written. The text of an archived or Done card cannot change,
+    /// and an agent cannot change the epic of an archived or Done card. The planned version is the
+    /// one field a Done or archived card still takes, so an edit that touches it with another field
+    /// of such a card is refused as a whole. For an agent the new text is checked against the
+    /// saved language. A draft edit changes the text and the draft only.
+    pub fn edit_task_with(
+        &self,
+        project: &ProjectId,
+        id: i64,
+        edit: TaskEdit<'_>,
+        target: EditTarget,
+        now: DateTime<Utc>,
+    ) -> Result<Changed<TaskView>, CliError> {
+        match target {
+            EditTarget::Draft(finalize) => {
+                if edit.epic.is_some() || edit.plan.is_some() {
+                    return Err(CliError::InvalidArgument {
+                        message: "A draft's text is saved on its own; set its epic and version separately.".into(),
+                        command: None,
+                    });
+                }
+                match edit.text {
+                    EditText::Whole(description) => {
+                        self.edit_draft_text(project, id, edit.title, description, finalize, now)
+                    }
+                    EditText::Parts(parts) => {
+                        self.edit_draft_parts(project, id, edit.title, parts, finalize, now)
+                    }
+                }
+            }
+            EditTarget::Card => self.edit_card(project, id, edit, now),
+        }
+    }
+
+    fn edit_card(
+        &self,
+        project: &ProjectId,
+        id: i64,
+        edit: TaskEdit<'_>,
+        now: DateTime<Utc>,
+    ) -> Result<Changed<TaskView>, CliError> {
+        let EditText::Whole(description) = edit.text else {
+            return Err(CliError::InvalidArgument {
+                message: "A card's text is saved whole.".into(),
+                command: None,
+            });
+        };
+        let title = edit.title.map(validate_title).transpose()?;
         let description = description.map(normalize_description).transpose()?;
         let shared = self.shared_dir();
+        if edit.actor == Actor::Ai
+            && let Some(title) = &title
+        {
+            crate::content_language::ensure(shared, &[title])?;
+        }
         let (project_dir, _lock) = lock_project(shared, project)?;
-        let mut task = reader::read_task_strict(shared, project, id)?;
-        if task.archived_at.is_some() {
-            return Err(CliError::TaskArchived { id });
+        let touches_text = title.is_some() || description.is_some();
+        let mut task = if touches_text {
+            let task = read_editable(shared, project, id, EditKind::Card)?;
+            crate::domain::ensure_ai_task_not_done(task.id, task.task_status, Actor::Ai)?;
+            task
+        } else {
+            reader::read_task_strict(shared, project, id)?
+        };
+        if edit.actor == Actor::Ai
+            && let Some(text) = &description
+        {
+            let previous = reader::read_body(shared, project, id).ok();
+            crate::content_language::ensure_document(shared, [text.as_str()], previous.as_deref())?;
         }
-        if task.draft == Some(Draft::Human) {
-            return Err(CliError::TaskIsDraft { id });
+        if let Some(epic) = &edit.epic {
+            if edit.actor == Actor::Ai {
+                if task.archived_at.is_some() {
+                    return Err(CliError::TaskArchived { id });
+                }
+                if task.draft == Some(Draft::Human) {
+                    return Err(CliError::TaskIsDraft { id });
+                }
+            }
+            crate::domain::ensure_ai_task_not_done(task.id, task.task_status, edit.actor)?;
+            if let Some(epic) = epic {
+                read_epic_file(shared, project, epic)?;
+            }
         }
-        crate::domain::ensure_ai_task_not_done(task.id, task.task_status, Actor::Ai)?;
-        let (changed, markdown) =
-            write_text(shared, project, &project_dir, &mut task, title, description)?;
-        self.record_replacement_plan(project, &mut task, markdown.as_deref(), now)?;
+        let plan = match &edit.plan {
+            Some(choice) => {
+                if edit.actor == Actor::Ai && task.draft == Some(Draft::Human) {
+                    return Err(CliError::TaskIsDraft { id });
+                }
+                Some(resolve(shared, project, choice)?)
+            }
+            None => None,
+        };
+        let (text_changed, markdown) = if touches_text {
+            let written = write_text(shared, project, &project_dir, &mut task, title, description)?;
+            self.record_replacement_plan(project, &mut task, written.1.as_deref(), now)?;
+            written
+        } else {
+            (false, None)
+        };
+        if text_changed {
+            task.updated_at = stamp(now);
+        }
+        let mut changed = text_changed;
+        let next_epic = edit.epic.map(|epic| epic.map(|id| id.to_string()));
+        if let Some(next) = next_epic
+            && next != task.epic_id
+        {
+            let language = self.edit_language(project, &task, markdown.as_deref())?;
+            set_epic_in(&mut task, next, language, now)?;
+            changed = true;
+        }
+        if let Some(target) = plan
+            && target != task.planned_version
+        {
+            let language = self.edit_language(project, &task, markdown.as_deref())?;
+            apply_version_in(&mut task, target, language, now)?;
+            changed = true;
+        }
         if !changed {
             return Ok(Changed {
                 value: view(shared, project, id)?,
                 changed: false,
             });
         }
-        task.updated_at = stamp(now);
-        save_task_with_markdown(shared, &project_dir, &task, markdown.as_deref())?;
-        Ok(Changed {
-            value: view(shared, project, id)?,
-            changed: true,
-        })
-    }
-
-    /// Save the title and body of a draft, ending as the draft `finalize` says: `None` saves and
-    /// keeps the draft, `Some(None)` finalizes it. `updatedAt` moves only when a text changes.
-    pub fn edit_draft_task_to(
-        &self,
-        project: &ProjectId,
-        id: i64,
-        title: Option<&str>,
-        description: Option<&str>,
-        finalize: DraftSave,
-        now: DateTime<Utc>,
-    ) -> Result<Changed<TaskView>, CliError> {
-        let title = title.map(validate_title).transpose()?;
-        let description = description.map(normalize_description).transpose()?;
-        let shared = self.shared_dir();
-        let (project_dir, _lock) = lock_project(shared, project)?;
-        Ok(self
-            .save_draft_locked(
-                &project_dir,
-                project,
-                id,
-                (title, description),
-                (finalize, None),
-                now,
-            )?
-            .into_changed(shared, &project_dir))
-    }
-
-    /// `edit_draft_task_to` for a caller that holds the project lock, with the
-    /// title and description already validated; `images` replaces the image list.
-    /// `Err` means nothing was committed; `Ok` holds the saved state.
-    pub(super) fn save_draft_locked(
-        &self,
-        project_dir: &Path,
-        project: &ProjectId,
-        id: i64,
-        (title, description): (Option<String>, Option<String>),
-        (finalize, images): (DraftSave, Option<Vec<Attachment>>),
-        now: DateTime<Utc>,
-    ) -> Result<SavedDraft, CliError> {
-        let shared = self.shared_dir();
-        let mut task = reader::read_task_strict(shared, project, id)?;
-        if task.archived_at.is_some() {
-            return Err(CliError::TaskArchived { id });
-        }
-        let Some(owner) = task.draft else {
-            return Err(CliError::TaskNotDraft { id });
-        };
-        let current = Some(owner);
-        let target = resolve_finalize(finalize.target, owner);
-        let (text_changed, markdown) =
-            write_text(shared, project, project_dir, &mut task, title, description)?;
-        self.record_replacement_plan(project, &mut task, markdown.as_deref(), now)?;
-        if !text_changed && target == current && images.is_none() {
-            return SavedDraft::unchanged(shared, project, task);
-        }
-        let at = stamp(now);
-        if text_changed || images.is_some() {
-            task.updated_at = at;
-        }
-        if let Some(attachments) = images {
-            task.attachments = attachments;
-        }
-        if target != current {
-            task.draft = target;
-            task.history.push(draft_event(
-                &task,
-                target,
-                false,
-                at,
-                match markdown.as_deref() {
-                    Some(text) => self
-                        .explicit_language()
-                        .unwrap_or_else(|| HistoryLanguage::infer(text, &task.title)),
-                    None => self.history_language(project, &task)?,
-                },
-            )?);
-        }
-        // The commit returns the text it wrote, so the response needs no later read.
-        let description = save_task_text(shared, project_dir, &task, markdown.as_deref())?;
-        Ok(SavedDraft::committed(task, description))
-    }
-
-    /// `edit_draft_task_to` for body and acceptance parts.
-    pub fn edit_draft_task_parts_to(
-        &self,
-        project: &ProjectId,
-        id: i64,
-        title: Option<&str>,
-        parts: TaskTextParts<'_>,
-        finalize: DraftSave,
-        now: DateTime<Utc>,
-    ) -> Result<Changed<TaskView>, CliError> {
-        let title = title.map(validate_title).transpose()?;
-        let shared = self.shared_dir();
-        let (project_dir, _lock) = lock_project(shared, project)?;
-        let mut task = reader::read_task_strict(shared, project, id)?;
-        if task.archived_at.is_some() {
-            return Err(CliError::TaskArchived { id });
-        }
-        let Some(owner) = task.draft else {
-            return Err(CliError::TaskNotDraft { id });
-        };
-        let current = Some(owner);
-        let target = resolve_finalize(finalize.target, owner);
-        let title_changed = title.as_ref().is_some_and(|value| *value != task.title);
-        let markdown = write_parts(shared, &project_dir, &mut task, parts)?;
-        let text_changed = title_changed || markdown.is_some();
-        if !text_changed && target == current {
-            return Ok(Changed {
-                value: view(shared, project, id)?,
-                changed: false,
-            });
-        }
-        let at = stamp(now);
         if text_changed {
-            task.updated_at = at;
+            save_task_with_markdown(shared, &project_dir, &task, markdown.as_deref())?;
+        } else {
+            // The epic and the version are planning, not the agent's work on the card.
+            save_task_planning(shared, &project_dir, &task)?;
         }
-        if let Some(title) = title {
-            task.title = title;
-        }
-        if target != current {
-            task.draft = target;
-            task.history.push(draft_event(
-                &task,
-                target,
-                false,
-                at,
-                match markdown.as_deref() {
-                    Some(text) => self
-                        .explicit_language()
-                        .unwrap_or_else(|| HistoryLanguage::infer(text, &task.title)),
-                    None => self.history_language(project, &task)?,
-                },
-            )?);
-        }
-        save_task_with_markdown(shared, &project_dir, &task, markdown.as_deref())?;
         Ok(Changed {
             value: view(shared, project, id)?,
             changed: true,
         })
+    }
+
+    /// The history language of an edit: the saved one, or the one of the text being saved.
+    fn edit_language(
+        &self,
+        project: &ProjectId,
+        task: &crate::file_store::model::TaskFile,
+        markdown: Option<&str>,
+    ) -> Result<HistoryLanguage, CliError> {
+        match markdown {
+            Some(text) => Ok(self
+                .explicit_language()
+                .unwrap_or_else(|| HistoryLanguage::infer(text, &task.title))),
+            None => self.history_language(project, task),
+        }
     }
 }
 
-/// The draft a saved edit leaves: the current one when `finalize` is `None`.
-fn resolve_finalize(finalize: Option<Option<Draft>>, current: Draft) -> Option<Draft> {
-    finalize.unwrap_or(Some(current))
+/// The kind of edit an entrance makes: the board edits a person's draft and ends it as
+/// `DraftSave` says; the command line edits a card that is not a person's draft.
+#[derive(Debug, Clone, Copy)]
+pub enum EditTarget {
+    Card,
+    Draft(DraftSave),
+}
+
+/// The text an edit saves: the whole `TASK.md` text, or the body, conditions, and plans as parts
+/// (a draft only).
+#[derive(Debug, Clone, Copy)]
+pub enum EditText<'a> {
+    Whole(Option<&'a str>),
+    Parts(TaskTextParts<'a>),
+}
+
+/// What an edit changes; a field left `None` stays as it is. `epic` is `Some(None)` to take the
+/// task out of its epic. `actor` decides the rules an agent meets.
+#[derive(Debug, Clone)]
+pub struct TaskEdit<'a> {
+    pub title: Option<&'a str>,
+    pub text: EditText<'a>,
+    pub epic: Option<Option<EpicId>>,
+    pub plan: Option<VersionChoice>,
+    pub actor: Actor,
+}
+
+impl Default for TaskEdit<'_> {
+    fn default() -> Self {
+        Self {
+            title: None,
+            text: EditText::Whole(None),
+            epic: None,
+            plan: None,
+            actor: Actor::Ai,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum EditKind {
+    Card,
+    Draft,
+}
+
+/// The one check of whether a task's text can be edited, for both kinds of edit: an archived task
+/// cannot; a card edit refuses a person's draft (`task_is_draft`), and a draft edit refuses a task
+/// that is not a draft (`task_not_draft`).
+pub(super) fn read_editable(
+    shared: &Path,
+    project: &ProjectId,
+    id: i64,
+    kind: EditKind,
+) -> Result<crate::file_store::model::TaskFile, CliError> {
+    let task = reader::read_task_strict(shared, project, id)?;
+    if task.archived_at.is_some() {
+        return Err(CliError::TaskArchived { id });
+    }
+    match kind {
+        EditKind::Card if task.draft == Some(Draft::Human) => Err(CliError::TaskIsDraft { id }),
+        EditKind::Draft if task.draft.is_none() => Err(CliError::TaskNotDraft { id }),
+        _ => Ok(task),
+    }
 }
