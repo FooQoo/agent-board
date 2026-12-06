@@ -6,6 +6,7 @@ import { setTaskPlannedVersion, type VersionChoice } from '../../../features/ver
 import { PlanTagPicker } from '../../../features/versions/ui/PlanTagPicker';
 import { useDataCore, useTaskDetail } from '../../../shared/data/react';
 import { Drawer } from '../../../shared/ui/drawer';
+import { noDrawerPull } from '../../../shared/ui/drawer-gesture';
 import { AssigneeLabel } from '../../../features/tasks/assignee/AssigneeLabel';
 import { EpicLabel } from '../../../features/epics/label/EpicLabel';
 import { stateLabel } from '../../../features/tasks/model/format';
@@ -107,10 +108,7 @@ export function MonitorDetailDrawer({
           <span>{t('monitor.drawerIdentity', { id: task.id })}</span>
           {task.epic && (
             // The sheet's top is a drag area: a press on the label is not a drag.
-            <span
-              className="monitor-detail-drawer__epic"
-              onPointerDown={(event) => event.stopPropagation()}
-            >
+            <span className="monitor-detail-drawer__epic" {...noDrawerPull}>
               <EpicLabel
                 epic={task.epic}
                 className="monitor-card__epic"

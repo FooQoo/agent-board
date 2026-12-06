@@ -1,17 +1,10 @@
 import { Trash2Icon } from 'lucide-react';
-import { type CSSProperties, type ReactNode, useRef } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { type CardGestureOptions, useCardGesture } from '@/shared/lib/gesture/useCardGesture';
+import type { CardGestureOptions } from '@/shared/lib/gesture/useCardGesture';
+import { SwipeRow, type SwipeRowTile } from '@/shared/ui/swipe-row/SwipeRow';
 import { type MonitorSection, SECTION_ICONS } from './MonitorSectionHeader';
-import {
-  actionsWidth,
-  type RevealSide,
-  revealOffset,
-  revealProgress,
-  swipeActions,
-  type SwipeTile,
-} from '../model/lanes';
-import { RowButton } from '@/shared/ui/row-button';
+import { swipeActions, type SwipeTile } from '../model/lanes';
 
 import './monitor-lanes.css';
 
@@ -46,106 +39,40 @@ export function SwipeableCard({
   canReturn,
   inactive,
   children,
-  revealed,
   ...gesture
 }: SwipeableCardProps) {
   const { t } = useTranslation();
-  const ref = useRef<HTMLDivElement>(null);
   const actions = swipeActions(lane, canReturn);
-  const leftWidth = actionsWidth(actions.left.length);
-  const rightWidth = actionsWidth(actions.right.length);
-  const { drag, consumesClick, handlers } = useCardGesture(ref, {
-    ...gesture,
-    revealed,
-    leftWidth,
-    rightWidth,
-    disabled: inactive,
-  });
-  const offset = drag ?? revealOffset(revealed, leftWidth, rightWidth);
 
-  const tile = (target: SwipeTile, side: RevealSide) => {
-    const open = revealed === side;
+  const tile = (target: SwipeTile): SwipeRowTile => {
     if (target === 'archive')
-      return (
-        <RowButton
-          key="archive"
-          type="button"
-          data-swipe-action
-          data-target="archive"
-          className="swipe-card__tile swipe-card__tile--archive"
-          tabIndex={open ? 0 : -1}
-          aria-hidden={!open}
-          aria-label={t('monitor.lanes.archiveTask', { id: taskId })}
-          onClick={onArchive}
-        >
-          <Trash2Icon aria-hidden="true" />
-        </RowButton>
-      );
+      return {
+        id: 'archive',
+        target: 'archive',
+        danger: true,
+        label: t('monitor.lanes.archiveTask', { id: taskId }),
+        icon: <Trash2Icon aria-hidden="true" />,
+        onClick: onArchive,
+      };
     const Icon = SECTION_ICONS[target];
-    return (
-      <RowButton
-        key={target}
-        type="button"
-        data-swipe-action
-        data-target={target}
-        className="swipe-card__tile"
-        tabIndex={open ? 0 : -1}
-        aria-hidden={!open}
-        aria-label={t('monitor.lanes.moveTask', {
-          id: taskId,
-          lane: t(`monitor.status.${target}`),
-        })}
-        onClick={() => onMove(target)}
-      >
-        <Icon aria-hidden="true" />
-      </RowButton>
-    );
+    return {
+      id: target,
+      target,
+      label: t('monitor.lanes.moveTask', { id: taskId, lane: t(`monitor.status.${target}`) }),
+      icon: <Icon aria-hidden="true" />,
+      onClick: () => onMove(target),
+    };
   };
 
-  const side = (name: RevealSide, width: number, shown: boolean) => (
-    <div
-      className="swipe-card__actions"
-      data-side={name}
-      data-revealed={shown || undefined}
-      style={
-        {
-          width: `${shown ? Math.min(width, Math.abs(offset)) : 0}px`,
-          '--reveal': shown ? revealProgress(offset, width) : 0,
-        } as CSSProperties
-      }
-    >
-      {(name === 'left' ? actions.left : actions.right).map((target) => tile(target, name))}
-    </div>
-  );
-
   return (
-    <div
-      ref={ref}
-      className="swipe-card"
-      data-swipe-card={taskId}
-      data-revealed={revealed ?? undefined}
-      data-armed={gesture.armed || undefined}
-      data-dragging={drag !== null || undefined}
-      {...handlers}
-      onClickCapture={(event) => {
-        // The click that ends a swipe is not a tap; a tap on an open card closes it.
-        const target = event.target as Element;
-        if (target.closest('[data-swipe-action]')) return;
-        if (consumesClick() || revealed !== null) {
-          event.preventDefault();
-          event.stopPropagation();
-          if (revealed !== null && !consumesClick()) gesture.onRevealChange(null);
-        }
-      }}
+    <SwipeRow
+      left={actions.left.map(tile)}
+      right={actions.right.map(tile)}
+      itemKey={taskId}
+      disabled={inactive}
+      {...gesture}
     >
-      {side('left', leftWidth, offset > 0)}
-      {side('right', rightWidth, offset < 0)}
-      <div
-        className="swipe-card__body"
-        style={offset !== 0 ? { transform: `translateX(${offset}px)` } : undefined}
-      >
-        {children}
-      </div>
-    </div>
+      {children}
+    </SwipeRow>
   );
 }
