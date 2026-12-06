@@ -17,6 +17,7 @@ use super::session::{CardRun, choose_session};
 use super::workspace::card_workspace;
 use super::{RUN_START_LOCK, now_secs};
 
+mod alone;
 pub(crate) mod options;
 mod reason;
 pub(crate) use options::{Alone, StartOptions};
@@ -149,7 +150,7 @@ pub(crate) fn start_card_run_with(
     if let Some(reason) = super::blockers::lane_blocker(&task) {
         return Err(refused(Refusal::Lane, reason));
     }
-    let forced = forced_alone(state, project, &task, options.alone)?;
+    let forced = alone::forced_alone(state, project, &task, options.alone)?;
     if options.order == Order::Keep
         && let Some(blocker) = order_blocker(&files, project, task_id).map_err(StartError::Cli)?
     {
@@ -268,48 +269,4 @@ pub(crate) fn start_card_run_with(
         );
     }
     Ok(work)
-}
-
-/// The planned epic of a card, whose run does its cards: any epic but the open-ended `BUG` and
-/// `ENHANCEMENT`, which only sort cards. `None` for a card outside an epic.
-fn planned_epic(task: &crate::business::store::model::TaskView) -> Option<&str> {
-    task.epic_id
-        .as_deref()
-        .filter(|epic| !crate::domain::is_open_ended_epic(epic))
-}
-
-/// Applies the rule that a planned epic's card runs in its epic's run, as `alone` says. A new
-/// start alone of such a card is refused unless a person explicitly asked for it; a run that
-/// continues a forced run of the card is not new. Returns whether this start is a forced one, to
-/// be marked on its run.
-fn forced_alone(
-    state: &AppState,
-    project: &ProjectId,
-    task: &crate::business::store::model::TaskView,
-    alone: Alone,
-) -> Result<bool, StartError> {
-    let Some(epic) = planned_epic(task) else {
-        return Ok(false);
-    };
-    match alone {
-        Alone::Unchecked => Ok(false),
-        Alone::Forced => Ok(true),
-        Alone::Checked => {
-            let continues = state
-                .runtime
-                .store
-                .card_run_forced(project.as_str(), task.id)
-                .map_err(StartError::Runtime)?;
-            if continues {
-                return Ok(false);
-            }
-            Err(refused(
-                Refusal::EpicRun(epic.to_owned()),
-                format!(
-                    "Card #{} belongs to the epic {epic}, whose cards run together in the epic's run. Start the epic's run on the board. Run the card alone with --force only when the user explicitly asks for this card to run alone.",
-                    task.id
-                ),
-            ))
-        }
-    }
 }
