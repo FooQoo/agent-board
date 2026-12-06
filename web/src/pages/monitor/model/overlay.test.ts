@@ -23,6 +23,17 @@ const moving = (settled?: Lanes): LaneOverlay => ({
 });
 
 describe('lane overlay of a move', () => {
+  it('drops what the server judged for the old lane until the next read', () => {
+    const old = lanes('backlog');
+    const card = old.backlog[0];
+    if (!card) throw new Error('fixture');
+    card.task = { ...card.task, waitingFor: 9, canReturnToBacklog: false };
+    const overlay = { ...EMPTY_OVERLAY, moved: new Map([[1, 'todo' as const]]) };
+    const [moved] = applyOverlay(old, overlay, 'now').todo;
+    expect(moved?.task.waitingFor).toBeUndefined();
+    expect(moved?.task.canReturnToBacklog).toBe(true);
+  });
+
   it('keeps the card in the target lane against a read older than the save', () => {
     const old = lanes('todo');
     expect(applyOverlay(old, moving(old), 'now').doing).toHaveLength(1);

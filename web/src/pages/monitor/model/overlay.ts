@@ -45,17 +45,21 @@ export function applyOverlay(lanes: Lanes, overlay: LaneOverlay, now: string): L
       next[target].push(item);
       continue;
     }
-    // A move puts the card at the end of its new lane, and it is no longer running.
+    // A move puts the card at the end of its new lane, and it is no longer running. What the server
+    // judged for the old lane (the run's reason, the order wait) is dropped until the next read; an
+    // Idle card that reached Todo is taken as not started, and the server refuses it if it was.
     const end = Math.max(0, ...next[target].map((entry) => entry.task.position)) + 1;
+    const { runState: _runState, waitingFor: _waitingFor, ...task } = item.task;
     next[target].push({
       ...item,
       task: {
-        ...item.task,
+        ...task,
         taskStatus: target,
         taskStatusChangedAt: now,
         agentStatus: 'idle',
         awaitingAnswer: false,
         position: end,
+        canReturnToBacklog: target === 'todo',
       },
     });
   }
