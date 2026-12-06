@@ -20,13 +20,15 @@
 
 pub mod fate;
 mod finish;
+mod purge;
 #[cfg(test)]
 mod tests;
 
 use std::time::{Duration, Instant};
 
-pub use fate::{card_fate, fate_of_read, run_finished};
+pub use fate::{card_fate, fate_of_read, run_end_of};
 pub(crate) use finish::{EndTime, stamp_end};
+pub use purge::RunOwnerRows;
 
 use crate::file_store::FileStore;
 use crate::foundation::process::STOP_GRACE;
@@ -94,6 +96,22 @@ impl RuntimeHost {
                 return Ok(ended);
             }
             std::thread::sleep(Duration::from_millis(100));
+        }
+    }
+
+    /// End, as stopped, the runs whose stop the scheduler's reconcile has just confirmed
+    /// (`ReconcileReport::stopped`). The worker calls it right after each reconcile and before it
+    /// dispatches anything, so a stop that a restart interrupted, or that a person stopped
+    /// waiting for, is finished here like any other: nothing else would end such a run, because
+    /// its work item is no longer one the sweep of finished cards looks at.
+    pub fn end_stopped_runs(&self, files: &FileStore, stopped: &[WorkId]) {
+        for work in stopped {
+            if let Err(error) = self.end_run(files, *work, RunEnd::Stopped) {
+                eprintln!(
+                    "scheduler: ending the stopped work {} failed: {error}",
+                    work.0
+                );
+            }
         }
     }
 

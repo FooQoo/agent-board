@@ -112,6 +112,19 @@ The first-run guide runs in the web UI. The server keeps one fact for the whole 
 
 A file at another version, such as version 1 from earlier releases, is unsupported like any other shared file: both routes fail with the format error, and the file is left unchanged.
 
+## Restarting the server {#restart}
+
+Nothing about a run is kept in memory across a restart: what the earlier server was doing is read back from `agboard.db` and the project files. The recovery after a start has no code of its own for ending a run. Whatever it finds over goes through the same functions as a run that ends while the server runs (see [Ending a run](./agents.md#run-end)):
+
+- **Runs that held a slot.** The scheduler's worker reconciles every dispatch on each pass (`RuntimeRunner::reconcile`), the first pass after a start included. A reservation that never started goes back to the queue. A started one is probed: an orphan of the earlier server that still runs is stopped and retried in its saved session, and a process that has left releases its slot (`confirm_stopped`).
+- **Stops that a restart interrupted.** When the stop of such a run was recorded (`board_runs.stopped_at`) before the server went down, the reconcile reports it (`ReconcileReport::stopped`), and the worker ends it at once through `RuntimeHost::end_stopped_runs`, which calls `end_run` as stopped, before it dispatches anything. A reservation whose stop was recorded is ended this way too, instead of starting again. So the stopped run gives back its worktree, its wait, and its connections, and gets its end time, as a stop that finishes while the server runs does.
+- **Worktrees.** The first worktree sweep reconciles them (`WorktreeManager::reconcile`): a removal that stopped half way is finished by `resume_removal`, the same as in each later sweep, and a worktree marked in use that no run holds is released by the rule a run's end uses (`Worktree::Unheld` in `src/runtime/resources/worktree.rs`).
+- **Owners that finished meanwhile.** The run-state sweep, which runs right after the start and then every two seconds, ends the run of each card or epic that is done, archived, or deleted through `end_run`, and lets go of the record of an epic's run that is over (see [Running an epic](./agents.md#epic-series)).
+
+The stale-run sweep (`src/server/stale_runs.rs`) is not part of this. It puts a card back to waiting when the connection that set it running went quiet, and it judges only file data, so a restart changes nothing for it. It ends no run.
+
+The rows of a run that has ended stay in `agboard.db` as its history while its owner is there: the log, the run state, and the run summary are read from them. The run-state sweep deletes the rows of a deleted card, and of an epic run whose record was let go of, once nothing goes by its number any more (see [the runtime database](../reference/files.md#runtime-database)).
+
 ## Failure behavior at a glance
 
 | Situation | What happens |
