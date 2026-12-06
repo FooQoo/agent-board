@@ -86,6 +86,24 @@ fn without_a_server_and_autostart_the_answer_fails_and_records_nothing() {
 }
 
 #[test]
+fn an_image_name_the_board_cannot_take_fails_before_a_server_is_needed() {
+    let home = tempfile::tempdir().unwrap();
+    asked(home.path(), DECISION);
+    let image = home.path().join("a\"b.png");
+    std::fs::write(&image, b"png").unwrap();
+    let path = image.to_str().unwrap().to_string();
+    let (code, _, err) = answer(
+        home.path(),
+        "chat",
+        &["--choice", "keep", "--image", &path, "--json"],
+    );
+    assert_eq!(code, 2, "{err}");
+    let error: Value = serde_json::from_str(err.trim()).unwrap();
+    assert_eq!(error["error"]["code"], "invalid_value");
+    assert_eq!(question(home.path())["status"], "open");
+}
+
+#[test]
 fn a_running_server_records_the_answer_with_the_named_channel() {
     let home = tempfile::tempdir().unwrap();
     asked(home.path(), DECISION);

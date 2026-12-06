@@ -80,14 +80,7 @@ fn call(
     item: &Value,
     images: &[RequestImage],
 ) -> Result<Value, Refusal> {
-    let dir = data_dir(ctx.files.shared_dir());
-    ensure_serving(ctx).map_err(|e| Refusal::from(&e))?;
-    let port = crate::paths::read_serve_info_in(&dir)
-        .map(|info| info.port)
-        .ok_or_else(|| unavailable("No running server was found. Run \"agboard serve\" first."))?;
-    let secret = crate::server::cli_secret::read(&dir).ok_or_else(|| {
-        unavailable("The running server has no command secret. Restart it with \"agboard serve\".")
-    })?;
+    // The body is built first: a check that needs no server fails before one is started.
     let mut form = Multipart::new();
     form.text(
         "metadata",
@@ -98,6 +91,14 @@ fn call(
         form.file(&format!("images.{id}"), &image.name, &image.bytes)
             .map_err(|e| Refusal::from(&e))?;
     }
+    let dir = data_dir(ctx.files.shared_dir());
+    ensure_serving(ctx).map_err(|e| Refusal::from(&e))?;
+    let port = crate::paths::read_serve_info_in(&dir)
+        .map(|info| info.port)
+        .ok_or_else(|| unavailable("No running server was found. Run \"agboard serve\" first."))?;
+    let secret = crate::server::cli_secret::read(&dir).ok_or_else(|| {
+        unavailable("The running server has no command secret. Restart it with \"agboard serve\".")
+    })?;
     let content_type = form.content_type();
     let path = format!("/api/projects/{project}/messages/answers/multipart");
     let (status, reply) = local_http::call(&LocalRequest {
@@ -109,7 +110,7 @@ fn call(
         body: &form.finish(),
         timeout: CALL_TIMEOUT,
     })
-    .map_err(|error| unavailable(format!("The board did not answer: {error}.")))?;
+    .map_err(|error| saved_anyway(ctx, project, id, &error))?;
     let body: Value = serde_json::from_str(&reply).unwrap_or(Value::Null);
     if (200..300).contains(&status) {
         return Ok(body);
@@ -128,6 +129,23 @@ fn call(
             Some(reason) if !reason.trim().is_empty() => reason.trim().to_owned(),
             _ => format!("The board answered {status}."),
         })),
+    }
+}
+
+/// When the board did not reply in time, the answer may still be saved, because the board saves
+/// it before the steps that follow. A recorded answer is then reported as the conflict it is,
+/// with the recorded answer printed, rather than as an unavailable board.
+fn saved_anyway(
+    ctx: &Context,
+    project: &crate::domain::ProjectId,
+    id: &str,
+    error: &std::io::Error,
+) -> Refusal {
+    match ctx.files.question(project, id) {
+        Ok(question) if question.reply.is_some() => Refusal::from(&CliError::QuestionAnswered {
+            ids: vec![id.to_owned()],
+        }),
+        _ => unavailable(format!("The board did not answer: {error}.")),
     }
 }
 
