@@ -115,10 +115,24 @@ impl RuntimeStore {
         authorized_by: &str,
         now: i64,
     ) -> Result<ExecutionContract, RuntimeError> {
+        self.write(|tx| {
+            self.authorize_direct_execution_in(tx, work, brief_bytes, authorized_by, now)
+        })
+    }
+
+    /// [`RuntimeStore::authorize_direct_execution`] inside a transaction the caller holds.
+    pub(crate) fn authorize_direct_execution_in(
+        &self,
+        tx: &rusqlite::Transaction<'_>,
+        work: WorkId,
+        brief_bytes: &[u8],
+        authorized_by: &str,
+        now: i64,
+    ) -> Result<ExecutionContract, RuntimeError> {
         if authorized_by.trim().is_empty() {
             return Err(RuntimeError::InvalidInput("approver identity is required"));
         }
-        self.write(|tx| {
+        {
             let item = fetch_work(tx, work)?;
             if matches!(item.lane, BoardLane::Done | BoardLane::Canceled) {
                 return Err(RuntimeError::Conflict("authorizing finished work"));
@@ -150,7 +164,7 @@ impl RuntimeStore {
                 params![next_lane, WorkPhase::Ready, id, work.0],
             )?;
             fetch_contract(tx, ContractId(id))
-        })
+        }
     }
 
     pub fn current_contract(

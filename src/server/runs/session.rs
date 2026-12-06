@@ -15,7 +15,7 @@ use crate::domain::ProjectId;
 use crate::file_store::FileStore;
 use crate::file_store::qa::DeliveryWay;
 use crate::runtime::scheduler::Provider;
-use crate::runtime::{NewWork, RuntimeError, SavedSession, WorkId, WorkKind};
+use crate::runtime::{CardRunRecord, NewWork, RuntimeError, SavedSession, WorkId, WorkKind};
 use crate::server::AppState;
 
 use super::notes::pending_notes;
@@ -129,6 +129,17 @@ fn earlier_work(state: &AppState, files: &FileStore, run: &CardRun<'_>) -> Optio
     )
 }
 
+/// A card's run with everything it needs worked out, ready to be registered: what is left can
+/// fail only in the run database.
+pub(crate) struct PreparedRun {
+    files: FileStore,
+    kept_agent: Option<String>,
+    pending: Vec<crate::file_store::qa::RequestView>,
+    way: DeliveryWay,
+    brief: String,
+    fallback: Option<String>,
+}
+
 /// Register the card's run in `agboard.db` as an authorized direct execution, with the session
 /// `choice` picked, and queue it. Every note still waiting goes into the first message and is
 /// recorded delivered. A new session that was not expected to be new is explained in the
@@ -138,14 +149,23 @@ pub(crate) fn enqueue_card_run(
     run: &CardRun<'_>,
     choice: &SessionChoice,
 ) -> Result<WorkId, RuntimeError> {
-    let item = state.runtime.store.create_work(NewWork {
-        project_id: run.project.as_str(),
-        workspace: run.workspace,
-        kind: WorkKind::Task,
-        parent_epic_id: None,
-        title: run.title,
-        rank: run.rank,
-    })?;
+    let prepared = prepare_card_run(state, run, choice)?;
+    enqueue_prepared(state, run, choice, prepared)
+}
+
+/// Works out what the card's run starts with: the agent it keeps, the notes it delivers, and its
+/// first message. Nothing is written, so a start can still give up after it.
+pub(crate) fn prepare_card_run(
+    state: &AppState,
+    run: &CardRun<'_>,
+    choice: &SessionChoice,
+) -> Result<PreparedRun, RuntimeError> {
+    // The work item's own checks, before anything changes for the run.
+    if !run.workspace.is_dir() {
+        return Err(RuntimeError::InvalidInput(
+            "workspace must be a UTF-8 directory",
+        ));
+    }
     // A card's run keeps no agent of its own: it starts as the card's agent, read from the card
     // when it starts. A run of another agent than the card's (one the board hands over to
     // recover, or one a person chose that could not become the card's) keeps its agent, and so
@@ -156,11 +176,7 @@ pub(crate) fn enqueue_card_run(
     } else {
         files.agent_of_card(run.project, run.task_id).ok().flatten()
     };
-    let kept_agent = (card_agent.as_deref() != Some(run.agent_id)).then_some(run.agent_id);
-    state
-        .runtime
-        .scheduler
-        .configure_agent_work(item.id, run.provider, false, kept_agent)?;
+    let kept_agent = (card_agent.as_deref() != Some(run.agent_id)).then(|| run.agent_id.to_owned());
     let pending = pending_notes(&files, run.project, run.task_id);
     let texts: Vec<String> = pending.iter().map(|n| n.body.clone()).collect();
     let publish = super::publish::publish_mode(
@@ -224,28 +240,63 @@ pub(crate) fn enqueue_card_run(
         None => brief,
     };
     let brief = crate::content_language::with_instruction(&state.shared, brief);
-    let contract = state.runtime.store.authorize_direct_execution(
-        item.id,
-        brief.as_bytes(),
-        "human",
-        now_secs(),
-    )?;
-    if let SessionChoice::Resume(saved) = choice {
-        state.runtime.store.seed_resume_session(
-            item.id,
-            contract.id,
-            &saved.provider,
-            &saved.native_id,
-        )?;
-    }
-    state
-        .runtime
-        .store
-        .link_board_run(item.id, run.project.as_str(), run.task_id)?;
-    if resume && let Some(earlier) = earlier_work(state, &files, run) {
-        // If the saved session cannot be resumed, the new session the retry opens starts with
-        // the work of the earlier runs (see the scheduler's `with_resume_fallback`).
-        let _ = state.runtime.store.set_resume_fallback(item.id, &earlier);
+    // If the saved session cannot be resumed, the new session the retry opens starts with the
+    // work of the earlier runs (see the scheduler's `with_resume_fallback`).
+    let fallback = if resume {
+        earlier_work(state, &files, run)
+    } else {
+        None
+    };
+    Ok(PreparedRun {
+        files,
+        kept_agent,
+        pending,
+        way,
+        brief,
+        fallback,
+    })
+}
+
+/// Registers the prepared run in one transaction of the run database, so a failure leaves no
+/// work item without its card, then records the notes delivered and the reasons in the card's
+/// history, and queues the run.
+pub(crate) fn enqueue_prepared(
+    state: &AppState,
+    run: &CardRun<'_>,
+    choice: &SessionChoice,
+    prepared: PreparedRun,
+) -> Result<WorkId, RuntimeError> {
+    let PreparedRun {
+        files,
+        kept_agent,
+        pending,
+        way,
+        brief,
+        fallback,
+    } = prepared;
+    let resume = match choice {
+        SessionChoice::Resume(saved) => Some((saved.provider.as_str(), saved.native_id.as_str())),
+        SessionChoice::Fresh(_) => None,
+    };
+    let work = state.runtime.store.register_card_run(&CardRunRecord {
+        work: NewWork {
+            project_id: run.project.as_str(),
+            workspace: run.workspace,
+            kind: WorkKind::Task,
+            parent_epic_id: None,
+            title: run.title,
+            rank: run.rank,
+        },
+        task_id: run.task_id,
+        provider: run.provider,
+        kept_agent: kept_agent.as_deref(),
+        brief: brief.as_bytes(),
+        authorized_by: "human",
+        now: now_secs(),
+        resume,
+    })?;
+    if let Some(earlier) = fallback {
+        let _ = state.runtime.store.set_resume_fallback(work, &earlier);
     }
     for note in &pending {
         let _ = files.mark_note_delivered(run.project, &note.id, way, crate::clock::now());
@@ -271,7 +322,7 @@ pub(crate) fn enqueue_card_run(
             crate::clock::now(),
         );
     }
-    state.runtime.enqueue_manual_run(item.id);
+    state.runtime.enqueue_manual_run(work);
     state.runtime.wake_worker();
-    Ok(item.id)
+    Ok(work)
 }

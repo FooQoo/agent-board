@@ -232,24 +232,33 @@ impl RuntimeStore {
         provider: &str,
         native_id: &str,
     ) -> Result<(), RuntimeError> {
+        self.write(|tx| Self::seed_resume_session_in(tx, work, contract, provider, native_id))
+    }
+
+    /// [`RuntimeStore::seed_resume_session`] inside a transaction the caller holds.
+    pub(crate) fn seed_resume_session_in(
+        tx: &rusqlite::Transaction<'_>,
+        work: WorkId,
+        contract: ContractId,
+        provider: &str,
+        native_id: &str,
+    ) -> Result<(), RuntimeError> {
         if super::scheduler::Provider::parse(provider).is_err() || native_id.trim().is_empty() {
             return Err(RuntimeError::InvalidInput(
                 "a resumable session needs an id",
             ));
         }
-        self.write(|tx| {
-            tx.execute(
-                "INSERT INTO sessions (work_id, phase, provider, native_id)
-                 VALUES (?1, 'execution', ?2, ?3)",
-                params![work.0, provider, native_id],
-            )?;
-            let session = tx.last_insert_rowid();
-            tx.execute(
-                "INSERT INTO attempts (session_id, epoch, state, owner_token, contract_id)
-                 VALUES (?1, 1, 'retry_wait', lower(hex(randomblob(32))), ?2)",
-                params![session, contract.0],
-            )?;
-            Ok(())
-        })
+        tx.execute(
+            "INSERT INTO sessions (work_id, phase, provider, native_id)
+             VALUES (?1, 'execution', ?2, ?3)",
+            params![work.0, provider, native_id],
+        )?;
+        let session = tx.last_insert_rowid();
+        tx.execute(
+            "INSERT INTO attempts (session_id, epoch, state, owner_token, contract_id)
+             VALUES (?1, 1, 'retry_wait', lower(hex(randomblob(32))), ?2)",
+            params![session, contract.0],
+        )?;
+        Ok(())
     }
 }

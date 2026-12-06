@@ -53,6 +53,22 @@ impl BoardRunState {
     }
 }
 
+/// What [`RuntimeStore::register_card_run`] records.
+pub struct CardRunRecord<'a> {
+    pub work: super::NewWork<'a>,
+    /// The card's number, or the run key of an epic's run.
+    pub task_id: i64,
+    pub provider: super::scheduler::Provider,
+    /// The agent the run keeps; `None` for a card's run that starts as the card's agent.
+    pub kept_agent: Option<&'a str>,
+    /// The first message, authorized for direct execution.
+    pub brief: &'a [u8],
+    pub authorized_by: &'a str,
+    pub now: i64,
+    /// The provider and the id of the saved session the run resumes.
+    pub resume: Option<(&'a str, &'a str)>,
+}
+
 type RunRow = (
     i64,
     String,
@@ -72,14 +88,51 @@ impl RuntimeStore {
         project_id: &str,
         task_id: i64,
     ) -> Result<(), RuntimeError> {
+        self.write(|tx| Self::link_board_run_in(tx, work_id, project_id, task_id))
+    }
+
+    /// [`RuntimeStore::link_board_run`] inside a transaction the caller holds.
+    pub(crate) fn link_board_run_in(
+        tx: &rusqlite::Transaction<'_>,
+        work_id: WorkId,
+        project_id: &str,
+        task_id: i64,
+    ) -> Result<(), RuntimeError> {
+        tx.execute(
+            "INSERT INTO board_runs (work_id, project_id, task_id) VALUES (?1, ?2, ?3)",
+            params![work_id.0, project_id, task_id],
+        )?;
+        // The card's worktree is in use from the moment a run is linked to the card.
+        super::resources::worktree::allocate(tx, project_id, task_id)?;
+        Ok(())
+    }
+
+    /// Registers the run of a card (or of an epic, by its run key) in one transaction: the work
+    /// item, its provider and kept agent, the authorized first message, the saved session it
+    /// resumes, and the link to the card. A failure leaves none of them behind, so no work item
+    /// is ever left without the card it runs.
+    pub fn register_card_run(&self, run: &CardRunRecord<'_>) -> Result<WorkId, RuntimeError> {
         self.write(|tx| {
-            tx.execute(
-                "INSERT INTO board_runs (work_id, project_id, task_id) VALUES (?1, ?2, ?3)",
-                params![work_id.0, project_id, task_id],
+            let item = Self::create_work_in(tx, &run.work)?;
+            super::scheduler::configure_agent_work_in(
+                tx,
+                item.id,
+                run.provider,
+                false,
+                run.kept_agent,
             )?;
-            // The card's worktree is in use from the moment a run is linked to the card.
-            super::resources::worktree::allocate(tx, project_id, task_id)?;
-            Ok(())
+            let contract = self.authorize_direct_execution_in(
+                tx,
+                item.id,
+                run.brief,
+                run.authorized_by,
+                run.now,
+            )?;
+            if let Some((provider, native_id)) = run.resume {
+                Self::seed_resume_session_in(tx, item.id, contract.id, provider, native_id)?;
+            }
+            Self::link_board_run_in(tx, item.id, run.work.project_id, run.task_id)?;
+            Ok(item.id)
         })
     }
 
