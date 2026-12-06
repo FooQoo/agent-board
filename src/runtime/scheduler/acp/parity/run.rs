@@ -119,8 +119,10 @@ pub(super) async fn adapter(
     let session = Session {
         workspace: std::env::temp_dir(),
         native_id: resume.map(str::to_owned),
-        phase: SessionPhase::Execution,
-        sandboxed: false,
+        permissions: crate::runtime::scheduler::acp::Permissions::session(
+            SessionPhase::Execution,
+            false,
+        ),
         mode: (provider == Provider::ClaudeCode).then_some("acceptEdits"),
         prompt: "go".into(),
         new_session_prompt: None,
@@ -198,7 +200,7 @@ pub(super) async fn adapter(
         outcome.events.extend(normalizer.push_line(line));
     }
     outcome.events.extend(normalizer.finish());
-    outcome.denied = observed.denied_tools.lock().unwrap().clone();
+    outcome.denied = observed.denied();
     outcome.turns_ended = observed.turns_ended();
     outcome.session = observed.native_id();
     outcome.rate_limited = observed.rate_limit_until.lock().unwrap().is_some();

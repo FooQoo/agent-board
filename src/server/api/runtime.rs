@@ -1,5 +1,4 @@
 use std::sync::Arc;
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use axum::Router;
 use axum::routing::{get, post};
@@ -24,10 +23,4 @@ pub(super) fn routes() -> Router<Arc<AppState>> {
             "/api/projects/{project_id}/tasks/{id}/run/log",
             get(super::run_log::run_log),
         )
-}
-
-pub(super) fn now_secs() -> i64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |d| i64::try_from(d.as_secs()).unwrap_or(i64::MAX))
 }

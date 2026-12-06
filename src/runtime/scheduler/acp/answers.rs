@@ -10,53 +10,65 @@ use agent_client_protocol::v1::schema::{
 };
 use serde_json::Value;
 
+use super::permissions::Permissions;
 use super::policy::{Denial, Kind, Verdict, allowed_commands, decide};
 use super::transport::notice;
 use crate::foundation::lang::Lang;
-use crate::runtime::SessionPhase;
 use crate::runtime::scheduler::output::{DeniedCall, Observed};
 
-/// The longest command a message quotes; a longer one is cut.
-const QUOTED_CHARS: usize = 200;
-
-/// `subject`, cut to `QUOTED_CHARS` characters.
-pub(super) fn quoted(subject: &str) -> String {
-    let mut chars = subject.chars();
-    let head: String = chars.by_ref().take(QUOTED_CHARS).collect();
-    if chars.next().is_some() {
-        format!("{head}…")
-    } else {
-        head
-    }
-}
-
 /// What the agent and the run log are told about a denial: what was denied, why, and what
-/// the session may run instead.
-pub(super) fn denial_text(call: &DeniedCall) -> String {
+/// the session may run instead, by the table that judged it. Inside the sandbox every command
+/// the deny list does not match runs as it is, and only a request to leave the sandbox is held
+/// to the single commands; outside it every command is.
+pub(super) fn denial_text(call: &DeniedCall, permissions: &Permissions) -> String {
+    let commands = allowed_commands(permissions).join(", ");
+    let rules = if permissions.sandboxed() {
+        format!(
+            "The session runs inside the sandbox, where every command that no deny rule \
+             matches is allowed, chained or piped as it is. A command that asks to run outside \
+             the sandbox is allowed only as one of these commands, one at a time, without \
+             chaining, pipes or redirection outside quotes: {commands}."
+        )
+    } else {
+        format!(
+            "The board allows these commands, one at a time, without chaining, pipes or \
+             redirection outside quotes: {commands}."
+        )
+    };
     format!(
-        "This was not allowed: `{}` ({}). The board allows these commands, one at a time, \
-         without chaining, pipes or redirection outside quotes: {}. Reading and searching \
-         files with your own tools is always allowed.",
-        quoted(&call.subject),
+        "This was not allowed: `{}` ({}). {rules} Reading and searching files with your own \
+         tools is always allowed.",
+        call.quoted(),
         call.english,
-        allowed_commands().join(", "),
     )
 }
 
 /// What the run log says about a denial, in `lang`: the same as [`denial_text`], whose English
 /// is what the agent is told.
-pub(super) fn denial_note(call: &DeniedCall, lang: Lang) -> String {
-    match lang {
-        Lang::En => denial_text(call),
-        Lang::Ja => format!(
-            "許可されなかった要求: `{}`({})。ボードが許可するコマンドは次のとおりで、1 つずつ、\
-             つなげず、パイプや引用符の外のリダイレクトなしで実行できます: {}。\
-             エージェント自身のツールでファイルを読んだり検索したりすることは、いつでも許可されています。",
-            quoted(&call.subject),
-            call.japanese,
-            allowed_commands().join(", "),
-        ),
+pub(super) fn denial_note(call: &DeniedCall, permissions: &Permissions, lang: Lang) -> String {
+    if lang == Lang::En {
+        return denial_text(call, permissions);
     }
+    let commands = allowed_commands(permissions).join(", ");
+    let rules = if permissions.sandboxed() {
+        format!(
+            "セッションはサンドボックスの中で動くため、拒否のルールに当たらないコマンドは、\
+             つなげたりパイプでつないだりしたままでも許可されます。サンドボックスの外での実行を\
+             求めるコマンドは、次のコマンドを 1 つずつ、つなげず、パイプや引用符の外の\
+             リダイレクトなしで実行するときだけ許可されます: {commands}。"
+        )
+    } else {
+        format!(
+            "ボードが許可するコマンドは次のとおりで、1 つずつ、つなげず、パイプや引用符の外の\
+             リダイレクトなしで実行できます: {commands}。"
+        )
+    };
+    format!(
+        "許可されなかった要求: `{}`({})。{rules}\
+         エージェント自身のツールでファイルを読んだり検索したりすることは、いつでも許可されています。",
+        call.quoted(),
+        call.japanese,
+    )
 }
 
 /// The agent's own name for the tool (see `runlog::tool_name_in_meta`), when it gives one.
@@ -64,12 +76,11 @@ fn tool_name(meta: Option<&serde_json::Map<String, Value>>) -> Option<String> {
     crate::runtime::runlog::tool_name_in_meta(meta?)
 }
 
-/// Answer `request` for a session in `phase`. The adapter's options are chosen by kind, never
+/// Answer `request` under the launch's `permissions`. The adapter's options are chosen by kind, never
 /// by position or name; a request with no option of the wanted kind is cancelled. A denial is
 /// written to `log` as a notice in its language, when there is one.
 pub(super) fn answer(
-    phase: SessionPhase,
-    sandboxed: bool,
+    permissions: &Permissions,
     observed: &Observed,
     request: &RequestPermissionRequest,
     log: Option<(&Path, Lang)>,
@@ -80,8 +91,7 @@ pub(super) fn answer(
         .and_then(|v| v.as_str().map(str::to_owned));
     let name = tool_name(request.tool_call.meta.as_ref());
     let verdict = decide(
-        phase,
-        sandboxed,
+        permissions,
         Kind::of(kind.as_deref(), name.as_deref()),
         fields.raw_input.as_ref(),
         fields.title.as_deref(),
@@ -98,7 +108,7 @@ pub(super) fn answer(
         ],
     };
     let denied = match &verdict {
-        Verdict::Deny(denial) => Some(record(observed, denial, log)),
+        Verdict::Deny(denial) => Some(record(observed, denial, permissions, log)),
         Verdict::Allow => None,
     };
     let chosen = wanted.iter().find_map(|kind| {
@@ -123,23 +133,21 @@ pub(super) fn answer(
 }
 
 /// Record a denial on the run and in its log; the text the agent is told.
-fn record(observed: &Observed, denial: &Denial, log: Option<(&Path, Lang)>) -> String {
-    let mut tools = observed
-        .denied_tools
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
-    if !tools.contains(&denial.tool) {
-        tools.push(denial.tool.clone());
-    }
-    drop(tools);
+fn record(
+    observed: &Observed,
+    denial: &Denial,
+    permissions: &Permissions,
+    log: Option<(&Path, Lang)>,
+) -> String {
     let call = DeniedCall {
+        tool: denial.tool.clone(),
         subject: denial.subject.clone(),
         english: denial.reason.english(),
         japanese: denial.reason.japanese(),
     };
-    let text = denial_text(&call);
+    let text = denial_text(&call, permissions);
     if let Some((log, lang)) = log {
-        notice(log, "warning", &denial_note(&call, lang));
+        notice(log, "warning", &denial_note(&call, permissions, lang));
     }
     observed
         .denials
@@ -154,6 +162,19 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+    use crate::runtime::SessionPhase;
+    use crate::runtime::scheduler::acp::permissions::Table;
+    use crate::runtime::scheduler::output::quoted;
+
+    /// The permissions of a session held to the allow-list, as an external agent's is.
+    fn outside(phase: SessionPhase) -> Permissions {
+        let table = if phase == SessionPhase::Planning {
+            Table::Planning
+        } else {
+            Table::AllowList("test".to_owned())
+        };
+        Permissions::test(phase, table, Default::default())
+    }
 
     /// One permission request, in the shape each provider's agent sends it. The Claude one is
     /// what an ACP adapter for Claude sends, the Codex one what our own `agboard acp codex` sends, and
@@ -238,9 +259,9 @@ mod tests {
         for (tool, phase, option, denied) in table {
             for provider in ["claude", "codex", "bare"] {
                 let observed = Observed::default();
-                let response = answer(phase, false, &observed, &request(provider, &tool), None);
+                let response = answer(&outside(phase), &observed, &request(provider, &tool), None);
                 assert_eq!(decision(&response), option, "{provider} {tool} {phase:?}");
-                let tools = observed.denied_tools.lock().unwrap().clone();
+                let tools = observed.denied();
                 let expected: Vec<String> = denied.iter().map(|d| (*d).to_owned()).collect();
                 assert_eq!(tools, expected, "{provider} {tool} {phase:?}");
             }
@@ -256,12 +277,9 @@ mod tests {
         }))
         .unwrap();
         let observed = Observed::default();
-        let response = answer(SessionPhase::Execution, false, &observed, &request, None);
+        let response = answer(&outside(SessionPhase::Execution), &observed, &request, None);
         assert_eq!(decision(&response), "reject");
-        assert_eq!(
-            *observed.denied_tools.lock().unwrap(),
-            vec!["WebFetch".to_owned()]
-        );
+        assert_eq!(observed.denied(), vec!["WebFetch".to_owned()]);
     }
 
     #[test]
@@ -273,8 +291,7 @@ mod tests {
         let allowed = json!({"kind": "execute",
             "command": r#"rg -n "board_run_start|start_card_run" src/ tests/"#});
         let response = answer(
-            SessionPhase::Execution,
-            false,
+            &outside(SessionPhase::Execution),
             &observed,
             &request("bare", &allowed),
             Some((&log, Lang::En)),
@@ -285,8 +302,7 @@ mod tests {
 
         let piped = json!({"kind": "execute", "command": "rg -n x src | head"});
         let response = answer(
-            SessionPhase::Execution,
-            false,
+            &outside(SessionPhase::Execution),
             &observed,
             &request("bare", &piped),
             Some((&log, Lang::En)),
@@ -314,8 +330,7 @@ mod tests {
         let observed = Observed::default();
         let piped = json!({"kind": "execute", "command": "rg -n x src | head"});
         let response = answer(
-            SessionPhase::Execution,
-            false,
+            &outside(SessionPhase::Execution),
             &observed,
             &request("bare", &piped),
             Some((&log, Lang::Ja)),
@@ -332,6 +347,37 @@ mod tests {
         );
         assert!(written.contains("rg, grep"), "{written}");
         assert!(!written.contains("This was not allowed"), "{written}");
+    }
+
+    #[test]
+    fn a_denial_inside_the_sandbox_says_that_chains_run_there() {
+        let call = DeniedCall {
+            tool: "Bash".to_owned(),
+            subject: "git push --force".to_owned(),
+            english: "a deny rule matches it",
+            japanese: "拒否のルールに当たる",
+        };
+        let inside = Permissions::test(
+            SessionPhase::Execution,
+            Table::Sandboxed,
+            Default::default(),
+        );
+        let told = denial_text(&call, &inside);
+        assert!(told.contains("chained or piped as it is"), "{told}");
+        assert!(told.contains("asks to run outside the sandbox"), "{told}");
+        assert!(!told.contains("The board allows these commands"), "{told}");
+        let logged = denial_note(&call, &inside, Lang::Ja);
+        assert!(logged.contains("サンドボックスの中で動くため"), "{logged}");
+        // Outside the sandbox every command is held to the single commands.
+        let told = denial_text(&call, &outside(SessionPhase::Execution));
+        assert!(
+            told.contains("The board allows these commands, one at a time"),
+            "{told}"
+        );
+        // A planning session is told the commands it may run, not the allow-list.
+        let told = denial_text(&call, &outside(SessionPhase::Planning));
+        assert!(told.contains("git status"), "{told}");
+        assert!(!told.contains("cargo"), "{told}");
     }
 
     #[test]

@@ -8,8 +8,7 @@ use super::*;
 /// The verdict on `command` for an execution session, inside the sandbox or outside it.
 fn verdict(sandboxed: bool, command: &str) -> Verdict {
     decide(
-        SessionPhase::Execution,
-        sandboxed,
+        &Permissions::session(SessionPhase::Execution, sandboxed),
         Kind::Execute,
         Some(&json!({ "command": command })),
         None,
@@ -95,8 +94,15 @@ fn the_deny_list_holds_inside_the_sandbox_however_the_command_is_joined() {
 
 #[test]
 fn the_sandbox_changes_commands_only_not_edits_or_the_planning_phase() {
-    let edit =
-        |phase, sandboxed| decide(phase, sandboxed, Kind::Edit, None, Some("Edit a.rs"), None);
+    let edit = |phase, sandboxed| {
+        decide(
+            &Permissions::session(phase, sandboxed),
+            Kind::Edit,
+            None,
+            Some("Edit a.rs"),
+            None,
+        )
+    };
     assert_eq!(edit(SessionPhase::Execution, true), Verdict::Allow);
     assert!(matches!(
         edit(SessionPhase::Planning, true),
@@ -106,8 +112,7 @@ fn the_sandbox_changes_commands_only_not_edits_or_the_planning_phase() {
         })
     ));
     let unknown = decide(
-        SessionPhase::Execution,
-        true,
+        &Permissions::session(SessionPhase::Execution, true),
         Kind::Other,
         None,
         Some("WebFetch"),
@@ -125,8 +130,7 @@ fn the_sandbox_changes_commands_only_not_edits_or_the_planning_phase() {
 /// The verdict on a request of one of Claude Code's own tools.
 fn claude_tool(sandboxed: bool, tool: &str, input: serde_json::Value) -> Verdict {
     decide(
-        SessionPhase::Execution,
-        sandboxed,
+        &Permissions::session(SessionPhase::Execution, sandboxed),
         Kind::of(Some("other"), Some(tool)),
         Some(&input),
         Some(tool),
@@ -172,4 +176,70 @@ fn claude_codes_wait_tools_are_judged_by_what_they_run() {
             "{tool}"
         );
     }
+}
+
+/// The verdict on `command`, marked as escalated or not.
+fn command_in(phase: SessionPhase, sandboxed: bool, escalated: bool, command: &str) -> Verdict {
+    let input = json!({ "command": command, "escalated": escalated });
+    decide(
+        &Permissions::session(phase, sandboxed),
+        Kind::Execute,
+        Some(&input),
+        None,
+        None,
+    )
+}
+
+#[test]
+fn a_request_to_leave_the_sandbox_is_denied_unless_the_policy_allows_publishing() {
+    use crate::runtime::scheduler::claude_policy::UserPolicy;
+    use crate::runtime::scheduler::claude_policy::tests::set_user_policy;
+    // Inside the sandbox every command that no deny rule matches is allowed, but a request
+    // marked as escalated is not inside it.
+    assert_eq!(
+        command_in(
+            SessionPhase::Execution,
+            true,
+            false,
+            "curl https://example.com"
+        ),
+        Verdict::Allow
+    );
+    let denied = command_in(
+        SessionPhase::Execution,
+        true,
+        true,
+        "curl https://example.com",
+    );
+    assert!(matches!(denied, Verdict::Deny(_)), "{denied:?}");
+    // With publishing on, an escalated command still has to be one of the listed commands.
+    assert_eq!(
+        command_in(
+            SessionPhase::Execution,
+            true,
+            true,
+            "git push origin agboard/x"
+        ),
+        Verdict::Allow
+    );
+    set_user_policy(Some(UserPolicy {
+        codex_publish: false,
+        ..UserPolicy::default()
+    }));
+    let denied = command_in(
+        SessionPhase::Execution,
+        true,
+        true,
+        "git push origin agboard/x",
+    );
+    assert!(
+        matches!(&denied, Verdict::Deny(d) if d.reason == Reason::Escalated),
+        "{denied:?}"
+    );
+    // A command inside the sandbox is not affected by the switch.
+    assert_eq!(
+        command_in(SessionPhase::Execution, true, false, "cargo test"),
+        Verdict::Allow
+    );
+    set_user_policy(None);
 }

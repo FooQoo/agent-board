@@ -17,7 +17,7 @@ use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use std::thread::JoinHandle;
 
-use super::acp;
+use super::acp::{self, Permissions};
 use super::live::LiveHub;
 use super::output::Observed;
 use super::providers::ProviderCommand;
@@ -52,6 +52,8 @@ pub(super) struct Attach<'a> {
     /// The language of the lines the board itself writes to the log. What the agent is told
     /// stays in English.
     pub(super) lang: crate::foundation::lang::Lang,
+    /// The permission table's inputs, read once when the launch started; `env` got the same.
+    pub(super) permissions: &'a Permissions,
 }
 
 /// One way of driving a provider over ACP.
@@ -61,7 +63,7 @@ pub(super) trait LiveDriver: Send + Sync {
     fn command(&self, request: &LaunchRequest) -> ProviderCommand;
 
     /// Environment variables the child gets besides the connection secret.
-    fn env(&self, _request: &LaunchRequest) -> Vec<(String, String)> {
+    fn env(&self, _request: &LaunchRequest, _permissions: &Permissions) -> Vec<(String, String)> {
         Vec::new()
     }
 

@@ -35,13 +35,6 @@ pub(super) fn check_edit(
     Ok(())
 }
 
-pub(super) fn check_reason(ctx: &Context, actor: Actor, reason: &str) -> Result<(), CliError> {
-    if actor == Actor::Ai {
-        crate::content_language::ensure(ctx.files.shared_dir(), &[reason])?;
-    }
-    Ok(())
-}
-
 /// The `--waves` values, one per wave: a task ID or task IDs joined by commas.
 /// Blank values are dropped, so a single empty value clears the order.
 pub(super) fn parse_waves(values: &[String]) -> Result<Vec<Vec<i64>>, CliError> {

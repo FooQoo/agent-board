@@ -3,6 +3,7 @@
 
 use super::CliProviderAdapter;
 use crate::runtime::scheduler::LaunchRequest;
+use crate::runtime::scheduler::acp::Permissions;
 use crate::runtime::scheduler::driver::{LiveDriver, runs_live, select};
 use crate::runtime::scheduler::providers::ProviderCommand;
 
@@ -18,6 +19,9 @@ pub(super) struct Launch {
     /// The first message, when it is not the one the caller made: the brief of a request's
     /// planning run.
     pub(super) prompt: Option<String>,
+    /// The permission table's inputs, read once for the launch: the child's flags (`env`) and
+    /// the verdicts on its requests both come from them.
+    pub(super) permissions: Permissions,
 }
 
 impl CliProviderAdapter {
@@ -33,12 +37,17 @@ impl CliProviderAdapter {
             _ => runs_live(self.hub.is_some(), claim.phase, claim.provider),
         };
         let driver = select(claim.provider);
+        // The policy file of the data directory that holds the board's files, the same one the
+        // server reads (see `server::api::run_publish`).
+        let data_dir = self.data_dir.as_deref().map(crate::mode::data_dir_of);
+        let permissions = Permissions::of(request, data_dir.as_deref());
         Launch {
             command: driver.command(request),
             live,
-            env: driver.env(request),
+            env: driver.env(request, &permissions),
             driver,
             prompt: brief,
+            permissions,
         }
     }
 }

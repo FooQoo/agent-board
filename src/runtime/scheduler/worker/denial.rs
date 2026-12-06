@@ -15,8 +15,6 @@ use crate::runtime::scheduler::output::{DeniedCall, Observed, output_path};
 
 /// How many denied requests the card's note lists.
 const LISTED: usize = 3;
-/// The longest request the card's note quotes.
-const QUOTED_CHARS: usize = 200;
 
 /// What a run could have left behind, as it was when the run started.
 #[derive(Debug, Default)]
@@ -90,26 +88,16 @@ impl CliProviderAdapter {
     }
 }
 
-fn cut(subject: &str) -> String {
-    let mut chars = subject.chars();
-    let head: String = chars.by_ref().take(QUOTED_CHARS).collect();
-    if chars.next().is_some() {
-        format!("{head}…")
-    } else {
-        head
-    }
-}
-
 /// The note on a run that stopped on a denial, in English and in Japanese.
 pub(super) fn notes(denials: &[DeniedCall]) -> (String, String) {
     let listed = &denials[denials.len().saturating_sub(LISTED)..];
     let english: Vec<String> = listed
         .iter()
-        .map(|call| format!("`{}` ({})", cut(&call.subject), call.english))
+        .map(|call| format!("`{}` ({})", call.quoted(), call.english))
         .collect();
     let japanese: Vec<String> = listed
         .iter()
-        .map(|call| format!("`{}`({})", cut(&call.subject), call.japanese))
+        .map(|call| format!("`{}`({})", call.quoted(), call.japanese))
         .collect();
     (
         format!(
@@ -138,6 +126,7 @@ mod tests {
 
     fn call(subject: &str) -> DeniedCall {
         DeniedCall {
+            tool: "Bash".to_owned(),
             subject: subject.to_owned(),
             english: "it is not one of the allowed commands",
             japanese: "許可されたコマンドではない",

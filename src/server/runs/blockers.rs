@@ -3,7 +3,8 @@
 
 use std::path::Path;
 
-use crate::domain::ProjectId;
+use crate::domain::{Column, ProjectId};
+use crate::file_store::model::TaskView;
 use crate::runtime::scheduler::{Hold, Provider};
 use crate::server::AppState;
 
@@ -86,4 +87,36 @@ pub(crate) fn run_blocker_except(
         Err(_) => return None,
     }
     None
+}
+
+/// Why a run cannot start because work for the same task is already queued or running.
+pub(crate) fn duplicate_run_blocker(
+    state: &AppState,
+    project_id: &ProjectId,
+    task_id: i64,
+) -> Option<String> {
+    match state
+        .runtime
+        .store
+        .board_run_state(project_id.as_str(), task_id)
+    {
+        Ok(run) if run.state == "queued" => Some("This task is already queued to run.".to_owned()),
+        Ok(run) if run.state == "running" => Some("This task is already running.".to_owned()),
+        Ok(_) => None,
+        Err(error) => Some(error.to_string()),
+    }
+}
+
+/// Why the card cannot run where it is: only a card in Todo or Doing runs. A card in the Backlog
+/// is a plan a person has not sent yet, a card in Done is finished, and an archived card is put
+/// away; the epic's run leaves out the same cards.
+pub(crate) fn lane_blocker(task: &TaskView) -> Option<&'static str> {
+    if task.archived_at.is_some() {
+        return Some("This card is archived; restore it to run it.");
+    }
+    match task.task_status {
+        Column::Backlog => Some("This card is in the Backlog; send it to Todo to run it."),
+        Column::Done => Some("This card is done; move it back to Doing to run it again."),
+        Column::Todo | Column::Doing => None,
+    }
 }

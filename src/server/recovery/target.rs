@@ -4,7 +4,8 @@ use crate::domain::ProjectId;
 use crate::file_store::FileStore;
 use crate::runtime::scheduler::Provider;
 use crate::server::AppState;
-use crate::server::api::runtime_bridge::{provider_for_tool, provider_limited_until};
+use crate::server::runs::agent::provider_for_tool;
+use crate::server::runs::blockers::provider_limited_until;
 
 /// What decides whether an agent can take the card over.
 pub(super) struct Wanted<'a> {

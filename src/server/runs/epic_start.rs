@@ -3,10 +3,6 @@
 //! epic: it goes by the epic's run key, so a card that is done or moved does not touch it, and a
 //! stopped run continues in the same worktree and the same saved session whichever cards are left.
 
-use super::brief::{CardLine, Plan, brief};
-use super::collect::collect;
-use super::facts::{Agent, Facts, gather};
-use super::progress::render;
 use crate::domain::ProjectId;
 use crate::error::CliError;
 use crate::file_store::FileStore;
@@ -15,12 +11,18 @@ use crate::file_store::validate::EpicId;
 use crate::runtime::scheduler::Provider;
 use crate::runtime::{RunOwner, RuntimeError};
 use crate::server::AppState;
-use crate::server::api::card_session::{CardRun, SessionChoice, choose_session, enqueue_card_run};
-use crate::server::api::card_workspace::card_workspace;
-use crate::server::api::resume_note::{Recovery, Stop, build as resume_note};
-use crate::server::api::runtime_bridge::{
-    RUN_NOW_LOCK, RunBlock, duplicate_run_blocker, provider_for_tool, run_blocker,
-};
+use crate::server::epic_run::brief::{CardLine, Plan, brief};
+use crate::server::epic_run::collect::collect;
+use crate::server::epic_run::facts::{Agent, Facts, gather};
+use crate::server::epic_run::progress::render;
+
+use super::RUN_START_LOCK;
+use super::agent::provider_for_tool;
+use super::blockers::{RunBlock, duplicate_run_blocker, run_blocker};
+use super::enqueue::enqueue_card_run;
+use super::resume_note::{Recovery, Stop, build as resume_note};
+use super::session::{CardRun, SessionChoice, choose_session};
+use super::workspace::card_workspace;
 
 /// Why the epic's run did not start.
 #[derive(Debug)]
@@ -212,7 +214,7 @@ pub(crate) fn start(
     let resume = ask
         .recovery
         .and_then(|(recovery, stop)| resume_note(stop, provider, Some(recovery)));
-    let _guard = RUN_NOW_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let _guard = RUN_START_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(reason) = duplicate_run_blocker(state, project, key) {
         return Err(refused(reason));
     }
@@ -260,7 +262,7 @@ pub(crate) fn start(
         note: ask.note,
         codex: provider == Provider::Codex,
     };
-    let build = |input: &crate::server::api::card_session::BriefInput<'_>| brief(&plan, input);
+    let build = |input: &super::session::BriefInput<'_>| brief(&plan, input);
     let title = format!("Epic {}: {}", epic.as_str(), facts.name);
     let rank = crate::runtime::run_state::view::task(&files, project, first)?.position;
     enqueue_card_run(

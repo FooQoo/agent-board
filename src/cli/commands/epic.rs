@@ -256,17 +256,14 @@ fn send(ctx: &mut Context, args: &EpicSendArgs) -> Result<Outcome, CliError> {
     let reason =
         crate::cli::args::read_reason(args.reason.as_deref(), args.reason_file.as_deref())?
             .unwrap_or_default();
-    if !reason.trim().is_empty() {
-        crate::domain::validate_work_reason(&reason)?;
-        super::epic_text::check_reason(ctx, actor, &reason)?;
-    }
+    // The store checks the reason, as it does for the screen.
     let result = ctx.files.send_epic(
         project,
         &id,
         only.as_deref(),
         actor,
         ack,
-        reason.trim(),
+        &reason,
         ctx.clock.now(),
     )?;
     let sent = &result.value.sent;

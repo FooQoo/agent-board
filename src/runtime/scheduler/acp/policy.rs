@@ -1,9 +1,10 @@
 //! Answering `session/request_permission`. Nobody can answer a prompt of a session the board
-//! started, so the board decides from the same policy the Claude Code launch uses (see
-//! `scheduler::claude_policy`), in this one place. A shell command is denied when one of the
+//! started, so the board decides in this one place, from the permissions read once when the
+//! launch started (`permissions`), the same reading the agent's own CLI was started with. A shell command is denied when one of the
 //! deny rules matches. Inside the sandbox of our own Claude and Codex agents the OS contains
-//! the session, so every other command is allowed, chained, piped or redirected as it is, and
-//! the deny rules see each command it runs (`deny`). Outside it (Antigravity, a Claude run
+//! the session, so every other command is allowed, chained, piped or redirected as it is.
+//! Inside or outside it, the deny rules are matched by one function (`deny::denied`), which
+//! sees each command a line runs. Outside it (Antigravity, a Claude run
 //! that fell back to the allow-list) a command is allowed only when it is one command that
 //! starts with one of the allow-list's commands or is one of the read-only commands
 //! (`shell::READ_ONLY_COMMANDS`). File edits are allowed in an execution session
@@ -13,11 +14,10 @@
 use serde_json::Value;
 
 use super::deny;
+use super::permissions::Permissions;
 use super::shell::{READ_ONLY_COMMANDS, read_only_allowed, words};
 use crate::runtime::SessionPhase;
-use crate::runtime::scheduler::claude_policy::{
-    UserPolicy, allowed_tools, bash_rule_matches, current_user_policy, deny_rules,
-};
+use crate::runtime::scheduler::claude_policy::{UserPolicy, allowed_tools};
 
 pub(super) use super::verdict::{Denial, Reason, Verdict};
 
@@ -140,40 +140,28 @@ fn command_of(raw_input: &Value) -> Option<String> {
 /// a word does not slip past a deny rule.
 fn command_allowed(
     command: &str,
-    sandboxed: bool,
-    phase: SessionPhase,
+    permissions: &Permissions,
     escalated: bool,
 ) -> Result<(), Reason> {
+    let user = &permissions.user;
     // A command that asks to leave the sandbox is held to the allow-list, and only when the
     // policy lets a session publish at all (the network and the credentials are outside it).
-    if escalated {
-        let user = current_user_policy();
-        if !(user.publish && user.codex_publish) {
-            return Err(Reason::Escalated);
-        }
+    if escalated && !(user.publish && user.codex_publish) {
+        return Err(Reason::Escalated);
     }
-    let sandboxed = sandboxed && !escalated;
-    if sandboxed {
-        return if deny::denied(&current_user_policy(), command) {
+    if permissions.sandboxed() && !escalated {
+        return if deny::denied(user, command) {
             Err(Reason::DenyRule)
         } else {
             Ok(())
         };
     }
     let words = words(command).ok_or(Reason::Chained)?;
-    let plain = words.join(" ");
-    let user = current_user_policy();
-    if deny_rules(&user)
-        .iter()
-        .any(|rule| bash_rule_matches(rule, command) || bash_rule_matches(rule, &plain))
-    {
+    if deny::denied(user, command) {
         return Err(Reason::DenyRule);
     }
-    let prefixes = if phase == SessionPhase::Planning {
-        PLANNING_PREFIXES.iter().map(|p| (*p).to_owned()).collect()
-    } else {
-        allowed_prefixes(&user)
-    };
+    let plain = words.join(" ");
+    let prefixes = listed_prefixes(permissions);
     let listed = prefixes.iter().any(|prefix| {
         plain == *prefix
             || plain
@@ -187,9 +175,20 @@ fn command_allowed(
     }
 }
 
-/// The commands a session may run, as the agent is told when one of its commands is denied.
-pub(super) fn allowed_commands() -> Vec<String> {
-    let mut commands = allowed_prefixes(&current_user_policy());
+/// The command prefixes a command outside the sandbox may start with: the board's and the
+/// read-only git commands in a planning session, the allow-list's otherwise.
+fn listed_prefixes(permissions: &Permissions) -> Vec<String> {
+    if permissions.phase == SessionPhase::Planning {
+        PLANNING_PREFIXES.iter().map(|p| (*p).to_owned()).collect()
+    } else {
+        allowed_prefixes(&permissions.user)
+    }
+}
+
+/// The single commands a session may run outside the sandbox, as the agent is told when one
+/// of its commands is denied: the listed prefixes and the read-only commands.
+pub(super) fn allowed_commands(permissions: &Permissions) -> Vec<String> {
+    let mut commands = listed_prefixes(permissions);
     commands.extend(READ_ONLY_COMMANDS.iter().map(|c| (*c).to_owned()));
     commands
 }
@@ -210,12 +209,10 @@ fn denied_name(kind: Kind, tool_name: Option<&str>, title: Option<&str>) -> Stri
     }
 }
 
-/// Decide a permission request. `sandboxed` says the session runs inside an OS sandbox that
-/// the board set up. `tool_name` is the adapter's own name for the tool when it gives one
-/// (`_meta.claudeCode.toolName`).
+/// Decide a permission request under the launch's `permissions`. `tool_name` is the adapter's
+/// own name for the tool when it gives one (`_meta.claudeCode.toolName`).
 pub(super) fn decide(
-    phase: SessionPhase,
-    sandboxed: bool,
+    permissions: &Permissions,
     kind: Kind,
     raw_input: Option<&Value>,
     title: Option<&str>,
@@ -235,6 +232,7 @@ pub(super) fn decide(
         .and_then(|input| input.get("escalated"))
         .and_then(Value::as_bool)
         .unwrap_or(false);
+    let phase = permissions.phase;
     let allowed = match kind {
         Kind::Read | Kind::Search | Kind::Think => Ok(()),
         Kind::Edit if phase != SessionPhase::Execution => Err(Reason::Planning),
@@ -250,7 +248,7 @@ pub(super) fn decide(
         Kind::Execute => command
             .as_deref()
             .map_or(Err(Reason::NotListed), |command| {
-                command_allowed(command, sandboxed, phase, escalated)
+                command_allowed(command, permissions, escalated)
             }),
         Kind::Other => Err(Reason::UnknownTool),
     };

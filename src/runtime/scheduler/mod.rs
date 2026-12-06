@@ -216,39 +216,52 @@ impl SchedulerStore {
         agent_id: Option<&str>,
     ) -> Result<(), RuntimeError> {
         self.store.write(|tx| {
-            let parent = tx
-                .query_row(
-                    "SELECT parent_epic_id FROM work_items WHERE id = ?1",
-                    [work_id.0],
-                    |row| row.get::<_, Option<i64>>(0),
-                )
-                .optional()?
-                .ok_or(RuntimeError::NotFound("work item"))?;
-            if parent.is_some() {
-                return Err(RuntimeError::InvalidInput(
-                    "configure the parent epic to schedule a child task",
-                ));
-            }
-            let original_provider = tx
-                .query_row(
-                    "SELECT provider FROM sessions WHERE work_id = ?1 ORDER BY id LIMIT 1",
-                    [work_id.0],
-                    |row| row.get::<_, String>(0),
-                )
-                .optional()?;
-            if original_provider.is_some_and(|original| original != provider.as_str()) {
-                return Err(RuntimeError::Conflict("changing the provider of started work"));
-            }
-            tx.execute(
-                "INSERT INTO scheduler_work (work_id, provider, planning_authorized, agent_id)
-                 VALUES (?1, ?2, ?3, ?4)
-                 ON CONFLICT(work_id) DO UPDATE
-                 SET provider = excluded.provider, planning_authorized = excluded.planning_authorized",
-                params![work_id.0, provider.as_str(), planning_authorized, agent_id],
-            )?;
-            Ok(())
+            configure_agent_work_in(tx, work_id, provider, planning_authorized, agent_id)
         })
     }
+}
+
+/// [`Scheduler::configure_agent_work`] inside a transaction the caller holds.
+pub(crate) fn configure_agent_work_in(
+    tx: &rusqlite::Transaction<'_>,
+    work_id: WorkId,
+    provider: Provider,
+    planning_authorized: bool,
+    agent_id: Option<&str>,
+) -> Result<(), RuntimeError> {
+    let parent = tx
+        .query_row(
+            "SELECT parent_epic_id FROM work_items WHERE id = ?1",
+            [work_id.0],
+            |row| row.get::<_, Option<i64>>(0),
+        )
+        .optional()?
+        .ok_or(RuntimeError::NotFound("work item"))?;
+    if parent.is_some() {
+        return Err(RuntimeError::InvalidInput(
+            "configure the parent epic to schedule a child task",
+        ));
+    }
+    let original_provider = tx
+        .query_row(
+            "SELECT provider FROM sessions WHERE work_id = ?1 ORDER BY id LIMIT 1",
+            [work_id.0],
+            |row| row.get::<_, String>(0),
+        )
+        .optional()?;
+    if original_provider.is_some_and(|original| original != provider.as_str()) {
+        return Err(RuntimeError::Conflict(
+            "changing the provider of started work",
+        ));
+    }
+    tx.execute(
+        "INSERT INTO scheduler_work (work_id, provider, planning_authorized, agent_id)
+         VALUES (?1, ?2, ?3, ?4)
+         ON CONFLICT(work_id) DO UPDATE
+         SET provider = excluded.provider, planning_authorized = excluded.planning_authorized",
+        params![work_id.0, provider.as_str(), planning_authorized, agent_id],
+    )?;
+    Ok(())
 }
 
 #[cfg(test)]

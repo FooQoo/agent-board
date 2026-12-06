@@ -19,13 +19,13 @@ use axum::extract::{Path, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::Response;
 
-use super::super::request_run::stop_owner_run;
 use crate::domain::{Actor, ProjectId};
 use crate::error::CliError;
 use crate::file_store::qa::{MessageView, PlanState, RequestStatus};
 use crate::runtime::RunOwner;
 use crate::server::AppState;
 use crate::server::response::{json_response, refused, runtime_error_response, server_failed};
+use crate::server::runs::stop::stop_owner_run;
 use crate::server::store::{parse_project_id, refresh_index, with_files, with_request_files};
 
 async fn read(state: &AppState, project: &ProjectId, id: &str) -> Result<MessageView, CliError> {
