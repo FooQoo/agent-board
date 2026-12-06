@@ -7,9 +7,9 @@ use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
 use super::progress::Fact;
-use crate::runtime::RuntimeStore;
-use crate::runtime::worktree::Mode;
-use crate::runtime::worktree::git::Git;
+use crate::system::store::RuntimeStore;
+use crate::system::worktree::Mode;
+use crate::system::worktree::git::Git;
 
 /// The most commits listed.
 const COMMIT_LIMIT: usize = 30;

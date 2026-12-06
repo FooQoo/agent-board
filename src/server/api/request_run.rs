@@ -14,11 +14,11 @@ use axum::routing::{get, post};
 
 use self::resume::{Continued, ResumeError, continue_plan};
 use crate::domain::ProjectId;
-use crate::runtime::{RunOwner, WorkId};
 use crate::server::AppState;
 use crate::server::response::{refused, runtime_error, runtime_error_response, server_failed};
 use crate::server::runs::stop::stop_owner_run;
 use crate::server::store::parse_project_id;
+use crate::system::{runs::RunOwner, store::WorkId};
 
 /// The routes of a request's planning run.
 pub(super) fn routes() -> Router<Arc<AppState>> {
@@ -61,7 +61,7 @@ pub(crate) fn plan_reason(
         return None;
     }
     let now = chrono::Utc::now().timestamp();
-    crate::runtime::run_state::request_run_state(
+    crate::system::runs::state::request_run_state(
         &state.runtime.store,
         project.as_str(),
         request_id,

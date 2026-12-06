@@ -11,8 +11,8 @@ use std::time::{Duration, Instant};
 
 use board_core::business::store::FileStore;
 use board_core::domain::{Actor, Assignee, NewTask, ProjectId};
-use board_core::runtime::worktree::State;
-use board_core::runtime::{RuntimeStore, folders};
+use board_core::system::worktree::State;
+use board_core::system::{store::RuntimeStore, worktree::folders};
 use chrono::Utc;
 use common::Running;
 

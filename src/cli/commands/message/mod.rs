@@ -40,7 +40,7 @@ pub fn execute(cli: &Cli, env: &mut Env, args: &MessageArgs) -> i32 {
     // next works with the messages (a manual switch and the board's stream release them too).
     if !matches!(&args.command, MessageCommand::Ask(_))
         && let Ok(project) = ctx.project_id()
-        && crate::mode::release_held(ctx.files.shared_dir(), project)
+        && crate::system::mode::release_held(ctx.files.shared_dir(), project)
             .is_ok_and(|ids| !ids.is_empty())
     {
         notify(&ctx, env);

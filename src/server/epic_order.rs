@@ -29,7 +29,7 @@ pub(crate) fn order_blocker(
     task_id: i64,
 ) -> Result<Option<i64>, CliError> {
     Ok(order_blocker_in(
-        &crate::runtime::run_state::view::board(files, project)?,
+        &crate::system::runs::state::view::board(files, project)?,
         task_id,
     ))
 }

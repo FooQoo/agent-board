@@ -2,7 +2,7 @@
 //!
 //! The run-state sweep calls `release_finished_runs` every round. Each work item still open for
 //! such a card, or for an epic that is done or gone, is ended through `RuntimeHost::end_run`
-//! (see `runtime::run_end`): a live process is stopped first, and what the run holds is given
+//! (see `system::cleanup`): a live process is stopped first, and what the run holds is given
 //! back once the worker has seen it leave. What was done goes to the server's log, so a stale
 //! row that appears again can be seen.
 
@@ -10,8 +10,8 @@ use std::time::Duration;
 
 use super::AppState;
 use crate::business::store::FileStore;
-use crate::runtime::run_end::{Ended, card_fate, run_end_of};
-use crate::runtime::worktree::CardFate;
+use crate::system::cleanup::{Ended, card_fate, run_end_of};
+use crate::system::worktree::CardFate;
 
 /// How long the sweep waits for the worker to see a stopped process leave.
 const CONFIRM_WAIT: Duration = Duration::from_secs(10);
@@ -115,7 +115,7 @@ fn release_epic_records(state: &AppState, files: &FileStore) -> bool {
 }
 
 /// Forget the rows of the runs of each deleted card, and of each epic run whose record was let
-/// go of, once nothing goes by its number any more (see `runtime::run_end::purge`). A card is
+/// go of, once nothing goes by its number any more (see `system::cleanup::purge`). A card is
 /// deleted when its folder is gone, the rule of `card_fate`, so a card that cannot be read for a
 /// moment keeps its rows. The rows of a card that is done or archived stay as its history.
 fn purge_deleted_owners(state: &AppState) {
@@ -132,7 +132,7 @@ fn purge_deleted_owners(state: &AppState) {
         let Ok(id) = project.parse::<crate::domain::ProjectId>() else {
             continue;
         };
-        let deleted = if crate::runtime::is_run_key(task) {
+        let deleted = if crate::system::runs::is_run_key(task) {
             matches!(store.epic_of_run_key(project, task), Ok(None))
         } else {
             // Only a card missing from a project that is there: a shared area that cannot be

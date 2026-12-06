@@ -124,7 +124,7 @@ async fn approve_request(
             &question_id,
             via,
             SystemClock.now(),
-            &|processes| crate::runtime::runs_board_work(&shared, processes),
+            &|processes| crate::system::runs::runs_board_work(&shared, processes),
         )
     })
     .await;

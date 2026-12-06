@@ -3,7 +3,7 @@
 //! refuses a call without the page's token), so an agent or a connected session cannot stop a
 //! run.
 //!
-//! Every stop goes through `RuntimeHost::end_run` (see `runtime::run_end`), like every other end
+//! Every stop goes through `RuntimeHost::end_run` (see `system::cleanup`), like every other end
 //! of a run. The order matters for a card's history. The stop is recorded first, so the end of
 //! the process is read as a stop and never retried; the card goes to Paused with its one entry
 //! next, so the revoked connection of the run finds nothing left to pause; the process is
@@ -17,10 +17,10 @@ use crate::business::store::FileStore;
 use crate::business::store::model::TaskView;
 use crate::domain::ProjectId;
 use crate::error::CliError;
-use crate::runtime::run_end::{Ended, RunEnd};
-use crate::runtime::{BoardRunState, RunOwner, RuntimeError, WorkId};
 use crate::server::AppState;
 use crate::server::store::{RequestFiles, refresh_index, with_files};
+use crate::system::cleanup::{Ended, RunEnd};
+use crate::system::{runs::BoardRunState, runs::RunOwner, store::RuntimeError, store::WorkId};
 
 /// How long a stop waits for the worker to confirm that the process left.
 const CONFIRM_WAIT: Duration = Duration::from_secs(10);
@@ -64,7 +64,7 @@ pub(crate) async fn stop_card_run(
         let state = state.clone();
         async move {
             with_files(&state, move |store| {
-                crate::runtime::run_state::view::task(&store, &project, task_id)
+                crate::system::runs::state::view::task(&store, &project, task_id)
             })
             .await
         }

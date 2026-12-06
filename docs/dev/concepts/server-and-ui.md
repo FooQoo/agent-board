@@ -88,7 +88,7 @@ The board's routes and the CLI commands that change a task call the same store f
 | Add | `FileStore::create_task_with` (`TaskCreate`) | The lane (the CLI's `--backlog`), and the epic and planned version saved with the task in one save. |
 | Edit | `FileStore::edit_task_with` (`TaskEdit`, `EditTarget`) | `EditTarget::Draft` for the board's edit of a person's draft, `EditTarget::Card` for the CLI's edit and the board's epic change. |
 | Delete | `FileStore::delete_task` (`DeleteScope`) | `DeleteScope::Archived` for the board (archived cards only), `DeleteScope::Confirmed` for `agboard rm` after a person confirms. |
-| Run state | `runtime::run_state::report` (`Reporter`) | Who reports: a person, a connected agent, or an agent without a connection. A card the board runs is left as it is, decided under the lock. |
+| Run state | `system::runs::state::report` (`Reporter`) | Who reports: a person, a connected agent, or an agent without a connection. A card the board runs is left as it is, decided under the lock. |
 | Send one card | `FileStore::send_task` | Nothing more: only that card moves. |
 | Send an epic | `FileStore::send_epic` | The optional reason, checked the same way for both. |
 

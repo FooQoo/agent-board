@@ -1,5 +1,5 @@
 //! The interaction mode of a project, and the mode fields of the progress table. The saved mode
-//! and its schedule are kept by `crate::mode`.
+//! and its schedule are kept by `crate::system::mode`.
 
 use serde::{Deserialize, Serialize};
 

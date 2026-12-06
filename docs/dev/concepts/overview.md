@@ -4,7 +4,7 @@ Start here. This page gives you the mental model: what Agent Board is for, what 
 
 ## Names
 
-**Agent Board** is the product, and `agboard` is its command. Inside the code, the engine that runs work lives in `src/runtime/` (the SQLite database `agboard.db`, `RuntimeStore`, the scheduler, and the workspace leases), and the run operations in `src/server/runs/` connect the web server to it. When a page says "the runtime" or "runtime work", it means that part, not the whole product.
+**Agent Board** is the product, and `agboard` is its command. Inside the code, the engine that runs work lives in `src/system/` (the SQLite database `agboard.db`, `RuntimeStore`, the scheduler, and the workspace leases), and the run operations in `src/server/runs/` connect the web server to it. When a page says "the runtime" or "runtime work", it means that part, not the whole product.
 
 ## The agent's runtime and the project around it
 
@@ -72,7 +72,7 @@ flowchart LR
 
 ### A run from start to finish
 
-The board starts every run. A person starts one with **Run now** or **Run epic**, or the board resumes one by itself after a stop (see [Automatic recovery](./agents.md#automatic-recovery)); nothing is connected by hand, and there is no connection code. The scheduler in `src/runtime/scheduler/` launches the agent's tool as a child process and, just before it does, opens a connection for that run and hands its secret to the child in `AGBOARD_CONNECTION_SECRET`. The connection lets the session write its own agent's cards and nothing else, and it is revoked when the process exits (see [Agents and connections](./agents.md#agents-and-connections)).
+The board starts every run. A person starts one with **Run now** or **Run epic**, or the board resumes one by itself after a stop (see [Automatic recovery](./agents.md#automatic-recovery)); nothing is connected by hand, and there is no connection code. The scheduler in `src/system/scheduler/` launches the agent's tool as a child process and, just before it does, opens a connection for that run and hands its secret to the child in `AGBOARD_CONNECTION_SECRET`. The connection lets the session write its own agent's cards and nothing else, and it is revoked when the process exits (see [Agents and connections](./agents.md#agents-and-connections)).
 
 ```mermaid
 flowchart LR

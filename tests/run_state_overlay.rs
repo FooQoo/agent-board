@@ -3,8 +3,8 @@
 
 use board_core::business::store::FileStore;
 use board_core::domain::{Actor, Assignee, NewTask, ProjectId, RunReason, RunState, StateSource};
-use board_core::runtime::RuntimeStore;
-use board_core::runtime::run_state::view;
+use board_core::system::runs::state::view;
+use board_core::system::store::RuntimeStore;
 use chrono::{TimeZone, Utc};
 use rusqlite::Connection;
 

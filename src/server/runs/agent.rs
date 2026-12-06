@@ -7,7 +7,7 @@ use crate::business::store::FileStore;
 use crate::business::store::model::TaskView;
 use crate::domain::{Assignee, ProjectId};
 use crate::error::CliError;
-use crate::runtime::scheduler::{ExternalId, Provider};
+use crate::system::scheduler::{ExternalId, Provider};
 
 use super::start::{Refusal, StartError, refused};
 
@@ -19,8 +19,8 @@ pub(crate) fn provider_for_tool(shared: &Path, tool: Option<&str>) -> Option<Pro
         "codex" => Some(Provider::Codex),
         other => {
             // An external provider counts only while it is registered.
-            let slug = other.strip_prefix(crate::providers::TOOL_PREFIX)?;
-            crate::providers::load_from(&crate::providers::path_near(shared))
+            let slug = other.strip_prefix(crate::system::providers::TOOL_PREFIX)?;
+            crate::system::providers::load_from(&crate::system::providers::path_near(shared))
                 .providers
                 .iter()
                 .find(|p| p.id == slug)

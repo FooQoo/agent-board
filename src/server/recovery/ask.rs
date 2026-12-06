@@ -12,8 +12,8 @@ use crate::business::store::FileStore;
 use crate::business::store::model::Choice;
 use crate::domain::RunReason;
 use crate::foundation::lang::Lang;
-use crate::mode::ModeKind;
 use crate::server::store::refresh_index;
+use crate::system::mode::ModeKind;
 
 /// The choice that resumes the run with the agent that ran it.
 pub(super) const RESUME_SAME: &str = "resume-same";
@@ -70,8 +70,8 @@ impl Step<'_> {
             id: STOP.to_owned(),
             label: stop_label(lang).to_owned(),
         });
-        let sleeping = crate::mode::current(
-            &crate::mode::data_dir_of(&self.state.shared),
+        let sleeping = crate::system::mode::current(
+            &crate::system::mode::data_dir_of(&self.state.shared),
             project.as_str(),
         ) == ModeKind::Sleep;
         let input = AskInput {

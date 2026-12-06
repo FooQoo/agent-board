@@ -4,12 +4,13 @@
 use std::cell::RefCell;
 use std::fs;
 
-use board_core::runtime::scheduler::{
+use board_core::system::scheduler::{
     AdapterError, Claim, LaunchHandle, LaunchRequest, ProbeState, ProcessIdentity, Provider,
     ProviderAdapter, RuntimeRunner, SchedulerStore, StoppedOutcome,
 };
-use board_core::runtime::{
-    BoardLane, NewWork, RuntimeStore, SessionPhase, WorkId, WorkKind, WorkPhase,
+use board_core::system::{
+    store::BoardLane, store::NewWork, store::RuntimeStore, store::SessionPhase, store::WorkId,
+    store::WorkKind, store::WorkPhase,
 };
 
 struct Stand {

@@ -16,7 +16,7 @@
 
 3つの項目は常にあり、いずれも文字列です。いくつかの応答は、`error`の中ではなく隣に独自の項目を足します。`task_status_changed`の`currentStatus`、`planned_version_changed`の`currentPlannedVersion`、`question_answered`と`question_withdrawn`の`questionAnswered`・`questionWithdrawn`・`questions`、`blocked_by_order`の`blockedBy`です。画面は`reason`を表示します。
 
-本文を組み立てるのは1か所です。CLIは`CliError::body`(`src/error/body.rs`)を使い、サーバーはその上の`src/server/response.rs`を使います。サーバーはHTTPステータスを`status_of`でエラーから決めるので、同じエラーはどの経路でも同じステータスになります。実行の記録(`RuntimeError`)の失敗は、1つの変換(`src/runtime/cli_error.rs`)で`CliError`にしてから返します。
+本文を組み立てるのは1か所です。CLIは`CliError::body`(`src/error/body.rs`)を使い、サーバーはその上の`src/server/response.rs`を使います。サーバーはHTTPステータスを`status_of`でエラーから決めるので、同じエラーはどの経路でも同じステータスになります。実行の記録(`RuntimeError`)の失敗は、1つの変換(`src/system/store/cli_error.rs`)で`CliError`にしてから返します。
 
 ステータスと、それを使うコードは次のとおりです。
 

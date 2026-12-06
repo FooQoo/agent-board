@@ -13,9 +13,9 @@ use std::path::Path;
 
 use crate::business::store::FileStore;
 use crate::domain::ProjectId;
-use crate::runtime::scheduler::Provider;
-use crate::runtime::{RuntimeError, SavedSession};
 use crate::server::AppState;
+use crate::system::scheduler::Provider;
+use crate::system::{runs::SavedSession, store::RuntimeError};
 
 pub(super) use fresh_cause::FreshCause;
 
@@ -117,13 +117,13 @@ pub(super) fn earlier_work(
         .task(run.project, run.task_id)
         .map(|task| task.history)
         .unwrap_or_default();
-    let log_dir = crate::mode::data_dir_of(&state.shared).join(crate::id_name!("-logs"));
+    let log_dir = crate::system::mode::data_dir_of(&state.shared).join(crate::id_name!("-logs"));
     crate::server::api::run_log::handoff::handoff(
         &crate::server::api::run_log::handoff::HandoffSource {
             store: &state.runtime.store,
             log_dir: &log_dir,
             project: run.project.as_str(),
-            owner: crate::runtime::RunOwner::of_key(run.task_id),
+            owner: crate::system::runs::RunOwner::of_key(run.task_id),
             workspace: run.workspace,
             history: &history,
         },

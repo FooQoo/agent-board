@@ -8,9 +8,9 @@
 
 use crate::business::store::model::TaskView;
 use crate::domain::{ProjectId, RunReason};
-use crate::runtime::execution::claude_policy::CLAUDE_EXECUTION_ALLOWED_TOOLS;
-use crate::runtime::scheduler::Provider;
 use crate::server::AppState;
+use crate::system::permissions::CLAUDE_EXECUTION_ALLOWED_TOOLS;
+use crate::system::scheduler::Provider;
 
 /// Why a run recovers an earlier one without a person asking for it.
 #[derive(Debug, Clone, PartialEq, Eq)]

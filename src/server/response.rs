@@ -144,7 +144,7 @@ pub(crate) fn server_failed(error: impl std::fmt::Display) -> Response {
 }
 
 /// A failure of the run store, converted by the one `From<RuntimeError> for CliError`.
-pub(crate) fn runtime_error(error: crate::runtime::RuntimeError) -> Response {
+pub(crate) fn runtime_error(error: crate::system::store::RuntimeError) -> Response {
     runtime_error_response(&CliError::from(error))
 }
 
@@ -209,7 +209,7 @@ pub(crate) fn file_response(content_type: &str, bytes: Vec<u8>) -> Response {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::runtime::RuntimeError;
+    use crate::system::store::RuntimeError;
 
     #[test]
     fn a_run_store_failure_keeps_its_status() {

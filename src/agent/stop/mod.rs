@@ -46,7 +46,7 @@ pub(crate) fn run_hook(
             .ok()?
     } else {
         let folder = super::hook::folder_or_none(cwd)?;
-        crate::runtime::folders::resolve_binding(&store, &folder)
+        crate::system::worktree::folders::resolve_binding(&store, &folder)
             .ok()??
             .project
     };
@@ -69,7 +69,7 @@ pub(crate) fn run(
         .as_deref()
         .and_then(|path| nudge::read_turn(path, input.turn_id.as_deref()));
     let now = SystemClock.now();
-    let snapshot = crate::runtime::run_state::view::board(&store, project).ok();
+    let snapshot = crate::system::runs::state::view::board(&store, project).ok();
     // A session the board started for cards is checked against those cards only, as the table
     // the hook adds to its context is; any other session is checked against the whole board.
     let scope = crate::business::store::session_secret::session_scope(shared, project)

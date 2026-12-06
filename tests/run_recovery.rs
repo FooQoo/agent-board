@@ -436,7 +436,7 @@ fn answering_stop_leaves_the_run_stopped() {
     board.wait_for_question();
     // The answer comes after the window the ledger keeps attempts for: a question held in sleep
     // mode is answered hours later, and "Stop here" still finds its card.
-    board_core::runtime::RuntimeStore::open(&board.home.path().join("agboard.db"))
+    board_core::system::store::RuntimeStore::open(&board.home.path().join("agboard.db"))
         .unwrap()
         .expire_recovery(i64::MAX)
         .unwrap();

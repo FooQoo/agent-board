@@ -2,7 +2,7 @@
 //! interrupted creations, report stray folders), then every few minutes it decides from each
 //! card whether its worktree stays. A finished card's worktree goes as soon as its branch is in
 //! main, and an archived or deleted card's goes when it holds nothing; a worktree that holds
-//! unsaved work is kept with the reason (see `runtime::worktree`). What a sweep removed, and
+//! unsaved work is kept with the reason (see `system::worktree`). What a sweep removed, and
 //! each new reason to keep one, goes to the server's log.
 
 use std::collections::HashMap;
@@ -12,8 +12,8 @@ use std::time::Duration;
 use super::AppState;
 use crate::business::store::FileStore;
 use crate::clock::{Clock, SystemClock};
-use crate::runtime::run_end::card_fate;
-use crate::runtime::worktree::Sweep;
+use crate::system::cleanup::card_fate;
+use crate::system::worktree::Sweep;
 
 const INTERVAL: Duration = Duration::from_secs(180);
 
@@ -58,7 +58,7 @@ fn run_once(state: &AppState, startup: bool, kept: &mut KeptReasons) {
     }
     let files = FileStore::open(&state.shared);
     let now = SystemClock.now().timestamp();
-    // The one judgment of done, archived, and deleted (see `runtime::run_end::fate`). The
+    // The one judgment of done, archived, and deleted (see `system::cleanup::fate`). The
     // worktree of an epic's run follows the epic, whichever card is done.
     let fate = |project: &str, task| card_fate(&files, &state.runtime.store, project, task);
     match manager.sweep(now, fate) {
@@ -115,7 +115,7 @@ fn log_lines(sweep: &Sweep, kept: &mut KeptReasons) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::{KeptReasons, log_lines};
-    use crate::runtime::worktree::Sweep;
+    use crate::system::worktree::Sweep;
 
     #[test]
     fn the_log_says_each_reason_to_keep_a_worktree_once() {

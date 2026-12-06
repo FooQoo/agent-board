@@ -53,7 +53,7 @@
 | `qa/Q-<n>/QA.md` | `src/business/decisions/`のメッセージの操作（タスクの保存のバッチを使う） | メッセージは、それが触れるタスクの組と一緒に確定します。 |
 | `agents.json` | `src/business/store/ops/assignment/store.rs`の`save_agents` | エージェントの登録・編集・アーカイブと、プロジェクトで最初のAIタスクが作る最初のエージェント。 |
 | `.internal/connections.json` | `src/business/store/ops/assignment/store.rs`の`save_connections` | カンバンの接続とオーケストレーターの開始・終了、活動の時刻。オーケストレーターの承認では、このファイルを回答と同じバッチに入れます（`connections_change`）。途中で失敗してもどちらも残らないので、承認をそのままやり直せます。 |
-| `agboard.db` | `src/runtime/`の実行の層の保存 | 書くのはサーバーのプロセスだけです。実行の層がカードを変えるときは、カードのファイルを書かずにFileStoreの操作を呼びます。 |
+| `agboard.db` | `src/system/`の実行の層の保存 | 書くのはサーバーのプロセスだけです。実行の層がカードを変えるときは、カードのファイルを書かずにFileStoreの操作を呼びます。 |
 
 ### メッセージの保存
 
@@ -118,7 +118,7 @@ Agent Boardは、不正なファイルを自動修正しません。問題のあ
 
 - **枠を持っていた実行。** スケジューラーのワーカーは、起動直後の最初の巡回も含め、巡回のたびにすべての dispatch を調整します（`RuntimeRunner::reconcile`）。起動していない予約はキューに戻します。起動済みのものは確かめます。まだ動いている前のサーバーの孤児は止めて、保存したセッションで再試行し、すでに終わったプロセスは枠を解放します（`confirm_stopped`）。
 - **再起動で途切れた停止。** サーバーが止まる前に、その実行の停止が記録されていた（`board_runs.stopped_at`）ときは、調整がそれを報告し（`ReconcileReport::stopped`）、ワーカーは何かを起動する前に、`RuntimeHost::end_stopped_runs`でその実行を終わらせます。これは`end_run`を停止として呼びます。停止が記録された予約も、起動し直さずにこの方法で終わります。そのため、止めた実行は、サーバーの稼働中に終わった停止と同じく、worktree、待ち、接続を返し、終了の時刻を持ちます。
-- **worktree。** 最初の worktree の掃引が整理します（`WorktreeManager::reconcile`）。途中で止まった削除は、以降の掃引と同じ`resume_removal`で終わらせ、どの実行も持っていない使用中の worktree は、実行の終わりと同じ規則（`src/runtime/resources/worktree.rs`の`Worktree::Unheld`）で空きに戻します。
+- **worktree。** 最初の worktree の掃引が整理します（`WorktreeManager::reconcile`）。途中で止まった削除は、以降の掃引と同じ`resume_removal`で終わらせ、どの実行も持っていない使用中の worktree は、実行の終わりと同じ規則（`src/system/resources/worktree.rs`の`Worktree::Unheld`）で空きに戻します。
 - **そのあいだに終わった持ち主。** 起動直後に動き、その後は 2 秒ごとに動く稼働状態の掃引が、Done、アーカイブ、削除になったカードやエピックの実行を`end_run`で終わらせ、終わったエピックの実行の記録を手放します（[エピックを実行する](./agents.md#epic-series)）。
 
 活動のない接続の掃除（`src/server/stale_runs.rs`）は、この中に入りません。実行中にした接続が静かになったカードを待機に戻すもので、ファイルのデータだけで判断するので、再起動しても何も変わりません。実行を終わらせることはありません。

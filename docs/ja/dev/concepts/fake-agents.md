@@ -17,7 +17,7 @@ flowchart LR
 
 | 偽のコマンド | 起動のされ方 | 話すプロトコル | ソース |
 | --- | --- | --- | --- |
-| `claude` | ボードの自前のClaudeエージェント(隠しサブコマンド`acp claude`)による`claude -p --input-format stream-json --output-format stream-json …` | Claude CodeのJSON行。`src/runtime/acp_agent/claude/items.rs`が読む形です | `e2e/helpers/agents/fake-claude.mjs` |
+| `claude` | ボードの自前のClaudeエージェント(隠しサブコマンド`acp claude`)による`claude -p --input-format stream-json --output-format stream-json …` | Claude CodeのJSON行。`src/system/providers/acp_agent/claude/items.rs`が読む形です | `e2e/helpers/agents/fake-claude.mjs` |
 | `codex` | ボードの自前のCodexエージェント(隠しサブコマンド`acp codex`)による`codex … app-server --listen stdio://` | Codex app-serverのJSON-RPC | `e2e/helpers/agents/fake-codex.mjs` |
 | `fake-provider` | `agboard provider add -- <command>`で登録したプロバイダーのコマンド | stdio上のACP。`session/resume`とsteering拡張を備えます | `e2e/helpers/agents/fake-provider.mjs` |
 
@@ -217,4 +217,4 @@ spawn(binary, ['serve', '--port', String(port)], { env: { ...process.env, ...fak
 
 ## 偽のコマンドを変更する
 
-ボードがCLIの別の行を読むようになったときは、スペックではなくアダプターのファイル（`fake-claude.mjs`、`fake-codex.mjs`、`fake-provider.mjs`）に、その行を教えます。3つのアダプターは、`engine.mjs`がステップを再生するための小さな共通のインターフェース（`say`、`toolCall`、`toolResult`、`permission`、`end`、`fail`、`limit`、`stop`、`crash`、`nextMessage`、`onInterrupt`）を実装しています。新しい種類のステップは`engine.mjs`に一度だけ足し、アダプターはそれを自分のプロトコルに写すだけです。本物のCLIが何を出力するかは、`tests/fixtures/acp/`と`src/runtime/acp_agent/`の変換コードで確かめてください。新しいスクリプトにコードは要りません。JSONファイルを足して、`useScript`で選びます。
+ボードがCLIの別の行を読むようになったときは、スペックではなくアダプターのファイル（`fake-claude.mjs`、`fake-codex.mjs`、`fake-provider.mjs`）に、その行を教えます。3つのアダプターは、`engine.mjs`がステップを再生するための小さな共通のインターフェース（`say`、`toolCall`、`toolResult`、`permission`、`end`、`fail`、`limit`、`stop`、`crash`、`nextMessage`、`onInterrupt`）を実装しています。新しい種類のステップは`engine.mjs`に一度だけ足し、アダプターはそれを自分のプロトコルに写すだけです。本物のCLIが何を出力するかは、`tests/fixtures/acp/`と`src/system/providers/acp_agent/`の変換コードで確かめてください。新しいスクリプトにコードは要りません。JSONファイルを足して、`useScript`で選びます。

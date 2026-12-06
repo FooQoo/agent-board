@@ -1,0 +1,572 @@
+use super::{Claim, ProcessIdentity, Provider, SchedulerStore, StoppedOutcome};
+use crate::system::{
+    store::ContractId, store::ContractKind, store::RuntimeError, store::RuntimeStore,
+    store::SessionPhase,
+};
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LaunchRequest {
+    pub claim: Claim,
+    pub contract_document: Option<Vec<u8>>,
+    pub is_direct_execution: bool,
+    /// The secret of the connection the board opened for this session, when the work item was
+    /// started from a board task. It goes to the session's environment and nowhere else.
+    pub connection_secret: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LaunchHandle {
+    pub process: ProcessIdentity,
+    pub native_id: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum AdapterError {
+    RateLimited { until: i64 },
+    LaunchUncertain,
+    Failed(String),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ProbeState {
+    Running {
+        process: ProcessIdentity,
+        native_id: Option<String>,
+    },
+    Stopped {
+        outcome: StoppedOutcome,
+        plan_bytes: Option<Vec<u8>>,
+        /// The session id the provider reported before it stopped, so a run that ends
+        /// between two sweeps still leaves its id behind for the next resume.
+        native_id: Option<String>,
+    },
+    Unknown,
+}
+
+pub trait ProviderAdapter {
+    fn start_session(&self, request: &LaunchRequest) -> Result<LaunchHandle, AdapterError>;
+    fn probe_session(&self, claim: &Claim, process: Option<&ProcessIdentity>) -> ProbeState;
+
+    /// Allocate the connection a session started from the board works under, and return its
+    /// secret. An adapter that opens none returns `None`.
+    fn allocate_connection(&self, _claim: &Claim) -> Result<Option<String>, AdapterError> {
+        Ok(None)
+    }
+
+    /// Release the connection [`allocate_connection`](Self::allocate_connection) gave this
+    /// claim, if any. The runner calls it when the session could not be started; an adapter
+    /// releases it itself when a started session ends.
+    fn release_connection(&self, _claim: &Claim) {}
+}
+
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct ReconcileReport {
+    pub released_unstarted: usize,
+    pub still_running: usize,
+    pub confirmed_stopped: usize,
+    pub marked_unknown: usize,
+    /// Workspace reservations of planning runs that no dispatch holds any more.
+    pub released_planning: usize,
+    /// The work items whose stop was asked for and that no dispatch holds any more: a stopped
+    /// process that left (this server's child or an orphan of the last one), or a reservation
+    /// that never started. Each still has to be ended through `RuntimeHost::end_run`, which
+    /// the worker does at once (see `system::cleanup`).
+    pub stopped: Vec<crate::system::store::WorkId>,
+}
+
+/// Coordinates atomic claims, provider launches, and crash/event-loss recovery.
+pub struct RuntimeRunner<'a> {
+    store: &'a RuntimeStore,
+    scheduler: &'a SchedulerStore,
+    adapter: &'a dyn ProviderAdapter,
+}
+
+impl<'a> RuntimeRunner<'a> {
+    pub fn new(
+        store: &'a RuntimeStore,
+        scheduler: &'a SchedulerStore,
+        adapter: &'a dyn ProviderAdapter,
+    ) -> Self {
+        Self {
+            store,
+            scheduler,
+            adapter,
+        }
+    }
+
+    /// Manually dispatches one specific authorized work item that a person started.
+    pub fn dispatch_work_now(
+        &self,
+        work_id: crate::system::store::WorkId,
+        now: i64,
+        available_providers: &[Provider],
+    ) -> Result<Option<Claim>, RuntimeError> {
+        let Some(claim) = self
+            .scheduler
+            .claim_work_now(work_id, now, available_providers)?
+        else {
+            return Ok(None);
+        };
+        self.launch_claimed(claim, now)
+    }
+
+    fn launch_claimed(&self, claim: Claim, now: i64) -> Result<Option<Claim>, RuntimeError> {
+        let (contract_document, is_direct_execution) = match claim.phase {
+            SessionPhase::Planning => (None, false),
+            SessionPhase::Execution => {
+                let contract_id = claim
+                    .contract_id
+                    .map(ContractId)
+                    .ok_or(RuntimeError::Conflict("execution claim lacks contract"))?;
+                let contract = self
+                    .store
+                    .current_contract(claim.work_id)?
+                    .filter(|c| c.id == contract_id)
+                    .ok_or(RuntimeError::Conflict(
+                        "execution contract is no longer current",
+                    ))?;
+                let bytes = self
+                    .store
+                    .read_document(claim.work_id, &contract.document_hash)?;
+                (Some(bytes), contract.kind == ContractKind::DirectExecution)
+            }
+        };
+
+        if !self.scheduler.begin_launch(&claim)? {
+            return Ok(None);
+        }
+
+        let started = self
+            .adapter
+            .allocate_connection(&claim)
+            .and_then(|connection_secret| {
+                self.adapter
+                    .start_session(&LaunchRequest {
+                        claim: claim.clone(),
+                        contract_document,
+                        is_direct_execution,
+                        connection_secret,
+                    })
+                    // A session that did not start gives its connection back, whichever step
+                    // of the start failed. One that may have started keeps it until a probe
+                    // finds out how it ended.
+                    .inspect_err(|error| {
+                        if *error != AdapterError::LaunchUncertain {
+                            self.adapter.release_connection(&claim);
+                        }
+                    })
+            });
+        match started {
+            Ok(handle) => {
+                self.scheduler.record_process(
+                    &claim,
+                    &handle.process,
+                    handle.native_id.as_deref(),
+                )?;
+                Ok(Some(claim))
+            }
+            Err(AdapterError::RateLimited { until }) => {
+                self.scheduler
+                    .confirm_stopped(&claim, StoppedOutcome::RateLimited { until })?;
+                Ok(None)
+            }
+            Err(AdapterError::LaunchUncertain) => {
+                self.scheduler.mark_unknown(&claim)?;
+                Ok(None)
+            }
+            Err(AdapterError::Failed(reason)) => {
+                eprintln!(
+                    "scheduler: work {} could not start a session: {reason}",
+                    claim.work_id.0
+                );
+                self.scheduler
+                    .confirm_stopped(&claim, StoppedOutcome::Retry { now })?;
+                Ok(None)
+            }
+        }
+    }
+
+    /// Reconciles every in-flight dispatch against the adapter to recover from
+    /// crashes before/after launch and from missed exit events.
+    pub fn reconcile(&self) -> Result<ReconcileReport, RuntimeError> {
+        let mut report = ReconcileReport::default();
+        for entry in self.scheduler.in_flight()? {
+            if !entry.started {
+                self.scheduler.release_unstarted(&entry.claim)?;
+                report.released_unstarted += 1;
+                // A stop asked for before the start (or before a restart) is not undone by
+                // putting the run back in the queue: it ends instead.
+                if self.store.board_run_stop_requested(entry.claim.work_id)? {
+                    report.stopped.push(entry.claim.work_id);
+                }
+                continue;
+            }
+            match self
+                .adapter
+                .probe_session(&entry.claim, entry.process.as_ref())
+            {
+                ProbeState::Running { process, native_id } => {
+                    self.scheduler
+                        .record_process(&entry.claim, &process, native_id.as_deref())?;
+                    report.still_running += 1;
+                }
+                ProbeState::Stopped {
+                    outcome,
+                    plan_bytes,
+                    native_id,
+                } => {
+                    if let Some(native_id) = native_id.as_deref() {
+                        self.scheduler.record_native_id(&entry.claim, native_id)?;
+                    }
+                    self.scheduler.confirm_stopped(&entry.claim, outcome)?;
+                    if outcome == StoppedOutcome::Canceled {
+                        report.stopped.push(entry.claim.work_id);
+                    }
+                    if outcome == StoppedOutcome::PlanReady
+                        && let Some(bytes) = plan_bytes
+                    {
+                        self.store.record_plan_revision(
+                            entry.claim.work_id,
+                            "captured plan revision",
+                            &bytes,
+                        )?;
+                    }
+                    report.confirmed_stopped += 1;
+                }
+                ProbeState::Unknown => {
+                    self.scheduler.mark_unknown(&entry.claim)?;
+                    report.marked_unknown += 1;
+                }
+            }
+        }
+        report.released_planning = self.scheduler.release_idle_planning()?;
+        Ok(report)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::RefCell;
+    use std::collections::HashMap;
+    use std::fs;
+
+    use super::*;
+    use crate::system::{store::NewWork, store::WorkId, store::WorkKind, store::WorkPhase};
+
+    struct FakeAdapter {
+        launches: RefCell<Vec<LaunchRequest>>,
+        next_start: RefCell<Result<LaunchHandle, AdapterError>>,
+        probes: RefCell<HashMap<i64, ProbeState>>,
+        released: RefCell<Vec<i64>>,
+    }
+
+    impl FakeAdapter {
+        fn new() -> Self {
+            Self {
+                launches: RefCell::new(Vec::new()),
+                next_start: RefCell::new(Ok(LaunchHandle {
+                    process: ProcessIdentity {
+                        pid: 4000,
+                        fingerprint: "fp-4000".into(),
+                    },
+                    native_id: Some("native-1".into()),
+                })),
+                probes: RefCell::new(HashMap::new()),
+                released: RefCell::new(Vec::new()),
+            }
+        }
+    }
+
+    impl ProviderAdapter for FakeAdapter {
+        fn start_session(&self, request: &LaunchRequest) -> Result<LaunchHandle, AdapterError> {
+            self.launches.borrow_mut().push(request.clone());
+            self.next_start.borrow().clone()
+        }
+
+        fn probe_session(&self, claim: &Claim, _process: Option<&ProcessIdentity>) -> ProbeState {
+            self.probes
+                .borrow()
+                .get(&claim.attempt_id.0)
+                .cloned()
+                .unwrap_or(ProbeState::Unknown)
+        }
+
+        fn release_connection(&self, claim: &Claim) {
+            self.released.borrow_mut().push(claim.attempt_id.0);
+        }
+    }
+
+    fn setup() -> (tempfile::TempDir, RuntimeStore, SchedulerStore, WorkId) {
+        let root = tempfile::tempdir().unwrap();
+        let ws = root.path().join("ws");
+        fs::create_dir(&ws).unwrap();
+        let store = RuntimeStore::open(&root.path().join(crate::brand::DB_FILE)).unwrap();
+        let scheduler = SchedulerStore::new(store.clone());
+        let work = store
+            .create_work(NewWork {
+                project_id: "demo",
+                workspace: &ws,
+                kind: WorkKind::Task,
+                parent_epic_id: None,
+                title: "Build feature",
+                rank: 1,
+            })
+            .unwrap()
+            .id;
+        (root, store, scheduler, work)
+    }
+
+    #[test]
+    fn the_session_id_of_a_stopped_run_is_saved_and_the_latest_id_wins() {
+        let (_root, store, scheduler, work) = setup();
+        scheduler
+            .configure_work(work, Provider::Codex, true)
+            .unwrap();
+        let adapter = FakeAdapter::new();
+        let runner = RuntimeRunner::new(&store, &scheduler, &adapter);
+        let claim = runner
+            .dispatch_work_now(work, 10, &[Provider::Codex])
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            store.sessions(work).unwrap()[0].native_id.as_deref(),
+            Some("native-1")
+        );
+        // A resume that yields a new id replaces the old one.
+        scheduler.record_native_id(&claim, "native-2").unwrap();
+        assert_eq!(
+            store.sessions(work).unwrap()[0].native_id.as_deref(),
+            Some("native-2")
+        );
+        // The run ends before any sweep saw it running: the stop carries the id.
+        adapter.probes.borrow_mut().insert(
+            claim.attempt_id.0,
+            ProbeState::Stopped {
+                outcome: StoppedOutcome::PlanReady,
+                plan_bytes: Some(b"# Plan".to_vec()),
+                native_id: Some("native-3".into()),
+            },
+        );
+        assert_eq!(runner.reconcile().unwrap().confirmed_stopped, 1);
+        assert_eq!(
+            store.sessions(work).unwrap()[0].native_id.as_deref(),
+            Some("native-3")
+        );
+    }
+
+    #[test]
+    fn hands_off_from_stopped_planning_session_to_separate_execution_session() {
+        let (_root, store, scheduler, work) = setup();
+        scheduler
+            .configure_work(work, Provider::Codex, true)
+            .unwrap();
+        let adapter = FakeAdapter::new();
+        let runner = RuntimeRunner::new(&store, &scheduler, &adapter);
+
+        // 1. Dispatch planning session.
+        let plan_claim = runner
+            .dispatch_work_now(work, 10, &[Provider::Codex])
+            .unwrap()
+            .unwrap();
+        assert_eq!(plan_claim.phase, SessionPhase::Planning);
+
+        // 2. Planning stops cleanly and produces plan text -> reconcile records revision.
+        adapter.probes.borrow_mut().insert(
+            plan_claim.attempt_id.0,
+            ProbeState::Stopped {
+                outcome: StoppedOutcome::PlanReady,
+                plan_bytes: Some(b"# Approved Plan".to_vec()),
+                native_id: None,
+            },
+        );
+        let report = runner.reconcile().unwrap();
+        assert_eq!(report.confirmed_stopped, 1);
+        let item = store.work(work).unwrap();
+        assert_eq!(item.phase, WorkPhase::AwaitingApproval);
+        assert!(item.current_revision_id.is_some(), "plan revision recorded");
+
+        // 3. The plan is authorized as the brief -> a separate execution session starts with it.
+        store
+            .authorize_direct_execution(work, b"# Approved Plan", "human", 20)
+            .unwrap();
+        *adapter.next_start.borrow_mut() = Ok(LaunchHandle {
+            process: ProcessIdentity {
+                pid: 4001,
+                fingerprint: "fp-4001".into(),
+            },
+            native_id: Some("native-exec".into()),
+        });
+        let exec_claim = runner
+            .dispatch_work_now(work, 21, &[Provider::Codex])
+            .unwrap()
+            .unwrap();
+        assert_eq!(exec_claim.phase, SessionPhase::Execution);
+        assert_ne!(exec_claim.session_id, plan_claim.session_id);
+        let launches = adapter.launches.borrow();
+        assert_eq!(
+            launches[1].contract_document.as_deref(),
+            Some(&b"# Approved Plan"[..])
+        );
+        assert!(launches[1].is_direct_execution);
+    }
+
+    #[test]
+    fn direct_execution_skips_planning_session() {
+        let (_root, store, scheduler, work) = setup();
+        scheduler
+            .configure_work(work, Provider::ClaudeCode, false)
+            .unwrap();
+        store
+            .authorize_direct_execution(work, b"Direct brief", "human", 10)
+            .unwrap();
+        let adapter = FakeAdapter::new();
+        let runner = RuntimeRunner::new(&store, &scheduler, &adapter);
+
+        let claim = runner
+            .dispatch_work_now(work, 11, &[Provider::ClaudeCode])
+            .unwrap()
+            .unwrap();
+        assert_eq!(claim.phase, SessionPhase::Execution);
+        assert_eq!(store.sessions(work).unwrap().len(), 1);
+        assert!(adapter.launches.borrow()[0].is_direct_execution);
+    }
+
+    #[test]
+    fn recovers_from_pre_and_post_launch_crashes_rate_limits_and_missed_events() {
+        let (_root, store, scheduler, work) = setup();
+        scheduler
+            .configure_work(work, Provider::ClaudeCode, false)
+            .unwrap();
+        store
+            .authorize_direct_execution(work, b"Recoverable task", "human", 10)
+            .unwrap();
+        let adapter = FakeAdapter::new();
+        let runner = RuntimeRunner::new(&store, &scheduler, &adapter);
+
+        // Crash before begin_launch (reserved) -> reconcile releases without double launch.
+        let unstarted = scheduler
+            .claim_next(11, &[Provider::ClaudeCode])
+            .unwrap()
+            .unwrap();
+        assert_eq!(runner.reconcile().unwrap().released_unstarted, 1);
+        assert!(
+            scheduler
+                .confirm_stopped(&unstarted, StoppedOutcome::Verify)
+                .is_err()
+        );
+
+        // Uncertain launch -> stays unknown and blocks second launch until probe confirms stopped.
+        *adapter.next_start.borrow_mut() = Err(AdapterError::LaunchUncertain);
+        assert_eq!(
+            runner
+                .dispatch_work_now(work, 12, &[Provider::ClaudeCode])
+                .unwrap(),
+            None
+        );
+        assert_eq!(scheduler.in_flight().unwrap().len(), 1);
+        assert_eq!(
+            runner
+                .dispatch_work_now(work, 13, &[Provider::ClaudeCode])
+                .unwrap(),
+            None
+        );
+        let unknown_claim = scheduler.in_flight().unwrap()[0].claim.clone();
+        assert_eq!(runner.reconcile().unwrap().marked_unknown, 1);
+
+        // Probe now confirms missed exit -> recovers to verifying!
+        adapter.probes.borrow_mut().insert(
+            unknown_claim.attempt_id.0,
+            ProbeState::Stopped {
+                outcome: StoppedOutcome::Verify,
+                plan_bytes: None,
+                native_id: None,
+            },
+        );
+        assert_eq!(runner.reconcile().unwrap().confirmed_stopped, 1);
+        assert_eq!(store.work(work).unwrap().phase, WorkPhase::Verifying);
+
+        // A rate-limited launch records its wait reason and blocks claims until the reset.
+        let until = 1_795_834_800;
+
+        let work2 = store
+            .create_work(NewWork {
+                project_id: "demo",
+                workspace: &_root.path().join("ws"),
+                kind: WorkKind::Task,
+                parent_epic_id: None,
+                title: "Rate limited task",
+                rank: 2,
+            })
+            .unwrap()
+            .id;
+        scheduler
+            .configure_work(work2, Provider::ClaudeCode, false)
+            .unwrap();
+        store
+            .authorize_direct_execution(work2, b"brief 2", "human", 20)
+            .unwrap();
+        *adapter.next_start.borrow_mut() = Err(AdapterError::RateLimited { until });
+        assert_eq!(
+            runner
+                .dispatch_work_now(work2, 21, &[Provider::ClaudeCode])
+                .unwrap(),
+            None
+        );
+        assert_eq!(
+            scheduler.waiting_reason(work2).unwrap(),
+            Some(("rate_limited".to_owned(), Some(until)))
+        );
+        // Blocked before reset time, allowed at reset time.
+        *adapter.next_start.borrow_mut() = Ok(LaunchHandle {
+            process: ProcessIdentity {
+                pid: 4002,
+                fingerprint: "fp-4002".into(),
+            },
+            native_id: Some("native-after-limit".into()),
+        });
+        assert_eq!(
+            runner
+                .dispatch_work_now(work2, until - 1, &[Provider::ClaudeCode])
+                .unwrap(),
+            None
+        );
+        let after = runner
+            .dispatch_work_now(work2, until, &[Provider::ClaudeCode])
+            .unwrap()
+            .unwrap();
+        assert_eq!(after.work_id, work2);
+    }
+
+    #[test]
+    fn a_session_that_did_not_start_gives_its_connection_back() {
+        let (_root, store, scheduler, work) = setup();
+        scheduler
+            .configure_work(work, Provider::ClaudeCode, false)
+            .unwrap();
+        store
+            .authorize_direct_execution(work, b"brief", "human", 10)
+            .unwrap();
+        let adapter = FakeAdapter::new();
+        let runner = RuntimeRunner::new(&store, &scheduler, &adapter);
+
+        // Whichever step of the start failed, the connection allocated for it is released.
+        *adapter.next_start.borrow_mut() = Err(AdapterError::Failed("no log folder".into()));
+        assert_eq!(
+            runner
+                .dispatch_work_now(work, 11, &[Provider::ClaudeCode])
+                .unwrap(),
+            None
+        );
+        assert_eq!(adapter.released.borrow().len(), 1);
+
+        // A start that may have happened keeps its connection until a probe finds out.
+        *adapter.next_start.borrow_mut() = Err(AdapterError::LaunchUncertain);
+        assert_eq!(
+            runner
+                .dispatch_work_now(work, 200, &[Provider::ClaudeCode])
+                .unwrap(),
+            None
+        );
+        assert_eq!(adapter.released.borrow().len(), 1);
+    }
+}

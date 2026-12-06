@@ -4,7 +4,7 @@ Agent Boardの役割、構成、データの保存先、エージェントの操
 
 ## 名前について
 
-**Agent Board**は製品の名前で、`agboard`がそのコマンドです。コードの中で作業を実行する部分は`src/runtime/`にあります。SQLiteデータベース`agboard.db`、`RuntimeStore`、スケジューラ、ワークスペースのリースと、Webサーバーをそこへつなぐ`src/server/runs/`の実行の操作です。ページに「ランタイム」や「ランタイムの作業」とあるときは、製品全体ではなく、この部分のことです。
+**Agent Board**は製品の名前で、`agboard`がそのコマンドです。コードの中で作業を実行する部分は`src/system/`にあります。SQLiteデータベース`agboard.db`、`RuntimeStore`、スケジューラ、ワークスペースのリースと、Webサーバーをそこへつなぐ`src/server/runs/`の実行の操作です。ページに「ランタイム」や「ランタイムの作業」とあるときは、製品全体ではなく、この部分のことです。
 
 ## エージェントの実行環境と、その周りのプロジェクト
 
@@ -72,7 +72,7 @@ flowchart LR
 
 ### 実行の始まりから終わりまで
 
-どの実行もAgent Boardが始めます。人が**Run now**や**エピックを実行**で始めるか、停止のあとにAgent Boardが自動で再開します（[自動の復帰](./agents.md#automatic-recovery)を参照）。手で接続するものはなく、接続コードもありません。`src/runtime/scheduler/`のスケジューラが、エージェントのツールを子プロセスとして起動します。起動の直前に、その実行のための接続を開き、秘密を子の`AGBOARD_CONNECTION_SECRET`に渡します。接続でセッションが書けるのは自分のエージェントのカードだけで、プロセスが終わると取り消されます（[エージェントと接続](./agents.md#agents-and-connections)を参照）。
+どの実行もAgent Boardが始めます。人が**Run now**や**エピックを実行**で始めるか、停止のあとにAgent Boardが自動で再開します（[自動の復帰](./agents.md#automatic-recovery)を参照）。手で接続するものはなく、接続コードもありません。`src/system/scheduler/`のスケジューラが、エージェントのツールを子プロセスとして起動します。起動の直前に、その実行のための接続を開き、秘密を子の`AGBOARD_CONNECTION_SECRET`に渡します。接続でセッションが書けるのは自分のエージェントのカードだけで、プロセスが終わると取り消されます（[エージェントと接続](./agents.md#agents-and-connections)を参照）。
 
 ```mermaid
 flowchart LR

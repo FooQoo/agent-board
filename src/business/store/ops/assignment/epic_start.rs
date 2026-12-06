@@ -1,7 +1,7 @@
 //! The start of an epic's run on the board: the card the run takes up first moves to Doing, as
 //! the card of a single run does. The cards after it stay in Todo until the session takes them
 //! up; the run state of a card in Doing is derived from the epic's run (see
-//! `crate::runtime::run_state::run_of_card`), so nothing is written here but the lane.
+//! `crate::system::runs::state::run_of_card`), so nothing is written here but the lane.
 
 use std::collections::HashMap;
 

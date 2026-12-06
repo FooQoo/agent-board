@@ -35,7 +35,7 @@ fn board_work(
     store: &board_core::business::store::FileStore,
 ) -> impl Fn(&[(u32, String)]) -> Result<bool, board_core::error::CliError> {
     let shared = store.shared_dir().to_path_buf();
-    move |processes| board_core::runtime::runs_board_work(&shared, processes)
+    move |processes| board_core::system::runs::runs_board_work(&shared, processes)
 }
 
 fn spawn_chat(home: &Path, lines: &[&str], go: &Path) -> Child {

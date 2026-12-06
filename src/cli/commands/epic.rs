@@ -215,7 +215,7 @@ pub fn rm_with_io(
     ctx.files.delete_epic(project, &id)?;
     // The epic's run goes with it, as when the screen deletes it. The epic is gone already, so
     // a failure here does not fail the command: the run-state sweep lets go of the run too.
-    if let Err(error) = crate::runtime::release_deleted_epic_run(
+    if let Err(error) = crate::system::runs::release_deleted_epic_run(
         ctx.files.shared_dir(),
         project.as_str(),
         id.as_str(),

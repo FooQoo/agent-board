@@ -5,8 +5,8 @@ use std::path::Path;
 
 use crate::business::store::model::TaskView;
 use crate::domain::{Column, ProjectId};
-use crate::runtime::scheduler::{Hold, Provider};
 use crate::server::AppState;
+use crate::system::scheduler::{Hold, Provider};
 
 /// Why a run cannot start now: a running session holds the slot or workspace (`Busy`, so the
 /// run can wait its turn), or something else stops it and waiting would not help (`Refused`).

@@ -22,7 +22,7 @@ pub fn run_with_io(
     output: &mut impl Write,
 ) -> Result<Outcome, CliError> {
     let project_id = ctx.project_id()?;
-    let task = crate::runtime::run_state::view::task(&ctx.files, project_id, args.id)?;
+    let task = crate::system::runs::state::view::task(&ctx.files, project_id, args.id)?;
     if ctx.json || !ctx.interactive {
         return Err(CliError::ConfirmationRequired {
             operation: "deleting a task".into(),

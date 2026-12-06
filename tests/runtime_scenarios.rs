@@ -6,11 +6,13 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::fs;
 
-use board_core::runtime::scheduler::{
+use board_core::system::scheduler::{
     AdapterError, Claim, LaunchHandle, LaunchRequest, ProbeState, ProcessIdentity, Provider,
     ProviderAdapter, RuntimeRunner, SchedulerStore, StoppedOutcome,
 };
-use board_core::runtime::{NewWork, RuntimeStore, SessionPhase, WorkKind};
+use board_core::system::{
+    store::NewWork, store::RuntimeStore, store::SessionPhase, store::WorkKind,
+};
 
 struct MatrixAdapter {
     next_start: RefCell<Result<LaunchHandle, AdapterError>>,

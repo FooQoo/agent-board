@@ -9,11 +9,11 @@ use axum::response::Response;
 use crate::business::decisions::record::{MessageView, QuestionStatus, QuestionView};
 use crate::business::store::FileStore;
 use crate::domain::ProjectId;
-use crate::runtime::RequestPlanRun;
 use crate::server::AppState;
 use crate::server::response::runtime_error;
 use crate::server::response::runtime_error_response;
 use crate::server::store::{parse_project_id, with_files};
+use crate::system::runs::RequestPlanRun;
 
 /// What a planning run created: the epics and tasks that appeared on the board while it ran.
 #[derive(Debug, serde::Serialize)]
@@ -51,7 +51,7 @@ impl Baseline {
         files: &FileStore,
         project: &ProjectId,
     ) -> Result<Self, crate::error::CliError> {
-        let board = crate::runtime::run_state::view::board(files, project)?;
+        let board = crate::system::runs::state::view::board(files, project)?;
         Ok(Self {
             next_task_id: board.next_task_id,
             epics: board.epics.iter().map(|e| e.id.to_string()).collect(),
@@ -77,7 +77,7 @@ pub(super) fn created_during(
     });
     let to = run.ended_at.map_or(i64::MAX, |end| end.saturating_add(5));
     let before_end = |at: chrono::DateTime<chrono::Utc>| at.timestamp() <= to;
-    let board = crate::runtime::run_state::view::board(files, project)?;
+    let board = crate::system::runs::state::view::board(files, project)?;
     Ok(CreatedByPlan {
         epics: board
             .epics
@@ -158,7 +158,7 @@ pub(super) async fn message_detail(
                 state
                     .runtime
                     .scheduler
-                    .queued_agent_limit(crate::runtime::WorkId(run.work_id))
+                    .queued_agent_limit(crate::system::store::WorkId(run.work_id))
                     .ok()
                     .flatten()
             } else {

@@ -53,7 +53,7 @@ Each stored file has one writer. Operations call these entry points and never wr
 | `qa/Q-<n>/QA.md` | The message operations in `src/business/decisions/`, through the batch of the task save | A message commits together with the task pairs it touches. |
 | `agents.json` | `save_agents` in `src/business/store/ops/assignment/store.rs` | Registering, editing, and archiving agents, and the first agent that a project's first AI task creates. |
 | `.internal/connections.json` | `save_connections` in `src/business/store/ops/assignment/store.rs` | Opening and closing board connections, orchestrators, and the activity time. Approving an orchestrator puts the file in the same batch as the answer (`connections_change`), so a failure leaves neither and the approval can be tried again. |
-| `agboard.db` | The runtime store in `src/runtime/` | Only the server process writes it. When the runtime changes a card, it calls a FileStore operation rather than writing the card's files. |
+| `agboard.db` | The runtime store in `src/system/` | Only the server process writes it. When the runtime changes a card, it calls a FileStore operation rather than writing the card's files. |
 
 ### Saving messages
 
@@ -118,7 +118,7 @@ Nothing about a run is kept in memory across a restart: what the earlier server 
 
 - **Runs that held a slot.** The scheduler's worker reconciles every dispatch on each pass (`RuntimeRunner::reconcile`), the first pass after a start included. A reservation that never started goes back to the queue. A started one is probed: an orphan of the earlier server that still runs is stopped and retried in its saved session, and a process that has left releases its slot (`confirm_stopped`).
 - **Stops that a restart interrupted.** When the stop of such a run was recorded (`board_runs.stopped_at`) before the server went down, the reconcile reports it (`ReconcileReport::stopped`), and the worker ends it at once through `RuntimeHost::end_stopped_runs`, which calls `end_run` as stopped, before it dispatches anything. A reservation whose stop was recorded is ended this way too, instead of starting again. So the stopped run gives back its worktree, its wait, and its connections, and gets its end time, as a stop that finishes while the server runs does.
-- **Worktrees.** The first worktree sweep reconciles them (`WorktreeManager::reconcile`): a removal that stopped half way is finished by `resume_removal`, the same as in each later sweep, and a worktree marked in use that no run holds is released by the rule a run's end uses (`Worktree::Unheld` in `src/runtime/resources/worktree.rs`).
+- **Worktrees.** The first worktree sweep reconciles them (`WorktreeManager::reconcile`): a removal that stopped half way is finished by `resume_removal`, the same as in each later sweep, and a worktree marked in use that no run holds is released by the rule a run's end uses (`Worktree::Unheld` in `src/system/resources/worktree.rs`).
 - **Owners that finished meanwhile.** The run-state sweep, which runs right after the start and then every two seconds, ends the run of each card or epic that is done, archived, or deleted through `end_run`, and lets go of the record of an epic's run that is over (see [Running an epic](./agents.md#epic-series)).
 
 The stale-run sweep (`src/server/stale_runs.rs`) is not part of this. It puts a card back to waiting when the connection that set it running went quiet, and it judges only file data, so a restart changes nothing for it. It ends no run.

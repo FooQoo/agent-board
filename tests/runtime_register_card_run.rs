@@ -2,8 +2,10 @@
 //! authorized first message, the saved session it resumes, and the link to the card. A failure in
 //! a later step leaves no work item without its card.
 
-use board_core::runtime::scheduler::Provider;
-use board_core::runtime::{CardRunRecord, NewWork, RuntimeStore, WorkKind};
+use board_core::system::scheduler::Provider;
+use board_core::system::{
+    runs::CardRunRecord, store::NewWork, store::RuntimeStore, store::WorkKind,
+};
 
 fn record<'a>(
     workspace: &'a std::path::Path,

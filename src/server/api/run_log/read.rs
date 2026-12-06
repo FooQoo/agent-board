@@ -9,10 +9,10 @@ use axum::response::sse::Event;
 use tokio::sync::mpsc::Sender;
 
 use crate::foundation::lang::Lang;
-use crate::runtime::RuntimeStore;
-use crate::runtime::execution::output_path;
-use crate::runtime::run_log_source::LogAttempt;
-use crate::runtime::runlog::{LogEvent, LogKind, LogProvider, LogStatus, LogTail, notes_path};
+use crate::system::execution::output_path;
+use crate::system::run_log::source::LogAttempt;
+use crate::system::run_log::{LogEvent, LogKind, LogProvider, LogStatus, LogTail, notes_path};
+use crate::system::store::RuntimeStore;
 
 /// The newest events a snapshot carries; older ones are counted in `omittedBefore`.
 pub(super) const SNAPSHOT_LIMIT: usize = 300;

@@ -1,5 +1,5 @@
 //! `GET` and `PUT /api/projects/{id}/mode`: the interaction mode of a project (sparring,
-//! or sleep), saved in the app's internal area by `crate::mode`. The write guard in `api` checks
+//! or sleep), saved in the app's internal area by `crate::system::mode`. The write guard in `api` checks
 //! each `PUT` first, and the ngrok entrance serves the same pair behind its session and CSRF
 //! token. The board's other streams learn of a change from the `mode` event of `/api/events`.
 
@@ -11,11 +11,11 @@ use axum::http::StatusCode;
 use axum::response::Response;
 use axum::routing::get;
 
-use crate::mode::{self, ModeKind, Schedule};
 use crate::server::AppState;
 use crate::server::request::ApiJson;
 use crate::server::response::{error_response, json_response, runtime_error_response};
 use crate::server::store::parse_project_id;
+use crate::system::mode::{self, ModeKind, Schedule};
 
 fn known_project(state: &AppState, project: &str) -> Result<String, Box<Response>> {
     let id = parse_project_id(project).map_err(|error| Box::new(runtime_error_response(&error)))?;

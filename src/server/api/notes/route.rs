@@ -159,7 +159,7 @@ async fn note(
     let shared = state.clone();
     let result = with_request_files(&state, &headers, move |store| {
         // An unknown card is `task_not_found`, not a refusal to resume.
-        crate::runtime::run_state::view::task(&store, &project, task_id)?;
+        crate::system::runs::state::view::task(&store, &project, task_id)?;
         // A card whose run takes live messages gets the note typed into it; any other card that
         // is stopped resumes its saved session. A resume that cannot happen is refused before
         // anything is written, so the person can fix the cause and send again.

@@ -33,7 +33,7 @@ pub fn run(ctx: &mut Context, args: &LsArgs) -> Result<Outcome, CliError> {
     let filter = args
         .version
         .resolve(|| Ok(ctx.files.project_versions(project)?.release))?;
-    let tasks: Vec<TaskView> = crate::runtime::run_state::view::board(&ctx.files, project)?
+    let tasks: Vec<TaskView> = crate::system::runs::state::view::board(&ctx.files, project)?
         .tasks
         .into_iter()
         .filter(|task| keep(args, filter.as_ref(), task))
@@ -51,7 +51,7 @@ pub fn run(ctx: &mut Context, args: &LsArgs) -> Result<Outcome, CliError> {
 fn run_all_projects(ctx: &mut Context, args: &LsArgs) -> Result<Outcome, CliError> {
     let filter = args.version.resolve(|| Ok(None))?;
     let fetched_at = format_utc(ctx.clock.now());
-    let mut all = crate::runtime::run_state::view::all_boards(&ctx.files)?;
+    let mut all = crate::system::runs::state::view::all_boards(&ctx.files)?;
     for project in &mut all.projects {
         project
             .tasks

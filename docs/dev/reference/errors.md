@@ -16,7 +16,7 @@ Every failure the server answers, and every failure the CLI prints with `--json`
 
 The three fields are always there and always strings. A few answers add fields of their own next to `error`, never inside it: `currentStatus` with `task_status_changed`, `currentPlannedVersion` with `planned_version_changed`, `questionAnswered`, `questionWithdrawn`, and `questions` with `question_answered` and `question_withdrawn`, and `blockedBy` with `blocked_by_order`. A page shows the `reason`.
 
-One builder makes the body: `CliError::body` (`src/error/body.rs`) for the CLI, and `src/server/response.rs` on top of it for the server. The server takes the HTTP status from the error with `status_of`, so the same error gets the same status on every route. A failure of the run store (`RuntimeError`) becomes a `CliError` through one conversion (`src/runtime/cli_error.rs`) before it is answered.
+One builder makes the body: `CliError::body` (`src/error/body.rs`) for the CLI, and `src/server/response.rs` on top of it for the server. The server takes the HTTP status from the error with `status_of`, so the same error gets the same status on every route. A failure of the run store (`RuntimeError`) becomes a `CliError` through one conversion (`src/system/store/cli_error.rs`) before it is answered.
 
 The statuses and the codes that use them:
 

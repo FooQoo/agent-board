@@ -129,7 +129,7 @@ impl FileStore {
     }
 
     /// One task, read strictly, with the state its files hold. The board's view of a card, with
-    /// the run state derived from its runs, is `crate::runtime::run_state::view::task`.
+    /// the run state derived from its runs, is `crate::system::runs::state::view::task`.
     pub fn task(&self, id: &ProjectId, task_id: i64) -> Result<TaskView, CliError> {
         reader::read_task(&self.shared, id, task_id)
     }

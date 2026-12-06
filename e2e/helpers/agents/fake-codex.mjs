@@ -1,5 +1,5 @@
 // A fake `codex`. Started as `codex ... app-server --listen stdio://` it speaks the JSON-RPC of the Codex app-server,
-// in the shapes of src/runtime/acp_agent/codex/items.rs, and plays a script (see engine.mjs). A tool call is a
+// in the shapes of src/system/providers/acp_agent/codex/items.rs, and plays a script (see engine.mjs). A tool call is a
 // command item: a `Bash` tool runs its `command`, a `Read` tool shows as `cat <file>`, any other tool as its name and
 // input. Started with the plugin commands that `agboard setup` runs, it answers those (plugin.mjs).
 import { runScript } from './engine.mjs';

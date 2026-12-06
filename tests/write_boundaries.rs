@@ -125,11 +125,11 @@ fn operations_write_files_only_where_the_table_allows() {
 }
 
 #[test]
-fn only_the_runtime_writes_the_database() {
+fn only_the_system_layer_writes_the_database() {
     let found: Vec<_> = code_below("")
         .into_iter()
         .filter(|(path, code)| {
-            !path.starts_with("runtime/")
+            !path.starts_with("system/")
                 && code.contains("rusqlite")
                 && (code.contains(".execute(") || code.contains(".execute_batch("))
         })
@@ -137,6 +137,6 @@ fn only_the_runtime_writes_the_database() {
         .collect();
     assert!(
         found.is_empty(),
-        "write agboard.db through the runtime store: {found:?}"
+        "write agboard.db through the system layer: {found:?}"
     );
 }

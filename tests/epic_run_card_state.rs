@@ -9,8 +9,8 @@ use board_core::business::store::{Connected, FileStore, RunScope};
 use board_core::domain::{
     Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunReason, RunState, StateSource,
 };
-use board_core::runtime::RuntimeStore;
-use board_core::runtime::run_state::view;
+use board_core::system::runs::state::view;
+use board_core::system::store::RuntimeStore;
 use chrono::{DateTime, TimeZone, Utc};
 use rusqlite::Connection;
 
@@ -314,7 +314,7 @@ fn the_board_manages_an_epic_card_only_while_the_epic_run_is_open() {
     let fx = fx();
     let shared = fx.root.path().join("shared");
     let managed = |index: usize| {
-        board_core::runtime::run_state::is_board_managed(&shared, &fx.project, fx.cards[index])
+        board_core::system::runs::state::is_board_managed(&shared, &fx.project, fx.cards[index])
     };
     assert_eq!(managed(0), Ok(false));
     let work = fx.queue(fx.key, t0().timestamp());
@@ -384,7 +384,7 @@ fn a_database_that_cannot_be_read_fails_the_board_run_check() {
     fx.conn.pragma_update(None, "user_version", 9_999).unwrap();
     let shared = fx.root.path().join("shared");
     let checked =
-        board_core::runtime::run_state::is_board_managed(&shared, &fx.project, fx.cards[0]);
+        board_core::system::runs::state::is_board_managed(&shared, &fx.project, fx.cards[0]);
     assert!(matches!(
         checked,
         Err(board_core::error::CliError::DatabaseError { .. })

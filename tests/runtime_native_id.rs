@@ -6,9 +6,9 @@
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
-use board_core::runtime::execution::CliProviderAdapter;
-use board_core::runtime::scheduler::{Provider, RuntimeRunner, SchedulerStore};
-use board_core::runtime::{NewWork, RuntimeStore, WorkKind};
+use board_core::system::execution::CliProviderAdapter;
+use board_core::system::scheduler::{Provider, RuntimeRunner, SchedulerStore};
+use board_core::system::{store::NewWork, store::RuntimeStore, store::WorkKind};
 
 #[test]
 fn a_run_shorter_than_the_sweep_still_saves_its_session_id() {

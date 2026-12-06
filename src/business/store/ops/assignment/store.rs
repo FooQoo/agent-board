@@ -136,9 +136,9 @@ pub(super) fn check_tool(shared: &std::path::Path, tool: &str) -> Result<String,
         return Ok(tool.to_string());
     }
     let registered = tool
-        .strip_prefix(crate::providers::TOOL_PREFIX)
+        .strip_prefix(crate::system::providers::TOOL_PREFIX)
         .is_some_and(|id| {
-            crate::providers::load_from(&crate::providers::path_near(shared))
+            crate::system::providers::load_from(&crate::system::providers::path_near(shared))
                 .providers
                 .iter()
                 .any(|p| p.id == id)

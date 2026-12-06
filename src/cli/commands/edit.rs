@@ -34,7 +34,7 @@ pub fn run(ctx: &mut Context, args: &EditArgs) -> Result<Outcome, CliError> {
         ctx.clock.now(),
     )?;
     let mut task = result.value;
-    crate::runtime::run_state::view::put_on_task(ctx.files.shared_dir(), &project, &mut task);
+    crate::system::runs::state::view::put_on_task(ctx.files.shared_dir(), &project, &mut task);
     Ok(Outcome {
         changed: result.changed,
         human: format!("Updated #{}.\n", args.id),

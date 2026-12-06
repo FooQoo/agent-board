@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 pub(crate) use super::hook_output::output;
 
 use super::hook_state::{self, SessionState};
-use crate::runtime::board_context::{Context, Failure, error_context, progress_context};
+use crate::system::runs::board_context::{Context, Failure, error_context, progress_context};
 use crate::{business::progress::Include, domain::ProjectId};
 
 /// Run the hook for an explicitly named project, or infer it from the nearest

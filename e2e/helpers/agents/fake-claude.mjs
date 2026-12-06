@@ -1,6 +1,6 @@
 // A fake `claude`. Started the way the board's own agent starts it (`claude -p --input-format stream-json
 // --output-format stream-json ...`), it prints the JSON lines the real CLI prints, in the shapes of
-// src/runtime/acp_agent/claude/items.rs, and plays a script (see engine.mjs). Started with the plugin commands that
+// src/system/providers/acp_agent/claude/items.rs, and plays a script (see engine.mjs). Started with the plugin commands that
 // `agboard setup` runs, it answers those (plugin.mjs).
 import { runChat } from './chat.mjs';
 import { runScript } from './engine.mjs';

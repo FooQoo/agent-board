@@ -35,8 +35,8 @@ use std::sync::{Arc, OnceLock};
 use crate::business::store::FileStore;
 use crate::business::store::model::TaskView;
 use crate::domain::{ProjectId, RunReason, RunStateInfo};
-use crate::runtime::RunOwner;
 use crate::server::AppState;
+use crate::system::runs::RunOwner;
 use step::Step;
 
 /// When this server first looked for stops: what stopped before is left alone.
@@ -92,7 +92,7 @@ pub(super) fn collect_epics(
     state: &AppState,
     project: &ProjectId,
     view: &crate::business::store::reader::ProjectSnapshot,
-    runs: &std::collections::HashMap<crate::runtime::run_state::CardKey, crate::domain::RunFacts>,
+    runs: &std::collections::HashMap<crate::system::runs::state::CardKey, crate::domain::RunFacts>,
     now: i64,
     out: &mut Vec<Stopped>,
 ) {
@@ -128,19 +128,19 @@ pub(super) fn question_open(files: &FileStore, project: &ProjectId, id: &str) ->
 }
 
 /// Leave a run stopped after a person chose so: it counts as stopped by a person, so nothing
-/// resumes it again. A run that waits to start is ended at once (see `runtime::run_end`); one
+/// resumes it again. A run that waits to start is ended at once (see `system::cleanup`); one
 /// that has already ended, or that started meanwhile, only has the stop recorded.
-fn leave_stopped(state: &AppState, work: crate::runtime::WorkId, queued: bool) {
+fn leave_stopped(state: &AppState, work: crate::system::store::WorkId, queued: bool) {
     let runtime = &state.runtime;
     let files = FileStore::open(&state.shared);
     let ended = match queued {
-        true => runtime.end_run(&files, work, crate::runtime::run_end::RunEnd::Stopped),
-        false => Ok(crate::runtime::run_end::Ended::Starting),
+        true => runtime.end_run(&files, work, crate::system::cleanup::RunEnd::Stopped),
+        false => Ok(crate::system::cleanup::Ended::Starting),
     };
     // A run that has ended, or that a dispatch took meanwhile, keeps the stop all the same: its
     // end is then read as a stop and nothing resumes it.
     let result = match ended {
-        Ok(crate::runtime::run_end::Ended::Released) => Ok(()),
+        Ok(crate::system::cleanup::Ended::Released) => Ok(()),
         Ok(_) => runtime
             .store
             .request_board_run_stop(work, chrono::Utc::now().timestamp()),
@@ -176,8 +176,8 @@ pub(in crate::server) fn person_acted_on(state: &AppState, project: &ProjectId, 
 pub(super) fn recover(state: &Arc<AppState>, stopped: &[Stopped]) {
     let now = chrono::Utc::now().timestamp();
     let boot = *BOOT.get_or_init(|| now);
-    let data_dir = crate::mode::data_dir_of(&state.shared);
-    let on = crate::runtime::execution::claude_policy::user_policy_in(&data_dir).auto_recovery;
+    let data_dir = crate::system::mode::data_dir_of(&state.shared);
+    let on = crate::system::permissions::user_policy_in(&data_dir).auto_recovery;
     if !policy::enabled(on) || stopped.is_empty() {
         return;
     }

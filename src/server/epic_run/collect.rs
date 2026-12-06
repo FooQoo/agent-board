@@ -7,10 +7,10 @@ use super::branch;
 use super::facts::Facts;
 use super::progress::{Fact, Progress, build};
 use crate::domain::ProjectId;
-use crate::runtime::execution::hide_secrets;
-use crate::runtime::{RunOwner, is_run_key};
 use crate::server::AppState;
 use crate::server::api::run_log::handoff::{HandoffSource, conversation};
+use crate::system::execution::hide_secrets;
+use crate::system::{runs::RunOwner, runs::is_run_key};
 
 /// The progress of the epic's run now. `new_session` says the run starts a session that does not
 /// know the earlier runs: it then carries their log as well, and a resumed session, which holds
@@ -33,7 +33,8 @@ pub(crate) fn collect(
         .unwrap_or(false);
     let log_wanted = new_session && ran_before;
     let log = if log_wanted {
-        let log_dir = crate::mode::data_dir_of(&state.shared).join(crate::id_name!("-logs"));
+        let log_dir =
+            crate::system::mode::data_dir_of(&state.shared).join(crate::id_name!("-logs"));
         let source = HandoffSource {
             store: &state.runtime.store,
             log_dir: &log_dir,
