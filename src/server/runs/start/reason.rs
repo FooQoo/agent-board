@@ -31,6 +31,9 @@ impl StartError {
                 Refusal::Order(blocker) => {
                     format!("エピックでこのカードより前のカード #{blocker} が完了していません。")
                 }
+                Refusal::Lane => {
+                    "このカードは未着手か進行中にないため、実行できません。".to_owned()
+                }
                 Refusal::Busy | Refusal::Workspace => reason.clone(),
             },
             (StartError::Cli(error), _) => error.to_string(),

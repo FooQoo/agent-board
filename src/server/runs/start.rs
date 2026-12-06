@@ -49,6 +49,8 @@ pub(crate) enum Refusal {
     Workspace,
     /// A card before this one in its epic's order is not done (its id).
     Order(i64),
+    /// The card is in the Backlog or Done, or archived: only a card in Todo or Doing runs.
+    Lane,
 }
 
 /// Whether a start keeps to the order of the card's epic.
@@ -138,6 +140,9 @@ pub(crate) fn start_card_run_with(
     let files = FileStore::open(&state.shared);
     let task =
         crate::runtime::run_state::view::task(&files, project, task_id).map_err(StartError::Cli)?;
+    if let Some(reason) = super::blockers::lane_blocker(&task) {
+        return Err(refused(Refusal::Lane, reason));
+    }
     if options.order == Order::Keep
         && let Some(blocker) = order_blocker(&files, project, task_id).map_err(StartError::Cli)?
     {

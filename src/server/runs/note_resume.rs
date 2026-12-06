@@ -2,7 +2,8 @@
 //! run picks its session by the same rule as "Run now" (see `session`): it resumes the
 //! saved session, or starts a new one with the reason in the card's history. It is refused
 //! while another run of the card is queued or running, while a paused run reserves the workspace, and
-//! when the assignee has no tool.
+//! when the assignee has no tool. A card in the Backlog or Done, or archived, starts no run: its
+//! notes wait for its next run.
 
 use crate::domain::{Assignee, ProjectId, RunState};
 use crate::file_store::FileStore;
@@ -12,7 +13,7 @@ use crate::runtime::scheduler::Provider;
 use crate::server::AppState;
 
 use super::agent::resolve_card_agent;
-use super::blockers::{RunBlock, duplicate_run_blocker, run_blocker};
+use super::blockers::{RunBlock, duplicate_run_blocker, lane_blocker, run_blocker};
 use super::notes::pending_notes;
 use super::session::{CardRun, choose_session, enqueue_card_run};
 use super::start::{Refusal, StartError};
@@ -52,7 +53,12 @@ pub(crate) fn plan(
 ) -> Result<Option<ResumePlan>, ResumeRefusal> {
     let task = crate::runtime::run_state::view::task(files, project, task_id)
         .map_err(|e| ResumeRefusal::plain(e.to_string()))?;
-    if task.agent_status == RunState::Running || task.assignee != Assignee::Ai {
+    // A card that cannot run where it is (the Backlog, Done, or archived) keeps the note for its
+    // next run.
+    if task.agent_status == RunState::Running
+        || task.assignee != Assignee::Ai
+        || lane_blocker(&task).is_some()
+    {
         return Ok(None);
     }
     let saved = state
@@ -118,6 +124,9 @@ pub(crate) fn deliver(
     }
     let task = crate::runtime::run_state::view::task(files, project, task_id)
         .map_err(|e| e.to_string())?;
+    if let Some(reason) = lane_blocker(&task) {
+        return Err(reason.to_owned());
+    }
     let workspace = card_workspace(state, project, task_id, &task.title, &repo)?;
     if let Some(RunBlock::Refused(reason)) = run_blocker(
         state,
