@@ -43,9 +43,10 @@ pub use qa::{
     Accepted, AnswerItem, AskInput, AskQuestion, FiledApproval, RequestImage, SendRequestInput,
 };
 pub use release_doc::ReleaseDoc;
+pub use run_state::{Reporter, RunReport};
 pub use send::EpicSent;
 pub use send_group::GroupSent;
-pub use task::{ImageChanges, MAX_RESULTS, RecordedResult, ResultInput};
+pub use task::{DeleteScope, ImageChanges, MAX_RESULTS, RecordedResult, ResultInput};
 pub use version::{EpicVersionSet, ProjectVersions, VersionChoice};
 pub use version_plan::{EpicVersionPlan, EpicVersionScope, SkipReason};
 

@@ -104,7 +104,9 @@ impl FileStore {
                 language,
             })?
         };
-        let full_body = format!("## 元の依頼\n\n{}", normalized_body.trim_end());
+        // The heading follows the card's language, as its history does.
+        let heading = language.text("Original request", "元の依頼");
+        let full_body = format!("## {heading}\n\n{}", normalized_body.trim_end());
         // The card starts in Todo, so it needs what a send needs. A request carries no acceptance
         // conditions of its own, so it is refused until the planning gives it some.
         let full_body = super::ready::ready_text(id, &full_body, language)?.unwrap_or(full_body);
