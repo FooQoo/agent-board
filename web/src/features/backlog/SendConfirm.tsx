@@ -1,12 +1,10 @@
 import { AlertTriangleIcon } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/shared/ui/button';
 import { Checkbox } from '@/shared/ui/checkbox';
-import { DialogActions } from '@/shared/ui/dialog-actions';
+import { ConfirmPanel } from '@/shared/ui/confirm-panel';
 import type { TaskSummary } from '../../shared/api/contracts';
 import type { BacklogTarget } from './send';
-import { Surface } from '../../shared/ui/surface/Surface';
 import '../../shared/styles/backlog.css';
 
 /**
@@ -37,32 +35,21 @@ export function SendConfirm({
   const lane = t(`column.${to}`);
   const k = to === 'todo' ? 'backlog' : 'backlog.move';
   return (
-    <Surface
+    <ConfirmPanel
       kind={kind}
       title={t(`${k}.confirmTitle`, { lane })}
       closeLabel={t('dialog.close')}
-      onClose={() => !busy && onCancel()}
-      requestClose={(after) => {
-        if (busy) return;
-        onCancel();
-        after();
-      }}
-      dismissible={!busy}
       className="backlog-send"
-      footer={
-        <DialogActions>
-          <Button type="button" variant="outline" disabled={busy} onClick={onCancel}>
-            {t('backlog.cancel')}
-          </Button>
-          <Button type="button" disabled={!ack || busy} onClick={onConfirm}>
-            {busy
-              ? t('backlog.sending')
-              : t(to === 'todo' ? 'backlog.sendConfirm' : 'backlog.move.confirm', { lane })}
-          </Button>
-        </DialogActions>
-      }
+      message={<p className="backlog-send__scope">{t(`${k}.confirmScope`, { count, lane })}</p>}
+      confirmLabel={t(to === 'todo' ? 'backlog.sendConfirm' : 'backlog.move.confirm', { lane })}
+      confirmVariant="default"
+      confirmDisabled={!ack}
+      busyLabel={t('backlog.sending')}
+      cancelLabel={t('backlog.cancel')}
+      busy={busy}
+      onConfirm={onConfirm}
+      onCancel={onCancel}
     >
-      <p className="backlog-send__scope">{t(`${k}.confirmScope`, { count, lane })}</p>
       <div className="backlog-send__warn" role="alert">
         <AlertTriangleIcon aria-hidden="true" />
         <div>
@@ -85,6 +72,6 @@ export function SendConfirm({
           </div>
         </div>
       </div>
-    </Surface>
+    </ConfirmPanel>
   );
 }

@@ -20,6 +20,16 @@
           "id": "shared-ui-confirmpanel--busy",
           "states": ["busy"],
           "interaction": false
+        },
+        {
+          "id": "shared-ui-confirmpanel--dialog",
+          "states": ["dialog", "focus on cancel", "confirm"],
+          "interaction": true
+        },
+        {
+          "id": "shared-ui-confirmpanel--sheet",
+          "states": ["sheet", "confirm waits"],
+          "interaction": true
         }
       ]
     }

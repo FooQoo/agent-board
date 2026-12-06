@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "owner": "U10",
+  "file": "shared/ui/swipe-row/SwipeRow.tsx",
+  "exports": [
+    {
+      "name": "SwipeRow",
+      "stories": [
+        {
+          "id": "shared-ui-swiperow--closed",
+          "states": ["closed"],
+          "interaction": false
+        },
+        {
+          "id": "shared-ui-swiperow--revealed-right",
+          "states": ["revealed", "tile tap"],
+          "interaction": true
+        },
+        {
+          "id": "shared-ui-swiperow--tap-closes",
+          "states": ["tap closes"],
+          "interaction": true
+        },
+        {
+          "id": "shared-ui-swiperow--busy-tile",
+          "states": ["busy tile"],
+          "interaction": false
+        }
+      ]
+    }
+  ]
+}

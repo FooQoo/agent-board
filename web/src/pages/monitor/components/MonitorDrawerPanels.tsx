@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DetailTabList, detailPanelId, detailTabId } from '../../../shared/ui/detail-tabs';
+import { ownSwipeArea } from '../../../shared/ui/drawer-gesture';
 import { TaskAcceptanceTab, TaskBodyTab, TaskHistoryTab, TaskResultsTab } from './MonitorTaskTabs';
 import { MonitorEpicContent } from './MonitorEpicContent';
 import type { Problem } from '../../../shared/api/contracts';
@@ -61,19 +62,7 @@ export function MonitorDrawerPanels({
           className="monitor-drawer__tablist"
         />
       </div>
-      <div
-        className="monitor-drawer__panels"
-        ref={carouselRef}
-        data-base-ui-swipe-ignore=""
-        onPointerDown={(event) => event.stopPropagation()}
-        onPointerMove={(event) => event.stopPropagation()}
-        onPointerUp={(event) => event.stopPropagation()}
-        onPointerCancel={(event) => event.stopPropagation()}
-        onTouchStart={(event) => event.stopPropagation()}
-        onTouchMove={(event) => event.stopPropagation()}
-        onTouchEnd={(event) => event.stopPropagation()}
-        onTouchCancel={(event) => event.stopPropagation()}
-      >
+      <div className="monitor-drawer__panels" ref={carouselRef} {...ownSwipeArea}>
         <div className="monitor-drawer__track">
           <div
             role="tabpanel"
