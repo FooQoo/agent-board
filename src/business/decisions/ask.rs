@@ -12,15 +12,15 @@ use crate::business::store::FileStore;
 use crate::business::store::frontmatter::compose_questions;
 use crate::business::store::history::{ParseMode, parse_task};
 use crate::business::store::model::{Choice, HistoryRecord};
-use crate::business::store::ops::save::save_changes;
+use crate::business::store::ops::assignment;
+use crate::business::store::ops::save::{save_changes, task_pair_changes};
 use crate::business::store::ops::{
     HistoryKind, Transition, lock_project, save_project, stamp, transition_event,
 };
 use crate::business::store::{io, layout, reader, validate};
 use crate::domain::{Actor, ProjectId, RunState};
 use crate::error::CliError;
-use crate::foundation::lang::Lang;
-use crate::foundation::lang::saved_lang;
+use crate::foundation::lang::{Lang, saved_lang};
 
 /// One question as an agent asks it.
 #[derive(Debug, Clone)]
@@ -153,23 +153,14 @@ impl FileStore {
                 return Err(CliError::TaskIsDraft { id: *id });
             }
             crate::domain::ensure_ai_task_not_done(task.id, task.task_status, input.actor)?;
-            crate::business::store::ops::assignment::check_session_write_without_touch(
-                shared,
-                &project_dir,
-                None,
-                &task,
-            )?;
+            assignment::check_session_write_without_touch(shared, &project_dir, None, &task)?;
             tasks.push(task);
         }
 
         // Refresh connection activity only after every target has passed authorization. A
         // later refusal must leave both the board files and connection metadata untouched.
         for task in &tasks {
-            crate::business::store::ops::assignment::ensure_session_may_write(
-                shared,
-                &project_dir,
-                task,
-            )?;
+            assignment::ensure_session_may_write(shared, &project_dir, task)?;
         }
 
         // Numbers are reserved before the files are written, as task numbers are.
@@ -183,8 +174,7 @@ impl FileStore {
             question.id = format!("Q-{}", first + offset as i64);
         }
         // A question of a request's planning session is that request's; its answer resumes it.
-        let request =
-            crate::business::store::ops::assignment::session_request_locked(shared, &project_dir);
+        let request = assignment::session_request_locked(shared, &project_dir);
         let at = stamp(now);
         for question in &mut questions {
             question.request_id = request.clone();
@@ -263,7 +253,7 @@ impl FileStore {
                 field: d.field,
                 reason: d.reason,
             })?;
-            changes.extend(crate::business::store::ops::save::task_pair_changes(
+            changes.extend(task_pair_changes(
                 shared,
                 &project_dir,
                 &task,
