@@ -11,8 +11,8 @@ use crate::business::store::reader::ProjectSnapshot;
 use crate::business::store::validate::EpicId;
 use crate::domain::{Assignee, CardFacts, Column, ProjectId, RunState};
 use crate::error::CliError;
-use crate::runtime::run_state::view;
 use crate::server::epic_order::ordered_waves;
+use crate::system::runs::state::view;
 
 /// What the run needs to know about a card.
 #[derive(Debug, Clone)]
@@ -113,7 +113,7 @@ pub(crate) fn gather_from(snapshot: &ProjectSnapshot, epic: &EpicId) -> Result<F
                     draft: task.draft.is_some(),
                     awaiting_answer: task.awaiting_answer,
                     agent_id: task.agent_id.clone(),
-                    state: crate::runtime::run_state::card_facts(task),
+                    state: crate::system::runs::state::card_facts(task),
                     conditions: task
                         .acceptance
                         .iter()

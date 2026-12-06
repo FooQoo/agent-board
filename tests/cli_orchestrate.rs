@@ -15,7 +15,7 @@ use board_core::business::decisions::record::{MessageState, Question};
 use board_core::business::store::FileStore;
 use board_core::domain::ProjectId;
 use board_core::foundation::process::fingerprint_of;
-use board_core::runtime::RuntimeStore;
+use board_core::system::store::RuntimeStore;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use tempfile::tempdir;

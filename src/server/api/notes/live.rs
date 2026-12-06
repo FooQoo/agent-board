@@ -6,10 +6,10 @@
 use crate::business::decisions::record::DeliveryWay;
 use crate::business::store::FileStore;
 use crate::domain::ProjectId;
-use crate::runtime::execution::output_path;
-use crate::runtime::runlog::record_note;
-use crate::runtime::{SessionPhase, WorkId};
 use crate::server::AppState;
+use crate::system::execution::output_path;
+use crate::system::run_log::record_note;
+use crate::system::{store::SessionPhase, store::WorkId};
 
 use crate::server::runs::notes::pending_notes;
 
@@ -67,7 +67,7 @@ fn record_in_log(state: &AppState, work_id: i64, texts: &[String], ids: &[&str])
     let Some(attempt) = run.attempts.last() else {
         return;
     };
-    let dir = crate::mode::data_dir_of(&state.shared).join(crate::id_name!("-logs"));
+    let dir = crate::system::mode::data_dir_of(&state.shared).join(crate::id_name!("-logs"));
     let output = output_path(&dir, attempt.attempt_id);
     let ts = crate::clock::now().to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
     for (text, id) in texts.iter().zip(ids) {

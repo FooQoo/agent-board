@@ -8,11 +8,11 @@ use axum::response::{IntoResponse, Response};
 use axum::{Json, Router};
 use serde::Deserialize;
 
-use crate::runtime::worktree::ProjectWorktreeSettings;
 use crate::server::AppState;
 use crate::server::response::runtime_error;
 use crate::server::response::runtime_error_response;
 use crate::server::store::parse_project_id;
+use crate::system::worktree::ProjectWorktreeSettings;
 
 pub(super) fn routes() -> Router<Arc<AppState>> {
     use axum::routing::get;
@@ -34,7 +34,7 @@ struct LimitBody {
     max_worktrees: Option<i64>,
 }
 
-fn limit_json(state: &AppState) -> Result<serde_json::Value, crate::runtime::RuntimeError> {
+fn limit_json(state: &AppState) -> Result<serde_json::Value, crate::system::store::RuntimeError> {
     // With no limit set, the default, both are `null`.
     let configured = state.runtime.store.worktree_limit()?;
     Ok(serde_json::json!({ "maxWorktrees": configured, "effectiveMaxWorktrees": configured }))

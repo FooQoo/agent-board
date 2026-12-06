@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 use crate::cli::args::{ProviderAddArgs, ProviderArgs, ProviderCommand};
 use crate::cli::output::render_json;
 use crate::error::CliError;
-use crate::providers::{
+use crate::system::providers::{
     self, ExternalProvider, INITIALIZE_WAIT, Initialized, RESERVED_IDS, ResumeMode,
 };
 

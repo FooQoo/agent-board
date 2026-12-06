@@ -16,8 +16,6 @@ use crate::business::decisions::record::{MessageView, RequestStatus, RequestView
 use crate::business::store::bindings::resolve_project;
 use crate::business::store::{FileStore, PlanningAgent};
 use crate::domain::{Actor, ProjectId};
-use crate::runtime::scheduler::Provider;
-use crate::runtime::{NewWork, WorkKind};
 use crate::server::AppState;
 use crate::server::response::{refused, runtime_error, runtime_error_response};
 use crate::server::runs::agent::provider_for_tool;
@@ -25,6 +23,8 @@ use crate::server::runs::blockers::{RunBlock, run_blocker};
 use crate::server::runs::brief::plan_brief;
 use crate::server::runs::now_secs;
 use crate::server::store::{parse_project_id, refresh_index, with_files};
+use crate::system::scheduler::Provider;
+use crate::system::{store::NewWork, store::WorkKind};
 
 /// The agent that plans a request (the chosen one, or the first with the planning role) and the
 /// provider of its tool. The error is

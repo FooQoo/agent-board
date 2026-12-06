@@ -11,9 +11,9 @@ use axum::response::Response;
 use axum::routing::get;
 use serde_json::json;
 
-use crate::providers::{self, ExternalProvider};
 use crate::server::AppState;
 use crate::server::response::json_response;
+use crate::system::providers::{self, ExternalProvider};
 
 pub(super) fn routes() -> Router<Arc<AppState>> {
     Router::new().route("/api/providers", get(list_providers))

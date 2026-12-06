@@ -8,9 +8,9 @@
 use crate::business::store::FileStore;
 use crate::business::store::bindings::resolve_project;
 use crate::domain::{Assignee, ProjectId, RunState};
-use crate::runtime::WorkId;
-use crate::runtime::scheduler::Provider;
 use crate::server::AppState;
+use crate::system::scheduler::Provider;
+use crate::system::store::WorkId;
 
 use super::agent::resolve_card_agent;
 use super::blockers::{RunBlock, duplicate_run_blocker, lane_blocker, run_blocker};
@@ -52,7 +52,7 @@ pub(crate) fn plan(
     project: &ProjectId,
     task_id: i64,
 ) -> Result<Option<ResumePlan>, ResumeRefusal> {
-    let task = crate::runtime::run_state::view::task(files, project, task_id)
+    let task = crate::system::runs::state::view::task(files, project, task_id)
         .map_err(|e| ResumeRefusal::plain(e.to_string()))?;
     // A card that cannot run where it is (the Backlog, Done, or archived) keeps the note for its
     // next run.
@@ -123,7 +123,7 @@ pub(crate) fn deliver(
     if let Some(reason) = duplicate_run_blocker(state, project, task_id) {
         return Err(reason);
     }
-    let task = crate::runtime::run_state::view::task(files, project, task_id)
+    let task = crate::system::runs::state::view::task(files, project, task_id)
         .map_err(|e| e.to_string())?;
     if let Some(reason) = lane_blocker(&task) {
         return Err(reason.to_owned());

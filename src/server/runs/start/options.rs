@@ -3,9 +3,9 @@
 
 use super::Order;
 use crate::domain::ProjectId;
-use crate::runtime::WorkId;
 use crate::server::AppState;
 use crate::server::runs::blockers::duplicate_run_blocker;
+use crate::system::store::WorkId;
 
 /// How a card's run starts: whether it may wait for a free slot, whether it keeps the order of
 /// the card's epic, which agent runs it, and what recovery says about it.
@@ -64,7 +64,7 @@ pub(super) fn start_blocker(
 /// does the card.
 fn epic_run_blocker(state: &AppState, project: &ProjectId, task_id: i64) -> Option<String> {
     let files = crate::business::store::FileStore::open(&state.shared);
-    let epic = crate::runtime::run_state::view::task(&files, project, task_id)
+    let epic = crate::system::runs::state::view::task(&files, project, task_id)
         .ok()?
         .epic_id?;
     let row = state
@@ -77,7 +77,7 @@ fn epic_run_blocker(state: &AppState, project: &ProjectId, task_id: i64) -> Opti
         .store
         .board_run_state_of(
             project.as_str(),
-            &crate::runtime::RunOwner::Epic(row.run_key),
+            &crate::system::runs::RunOwner::Epic(row.run_key),
         )
         .ok()?;
     matches!(run.state, "queued" | "running")
@@ -105,7 +105,7 @@ pub(crate) fn release_waiting_run(state: &AppState, project: &ProjectId, task_id
     };
     if let (true, Some(work)) = (run.state == "queued", run.work_id) {
         let files = crate::business::store::FileStore::open(&state.shared);
-        let replaced = crate::runtime::run_end::RunEnd::Replaced;
+        let replaced = crate::system::cleanup::RunEnd::Replaced;
         if let Err(error) = state.runtime.end_run(&files, WorkId(work), replaced) {
             eprintln!("run start: giving up the waiting run of card #{task_id} failed: {error}");
         }

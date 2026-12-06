@@ -162,7 +162,7 @@ pub(super) async fn set_agent_status(
     // The same function as the command line's `state`: a card the board runs is left as it is
     // and the report succeeds with `managedByBoardRun`.
     match with_request_files(&state, &headers, move |store| {
-        crate::runtime::run_state::report(
+        crate::system::runs::state::report(
             &store,
             &project_id,
             id,

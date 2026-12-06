@@ -59,7 +59,7 @@ impl RunStateCache {
     pub(crate) fn board_of(&self, files: &FileStore, read: &ProjectSnapshot) -> ProjectSnapshot {
         let mut snapshot = files.board_of(read);
         let states = self.project(snapshot.project.id.as_str());
-        crate::runtime::run_state::apply_states(&mut snapshot.tasks, &states.cards);
+        crate::system::runs::state::apply_states(&mut snapshot.tasks, &states.cards);
         snapshot
     }
 

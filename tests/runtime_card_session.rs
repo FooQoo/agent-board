@@ -3,11 +3,14 @@
 
 use std::fs;
 
-use board_core::runtime::scheduler::{
+use board_core::system::scheduler::{
     AdapterError, Claim, LaunchHandle, LaunchRequest, ProbeState, ProcessIdentity, Provider,
     ProviderAdapter, RuntimeRunner, SchedulerStore,
 };
-use board_core::runtime::{NewWork, RuntimeError, RuntimeStore, SessionPhase, WorkId, WorkKind};
+use board_core::system::{
+    store::NewWork, store::RuntimeError, store::RuntimeStore, store::SessionPhase, store::WorkId,
+    store::WorkKind,
+};
 
 struct Stand;
 

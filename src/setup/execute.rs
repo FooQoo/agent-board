@@ -58,7 +58,7 @@ pub fn execute(prepared: Prepared) -> Result<SetupReport, CliError> {
     }
     Ok(SetupReport {
         mode: prepared.mode,
-        provider_warnings: crate::providers::warnings_in(&prepared.data_dir),
+        provider_warnings: crate::system::providers::warnings_in(&prepared.data_dir),
         data_dir: prepared.data_dir,
         shared_dir: prepared.shared_dir,
         dry_run: prepared.dry_run,

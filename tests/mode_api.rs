@@ -8,7 +8,7 @@ use std::net::TcpStream;
 use std::path::Path;
 use std::time::Duration;
 
-use board_core::mode::{self, ModeKind};
+use board_core::system::mode::{self, ModeKind};
 use common::{Running, demo_project};
 use serde_json::json;
 

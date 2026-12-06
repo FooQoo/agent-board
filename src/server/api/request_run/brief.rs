@@ -1,8 +1,8 @@
 //! The first instruction of the run that continues the planning of a request.
 
 use crate::domain::ProjectId;
-use crate::runtime::{RunOwner, SavedSession};
 use crate::server::AppState;
+use crate::system::{runs::RunOwner, runs::SavedSession};
 
 /// What the earlier runs of the plan did, for a session that cannot continue theirs.
 pub(super) fn earlier_work(
@@ -11,7 +11,7 @@ pub(super) fn earlier_work(
     owner: &RunOwner,
     workspace: &std::path::Path,
 ) -> Option<String> {
-    let log_dir = crate::mode::data_dir_of(&state.shared).join(crate::id_name!("-logs"));
+    let log_dir = crate::system::mode::data_dir_of(&state.shared).join(crate::id_name!("-logs"));
     crate::server::api::run_log::handoff::handoff(
         &crate::server::api::run_log::handoff::HandoffSource {
             store: &state.runtime.store,

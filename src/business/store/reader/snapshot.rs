@@ -189,7 +189,7 @@ impl FileStore {
 
     /// One project's unarchived tasks, with its version, its cursor, and the
     /// defects of its files. The tasks hold the state their files hold; the board's view, with
-    /// the run state derived from the runs, is `crate::runtime::run_state::view::board`.
+    /// the run state derived from the runs, is `crate::system::runs::state::view::board`.
     pub fn board(&self, id: &ProjectId) -> Result<ProjectSnapshot, CliError> {
         Ok(read_snapshot(self.shared_dir(), id)?.without_archived())
     }

@@ -15,7 +15,7 @@ use super::run_state_cache::ProjectStates;
 use crate::business::store::FileStore;
 use crate::business::store::projection::{ChangeSet, Facet, Resource, ResourceChange, ResourceId};
 use crate::domain::ProjectId;
-use crate::runtime::run_state::{derive_cards, read_epic_run_keys, read_facts};
+use crate::system::runs::state::{derive_cards, read_epic_run_keys, read_facts};
 
 /// The longest wait between two sweeps.
 const INTERVAL: Duration = Duration::from_secs(2);

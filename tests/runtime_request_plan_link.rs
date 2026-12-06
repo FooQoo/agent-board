@@ -1,7 +1,10 @@
 //! A planning run started from a request that has no target card: it is linked to the request,
 //! a request starts one run, and the run ends like any board run.
 
-use board_core::runtime::{BoardRunLink, NewWork, RuntimeError, RuntimeStore, WorkId, WorkKind};
+use board_core::system::{
+    runs::BoardRunLink, store::NewWork, store::RuntimeError, store::RuntimeStore, store::WorkId,
+    store::WorkKind,
+};
 
 fn work(root: &std::path::Path, store: &RuntimeStore, name: &str) -> WorkId {
     let ws = root.join(name);

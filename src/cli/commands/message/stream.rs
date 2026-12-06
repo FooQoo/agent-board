@@ -91,8 +91,8 @@ pub(super) fn ask(ctx: &mut Context, env: &mut Env, args: &MessageAskArgs) -> i3
         // In sleep mode nothing reaches the board, the notifications, or the chat.
         // An urgent question is not held: it opens as an ordinary question.
         let held = !args.urgent
-            && crate::mode::current(&data_dir(ctx.files.shared_dir()), project.as_str())
-                == crate::mode::ModeKind::Sleep;
+            && crate::system::mode::current(&data_dir(ctx.files.shared_dir()), project.as_str())
+                == crate::system::mode::ModeKind::Sleep;
         let mut input = input::ask_input(&args.questions_json, args.actor.actor(), &args.tasks)?;
         if input.actor == crate::domain::Actor::Ai {
             let mut texts: Vec<&str> = Vec::new();
@@ -150,7 +150,7 @@ pub(super) fn wait(ctx: &mut Context, env: &mut Env, args: &MessageWaitArgs) -> 
     let prepared = (|| {
         let timeout = input::timeout(args.timeout.as_deref())?;
         let project = ctx.project_id()?.clone();
-        let _ = crate::mode::release_held(ctx.files.shared_dir(), &project);
+        let _ = crate::system::mode::release_held(ctx.files.shared_dir(), &project);
         let questions = read_questions(ctx.files.shared_dir(), &project, &args.ids)?;
         // Questions that have ended need no server.
         if questions.iter().any(|q| q.state() == MessageState::Open) {

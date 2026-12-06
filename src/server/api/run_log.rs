@@ -30,11 +30,11 @@ mod read;
 
 use super::parse_task_id;
 use crate::error::CliError;
-use crate::runtime::run_log_source::RunLogState;
-use crate::runtime::{RunOwner, RuntimeStore, WorkId};
 use crate::server::AppState;
 use crate::server::response::{json_response, runtime_error, runtime_error_response};
 use crate::server::store::{parse_project_id, with_files};
+use crate::system::run_log::source::RunLogState;
+use crate::system::{runs::RunOwner, store::RuntimeStore, store::WorkId};
 use card::Ctx;
 use read::{Follower, Out, Ring, SNAPSHOT_LIMIT, send, setup_event};
 
@@ -151,7 +151,7 @@ async fn owner_log(
         store: state.runtime.store.clone(),
         project: project.as_str().to_owned(),
         owner,
-        dir: crate::mode::data_dir_of(&state.shared).join(crate::id_name!("-logs")),
+        dir: crate::system::mode::data_dir_of(&state.shared).join(crate::id_name!("-logs")),
         lang: crate::foundation::lang::saved_lang(&state.shared),
     };
     if let Some(before) = before {
@@ -190,7 +190,7 @@ pub(super) async fn run_log(
     }
     let store = state.runtime.store.clone(); // RuntimeStore is a cheap handle
     let lang = crate::foundation::lang::saved_lang(&state.shared);
-    let dir = crate::mode::data_dir_of(&state.shared).join(crate::id_name!("-logs"));
+    let dir = crate::system::mode::data_dir_of(&state.shared).join(crate::id_name!("-logs"));
     let Some(work) = query.work_id else {
         let ctx = Ctx {
             store,
@@ -237,7 +237,7 @@ fn state_of(store: &RuntimeStore, work: WorkId) -> Option<RunLogState> {
 /// The log of one run, numbered from 0.
 fn follow(store: &RuntimeStore, work: WorkId, mut tail: Follower, after: Option<u64>, tx: &Out) {
     let wanted =
-        |event: &crate::runtime::runlog::LogEvent| after.is_none_or(|after| event.seq > after);
+        |event: &crate::system::run_log::LogEvent| after.is_none_or(|after| event.seq > after);
     let Some(mut state) = state_of(store, work) else {
         return;
     };

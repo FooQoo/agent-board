@@ -14,9 +14,9 @@ use crate::business::decisions::record::{
 use crate::business::store::FileStore;
 use crate::clock;
 use crate::domain::ProjectId;
-use crate::runtime::EndedPlanRun;
 use crate::server::AppState;
 use crate::server::store::{refresh_index, with_files};
+use crate::system::runs::EndedPlanRun;
 
 /// How far back the sweep looks for planning runs that ended: a request whose end was not
 /// recorded for longer than this (the server was off) keeps showing it as planning.

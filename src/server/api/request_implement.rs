@@ -11,11 +11,11 @@ use crate::business::decisions::record::MessageView;
 use crate::domain::{Assignee, Column, ProjectId};
 use crate::foundation::lang::Lang;
 use crate::foundation::lang::saved_lang;
-use crate::runtime::{PendingImplementation, RuntimeStore};
 use crate::server::AppState;
 use crate::server::runs::now_secs;
 use crate::server::runs::start::{Refusal, StartError, start_board_run};
 use crate::server::store::with_files;
+use crate::system::{runs::PendingImplementation, store::RuntimeStore};
 
 /// How long a start that is refused for a busy session or workspace is tried again after the
 /// planning session ended: the ended session is released a moment after its exit is recorded.
@@ -132,7 +132,7 @@ async fn start_card(
         if let MessageView::Request(request) = files.message(&pid, &request_id)? {
             assign_plan_cards(&files, &pid, &request, [id]);
         }
-        Ok(crate::runtime::run_state::view::task(&files, &pid, id)?.assignee)
+        Ok(crate::system::runs::state::view::task(&files, &pid, id)?.assignee)
     })
     .await;
     match checked {

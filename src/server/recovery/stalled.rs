@@ -4,9 +4,9 @@ use std::time::Duration;
 
 use crate::business::store::FileStore;
 use crate::domain::ProjectId;
-use crate::runtime::WorkId;
-use crate::runtime::run_end::{Ended, RunEnd};
 use crate::server::AppState;
+use crate::system::cleanup::{Ended, RunEnd};
+use crate::system::store::WorkId;
 
 /// How long the stop waits for the worker to confirm that the process left.
 const CONFIRM_WAIT: Duration = Duration::from_secs(10);

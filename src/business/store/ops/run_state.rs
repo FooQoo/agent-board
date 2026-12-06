@@ -30,11 +30,11 @@ pub struct RunReport {
 }
 
 /// Whether the board runs the card now, asked under the project lock. The run's database is
-/// above the files, so the caller passes the question in (`runtime::run_state::report`).
+/// above the files, so the caller passes the question in (`system::runs::state::report`).
 pub type BoardRuns<'a> = &'a dyn Fn() -> Result<bool, CliError>;
 
 impl FileStore {
-    /// A run-state report: the store half of `runtime::run_state::report`, the one function both
+    /// A run-state report: the store half of `system::runs::state::report`, the one function both
     /// entrances call. Under the project lock it first asks `board_runs`; a card the board runs
     /// is left as it is and the report succeeds with `managed_by_board_run`. Otherwise the report
     /// follows [`FileStore::set_agent_status`]'s rules: a connection is checked, a person cannot

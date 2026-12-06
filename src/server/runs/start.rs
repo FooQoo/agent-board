@@ -5,10 +5,10 @@ use crate::business::store::FileStore;
 use crate::business::store::bindings::resolve_project;
 use crate::domain::ProjectId;
 use crate::error::CliError;
-use crate::runtime::run_end::{Ended, RunEnd};
-use crate::runtime::{RuntimeError, WorkId};
 use crate::server::AppState;
 use crate::server::epic_order::order_blocker;
+use crate::system::cleanup::{Ended, RunEnd};
+use crate::system::{store::RuntimeError, store::WorkId};
 
 use super::agent::resolve_run_agent;
 use super::blockers::{RunBlock, run_blocker_except};
@@ -139,8 +139,8 @@ pub(crate) fn start_card_run_with(
     options: &StartOptions<'_>,
 ) -> Result<WorkId, StartError> {
     let files = FileStore::open(&state.shared);
-    let task =
-        crate::runtime::run_state::view::task(&files, project, task_id).map_err(StartError::Cli)?;
+    let task = crate::system::runs::state::view::task(&files, project, task_id)
+        .map_err(StartError::Cli)?;
     if let Some(reason) = super::blockers::lane_blocker(&task) {
         return Err(refused(Refusal::Lane, reason));
     }
@@ -197,8 +197,8 @@ pub(crate) fn start_card_run_with(
         return Err(refused(Refusal::Busy, reason));
     }
     // A card moved out of Todo or Doing meanwhile does not run.
-    let now =
-        crate::runtime::run_state::view::task(&files, project, task_id).map_err(StartError::Cli)?;
+    let now = crate::system::runs::state::view::task(&files, project, task_id)
+        .map_err(StartError::Cli)?;
     if let Some(reason) = super::blockers::lane_blocker(&now) {
         return Err(refused(Refusal::Lane, reason));
     }

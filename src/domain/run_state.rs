@@ -2,7 +2,7 @@
 //!
 //! The stored `agentStatus` of a card drifts: a session that was killed never says so. For a
 //! card the board runs, the state is derived from the facts of its latest run instead. This
-//! module holds the types and the pure rule; reading the facts is `crate::runtime::run_state`.
+//! module holds the types and the pure rule; reading the facts is `crate::system::runs::state`.
 
 use chrono::{DateTime, TimeZone, Utc};
 use serde::{Deserialize, Serialize};

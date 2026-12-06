@@ -8,7 +8,7 @@
 //!
 //! A card's git worktree also belongs to the card's project while it exists, but that is not
 //! stored here: it follows from the worktree's row in `agboard.db`, which the system layer reads
-//! and hands in (`runtime::folders`).
+//! and hands in (`system::worktree::folders`).
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -228,7 +228,7 @@ impl FileStore {
     /// it, with that folder's project. `worktrees` are the cards' worktree folders that exist
     /// now, each with its card's project; they count as bound folders here and nowhere else, so
     /// a worktree is never taken for its project's own folder. Pass them from
-    /// `runtime::folders`, which reads them from `agboard.db`. `None` means no bound folder
+    /// `system::worktree::folders`, which reads them from `agboard.db`. `None` means no bound folder
     /// contains `start`. The nearest binding is final: when its project no longer
     /// exists the result is `BoundProjectMissing`, and a binding of a parent
     /// folder is never used instead. A `start` that cannot be resolved is

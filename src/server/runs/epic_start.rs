@@ -8,13 +8,13 @@ use crate::business::store::bindings::resolve_project;
 use crate::business::store::validate::EpicId;
 use crate::domain::ProjectId;
 use crate::error::CliError;
-use crate::runtime::scheduler::Provider;
-use crate::runtime::{RunOwner, RuntimeError};
 use crate::server::AppState;
 use crate::server::epic_run::brief::{CardLine, Plan, brief};
 use crate::server::epic_run::collect::collect;
 use crate::server::epic_run::facts::{Agent, Facts, gather};
 use crate::server::epic_run::progress::render;
+use crate::system::scheduler::Provider;
+use crate::system::{runs::RunOwner, store::RuntimeError};
 
 use super::RUN_START_LOCK;
 use super::agent::provider_for_tool;
@@ -232,7 +232,7 @@ pub(crate) fn start(
     // Only a start that passed every check changes the cards. The agent does every card of the run, so the session's connection may write them. Giving
     // one card the agent gives it every open card of the epic.
     for id in &remaining {
-        if crate::runtime::run_state::view::task(&files, project, *id)?
+        if crate::system::runs::state::view::task(&files, project, *id)?
             .agent_id
             .as_deref()
             != Some(agent_id.as_str())
@@ -264,7 +264,7 @@ pub(crate) fn start(
     };
     let build = |input: &super::session::BriefInput<'_>| brief(&plan, input);
     let title = format!("Epic {}: {}", epic.as_str(), facts.name);
-    let rank = crate::runtime::run_state::view::task(&files, project, first)?.position;
+    let rank = crate::system::runs::state::view::task(&files, project, first)?.position;
     enqueue_card_run(
         state,
         &CardRun {

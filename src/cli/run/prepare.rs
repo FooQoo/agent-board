@@ -131,7 +131,9 @@ pub(crate) fn prepare(cli: &Cli, env: &mut Env) -> Result<Context, CliError> {
         None if matches!(access, Access::ReadBoundProject) => {
             let cwd = std::env::current_dir()
                 .map_err(|_| CliError::FolderUnbound { folder: ".".into() })?;
-            Target::Existing(crate::runtime::folders::project_for_folder(&files, &cwd)?)
+            Target::Existing(crate::system::worktree::folders::project_for_folder(
+                &files, &cwd,
+            )?)
         }
         None => Target::Catalog,
     };

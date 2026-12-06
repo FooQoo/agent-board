@@ -4,8 +4,8 @@
 use std::path::{Path, PathBuf};
 
 use crate::domain::ProjectId;
-use crate::runtime::worktree::WorktreeError;
 use crate::server::AppState;
+use crate::system::worktree::WorktreeError;
 
 /// Why a card has no workspace now.
 #[derive(Debug)]
@@ -23,7 +23,7 @@ impl From<WorkspaceError> for String {
 
 /// Gives the card its worktree (created on the first call, the same one afterwards). Its row in
 /// `agboard.db` is what lets the hook and `agboard` resolve the project from inside it
-/// (`runtime::folders`). A folder that
+/// (`system::worktree::folders`). A folder that
 /// cannot have a worktree is the card's workspace as it is today. Runs git and the project's
 /// setup command, so call it from a blocking thread and outside a database transaction.
 pub(crate) fn card_workspace(

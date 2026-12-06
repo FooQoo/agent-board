@@ -102,7 +102,7 @@ impl FileStore {
         self.end_agent_connections(project, |c| c.attempt_id == Some(attempt), now)
     }
 
-    /// A board run ended for good (see `runtime::run_end`): the connections opened for its
+    /// A board run ended for good (see `system::cleanup`): the connections opened for its
     /// `attempts` are revoked, with no card put back to waiting, because how the run ended
     /// already says how its card stands. Card `task` lets go of the connection it ran on when
     /// that was one of them, or whatever it was when `finished`: a card that is done or archived
