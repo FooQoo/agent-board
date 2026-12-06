@@ -14,7 +14,7 @@
 {"error": {"code": "task_not_found", "message": "task #42 not found.", "reason": "No task has ID 42. Run \"agboard ls\" to see the tasks."}}
 ```
 
-3つの項目は常にあり、いずれも文字列です。いくつかの応答は、`error`の中ではなく隣に独自の項目を足します。`task_status_changed`の`currentStatus`、`planned_version_changed`の`currentPlannedVersion`、`question_answered`と`question_withdrawn`の`questionAnswered`・`questionWithdrawn`・`questions`、`blocked_by_order`の`blockedBy`です。画面は`reason`を表示します。
+3つの項目は常にあり、いずれも文字列です。いくつかの応答は、`error`の中ではなく隣に独自の項目を足します。`task_status_changed`の`currentStatus`、`planned_version_changed`の`currentPlannedVersion`、`question_answered`と`question_withdrawn`の`questionAnswered`・`questionWithdrawn`・`questions`、`blocked_by_order`の`blockedBy`、`epic_run_required`の`epicId`です。画面は`reason`を表示します。
 
 本文を組み立てるのは1か所です。CLIは`CliError::body`(`src/error/body.rs`)を使い、サーバーはその上の`src/server/response.rs`を使います。サーバーはHTTPステータスを`status_of`でエラーから決めるので、同じエラーはどの経路でも同じステータスになります。実行の記録(`RuntimeError`)の失敗は、1つの変換(`src/system/store/cli_error.rs`)で`CliError`にしてから返します。
 
@@ -102,6 +102,7 @@
 | --- | --- | --- | --- |
 | `conflict` | 今の状態では、開始・停止・変更を受け付けられません。カードがすでに実行中、中断しても実行が終わらない、worktreeに保存していない作業がある、などです。 | 1 | 409 |
 | `blocked_by_order` | エピックで先に来るカードより前に、カードの実行を始めようとしました。本文に、待っているカードの番号`blockedBy`が加わります。 | n/a | 409 |
+| `epic_run_required` | オーケストレーターが計画エピックのカードを単独で始めようとしました。計画エピックのカードはエピックの実行で進めます。本文に`epicId`が加わります。利用者が明示的に指示したときは、`orchestrate run --force`でそのカードを単独で実行できます。 | n/a | 409 |
 | `invalid_request` | 実行の記録が、形の正しくない要求として断りました。または`Last-Event-ID`がイベントの番号ではありません。 | 1 | 400 |
 | `not_found` | 実行の記録に該当するものがありません。まだ実行していないエピックや、そのカードのものではない実行などです。 | 1 | 404 |
 | `internal_error` | 要求の処理中に、サーバーの内部で失敗しました。 | 1 | 500 |

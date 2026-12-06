@@ -154,6 +154,7 @@ pub(crate) fn deliver(
             agent_id: &plan.agent_id,
             brief: None,
             note: None,
+            forced: false,
         },
         &choice,
     )

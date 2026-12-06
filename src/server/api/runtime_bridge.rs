@@ -15,7 +15,7 @@ use crate::server::AppState;
 use crate::server::response::{
     refused, refused_as, runtime_error, runtime_error_response, server_failed,
 };
-use crate::server::runs::start::{Order, Refusal, StartError, start_by_person};
+use crate::server::runs::start::{Alone, Order, Refusal, StartError, start_by_person};
 use crate::server::store::parse_project_id;
 use crate::system::{store::RuntimeError, store::WorkId};
 
@@ -47,8 +47,22 @@ pub(super) async fn run_board_task(
         .get("agentId")
         .and_then(serde_json::Value::as_str)
         .map(str::to_owned);
+    // `{"force": true}` is the user's explicit instruction to run a planned epic's card alone,
+    // outside the epic's run (`orchestrate run --force`). Without it an orchestrator may only
+    // continue a forced run of the card; the board page is not held to the rule yet.
+    let force = body
+        .get("force")
+        .and_then(serde_json::Value::as_bool)
+        .unwrap_or(false);
+    let alone = if force {
+        Alone::Forced
+    } else if super::guards::by_orchestrator() {
+        Alone::Checked
+    } else {
+        Alone::Unchecked
+    };
     let started = tokio::task::spawn_blocking(move || {
-        start_by_person(&state, &project_id, task_id, order, agent.as_deref())
+        start_by_person(&state, &project_id, task_id, order, agent.as_deref(), alone)
     })
     .await;
     match started {
@@ -66,6 +80,14 @@ pub(super) async fn run_board_task(
             "blocked_by_order",
             reason,
             serde_json::json!({ "blockedBy": blocker }),
+        ),
+        Ok(Err(StartError::Refused {
+            kind: Refusal::EpicRun(epic),
+            reason,
+        })) => refused_as(
+            "epic_run_required",
+            reason,
+            serde_json::json!({ "epicId": epic }),
         ),
         Ok(Err(StartError::Refused {
             kind: Refusal::NoAgentForRole,

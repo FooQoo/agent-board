@@ -70,7 +70,7 @@ pub struct OrchestrateTaskArgs {
 
 #[derive(Args, Debug)]
 #[command(
-    after_help = "Works only in a chat the user approved with orchestrate request. A card that ran before resumes its saved session when the same agent runs it again. With --agent, another agent takes the card over: it starts a new session in the same worktree, with the earlier run logs in its first message. The agent needs the execution role and a tool; the board refuses it with the reason otherwise.\n\nExamples:\n  agboard --project demo orchestrate run 12\n  agboard --project demo orchestrate run 12 --agent A-2"
+    after_help = "Works only in a chat the user approved with orchestrate request. A card that ran before resumes its saved session when the same agent runs it again. With --agent, another agent takes the card over: it starts a new session in the same worktree, with the earlier run logs in its first message. The agent needs the execution role and a tool; the board refuses it with the reason otherwise.\n\nThe cards of a planned epic run together in the epic's run, so a card of an epic other than BUG and ENHANCEMENT does not start alone: the board refuses it with epic_run_required and names the epic. --force runs it alone all the same, as an exception; use it only when the user explicitly asked for that card to run alone, never on a general go-ahead. A run started with --force, and every run that continues it, resumes without --force. The board's other checks, such as a run of the card or of its epic that is already going, still apply.\n\nExamples:\n  agboard --project demo orchestrate run 12\n  agboard --project demo orchestrate run 12 --agent A-2\n  agboard --project demo orchestrate run 12 --force"
 )]
 pub struct OrchestrateRunArgs {
     /// The card's task ID
@@ -78,6 +78,9 @@ pub struct OrchestrateRunArgs {
     /// Run the card with this agent (see agboard agent ls); its own agent without it
     #[arg(long, value_name = "AGENT")]
     pub agent: Option<String>,
+    /// Run a card of a planned epic alone, outside the epic's run; only when the user explicitly asked for it
+    #[arg(long)]
+    pub force: bool,
 }
 
 #[derive(Args, Debug)]

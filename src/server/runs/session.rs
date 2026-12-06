@@ -103,6 +103,8 @@ pub(crate) struct CardRun<'a> {
     pub brief: Option<BriefFn<'a>>,
     /// Why the earlier run stopped, put before the first message and into the card's history.
     pub note: Option<&'a super::resume_note::ResumeNote>,
+    /// A person explicitly had this card of a planned epic started alone (`--force`).
+    pub forced: bool,
 }
 
 /// What the card's earlier runs did, for a new session of another provider: their

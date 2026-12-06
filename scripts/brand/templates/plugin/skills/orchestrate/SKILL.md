@@ -52,6 +52,18 @@ With the approval you can use the board's commands as the screen does, and these
 
 Ask the user before you delete a card (`rm`) or stop a run (`stop`), and name the card in the question. The board applies its own rules to each action; when it refuses, report the reason and do not try another way around it.
 
+### Cards of a planned epic
+
+The cards of a planned epic run together in the epic's run, so the board refuses `orchestrate run` for one of them with `epic_run_required` and names the epic. Tell the user, and suggest starting the epic's run on the board. The epics `BUG` and `ENHANCEMENT` only sort cards: their cards, and cards outside an epic, run as usual.
+
+`--force` runs such a card alone, as an exception:
+
+```sh
+@@command@@ --project "<name>" orchestrate run <TASK> --force
+```
+
+Use `--force` only when the user has explicitly told you to run that card alone, naming the card. An approval of this chat, a general go-ahead such as "run the cards" or "carry on", or your own judgment that it would help is not such an instruction. If you are unsure, ask the user first. A run you started with `--force` continues later with `orchestrate run <TASK>` alone.
+
 ## Ask the user in this chat
 
 Once approved, ask your own questions in this chat, not on the board: do not file them with `message ask`. Use the chat's choice question: AskUserQuestion in Claude Code, with 2 to 4 choices and your recommendation first. An agent with no choice question, such as Codex, writes the question and its choices in the reply and ends the turn. This covers permission, confirming `rm` or `stop`, and a question that ends a report.

@@ -17,9 +17,10 @@ use super::session::{CardRun, choose_session};
 use super::workspace::card_workspace;
 use super::{RUN_START_LOCK, now_secs};
 
+mod alone;
 pub(crate) mod options;
 mod reason;
-pub(crate) use options::StartOptions;
+pub(crate) use options::{Alone, StartOptions};
 use options::{start_blocker, waiting_work};
 
 /// Why a card's run was not started.
@@ -34,7 +35,7 @@ pub(crate) enum StartError {
     },
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum Refusal {
     /// The card is assigned to a person, not an agent.
     NotAi,
@@ -52,6 +53,9 @@ pub(crate) enum Refusal {
     Order(i64),
     /// The card is in the Backlog or Done, or archived: only a card in Todo or Doing runs.
     Lane,
+    /// The card belongs to this planned epic, whose run does its cards, and nobody asked to run
+    /// it alone (`epic_run_required`).
+    EpicRun(String),
 }
 
 /// Whether a start keeps to the order of the card's epic.
@@ -80,12 +84,14 @@ pub(crate) fn start_by_person(
     task_id: i64,
     order: Order,
     agent: Option<&str>,
+    alone: Alone,
 ) -> Result<WorkId, StartError> {
     let options = StartOptions {
         queue_when_busy: true,
         order,
         agent,
         recovery: None,
+        alone,
     };
     let work = start_card_run_with(state, project, task_id, &options)?;
     // What the board counted against the card starts again: a person took it up.
@@ -144,6 +150,7 @@ pub(crate) fn start_card_run_with(
     if let Some(reason) = super::blockers::lane_blocker(&task) {
         return Err(refused(Refusal::Lane, reason));
     }
+    let forced = alone::forced_alone(state, project, &task, options.alone)?;
     if options.order == Order::Keep
         && let Some(blocker) = order_blocker(&files, project, task_id).map_err(StartError::Cli)?
     {
@@ -189,6 +196,7 @@ pub(crate) fn start_card_run_with(
         agent_id: &agent_id,
         brief: None,
         note: note.as_ref(),
+        forced,
     };
     // What git and the earlier logs say is read here too, before the lock.
     let prepared = prepare_card_run(state, &run, &choice);
@@ -246,5 +254,19 @@ pub(crate) fn start_card_run_with(
             ));
         }
     }
-    enqueue_prepared(state, &run, &choice, prepared).map_err(StartError::Runtime)
+    let work = enqueue_prepared(state, &run, &choice, prepared).map_err(StartError::Runtime)?;
+    if forced && let Some(epic) = task.epic_id.as_deref() {
+        let _ = files.add_localized_history(
+            project,
+            task_id,
+            &format!(
+                "A person explicitly asked to run this card alone, outside the run of its epic {epic}."
+            ),
+            &format!(
+                "人の明示的な指示で、エピック {epic} の実行とは別に、このカードを単独で実行しました。"
+            ),
+            crate::clock::now(),
+        );
+    }
+    Ok(work)
 }
