@@ -49,10 +49,10 @@
 
 | ファイル | 唯一の書き手 | 補足 |
 | --- | --- | --- |
-| `tasks/<id>/task.json`と`TASK.md` | `src/file_store/ops/save.rs`のタスクの保存（`src/file_store/transaction/`を使う） | 更新は、タスクのジャーナルか、バッチの一部として組で確定します。タスクのフォルダの作成と削除（`ops/save/folder.rs`）と、足りないdigestの書き足しも同じ入口を通ります。 |
-| `qa/Q-<n>/QA.md` | `src/file_store/ops/qa/`のメッセージの操作（タスクの保存のバッチを使う） | メッセージは、それが触れるタスクの組と一緒に確定します。 |
-| `agents.json` | `src/file_store/ops/assignment/store.rs`の`save_agents` | エージェントの登録・編集・アーカイブと、プロジェクトで最初のAIタスクが作る最初のエージェント。 |
-| `.internal/connections.json` | `src/file_store/ops/assignment/store.rs`の`save_connections` | カンバンの接続とオーケストレーターの開始・終了、活動の時刻。オーケストレーターの承認では、このファイルを回答と同じバッチに入れます（`connections_change`）。途中で失敗してもどちらも残らないので、承認をそのままやり直せます。 |
+| `tasks/<id>/task.json`と`TASK.md` | `src/business/store/ops/save.rs`のタスクの保存（`src/business/store/transaction/`を使う） | 更新は、タスクのジャーナルか、バッチの一部として組で確定します。タスクのフォルダの作成と削除（`ops/save/folder.rs`）と、足りないdigestの書き足しも同じ入口を通ります。 |
+| `qa/Q-<n>/QA.md` | `src/business/decisions/`のメッセージの操作（タスクの保存のバッチを使う） | メッセージは、それが触れるタスクの組と一緒に確定します。 |
+| `agents.json` | `src/business/store/ops/assignment/store.rs`の`save_agents` | エージェントの登録・編集・アーカイブと、プロジェクトで最初のAIタスクが作る最初のエージェント。 |
+| `.internal/connections.json` | `src/business/store/ops/assignment/store.rs`の`save_connections` | カンバンの接続とオーケストレーターの開始・終了、活動の時刻。オーケストレーターの承認では、このファイルを回答と同じバッチに入れます（`connections_change`）。途中で失敗してもどちらも残らないので、承認をそのままやり直せます。 |
 | `agboard.db` | `src/runtime/`の実行の層の保存 | 書くのはサーバーのプロセスだけです。実行の層がカードを変えるときは、カードのファイルを書かずにFileStoreの操作を呼びます。 |
 
 ### メッセージの保存

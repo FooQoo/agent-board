@@ -35,7 +35,7 @@ cargo run -- --project demo mv 1 done --actor ai
 
 ## 3. 規則を探す
 
-`move_work_task`は`src/file_store/ops/move_task.rs`にあります。関数を順に読みます。
+`move_work_task`は`src/business/tasks/move_card.rs`にあります。関数を順に読みます。
 
 1. プロジェクトの書き込みロック（`lock_project`）を取ります。以降の処理を最新のファイルに対して行うためです。
 2. タスクを厳密に読みます（`read_task_strict`）。ファイルに不備のあるタスクは、ここで拒否されます。
@@ -64,7 +64,7 @@ cargo test --test acceptance_cli
 3. `cargo test --test acceptance_cli`を実行し、続けて全体を実行します。
 4. 規則を説明しているページを更新します。この規則は[履歴と判断依頼](../concepts/history-and-decisions.md#完了条件と自動done)にあり、日本語訳は`docs/ja/dev/`にあります。
 
-この変更を実際に行う必要はありません。ここでは、変更箇所をたどる順序を把握してください。**コマンド → `file_store`の共通の規則 → エラーコード → テスト → ドキュメント。** Agent Boardのほとんどの変更は、この順に進みます。
+この変更を実際に行う必要はありません。ここでは、変更箇所をたどる順序を把握してください。**コマンド → `business`の共通の規則 → エラーコード → テスト → ドキュメント。** Agent Boardのほとんどの変更は、この順に進みます。
 
 ## 次に読む
 

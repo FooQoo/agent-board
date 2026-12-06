@@ -34,7 +34,7 @@ Every command lives in `src/cli/commands/`. Open `mv.rs`. It resolves the projec
 
 ## 3. Find the rule
 
-`move_work_task` is in `src/file_store/ops/move_task.rs`. Read the function in order:
+`move_work_task` is in `src/business/tasks/move_card.rs`. Read the function in order:
 
 1. It takes the project write lock (`lock_project`), because everything after this point must see the latest files.
 2. It reads the task strictly (`read_task_strict`); a task with a defective file is refused here.
@@ -63,7 +63,7 @@ Suppose a person also had to confirm Done when conditions are unmet. A real chan
 3. Run `cargo test --test acceptance_cli`, then the whole suite.
 4. Update the page that describes the rule. This one is in [History and decisions](../concepts/history-and-decisions.md#acceptance-conditions-and-automatic-done), and its Japanese translation in `docs/ja/dev/`.
 
-You do not need to make this change; the point is the path: **command → shared rule in `file_store` → error code → test → documentation.** Almost every change in Agent Board follows it.
+You do not need to make this change; the point is the path: **command → shared rule in `business` → error code → test → documentation.** Almost every change in Agent Board follows it.
 
 ## Where to go next
 

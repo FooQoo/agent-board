@@ -49,10 +49,10 @@ Each stored file has one writer. Operations call these entry points and never wr
 
 | File | Its only writer | Notes |
 | --- | --- | --- |
-| `tasks/<id>/task.json` and `TASK.md` | The task save in `src/file_store/ops/save.rs`, over `src/file_store/transaction/` | Updates commit the pair through the task journal, or as part of a batch. Creating and deleting a task folder (`ops/save/folder.rs`) and adding missing digests use the same entry. |
-| `qa/Q-<n>/QA.md` | The message operations in `src/file_store/ops/qa/`, through the batch of the task save | A message commits together with the task pairs it touches. |
-| `agents.json` | `save_agents` in `src/file_store/ops/assignment/store.rs` | Registering, editing, and archiving agents, and the first agent that a project's first AI task creates. |
-| `.internal/connections.json` | `save_connections` in `src/file_store/ops/assignment/store.rs` | Opening and closing board connections, orchestrators, and the activity time. Approving an orchestrator puts the file in the same batch as the answer (`connections_change`), so a failure leaves neither and the approval can be tried again. |
+| `tasks/<id>/task.json` and `TASK.md` | The task save in `src/business/store/ops/save.rs`, over `src/business/store/transaction/` | Updates commit the pair through the task journal, or as part of a batch. Creating and deleting a task folder (`ops/save/folder.rs`) and adding missing digests use the same entry. |
+| `qa/Q-<n>/QA.md` | The message operations in `src/business/decisions/`, through the batch of the task save | A message commits together with the task pairs it touches. |
+| `agents.json` | `save_agents` in `src/business/store/ops/assignment/store.rs` | Registering, editing, and archiving agents, and the first agent that a project's first AI task creates. |
+| `.internal/connections.json` | `save_connections` in `src/business/store/ops/assignment/store.rs` | Opening and closing board connections, orchestrators, and the activity time. Approving an orchestrator puts the file in the same batch as the answer (`connections_change`), so a failure leaves neither and the approval can be tried again. |
 | `agboard.db` | The runtime store in `src/runtime/` | Only the server process writes it. When the runtime changes a card, it calls a FileStore operation rather than writing the card's files. |
 
 ### Saving messages

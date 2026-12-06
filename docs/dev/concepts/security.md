@@ -126,7 +126,7 @@ Titles, descriptions, reasons, and answers are written by agents and users, so t
 
 ## Project docs
 
-The docs routes read files chosen by a path in the request, and one route opens a file in the computer's own app, so they check the path before any file is touched (`src/docs/paths.rs`). Nothing in the board writes to the docs.
+The docs routes read files chosen by a path in the request, and one route opens a file in the computer's own app, so they check the path before any file is touched (`src/business/docs/paths.rs`). Nothing in the board writes to the docs.
 
 What is refused:
 
