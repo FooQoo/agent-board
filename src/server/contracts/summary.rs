@@ -79,6 +79,12 @@ pub struct SummaryTask {
     /// The questions the task refers to, and those of them still open.
     pub question_ids: Vec<String>,
     pub open_question_ids: Vec<String>,
+    /// For a Todo card of an ordered epic, the first unfinished card of the waves before its own,
+    /// which keeps it from running yet; absent when nothing does.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub waiting_for: Option<i64>,
+    /// A person may take the card back to the Backlog: a Todo card nobody has started.
+    pub can_return_to_backlog: bool,
     pub task_status_changed_at: String,
     pub agent_status_changed_at: String,
     /// Why the card is in its run state, for a card the board runs: the state in `agentStatus`

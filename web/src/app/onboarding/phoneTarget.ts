@@ -3,7 +3,6 @@
 
 import { useCallback, useLayoutEffect, useState } from 'react';
 import type { TaskSummary } from '../../shared/api/contracts';
-import type { Task } from '../../shared/api/contracts';
 import type { MonitorTask } from '../../pages/monitor/contracts';
 import type { SpotlightRect } from '../../shared/ui/spotlight/Spotlight';
 
@@ -72,42 +71,11 @@ export function usePhoneLaneRect(lane: string | null): SpotlightRect | null {
   return rect;
 }
 
-/** A board card as the phone's list draws it. */
+/** A board card as the phone's list draws it: the same card the PC board draws. */
 export function phoneItemOf(
   card: TaskSummary,
   projectId: MonitorTask['projectId'],
   projectName: string,
 ): MonitorTask {
-  const task: Task = {
-    id: card.id,
-    title: card.title,
-    description: '',
-    body: '',
-    acceptance: Array.isArray(card.acceptance)
-      ? card.acceptance
-      : Array.from({ length: card.acceptance.total }, (_, index) => ({
-          id: `AC-${index + 1}`,
-          text: '',
-          done: index < (card.acceptance as { done: number }).done,
-        })),
-    acceptanceError: card.acceptanceError ?? false,
-    assignee: card.assignee,
-    taskStatus: card.taskStatus,
-    taskStatusChangedAt: card.taskStatusChangedAt,
-    position: card.position,
-    agentStatus: card.agentStatus,
-    awaitingAnswer: card.awaitingAnswer,
-    pendingReason: card.pendingReason,
-    pendingRequestId: card.pendingRequestId,
-    pendingChoices: card.pendingChoices,
-    openQuestionIds: card.openQuestionIds ?? [],
-    epic: card.epic ?? null,
-    createdAt: card.createdAt ?? card.taskStatusChangedAt,
-    updatedAt: card.updatedAt,
-    agentStatusChangedAt: card.agentStatusChangedAt ?? card.taskStatusChangedAt,
-    draft: card.draft,
-    history: [],
-    attachments: [],
-  };
-  return { projectId, projectName, task };
+  return { projectId, projectName, task: card };
 }

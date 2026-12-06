@@ -1,3 +1,4 @@
+import { LANES } from '../../../shared/api/lanes';
 import type { MonitorSection } from '../components/MonitorSectionHeader';
 
 export {
@@ -11,9 +12,6 @@ export {
   revealOffset,
   revealProgress,
 } from '@/shared/lib/gesture/cardReveal';
-
-/** The lanes in the order the phone shows them, left to right. */
-export const LANES: readonly MonitorSection[] = ['backlog', 'todo', 'doing', 'done'];
 
 /**
  * The tiles a swipe shows, by the side they appear on. A swipe to the left shows the lane on the

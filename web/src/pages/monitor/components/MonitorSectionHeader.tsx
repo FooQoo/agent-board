@@ -24,10 +24,10 @@ export function MonitorSectionHeader({
     <h2
       className="monitor-section-header"
       data-section={section}
-      aria-label={`${t(`monitor.status.${section}`)} ${count}`}
+      aria-label={`${t(`column.${section}`)} ${count}`}
     >
       <Icon aria-hidden="true" />
-      <span>{t(`monitor.status.${section}`)}</span>
+      <span>{t(`column.${section}`)}</span>
       <strong>{count}</strong>
     </h2>
   );

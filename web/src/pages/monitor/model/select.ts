@@ -1,12 +1,28 @@
+import type { ColumnName } from '../../../shared/api/contracts';
+import { groupByLane, LANES, sortLane } from '../../../shared/api/lanes';
 import type { MonitorTask } from '../contracts';
 
-/** Select each active card once by board lane, regardless of owner or agent run state; drafts included. */
-export function selectMonitorTasks(tasks: readonly MonitorTask[]) {
-  const active = tasks.filter(({ task }) => !task.archivedAt);
-  return {
-    backlog: active.filter(({ task }) => task.taskStatus === 'backlog'),
-    todo: active.filter(({ task }) => task.taskStatus === 'todo'),
-    doing: active.filter(({ task }) => task.taskStatus === 'doing'),
-    done: active.filter(({ task }) => task.taskStatus === 'done'),
-  };
+const laneOf = ({ task }: MonitorTask) => task.taskStatus;
+const placeOf = ({ task }: MonitorTask) => task;
+
+/**
+ * Each card once in its board lane, whoever owns it and whatever its run state, drafts included,
+ * every lane in the board's order.
+ */
+export function selectMonitorTasks(
+  tasks: readonly MonitorTask[],
+): Record<ColumnName, MonitorTask[]> {
+  return groupByLane(tasks, laneOf, placeOf);
+}
+
+/** Every lane's cards in the board's order (`compareInLane`), the lanes as they are given. */
+export function orderLanes(
+  lanes: Readonly<Record<ColumnName, readonly MonitorTask[]>>,
+): Record<ColumnName, MonitorTask[]> {
+  const ordered = { backlog: [], todo: [], doing: [], done: [] } as Record<
+    ColumnName,
+    MonitorTask[]
+  >;
+  for (const lane of LANES) ordered[lane] = sortLane(lane, [...lanes[lane]], placeOf, true);
+  return ordered;
 }

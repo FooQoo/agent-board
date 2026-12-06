@@ -1,6 +1,7 @@
 import type { MonitorTask } from '../contracts';
 import type { MonitorSection } from '../components/MonitorSectionHeader';
-import { sortDone, sortLane } from './sort';
+import { LANES } from '../../../shared/api/lanes';
+import { orderLanes } from './select';
 
 export type Lanes = Record<MonitorSection, MonitorTask[]>;
 
@@ -32,7 +33,7 @@ export function applyOverlay(lanes: Lanes, overlay: LaneOverlay, now: string): L
   if (moved.size === 0 && hidden.size === 0) return lanes;
   const all = [...lanes.backlog, ...lanes.todo, ...lanes.doing, ...lanes.done];
   const next: Lanes = { backlog: [], todo: [], doing: [], done: [] };
-  for (const name of ['backlog', 'todo', 'doing', 'done'] as const) {
+  for (const name of LANES) {
     next[name] = lanes[name].filter(
       (item) => !hidden.has(item.task.id) && !moved.has(item.task.id),
     );
@@ -58,11 +59,7 @@ export function applyOverlay(lanes: Lanes, overlay: LaneOverlay, now: string): L
       },
     });
   }
-  next.backlog = sortLane(next.backlog);
-  next.todo = sortLane(next.todo);
-  next.doing = sortLane(next.doing);
-  next.done = sortDone(next.done);
-  return next;
+  return orderLanes(next);
 }
 
 /**
@@ -74,8 +71,7 @@ export function applyOverlay(lanes: Lanes, overlay: LaneOverlay, now: string): L
  */
 export function settleOverlay(lanes: Lanes, overlay: LaneOverlay): LaneOverlay {
   const where = new Map<number, MonitorSection>();
-  for (const name of ['todo', 'doing', 'done'] as const)
-    for (const item of lanes[name]) where.set(item.task.id, name);
+  for (const name of LANES) for (const item of lanes[name]) where.set(item.task.id, name);
   const moved = new Map(
     [...overlay.moved].filter(([id, target]) => {
       if (!where.has(id) || where.get(id) === target) return false;

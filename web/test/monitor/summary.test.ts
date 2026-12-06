@@ -34,11 +34,31 @@ describe('monitorTasksOf', () => {
       pendingReason: 'Which one?',
       pendingChoices: [{ id: 'a', label: 'A' }],
       epic: { id: 'EP-1', name: 'EP-1', color: '#112233' },
-      body: '',
-      history: [],
-      attachments: [],
       acceptanceError: false,
+      // The real creation time, not the time the card entered its lane.
+      createdAt: '2026-01-01T00:00:00Z',
     });
+    expect('body' in (item?.task ?? {})).toBe(false);
+    expect('history' in (item?.task ?? {})).toBe(false);
+  });
+
+  it('keeps what the server judges: the condition read error, the order wait, and the way back', () => {
+    const summary = summaryOf(
+      [
+        { id: 1, document: 'd', history: 'h' },
+        { id: 2, document: 'd', history: 'h' },
+      ],
+      'sv',
+      PROJECT,
+    );
+    const [first, second] = summary.tasks;
+    if (!first || !second) throw new Error('fixture');
+    Object.assign(first, { acceptanceError: true, canReturnToBacklog: false });
+    Object.assign(second, { waitingFor: 1 });
+    const [one, two] = monitorTasksOf(summary);
+    expect(one?.task).toMatchObject({ acceptanceError: true, canReturnToBacklog: false });
+    expect(one?.task.waitingFor).toBeUndefined();
+    expect(two?.task).toMatchObject({ waitingFor: 1, canReturnToBacklog: true });
   });
 
   it('carries the acceptance count so the card shows its progress', () => {
@@ -47,8 +67,7 @@ describe('monitorTasksOf', () => {
     if (!task) throw new Error('fixture');
     task.acceptance = { done: 2, total: 5 };
     const [item] = monitorTasksOf(summary);
-    expect(item?.task.acceptance).toHaveLength(5);
-    expect(item?.task.acceptance.filter((entry) => entry.done)).toHaveLength(2);
+    expect(item?.task.acceptance).toEqual({ done: 2, total: 5 });
   });
 
   it('keeps an epic the Summary does not list as a plain reference rather than dropping it', () => {
@@ -60,13 +79,13 @@ describe('monitorTasksOf', () => {
     expect(item?.task.epic).toMatchObject({ id: 'GONE-1', name: 'GONE-1' });
   });
 
-  it('uses the lane change time for a card that has no creation time', () => {
+  it('keeps the creation time the server sent, apart from the lane change time', () => {
     const summary = summaryOf([{ id: 1, document: 'd', history: 'h' }], 'sv', PROJECT);
     const [task] = summary.tasks;
     if (!task) throw new Error('fixture');
     task.taskStatusChangedAt = '2026-03-04T05:06:07Z';
     const [item] = monitorTasksOf(summary);
-    expect(item?.task.createdAt).toBe('2026-03-04T05:06:07Z');
+    expect(item?.task.createdAt).toBe('2026-01-01T00:00:00Z');
     expect(item?.task.taskStatusChangedAt).toBe('2026-03-04T05:06:07Z');
   });
 });

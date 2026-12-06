@@ -17,7 +17,9 @@ mod tests;
 
 pub use board_run::is_board_managed;
 pub use done::ensure_ai_task_not_done;
-pub use moves::{MoveChecks, MoveMode, MovePlan, check_move_target, plan_move};
+pub use moves::{
+    MoveChecks, MoveMode, MovePlan, can_return_to_backlog, check_move_target, plan_move,
+};
 pub use run_report::{check_run_report, check_state_change, check_work_state};
 pub use send::{check_send, check_sender};
 

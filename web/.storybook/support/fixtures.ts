@@ -69,6 +69,15 @@ export function makeEpic(overrides: Partial<Epic> = {}): Epic {
 }
 
 /** A card as the monitor shows it: a copy of the task, with the project it belongs to. */
-export function makeMonitorTask(task: Task, project: Project): MonitorTask {
-  return { projectId: project.id, projectName: project.name, task: structuredClone(task) };
+/**
+ * A phone card of the sample project. Like the Summary, it says whether the card can go back to the
+ * Backlog: here, an Idle Todo card, since the sample tasks keep no results.
+ */
+export function makeMonitorTask(
+  task: Task & { canReturnToBacklog?: boolean },
+  project: Project,
+): MonitorTask {
+  const card = structuredClone(task);
+  card.canReturnToBacklog ??= card.taskStatus === 'todo' && card.agentStatus === 'idle';
+  return { projectId: project.id, projectName: project.name, task: card };
 }

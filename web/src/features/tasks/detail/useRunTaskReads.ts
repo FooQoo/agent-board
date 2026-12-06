@@ -3,7 +3,7 @@ import { loadAgents } from '../../../shared/api/agents';
 import { type EpicRun, fetchRun, toEpicRun } from '../../../shared/api/epicRun';
 import type { DetailRunWire } from '../../../shared/data/api/contracts';
 import type { SectionSnapshot } from '../../../shared/data/core/types';
-import { type BoardRun, NO_RUN, fetchBoardRun, toBoardRun } from './runApi';
+import { type BoardRun, NO_RUN, fetchBoardRun, isRunActive, toBoardRun } from './runApi';
 
 /**
  * What the card's Detail carries for the run button, so the button needs no reads of its own to
@@ -111,7 +111,7 @@ export function useBoardRun(
   useEffect(() => {
     if (enabled) void refresh();
   }, [enabled, refresh]);
-  const active = run.state === 'queued' || run.state === 'running';
+  const active = isRunActive(run.state);
   useEffect(() => {
     if (!enabled || !active) return;
     const timer = setInterval(() => void refresh(), POLL_MS);

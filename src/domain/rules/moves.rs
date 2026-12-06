@@ -73,6 +73,13 @@ pub fn check_move_target(
     ensure_ai_task_not_done(card.id, card.status, actor)
 }
 
+/// Whether a person may take a card back to the Backlog: only a Todo card nobody has started (it
+/// is Idle and has no results). The Summary sends the answer, so the screens offer the move only
+/// where this allows it.
+pub fn can_return_to_backlog(status: Column, agent_status: RunState, has_results: bool) -> bool {
+    status == Column::Todo && agent_status == RunState::Idle && !has_results
+}
+
 /// The rules of moving `card` to `to`, after [`check_move_target`].
 ///
 /// - Only a send leaves the Backlog: a move to Todo is the send. A person may take a card on to
@@ -116,7 +123,7 @@ pub fn plan_move(
                 action: "moving a card back to the Backlog".into(),
             });
         }
-        if card.status != Column::Todo || card.agent_status != RunState::Idle || card.has_results {
+        if !can_return_to_backlog(card.status, card.agent_status, card.has_results) {
             return Err(CliError::InvalidValue {
                 field: "to".into(),
                 reason: "Only a Todo card that has not been started can go back to the Backlog."

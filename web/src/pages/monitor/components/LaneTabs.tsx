@@ -1,6 +1,6 @@
 import type { Ref } from 'react';
 import { useTranslation } from 'react-i18next';
-import { LANES } from '../model/lanes';
+import { LANES } from '../../../shared/api/lanes';
 import { type MonitorSection, SECTION_ICONS } from './MonitorSectionHeader';
 import { RowButton } from '@/shared/ui/row-button';
 import './monitor-lanes.css';
@@ -48,7 +48,7 @@ export function LaneTabs({
             aria-selected={selected}
             aria-controls={controlsId}
             aria-label={t('monitor.lanes.tab', {
-              lane: t(`monitor.status.${name}`),
+              lane: t(`column.${name}`),
               count: counts[name],
             })}
             className="lane-tabs__tab"
@@ -56,7 +56,7 @@ export function LaneTabs({
             onClick={() => onLaneChange(name)}
           >
             <Icon className="lane-tabs__icon" aria-hidden="true" />
-            <span className="lane-tabs__name">{t(`monitor.status.${name}`)}</span>
+            <span className="lane-tabs__name">{t(`column.${name}`)}</span>
             <strong className="lane-tabs__count">{counts[name]}</strong>
           </RowButton>
         );

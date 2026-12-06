@@ -21,15 +21,6 @@ export const monitorEn = {
     drawer: { dismiss: 'Swipe down to close details' },
     completedUnknown: 'Completion time unknown',
     lastFetched: 'Last updated {{time}}',
-    status: {
-      backlog: 'Backlog',
-      todo: 'Todo',
-      doing: 'Doing',
-      awaitingAnswer: 'Awaiting answer',
-      paused: 'Paused',
-      running: 'Running',
-      done: 'Done',
-    },
     empty: {
       backlog: 'No plans waiting.',
       todo: 'No work to start.',

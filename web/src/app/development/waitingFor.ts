@@ -1,5 +1,8 @@
-import type { TaskSummary } from '../../../shared/api/contracts';
-import { isOpenEndedEpic } from '../../../shared/api/openEndedEpic';
+import type { TaskSummary } from '../../shared/api/contracts.ts';
+import { isOpenEndedEpic } from '../../shared/api/openEndedEpic.ts';
+
+/** What the order reads of a card. */
+type OrderCard = Pick<TaskSummary, 'id' | 'position' | 'taskStatus' | 'epic'>;
 
 /** The part of an epic the order needs: its waves, unless they cannot be read. */
 export interface EpicOrder {
@@ -27,10 +30,11 @@ function orderedWaves(
 /**
  * For every Todo card of an epic that cannot run yet, the card before it that is not done: the
  * first card of the waves before its own. Cards that are not in the Summary (archived) hold
- * nothing back. Pure, so the badge and the grey-out follow the Summary and vanish with it.
+ * nothing back. The sample-data server sends it in its Summary as the real server does
+ * (`order_blockers` in `src/server/epic_order.rs`).
  */
 export function waitingForByTask(
-  tasks: readonly TaskSummary[],
+  tasks: readonly OrderCard[],
   epics: readonly EpicOrder[],
 ): Map<number, number> {
   const result = new Map<number, number>();
@@ -48,7 +52,8 @@ export function waitingForByTask(
       });
       if (blocker === undefined) return;
       for (const id of wave) {
-        if (byId.get(id)?.taskStatus === 'todo') result.set(id, blocker);
+        const card = byId.get(id);
+        if (card?.taskStatus === 'todo' && card.epic?.id === epic.id) result.set(id, blocker);
       }
     });
   }

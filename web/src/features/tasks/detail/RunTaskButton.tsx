@@ -9,7 +9,7 @@ import { isOpenEndedEpic } from '../../../shared/api/openEndedEpic';
 import { EpicRunLog } from '../runlog/EpicRunLog';
 import { useOpenRunLog } from './RunLogHost';
 import { RunTaskLog } from './RunTaskLog';
-import { type BoardRun, hasCardRun, neverRan, startBoardRun } from './runApi';
+import { type BoardRun, hasCardRun, isRunActive, neverRan, startBoardRun } from './runApi';
 import { type RunSeed, useAgentHasTool, useBoardRun, useCardEpicRun } from './useRunTaskReads';
 
 export type { BoardRun } from './runApi';
@@ -140,8 +140,8 @@ export function RunTaskButton({
 
   // A card that waits for its turn still opens its log, where it can run out of order.
   const waiting = !done && task.waitingFor !== undefined;
-  const active = !done && (run.state === 'queued' || run.state === 'running');
-  const state = active && (run.state === 'queued' || run.state === 'running') ? run.state : null;
+  const active = !done && isRunActive(run.state);
+  const state = !done && isRunActive(run.state) ? run.state : null;
   // A card outside an epic that never ran starts at once; one whose run was not read, or that has
   // a log, a session to resume, or a turn to wait for, opens its log instead.
   const runNow =

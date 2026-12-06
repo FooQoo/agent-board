@@ -2,7 +2,7 @@ import { useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { shouldIgnoreTabSwipe } from '../../../shared/lib/gesture/tabSwipe';
 import { useSwipePages } from '../../../shared/lib/gesture/useSwipePages';
-import { stateLabel } from '../model/format';
+import { cardStatusOf } from '../../../shared/api/cardStatus';
 import type { EpicRef, Problem, ProjectId, TaskSummary } from '../../../shared/api/contracts';
 import type { SectionSnapshot } from '../../../shared/data/core';
 import { AssigneeLabel } from '../assignee/AssigneeLabel';
@@ -55,7 +55,6 @@ export interface TaskDetailViewProps {
   renderEpicLabel?: (epic: EpicRef) => ReactNode;
   /** Opens the epic's preview dialog (PC only). */
   onOpenEpic?: (epicId: string) => void;
-  statusLabels?: 'pc' | 'monitor';
   ownerName?: string;
   readOnlyDraft?: boolean;
   /** Lets the person check and uncheck the conditions; without it they are read-only. */
@@ -106,7 +105,6 @@ export function TaskDetailView({
   onRetryEpics,
   renderEpicLabel,
   onOpenEpic,
-  statusLabels = 'pc',
   ownerName,
   readOnlyDraft = true,
   onToggleCondition,
@@ -247,17 +245,7 @@ export function TaskDetailView({
       </h2>
       {/* One state, then who works on the card: an AI card's agent and run button, or a person's icon. */}
       <div className="detail__meta">
-        {stateLabel(task) !== null ? (
-          <StatusLabel
-            kind="agent"
-            status={task.agentStatus}
-            awaitingAnswer={task.awaitingAnswer}
-            runState={task.runState}
-            monitor={statusLabels === 'monitor'}
-          />
-        ) : (
-          <StatusLabel kind="card" status={task.taskStatus} monitor={statusLabels === 'monitor'} />
-        )}
+        <StatusLabel status={cardStatusOf(task)} />
         {task.waitingFor !== undefined && <WaitingBadge after={task.waitingFor} />}
         {task.assignee === 'human' ? (
           <AssigneeLabel assignee="human" />

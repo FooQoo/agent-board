@@ -3,6 +3,7 @@ import type { ColumnName, ProjectId, Task } from '../../../shared/api/contracts'
 import { HttpError } from '../../../shared/api/errors';
 import { projectPath, request } from '../../../shared/api/http';
 import { postEmpty, postTask } from '../../../shared/api/write';
+import { isLane } from '../../../shared/api/lanes';
 
 export function archiveTask(projectId: ProjectId, id: number) {
   return postEmpty(`${projectPath(projectId)}/tasks/${id}/archive`);
@@ -51,8 +52,6 @@ export class TaskStatusChangedError extends HttpError {
   }
 }
 
-const COLUMNS: readonly ColumnName[] = ['backlog', 'todo', 'doing', 'done'];
-
 /**
  * Moves a task as a person. No reason is sent, so the server writes the history entry from the
  * move. `fromStatus` is the status the page showed: a task that has moved on since is refused,
@@ -76,7 +75,7 @@ export async function moveTask(
     if (
       cause instanceof HttpError &&
       cause.code === 'task_status_changed' &&
-      COLUMNS.includes(current?.currentStatus as ColumnName)
+      isLane(current?.currentStatus)
     )
       throw new TaskStatusChangedError(cause.message, current?.currentStatus as ColumnName, cause);
     throw cause;

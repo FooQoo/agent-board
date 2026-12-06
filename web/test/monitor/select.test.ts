@@ -9,7 +9,6 @@ const item = (
   id: number,
   taskStatus: 'todo' | 'doing' | 'done',
   agentStatus: 'idle' | 'running' | 'waiting',
-  archivedAt?: string,
 ): MonitorTask => ({
   projectId,
   projectName: projectId === PROJECT_A.id ? PROJECT_A.name : PROJECT_B.name,
@@ -18,7 +17,6 @@ const item = (
     taskStatus,
     agentStatus: agentStatus === 'waiting' ? 'paused' : agentStatus,
     awaitingAnswer: agentStatus === 'waiting',
-    archivedAt,
     draft: 'human',
   }),
 });
@@ -40,10 +38,10 @@ describe('selectMonitorCards', () => {
       human,
       humanDoing,
       humanDone,
-      item(PROJECT_A.id, 7, 'todo', 'idle', '2026-10-01T00:00:00Z'),
     ]);
     expect(result.todo.map(({ task }) => task.id)).toEqual([1, 6]);
     expect(result.doing.map(({ task }) => task.id)).toEqual([2, 4, 5, 8]);
-    expect(result.done.map(({ task }) => task.id)).toEqual([3, 9]);
+    // Done lists the newest first: at the same position, the higher ID.
+    expect(result.done.map(({ task }) => task.id)).toEqual([9, 3]);
   });
 });

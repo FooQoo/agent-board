@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { TaskSummary } from '../../../shared/api/contracts';
+import type { TaskSummary } from '../../shared/api/contracts';
 import { waitingForByTask } from './waitingFor';
 
 const card = (id: number, taskStatus: string, epic: string | null = 'E'): TaskSummary =>

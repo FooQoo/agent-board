@@ -70,6 +70,13 @@ export interface SummaryTask {
   /** The questions the task refers to, and those of them still open. */
   questionIds?: string[];
   openQuestionIds?: string[];
+  /**
+   * For a Todo card of an ordered epic, the first unfinished card of the waves before its own,
+   * which keeps it from running yet; absent when nothing does. The server judges it.
+   */
+  waitingFor?: number;
+  /** A person may take the card back to the Backlog: a Todo card nobody has started. */
+  canReturnToBacklog: boolean;
   taskStatusChangedAt: string;
   agentStatusChangedAt: string;
   /** Written by older versions for the guide's sample cards; the app no longer reads it. */

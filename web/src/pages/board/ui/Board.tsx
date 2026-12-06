@@ -12,12 +12,7 @@ import { Lane, type LaneProps } from './Lane';
 import { DragDropProvider } from '@dnd-kit/react';
 import { dropPlacement } from '../../../shared/lib/gesture/sortableDrag';
 import type { ProjectId } from '../../../shared/api/contracts';
-
-const COLUMNS: ColumnName[] = ['backlog', 'todo', 'doing', 'done'];
-
-function isColumn(value: unknown): value is ColumnName {
-  return COLUMNS.includes(value as ColumnName);
-}
+import { isLane, LANES } from '../../../shared/api/lanes';
 
 export interface BoardProps {
   /** A state shown in place of the lanes; `null` shows the lanes. */
@@ -151,7 +146,7 @@ function ProjectBoard({
           const placement = dropPlacement(event.operation);
           const task = tasks.find((item) => item.id === taskId);
           const column = placement?.group;
-          if (!task || !placement || !isColumn(column)) return;
+          if (!task || !placement || !isLane(column)) return;
           if (task.taskStatus === 'backlog' && column !== 'backlog' && onSend) {
             // The drag drops the focus from the card. The picked cards go to the lane as one batch send
             // when the grabbed one is among them; any other Backlog card is a normal move of its own.
@@ -180,7 +175,7 @@ function ProjectBoard({
           data-dragging={draggingId !== null ? 'true' : undefined}
           data-backlog-drag={draggingFromBacklog ? 'true' : undefined}
         >
-          {COLUMNS.map((column) => (
+          {LANES.map((column) => (
             <Lane
               key={column}
               column={column}

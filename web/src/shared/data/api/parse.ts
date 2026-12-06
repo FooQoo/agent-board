@@ -14,8 +14,8 @@ import type {
 } from './contracts';
 import { bool, exact, fail, int, list, nullableStr, oneOf, str } from './guards';
 import { parseRunState } from './parse-run-state';
+import { LANES } from '../../api/lanes';
 
-const STATUSES = ['backlog', 'todo', 'doing', 'done'] as const;
 const RUN_STATES = ['idle', 'running', 'paused'] as const;
 const ASSIGNEES = ['ai', 'human'] as const;
 const RESOURCES = ['task', 'epic', 'project', 'messages'] as const;
@@ -40,6 +40,7 @@ const TASK_FIELDS = [
   'pendingRequestId',
   'pendingReason',
   'pendingChoices',
+  'canReturnToBacklog',
   'taskStatusChangedAt',
   'agentStatusChangedAt',
   'detailVersions',
@@ -53,13 +54,14 @@ function parseTask(value: unknown, path: string): SummaryTask {
     'externalEdit',
     'assignedAgent',
     'runState',
+    'waitingFor',
   ]);
   const acceptance = exact(o.acceptance, `${path}.acceptance`, ['done', 'total']);
   const versions = exact(o.detailVersions, `${path}.detailVersions`, ['document', 'history']);
   const task: SummaryTask = {
     id: int(o.id, `${path}.id`, 1),
     title: str(o.title, `${path}.title`),
-    taskStatus: oneOf(o.taskStatus, `${path}.taskStatus`, STATUSES),
+    taskStatus: oneOf(o.taskStatus, `${path}.taskStatus`, LANES),
     agentStatus: oneOf(o.agentStatus, `${path}.agentStatus`, RUN_STATES),
     awaitingAnswer: bool(o.awaitingAnswer, `${path}.awaitingAnswer`),
     assignee: oneOf(o.assignee, `${path}.assignee`, ASSIGNEES),
@@ -80,6 +82,7 @@ function parseTask(value: unknown, path: string): SummaryTask {
       const c = exact(v, p, ['id', 'label']);
       return { id: str(c.id, `${p}.id`), label: str(c.label, `${p}.label`) };
     }),
+    canReturnToBacklog: bool(o.canReturnToBacklog, `${path}.canReturnToBacklog`),
     taskStatusChangedAt: str(o.taskStatusChangedAt, `${path}.taskStatusChangedAt`),
     agentStatusChangedAt: str(o.agentStatusChangedAt, `${path}.agentStatusChangedAt`),
     detailVersions: {
@@ -95,6 +98,7 @@ function parseTask(value: unknown, path: string): SummaryTask {
       name: str(agent.name, `${field}.name`),
     };
   }
+  if (o.waitingFor !== undefined) task.waitingFor = int(o.waitingFor, `${path}.waitingFor`, 1);
   if (o.runState !== undefined) task.runState = parseRunState(o.runState, `${path}.runState`);
   if (o.externalEdit !== undefined) {
     task.externalEdit = bool(o.externalEdit, `${path}.externalEdit`);

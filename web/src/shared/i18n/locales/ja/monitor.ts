@@ -21,15 +21,6 @@ export const monitorJa = {
     drawer: { dismiss: '下にスワイプして詳細を閉じる' },
     completedUnknown: '完了日時不明',
     lastFetched: '最終取得 {{time}}',
-    status: {
-      backlog: 'バックログ',
-      todo: '未着手',
-      doing: '進行中',
-      awaitingAnswer: '回答待',
-      paused: '稼働待',
-      running: '稼働中',
-      done: '完了',
-    },
     empty: {
       backlog: '待機中の計画はありません。',
       todo: '未着手の作業はありません。',

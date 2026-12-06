@@ -1,7 +1,7 @@
 import { CardAgent } from '../../../shared/ui/agent/CardAgent';
 import { useTranslation } from 'react-i18next';
 import type { ReactNode, RefCallback } from 'react';
-import { stateLabel } from '../model/format';
+import { cardStatusOf } from '../../../shared/api/cardStatus';
 import { formatDateTime } from '../../../shared/lib/time/formatTime';
 import { AcceptanceProgress } from '../acceptance/AcceptanceProgress';
 import type { EpicRef, TaskSummary as TaskModel } from '../../../shared/api/contracts';
@@ -128,8 +128,9 @@ export function TaskCardView({
   children,
 }: TaskCardViewProps) {
   const { t } = useTranslation();
-  const showsState = stateLabel(task, t) !== null;
-  const pending = showsState && task.awaitingAnswer;
+  const status = cardStatusOf(task);
+  const showsState = status.shows !== 'lane';
+  const pending = status.shows === 'awaitingAnswer';
   const className = [
     'card',
     pending ? 'card--pending' : '',
@@ -189,14 +190,7 @@ export function TaskCardView({
           )}
           {/* The chips follow the id on the same line and wrap left to right, by one rule at every width. */}
           <span className="card__side">
-            {showsState && (
-              <StatusLabel
-                kind="agent"
-                status={task.agentStatus}
-                awaitingAnswer={task.awaitingAnswer}
-                runState={task.runState}
-              />
-            )}
+            {showsState && <StatusLabel status={status} />}
             <AcceptanceProgress task={task} />
           </span>
         </span>
@@ -235,9 +229,7 @@ export function TaskCard({
   onAnswer,
   selection,
 }: TaskCardProps) {
-  const { t } = useTranslation();
-  const showsState = stateLabel(task, t) !== null;
-  const pending = showsState && task.awaitingAnswer;
+  const pending = cardStatusOf(task).shows === 'awaitingAnswer';
   const showInlineAnswer = Boolean(projectId && onAnswer && pending && waitsOnQuestion(task));
   const { ref, isDragging } = useSortable({
     id: `card-${task.id}`,

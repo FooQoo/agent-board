@@ -1,6 +1,5 @@
 import { type ReactNode, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { columnLabel } from '../../../features/tasks/model/format';
 import { useScrollCue } from '../../../shared/lib/scroll/useScrollCue';
 import type { TaskSummary as TaskModel, ColumnName, EpicRef } from '../../../shared/api/contracts';
 import { EpicLabel } from '../../../features/epics/label/EpicLabel';
@@ -111,7 +110,7 @@ export function Lane({
       className="lane"
       data-column={column}
       data-drop-target={isDropTarget || hovered ? 'true' : 'false'}
-      aria-label={columnLabel(column, t)}
+      aria-label={t(`column.${column}`)}
     >
       <LaneHeader
         column={column}

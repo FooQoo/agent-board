@@ -1,6 +1,6 @@
 import { CardAgent } from '../../../shared/ui/agent/CardAgent';
 import { useTranslation } from 'react-i18next';
-import { stateLabel } from '../../../features/tasks/model/format';
+import { cardStatusOf } from '../../../shared/api/cardStatus';
 import { formatDateTime } from '../../../shared/lib/time/formatTime';
 import { TaskCardContent, waitsOnQuestion } from '../../../features/tasks/card/TaskCard';
 import { StatusLabel } from '../../../features/tasks/status/StatusLabel';
@@ -11,7 +11,6 @@ import { EpicLabel } from '../../../features/epics/label/EpicLabel';
 import { PlanTag } from '../../../features/versions/ui/PlanContext';
 import type { MonitorTask as MonitorTaskModel, MonitorViewProps } from '../contracts';
 import type { MonitorSection } from './MonitorSectionHeader';
-import { completedAt } from '../model/sort';
 
 export function MonitorTask({
   item,
@@ -29,17 +28,18 @@ export function MonitorTask({
   const task = item.task;
   const when =
     section === 'done'
-      ? completedAt(item)
+      ? task.taskStatusChangedAt
       : section === 'todo'
         ? task.createdAt
         : task.agentStatusChangedAt;
-  // The PC board and the phone share one rule for the state label (stateLabel).
-  const state = stateLabel(task, t);
-  const showsState = state !== null && !task.awaitingAnswer;
-  const pending = task.awaitingAnswer;
+  // The PC board and the phone share one rule for the state label (cardStatusOf).
+  const status = cardStatusOf(task);
+  const state = status.shows === 'lane' ? null : t(status.labelKey);
+  const showsState = status.shows === 'run';
+  const pending = status.shows === 'awaitingAnswer';
   const label = [
     `#${task.id}`,
-    t(`monitor.status.${section}`),
+    t(`column.${section}`),
     state ?? '',
     task.title,
     pending ? task.pendingReason : '',
@@ -67,14 +67,7 @@ export function MonitorTask({
           {task.taskStatus === 'backlog' && (task.openQuestionIds?.length ?? 0) > 0 && (
             <span className="card__open-question">{t('backlog.openQuestion')}</span>
           )}
-          {state !== null && (
-            <StatusLabel
-              kind="agent"
-              status={task.agentStatus}
-              awaitingAnswer={task.awaitingAnswer}
-              runState={task.runState}
-            />
-          )}
+          {state !== null && <StatusLabel status={status} />}
           <AcceptanceProgress task={task} />
         </span>
       </span>

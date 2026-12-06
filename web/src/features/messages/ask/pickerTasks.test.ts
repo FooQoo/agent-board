@@ -6,7 +6,6 @@ import {
   matchesPickerQuery,
   orderPickerTasks,
   type PickerTask,
-  stateKey,
 } from './pickerTasks';
 
 const task = (id: number, taskStatus: PickerTask['taskStatus'], at = ''): PickerTask => ({
@@ -82,9 +81,9 @@ describe('cardStateOf', () => {
     );
   });
 
-  it('names the dictionary key of each state', () => {
-    expect(stateKey('todo')).toBe('column.todo');
-    expect(stateKey('awaitingAnswer')).toBe('runState.awaitingAnswer');
+  it('puts an open question over the lane too, as the server routes the request', () => {
+    expect(cardStateOf({ ...task(1, 'todo'), awaitingAnswer: true })).toBe('awaitingAnswer');
+    expect(cardStateOf({ ...task(1, 'backlog'), awaitingAnswer: true })).toBe('awaitingAnswer');
   });
 
   it('lists a Done card but does not let it be picked', () => {

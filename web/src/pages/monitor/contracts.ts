@@ -1,4 +1,4 @@
-import type { ColumnName, Task, ProjectId } from '../../shared/api/contracts';
+import type { ColumnName, ProjectId, TaskSummary } from '../../shared/api/contracts';
 import { projectPath } from '../../shared/api/http';
 import type { PreferencesEndpoint } from '../../shared/preferences';
 import type { PhoneGuideLink } from '../../features/onboarding/model/phoneGuideLink';
@@ -10,7 +10,8 @@ import type { Message } from '../../shared/data/api/contracts';
 export interface MonitorTask {
   projectId: ProjectId;
   projectName: string;
-  task: Task;
+  /** The card as the Summary gives it; the drawer reads the rest of the task when it opens. */
+  task: TaskSummary;
 }
 
 export type MonitorSummary = { backlog: number; todo: number; doing: number; done: number } | null;

@@ -22,7 +22,7 @@ import type { MonitorSection } from './components/MonitorSectionHeader';
 import './components/monitor-lanes.css';
 import { Freshness } from './components/Freshness';
 import { useArchiveSheet } from './hooks/useArchiveSheet';
-import { sortDone, sortLane } from './model/sort';
+import { orderLanes } from './model/select';
 import { useMonitorDetailDrawer } from './hooks/useMonitorDetailDrawer';
 import { useResultLinkDrawer } from './hooks/useResultLinkDrawer';
 import { useLaneOverlay } from './hooks/useLaneOverlay';
@@ -76,12 +76,7 @@ export function MonitorView(props: MonitorViewProps) {
   }, [guideLane]);
   // Kept between renders, so the lanes see a new order only when the project is read again.
   const read = useMemo(
-    () => ({
-      backlog: sortLane(backlog),
-      todo: sortLane(todo),
-      doing: sortLane(doing),
-      done: sortDone(done),
-    }),
+    () => orderLanes({ backlog, todo, doing, done }),
     [backlog, todo, doing, done],
   );
   // What this phone saved stays on screen until a read shows it, so nothing jumps back and forth.

@@ -93,7 +93,7 @@ export function SwipeableCard({
         aria-hidden={!open}
         aria-label={t('monitor.lanes.moveTask', {
           id: taskId,
-          lane: t(`monitor.status.${target}`),
+          lane: t(`column.${target}`),
         })}
         onClick={() => onMove(target)}
       >

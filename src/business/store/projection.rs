@@ -57,6 +57,8 @@ pub struct TaskSummaryFields {
     /// The questions the task refers to, and those of them still open.
     pub question_ids: Vec<String>,
     pub open_question_ids: Vec<String>,
+    /// The task has at least one recorded result.
+    pub has_results: bool,
     pub task_status_changed_at: String,
     pub agent_status_changed_at: String,
     /// The first-run guide's sample identity: `(runId, ordinal)`.
