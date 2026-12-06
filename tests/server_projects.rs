@@ -20,10 +20,10 @@ use std::sync::mpsc;
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState};
-use board_core::error::CliError;
 use board_core::business::store::FileStore;
 use board_core::business::store::watch::WatchMode;
+use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState};
+use board_core::error::CliError;
 use board_core::server::{ServeConfig, run_until_in};
 use chrono::{DateTime, TimeZone, Utc};
 use serde_json::{Value, json};
@@ -52,7 +52,7 @@ fn record_final(store: &FileStore, project: &ProjectId, id: i64) {
         .add_result(
             project,
             id,
-            board_core::business::store::ResultInput {
+            board_core::business::results::ResultInput {
                 kind: board_core::domain::ResultKind::Final,
                 title: None,
                 summary: "The work is finished.".into(),

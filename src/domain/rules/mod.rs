@@ -3,7 +3,7 @@
 //!
 //! Each rule takes what a card says and answers with a refusal, or with what the caller still
 //! has to check against the files (open questions, acceptance conditions, the agent's
-//! connection). No rule reads or writes anything; `file_store::ops` and the entrances call them
+//! connection). No rule reads or writes anything; the `business` operations and the entrances call them
 //! under their own locks.
 
 mod board_run;

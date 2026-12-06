@@ -6,8 +6,8 @@ mod common;
 
 use std::path::Path;
 
-use board_core::domain::{Actor, ChangeContext, Column};
 use board_core::business::store::FileStore;
+use board_core::domain::{Actor, ChangeContext, Column};
 use chrono::Utc;
 use common::{Running, demo_project, json_error, json_ok, multipart};
 use serde_json::Value;

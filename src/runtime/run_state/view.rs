@@ -1,18 +1,18 @@
 //! The card view: a card as the board shows it, the stored card with the run state the board
 //! derives from its runs put on it.
 //!
-//! `file_store` reads the cards as their files hold them and never opens the board's database.
+//! `business::store` reads the cards as their files hold them and never opens the board's database.
 //! Every reader that shows a card or acts on its run state (the server, `agboard ls` and
 //! `show`, the hook, the progress table, the scheduler) reads it here.
 
 use std::path::Path;
 
 use super::overlay_tasks;
-use crate::domain::ProjectId;
-use crate::error::CliError;
 use crate::business::store::FileStore;
 use crate::business::store::model::TaskView;
 use crate::business::store::reader::{AllSnapshots, ProjectSnapshot};
+use crate::domain::ProjectId;
+use crate::error::CliError;
 
 /// One card, read strictly, with its run state.
 pub fn task(files: &FileStore, project: &ProjectId, id: i64) -> Result<TaskView, CliError> {

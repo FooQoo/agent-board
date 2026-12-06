@@ -15,12 +15,14 @@ use std::path::PathBuf;
 use serde::{Deserialize, Serialize};
 
 use super::{NOTIFY_DIR, io, layout, project_dir_checked};
-use crate::domain::ProjectId;
-use crate::error::CliError;
+use crate::business::decisions::message::{
+    Message, MessageKind, MessageSource, Party, Question, Request,
+};
+use crate::business::decisions::record::{MessageView, RequestStatus};
 use crate::business::store::FileStore;
 use crate::business::store::lock::WriteLock;
-use crate::business::store::message::{Message, MessageKind, MessageSource, Party, Question, Request};
-use crate::business::store::qa::{MessageView, RequestStatus};
+use crate::domain::ProjectId;
+use crate::error::CliError;
 
 const FILE: &str = "messages-set-aside.json";
 

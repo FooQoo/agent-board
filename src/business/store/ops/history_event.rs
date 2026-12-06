@@ -2,13 +2,13 @@
 
 use chrono::{DateTime, Utc};
 
+use crate::business::store::model::HistoryRecord;
 use crate::domain::{Column, RunState};
 use crate::error::CliError;
-use crate::business::store::model::HistoryRecord;
 
 /// Context used to generate an informative default reason.
 #[derive(Debug, Clone, Copy)]
-pub(super) enum HistoryKind {
+pub(in crate::business) enum HistoryKind {
     Created,
     Lane,
     Agent,
@@ -19,7 +19,7 @@ pub(super) enum HistoryKind {
     Acceptance,
 }
 
-pub(super) struct Transition<'a> {
+pub(in crate::business) struct Transition<'a> {
     pub kind: HistoryKind,
     pub language: crate::business::store::history_language::HistoryLanguage,
     pub reason: Option<&'a str>,
@@ -31,11 +31,11 @@ pub(super) struct Transition<'a> {
 }
 
 /// The English history clause for a run state: "agent is paused".
-pub(super) fn agent_clause(state: RunState) -> String {
+pub(in crate::business) fn agent_clause(state: RunState) -> String {
     format!("agent is {}", state.as_str())
 }
 
-pub(super) fn transition_event(t: Transition<'_>) -> Result<HistoryRecord, CliError> {
+pub(in crate::business) fn transition_event(t: Transition<'_>) -> Result<HistoryRecord, CliError> {
     let fallback = match t.kind {
         HistoryKind::Created => format!(
             "Created task in {} with agent {}.",
@@ -96,7 +96,7 @@ pub(super) fn transition_event(t: Transition<'_>) -> Result<HistoryRecord, CliEr
     })
 }
 
-pub(super) fn reason_or_default(
+pub(in crate::business) fn reason_or_default(
     reason: Option<&str>,
     fallback: String,
 ) -> Result<String, CliError> {

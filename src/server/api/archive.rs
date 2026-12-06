@@ -8,7 +8,7 @@ use axum::response::{IntoResponse, Response};
 use serde::Deserialize;
 
 use super::{changed_task_response, parse_task_id};
-use crate::business::store::DeleteScope;
+use crate::business::tasks::DeleteScope;
 use crate::server::AppState;
 use crate::server::request::StrictJson;
 use crate::server::response::{json_response, runtime_error_response};

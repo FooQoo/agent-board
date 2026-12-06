@@ -2,8 +2,6 @@
 
 use std::path::Path;
 
-use crate::domain::ProjectId;
-use crate::error::CliError;
 use crate::business::store::TaskTextParts;
 use crate::business::store::frontmatter::{
     compose_questions, compose_result_plans, normalize_result_plans, questions_of,
@@ -13,11 +11,13 @@ use crate::business::store::io;
 use crate::business::store::layout;
 use crate::business::store::model::TaskFile;
 use crate::business::store::reader;
+use crate::domain::ProjectId;
+use crate::error::CliError;
 
 /// Save the title and/or the body of a task under the lock. The body is
 /// validated before anything is written. Returns whether either text changed.
 /// The caller sets `updatedAt` and saves `task.json`.
-pub(super) fn write_text(
+pub(in crate::business) fn write_text(
     shared: &Path,
     project: &ProjectId,
     project_dir: &Path,
@@ -68,7 +68,7 @@ pub(super) fn write_text(
     Ok((true, replacement))
 }
 
-pub(super) fn write_parts(
+pub(in crate::business) fn write_parts(
     shared: &Path,
     project_dir: &Path,
     task: &mut TaskFile,

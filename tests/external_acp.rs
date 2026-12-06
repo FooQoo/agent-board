@@ -8,8 +8,8 @@ mod common;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
-use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
 use board_core::business::store::FileStore;
+use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
 use board_core::runtime::scheduler::SchedulerStore;
 use board_core::runtime::{RuntimeStore, WorkId};
 use chrono::Utc;

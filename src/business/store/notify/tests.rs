@@ -1,6 +1,6 @@
 use super::*;
+use crate::business::results::ResultInput;
 use crate::domain::{Actor, Assignee, NewTask, ResultKind};
-use crate::business::store::ResultInput;
 use chrono::TimeZone;
 
 fn at(day: u32, hour: u32, minute: u32) -> DateTime<Utc> {

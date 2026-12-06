@@ -7,9 +7,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use assert_cmd::Command;
-use board_core::error::CliError;
 use board_core::business::store::FileStore;
 use board_core::business::store::bindings::Binding;
+use board_core::error::CliError;
 use chrono::{TimeZone, Utc};
 use serde_json::Value;
 use tempfile::{TempDir, tempdir};
@@ -505,6 +505,7 @@ fn a_worktree_folder_handed_in_resolves_to_its_project_but_is_never_its_folder()
         .unwrap_err();
     assert_eq!(unbound.code(), "folder_unbound");
     assert_eq!(store.bindings().unwrap().len(), 1);
-    let (_, folder) = board_core::business::store::bindings::resolve_project(&store, &alpha.id).unwrap();
+    let (_, folder) =
+        board_core::business::store::bindings::resolve_project(&store, &alpha.id).unwrap();
     assert_eq!(folder, work.join("x"));
 }

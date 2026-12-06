@@ -1,9 +1,9 @@
 //! Builders shared by the nudge tests.
 
 use super::{Call, Facts, Lang, Turn};
-use crate::domain::{Actor, Assignee, Column, NewTask, RunState};
-use crate::business::store::FileStore;
 use crate::business::progress::{self, FinalResultMissing, Include, Progress};
+use crate::business::store::FileStore;
+use crate::domain::{Actor, Assignee, Column, NewTask, RunState};
 
 pub fn call(command: &str) -> Call {
     Call {

@@ -9,10 +9,10 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
+use board_core::business::decisions::record::{Approval, ApprovalKind, MessageState};
+use board_core::business::store::{ApprovedVia, FileStore};
 use board_core::domain::{Actor, ProjectId};
 use board_core::error::CliError;
-use board_core::business::store::qa::{Approval, ApprovalKind, MessageState};
-use board_core::business::store::{ApprovedVia, FileStore};
 use board_core::foundation::process::fingerprint_of;
 use board_core::runtime::RuntimeStore;
 use chrono::{DateTime, Duration, TimeZone, Utc};

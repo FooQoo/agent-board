@@ -4,9 +4,9 @@ use std::path::{Path, PathBuf};
 
 use serde::Serialize;
 
+use crate::business::store::layout;
 use crate::domain::ProjectId;
 use crate::error::CliError;
-use crate::business::store::layout;
 
 /// Docs failures are ordinary [`CliError`]s with `docs_*` codes, so they
 /// reach HTTP through the same mapping as every other error.

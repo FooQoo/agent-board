@@ -33,7 +33,7 @@ pub fn parse_document(text: &str) -> ParsedDocument {
 }
 
 /// The frontmatter of a text, as far as its lines go.
-pub(in crate::business::store) enum Split<'a> {
+pub(in crate::business) enum Split<'a> {
     /// No opening line: the whole text is the body.
     None,
     /// The opening line has no closing line.
@@ -42,7 +42,7 @@ pub(in crate::business::store) enum Split<'a> {
     Found { yaml: &'a str, body: &'a str },
 }
 
-pub(in crate::business::store) fn split(text: &str) -> Split<'_> {
+pub(in crate::business) fn split(text: &str) -> Split<'_> {
     let (start, newline) = if text.starts_with("---\r\n") {
         (5, "\r\n")
     } else if text.starts_with("---\n") {
@@ -90,7 +90,7 @@ pub(super) fn defect(field: &str, reason: &str) -> Defect {
 }
 
 /// The YAML of a frontmatter. Blank text is an empty mapping.
-pub(in crate::business::store) fn read_yaml(yaml: &str) -> Result<Value, Defect> {
+pub(in crate::business) fn read_yaml(yaml: &str) -> Result<Value, Defect> {
     if yaml.trim().is_empty() {
         return Ok(Value::Mapping(Mapping::new()));
     }
@@ -111,7 +111,7 @@ pub(in crate::business::store) fn read_yaml(yaml: &str) -> Result<Value, Defect>
 }
 
 /// Join a frontmatter map and a body. An empty map leaves only the body.
-pub(in crate::business::store) fn assemble(map: Mapping, body: &str) -> Result<String, Defect> {
+pub(in crate::business) fn assemble(map: Mapping, body: &str) -> Result<String, Defect> {
     if map.is_empty() {
         return Ok(body.to_string());
     }

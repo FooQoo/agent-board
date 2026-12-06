@@ -3,10 +3,10 @@
 //! `nextTasks`, `wait`, and the hook never hand work to a different agent; and sessions of
 //! different tasks waiting at once each receive only their own questions and answers.
 
-use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState};
-use board_core::error::CliError;
 use board_core::business::store::session_secret::load_secret;
 use board_core::business::store::{FileStore, enter_session_writes};
+use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState};
+use board_core::error::CliError;
 use chrono::{DateTime, TimeZone, Utc};
 use serde_json::Value;
 use std::sync::Mutex;
@@ -253,8 +253,8 @@ fn after_a_b_a_the_first_runs_connection_no_longer_holds_the_run() {
     assert_eq!(fx.view(id).agent_status, RunState::Running);
 }
 
-fn result_input() -> board_core::business::store::ResultInput {
-    board_core::business::store::ResultInput {
+fn result_input() -> board_core::business::results::ResultInput {
+    board_core::business::results::ResultInput {
         kind: board_core::domain::ResultKind::Progress,
         title: Some("part".into()),
         summary: "A part is done.".into(),

@@ -3,11 +3,11 @@
 //! note; stop it. It is the same operation as resuming the run of a card, with the request as the
 //! owner of the run (see `server::runs::session` for the card).
 
+use crate::business::decisions::record::MessageView;
+use crate::business::store::bindings::resolve_project;
+use crate::business::store::{FileStore, PlanningAgent};
 use crate::domain::ProjectId;
 use crate::error::CliError;
-use crate::business::store::bindings::resolve_project;
-use crate::business::store::qa::MessageView;
-use crate::business::store::{FileStore, PlanningAgent};
 use crate::runtime::run_end::{Ended, RunEnd};
 use crate::runtime::scheduler::Provider;
 use crate::runtime::{NewWork, RunOwner, RuntimeError, SavedSession, WorkId, WorkKind};

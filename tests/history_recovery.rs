@@ -1,11 +1,11 @@
 use std::fs;
 use std::path::PathBuf;
 
-use board_core::domain::{Actor, Assignee, NewTask};
 use board_core::business::store::FileStore;
 use board_core::business::store::transaction::{
     Fault, PairBytes, PairTargets, Stage, save_pair_with_hook_locked,
 };
+use board_core::domain::{Actor, Assignee, NewTask};
 use board_core::foundation::lock::WriteLock;
 use chrono::{TimeZone, Utc};
 

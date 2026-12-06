@@ -6,9 +6,9 @@ mod common;
 use std::io::Cursor;
 
 use board_core::agent::hook;
+use board_core::business::decisions::SendRequestInput;
+use board_core::business::decisions::record::{DeliveryWay, NoteState};
 use board_core::business::store::FileStore;
-use board_core::business::store::SendRequestInput;
-use board_core::business::store::qa::{DeliveryWay, NoteState};
 use chrono::Utc;
 use common::{connect_default_agent, demo_project, run_cli_with_connection};
 

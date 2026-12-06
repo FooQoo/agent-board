@@ -3,9 +3,9 @@
 use std::collections::HashSet;
 
 use super::{Defect, defect};
+use crate::business::store::model::Choice;
 use crate::domain::{MAX_CHOICE_ID_CHARS, MAX_CHOICE_LABEL_CHARS, MAX_CHOICES, MIN_CHOICES};
 use crate::error::CliError;
-use crate::business::store::model::Choice;
 
 /// The first defect of a decision request's choices, if any. Field names are
 /// relative: `choices`, `choices.id`, or `choices.label`.

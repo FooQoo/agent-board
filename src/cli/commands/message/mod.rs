@@ -18,11 +18,11 @@ use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
+use crate::business::decisions::record::ReplyView;
 use crate::cli::args::{Cli, MessageArgs, MessageCommand};
 use crate::cli::run::{fail, write_text};
 use crate::cli::{Context, Env, output};
 use crate::error::CliError;
-use crate::business::store::qa::ReplyView;
 
 /// What a finished subcommand prints, and whether it changed the board.
 pub(super) struct Printed {

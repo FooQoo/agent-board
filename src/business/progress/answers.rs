@@ -4,7 +4,7 @@
 use chrono::{DateTime, Utc};
 use serde::Serialize;
 
-use crate::business::store::qa::QuestionStatus;
+use crate::business::decisions::record::QuestionStatus;
 use crate::business::store::reader::ProjectSnapshot;
 
 /// An answered question whose answer no agent accepted. The agent reads it here, does the work,

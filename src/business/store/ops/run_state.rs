@@ -6,9 +6,8 @@ use super::super::FileStore;
 use super::super::model::TaskView;
 use super::super::reader;
 use super::assignment::ConnectionRole;
-use super::{
-    HistoryKind, Transition, lock_project, save_task, stamp, task_waits, transition_event,
-};
+use super::{HistoryKind, Transition, lock_project, save_task, stamp, transition_event};
+use crate::business::decisions::task_waits;
 use crate::domain::{Actor, ChangeContext, Changed, ProjectId, RunState, check_run_report};
 use crate::error::CliError;
 

@@ -3,8 +3,8 @@
 
 use std::path::Path;
 
-use crate::domain::{Column, ProjectId};
 use crate::business::store::model::TaskView;
+use crate::domain::{Column, ProjectId};
 use crate::runtime::scheduler::{Hold, Provider};
 use crate::server::AppState;
 

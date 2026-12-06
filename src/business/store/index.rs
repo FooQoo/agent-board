@@ -236,8 +236,8 @@ pub use super::versions::{catalog_version_of, project_version, scan_ids};
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::domain::{Actor, Assignee, NewTask};
     use crate::business::store::FileStore;
+    use crate::domain::{Actor, Assignee, NewTask};
     use chrono::{TimeZone, Utc};
 
     fn task_titles(index: &ProjectIndex, id: &ProjectId) -> Vec<String> {

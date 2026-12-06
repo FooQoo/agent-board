@@ -8,8 +8,8 @@
 
 use std::path::Path;
 
-use crate::domain::ProjectId;
 use crate::business::store::{FileStore, RunScope};
+use crate::domain::ProjectId;
 use crate::runtime::scheduler::Claim;
 use crate::runtime::scheduler::runner::AdapterError;
 use crate::runtime::{BoardRunLink, RuntimeStore, is_run_key};
@@ -70,7 +70,9 @@ impl RunConnections {
                 let agent_id = match configured {
                     Some(agent_id) => agent_id,
                     None => match self.files.planning_agent(&project) {
-                        Ok(crate::business::store::PlanningAgent::Ready { agent_id, .. }) => agent_id,
+                        Ok(crate::business::store::PlanningAgent::Ready { agent_id, .. }) => {
+                            agent_id
+                        }
                         Ok(crate::business::store::PlanningAgent::NoTool { .. })
                         | Err(crate::error::CliError::NoAgentForRole { .. }) => return Ok(None),
                         Err(e) => return Err(failed(&e)),

@@ -10,8 +10,8 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
 use board_core::business::store::FileStore;
+use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
 use chrono::Utc;
 use common::{Running, multipart};
 use serde_json::Value;

@@ -22,12 +22,12 @@ mod types;
 use chrono::{DateTime, Utc};
 use serde::Serialize;
 
-use crate::domain::{ChangeCursor, Column, ProjectMeta};
 use crate::business::store::frontmatter;
 use crate::business::store::layout;
 use crate::business::store::model::{EpicView, TaskView};
 use crate::business::store::onboarding_model::is_onboarding_sample;
 use crate::business::store::reader::ProjectSnapshot;
+use crate::domain::{ChangeCursor, Column, ProjectMeta};
 use nudge::Reminder;
 
 /// The table as the CLI and the hook give it.

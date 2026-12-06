@@ -5,10 +5,10 @@ use chrono::{DateTime, Utc};
 use serde::Serialize;
 
 use super::{Choice, HistoryRecord};
-use crate::domain::{Assignee, Attachment, Column, Draft, RunState, TaskResult};
 use crate::business::store::frontmatter::{AcceptanceItem, ResultPlan};
 use crate::business::store::onboarding_model::OnboardingSample;
 use crate::business::store::validate::EpicId;
+use crate::domain::{Assignee, Attachment, Column, Draft, RunState, TaskResult};
 
 /// The epic a task belongs to, resolved from the epic's own file. Renaming or
 /// recoloring the epic changes this; the task file keeps only the ID.

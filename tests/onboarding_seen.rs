@@ -6,9 +6,9 @@ use std::io::{BufRead, BufReader};
 use std::path::Path;
 use std::process::{Child, Command, Stdio};
 
-use board_core::domain::{Actor, Assignee, NewTask, ProjectId};
 use board_core::business::store::FileStore;
 use board_core::business::store::onboarding_state::{GuideOutcome, GuideStatus};
+use board_core::domain::{Actor, Assignee, NewTask, ProjectId};
 use chrono::{TimeZone, Utc};
 use serde_json::{Value, json};
 

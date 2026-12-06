@@ -18,9 +18,9 @@ use std::time::Duration;
 #[path = "../support/server_thread.rs"]
 mod server_thread;
 
-use board_core::error::CliError;
 use board_core::business::store::FileStore;
 use board_core::business::store::watch::WatchMode;
+use board_core::error::CliError;
 use board_core::server::{ServeConfig, run_until_in};
 use chrono::Utc;
 use serde_json::Value;

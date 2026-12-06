@@ -3,8 +3,8 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
-use crate::domain::{Attachment, Draft};
 use crate::business::store::validate::EpicId;
+use crate::domain::{Attachment, Draft};
 
 /// `epic.json`: an epic's metadata. Its document is in EPIC.md.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

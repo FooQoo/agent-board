@@ -4,9 +4,9 @@
 
 use std::path::Path;
 
-use crate::domain::{Column, ProjectId, RunState};
+use crate::business::decisions::record::{DeliveryWay, NoteState, RequestStatus};
 use crate::business::store::FileStore;
-use crate::business::store::qa::{DeliveryWay, NoteState, RequestStatus};
+use crate::domain::{Column, ProjectId, RunState};
 
 /// The `AGBOARD_NOTES` context for the session's agent, or `None` when no note waits. Each note
 /// is shown once: it is marked delivered with way `hook` before it is returned, and a note
@@ -56,7 +56,11 @@ pub(super) fn take(shared: &Path, project: &ProjectId) -> Option<String> {
     if shown.is_empty() {
         return None;
     }
-    shown.sort_by_key(|n| n["id"].as_str().map(crate::business::store::qa::question_number));
+    shown.sort_by_key(|n| {
+        n["id"]
+            .as_str()
+            .map(crate::business::decisions::record::question_number)
+    });
     let body = serde_json::json!({
         "notes": shown,
         "instruction": "The user sent these notes to your cards while you work. Follow them, \
@@ -68,8 +72,9 @@ pub(super) fn take(shared: &Path, project: &ProjectId) -> Option<String> {
 /// The image paths of a note, or an empty list.
 fn note_images(shared: &Path, project: &ProjectId, id: &str) -> Vec<String> {
     let dir = crate::business::store::layout::project_dir(shared, project);
-    let attachments =
-        crate::business::store::qa::attachments_dir(&crate::business::store::qa::message_dir(&dir, id));
+    let attachments = crate::business::decisions::record::attachments_dir(
+        &crate::business::decisions::record::message_dir(&dir, id),
+    );
     let Ok(entries) = std::fs::read_dir(attachments) else {
         return Vec::new();
     };

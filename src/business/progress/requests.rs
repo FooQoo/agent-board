@@ -3,7 +3,7 @@
 use chrono::{DateTime, Utc};
 use serde::Serialize;
 
-use crate::business::store::qa::RequestStatus;
+use crate::business::decisions::record::RequestStatus;
 use crate::business::store::reader::ProjectSnapshot;
 
 /// An open request, shortened: the agent reads the whole text with `message show`.

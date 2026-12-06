@@ -4,8 +4,8 @@ use std::fs;
 use std::path::{Component, Path, PathBuf};
 
 use super::{PairBytes, PairTargets};
-use crate::error::CliError;
 use crate::business::store::io::write_error;
+use crate::error::CliError;
 
 pub(super) fn label(path: &Path) -> String {
     path.to_string_lossy().into_owned()

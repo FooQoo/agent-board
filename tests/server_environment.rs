@@ -151,8 +151,8 @@ fn failed_monitor_fixture_start_restores_parent_environment() {
 
 /// A project with one AI card that already has an acceptance condition, so it may sit in Todo.
 fn home() -> tempfile::TempDir {
-    use board_core::domain::{Actor, Assignee, NewTask};
     use board_core::business::store::FileStore;
+    use board_core::domain::{Actor, Assignee, NewTask};
     let home = tempfile::tempdir().unwrap();
     let files = FileStore::open(&home.path().join("shared"));
     let id = files

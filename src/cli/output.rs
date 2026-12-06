@@ -1,6 +1,6 @@
 //! Small renderers shared by CLI commands.
-use crate::domain::Column;
 use crate::business::store::model::TaskView;
+use crate::domain::Column;
 use serde_json::Value;
 
 /// The order of keys in JSON output. Keys not listed come last.

@@ -3,7 +3,7 @@
 use serde_yaml_ng::{Mapping, Value};
 
 use super::split::{Split, assemble, defect, read_yaml, split};
-use crate::business::store::qa::question_number;
+use crate::business::decisions::record::question_number;
 use crate::business::store::validate::Defect;
 
 fn questions_defect(reason: &str) -> Defect {

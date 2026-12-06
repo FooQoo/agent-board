@@ -12,7 +12,7 @@ pub(crate) fn registered_agents(shared: &Path, project_dir: &Path) -> AgentsFile
 
 /// The agent of a card: its own, or the default one when it names none
 /// ([`AgentsFile::agent_of_card`]).
-pub(in crate::business::store::ops) fn resolve_agent_id_locked(
+pub(in crate::business) fn resolve_agent_id_locked(
     shared: &Path,
     project_dir: &Path,
     stored: Option<&str>,
@@ -26,7 +26,7 @@ pub(in crate::business::store::ops) fn resolve_agent_id_locked(
 
 /// A card that enters Doing with an agent needs that agent to still be live: an archived agent
 /// can never start it.
-pub(in crate::business::store::ops) fn ensure_agent_live_locked(
+pub(in crate::business) fn ensure_agent_live_locked(
     shared: &Path,
     project_dir: &Path,
     agent_id: &str,
@@ -118,7 +118,10 @@ impl FileStore {
                     && task.archived_at.is_none()
                 {
                     let language = self.explicit_language().unwrap_or_else(|| {
-                        crate::business::store::history_language::HistoryLanguage::infer("", &task.title)
+                        crate::business::store::history_language::HistoryLanguage::infer(
+                            "",
+                            &task.title,
+                        )
                     });
                     new_task_agent_id_locked(shared, &dir, language, Utc::now())?;
                     agents = load(shared, &agents_path(&dir))?;

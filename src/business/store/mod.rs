@@ -15,18 +15,14 @@ pub mod index;
 pub mod io;
 pub mod layout;
 pub use crate::foundation::lock;
-pub mod message;
 pub mod model;
 pub mod notify;
 pub mod onboarding_model;
 pub mod onboarding_state;
-mod ops;
+pub(crate) mod ops;
 pub mod project;
 pub mod projection;
-pub mod qa;
 pub mod reader;
-pub mod release_doc;
-pub mod releases;
 pub mod session_secret;
 pub mod transaction;
 pub mod validate;
@@ -40,19 +36,13 @@ use crate::domain::{Draft, ProjectId, ProjectMeta};
 use crate::error::CliError;
 use model::TaskView;
 pub use ops::{
-    Accepted, AnswerItem, AskInput, AskQuestion, EpicSent, EpicVersionSet, FiledApproval,
-    GroupSent, ImageChanges, MAX_RESULTS, ProjectVersions, RecordedResult, ReleaseDoc,
-    RequestImage, ResultInput, SendRequestInput, VersionChoice,
-};
-pub use ops::{
     AgentRef, AgentRole, AgentRoles, AgentScope, AgentView, AgentsFile, ApprovedVia, Connected,
     ConnectionRole, ConnectionView, EpicAssignReport, EpicAssignRow, EpicAssignState,
     IDLE_RUN_MINUTES, NewOrchestrator, ORCHESTRATOR_IDLE_HOURS, OrchestratorConnected,
     OrchestratorView, PlanningAgent, RunCards, RunScope, RunsBoardWork, STALE_RUN_SECONDS,
     SessionWrites, Verified, enter_session_writes,
 };
-pub use ops::{DeleteScope, EditTarget, EditText, Reporter, RunReport, TaskCreate, TaskEdit};
-pub use ops::{EpicVersionPlan, EpicVersionScope, SkipReason};
+pub use ops::{Reporter, RunReport};
 use reader::ProjectSnapshot;
 
 /// Optional TASK.md fields applied together to the latest stored Markdown.

@@ -4,12 +4,12 @@
 use std::fs::{self, OpenOptions};
 use std::io::Write;
 
+use crate::business::store::layout;
+use crate::business::store::model::AttachmentOwner;
 use crate::cli::args::{AttachmentAddArgs, AttachmentCommand, AttachmentGetArgs, AttachmentLsArgs};
 use crate::cli::{Context, Outcome};
 use crate::domain::AttachmentInput;
 use crate::error::{CliError, FileAction};
-use crate::business::store::layout;
-use crate::business::store::model::AttachmentOwner;
 use serde_json::json;
 
 pub fn run(

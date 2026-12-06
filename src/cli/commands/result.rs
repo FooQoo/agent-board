@@ -3,11 +3,12 @@
 
 use std::fs;
 
+use crate::business::results::ResultInput;
+use crate::business::store::layout;
 use crate::cli::args::{ResultAddArgs, ResultArgs, ResultCommand, ResultLsArgs};
 use crate::cli::{Context, Outcome};
 use crate::domain::{AttachmentInput, ResultKind};
 use crate::error::{CliError, FileAction};
-use crate::business::store::{ResultInput, layout};
 use serde_json::json;
 
 pub fn run(ctx: &mut Context, args: &ResultArgs) -> Result<Outcome, CliError> {

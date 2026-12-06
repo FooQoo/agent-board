@@ -3,10 +3,10 @@
 
 use super::orchestrator::push_orchestrator_locked;
 use super::*;
-use crate::business::store::ops::save::save_changes;
-use crate::business::store::qa::{
+use crate::business::decisions::record::{
     self, APPROVE, AnswerVia, DENY, Message, MessageState, QaIndex, Question, Reply,
 };
+use crate::business::store::ops::save::save_changes;
 
 /// An orchestrator connection with no activity for this long is ended.
 pub const ORCHESTRATOR_IDLE_HOURS: i64 = 12;
@@ -73,7 +73,7 @@ pub(super) fn data_dir(shared: &std::path::Path) -> std::path::PathBuf {
 /// the board has not released: a session the board started never becomes an orchestrator.
 /// `runs_board_work` answers it for the processes of the chain.
 fn runs_board_work_of(
-    approval: &qa::Approval,
+    approval: &record::Approval,
     runs_board_work: &RunsBoardWork<'_>,
 ) -> Result<bool, CliError> {
     let mut processes: Vec<(u32, String)> =
@@ -117,7 +117,7 @@ fn pending_request<'a>(
         MessageState::Open => {
             let approval = question.approval.as_ref().expect("checked above");
             if approval.refused.is_some() {
-                Err(refused(qa::REFUSED_BOARD_SESSION))
+                Err(refused(record::REFUSED_BOARD_SESSION))
             } else if question.approval_expired(now) {
                 Err(refused("expired"))
             } else {
@@ -152,7 +152,7 @@ fn save_answer(
     at: DateTime<Utc>,
     connections: Option<&ConnectionsFile>,
 ) -> Result<(), CliError> {
-    let mut changes = vec![super::super::qa::message_change(
+    let mut changes = vec![crate::business::decisions::message_change(
         project_dir,
         &Message::Question(answered(question, choice, at)),
         false,
@@ -202,7 +202,7 @@ impl FileStore {
             .as_ref()
             .expect("a request has its approval");
         if runs_board_work_of(approval, runs_board_work)? {
-            return Err(refused(qa::REFUSED_BOARD_SESSION));
+            return Err(refused(record::REFUSED_BOARD_SESSION));
         }
         let new = NewOrchestrator {
             tool: &approval.tool,

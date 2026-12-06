@@ -5,9 +5,9 @@
 use std::fs;
 use std::path::PathBuf;
 
+use board_core::business::store::FileStore;
 use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState};
 use board_core::error::CliError;
-use board_core::business::store::FileStore;
 use chrono::{TimeZone, Utc};
 
 #[path = "support/qa.rs"]
@@ -258,7 +258,7 @@ fn a_lane_move_keeps_the_open_question_and_a_person_can_move_a_waiting_task() {
     let question = fx.store.question(&fx.project, "Q-1").unwrap();
     assert_eq!(
         question.status,
-        board_core::business::store::qa::QuestionStatus::Open
+        board_core::business::decisions::record::QuestionStatus::Open
     );
     let last = fx.history(id).as_array().unwrap().last().unwrap().clone();
     assert_eq!(last["reason"], "Verified");

@@ -7,10 +7,10 @@ use axum::http::HeaderMap;
 
 use super::AppState;
 use super::guard::header_text;
-use crate::domain::ProjectId;
-use crate::error::CliError;
 use crate::business::store::FileStore;
 use crate::business::store::index::ProjectEntry;
+use crate::domain::ProjectId;
+use crate::error::CliError;
 
 /// Run `work` on the shared files on a blocking thread.
 pub(crate) async fn with_files<T: Send + 'static>(

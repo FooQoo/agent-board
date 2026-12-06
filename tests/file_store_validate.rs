@@ -1,12 +1,12 @@
 //! Shape checks for shared files: the TASK.md frontmatter and its acceptance
 //! conditions, the answer inputs, and the formatVersion gate.
 
-use board_core::error::CliError;
 use board_core::business::store::model::Choice;
 use board_core::business::store::validate::{
     check_format_version, check_task_body, ensure_task_body, normalize_answer_text,
     normalize_choices, normalize_question, task_template,
 };
+use board_core::error::CliError;
 
 fn fields(text: &str) -> Vec<String> {
     check_task_body(text).into_iter().map(|d| d.field).collect()

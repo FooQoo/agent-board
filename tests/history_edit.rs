@@ -4,8 +4,10 @@ mod common;
 
 use std::str::FromStr;
 
+use board_core::business::store::{
+    DraftSave, FileStore, TaskTextParts, frontmatter::AcceptanceItem,
+};
 use board_core::domain::{Actor, ChangeContext, Column, ProjectId};
-use board_core::business::store::{DraftSave, FileStore, TaskTextParts, frontmatter::AcceptanceItem};
 use chrono::{TimeZone, Utc};
 use common::{connect_default_agent, demo_project, json_ok, run_cli, run_cli_with_connection};
 

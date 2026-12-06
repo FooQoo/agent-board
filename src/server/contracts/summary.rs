@@ -5,8 +5,8 @@
 use serde::{Deserialize, Serialize};
 
 use super::{PendingChoice, Version};
-use crate::domain::{Assignee, Column, RunState};
 pub use crate::business::store::detail_version::DetailVersions;
+use crate::domain::{Assignee, Column, RunState};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
@@ -20,7 +20,7 @@ pub struct Summary {
     /// The open questions of the project, in ID order.
     pub questions: Vec<SummaryQuestion>,
     /// Open questions and requests in one shape, oldest first.
-    pub messages: Vec<crate::business::store::message::Message>,
+    pub messages: Vec<crate::business::decisions::message::Message>,
 }
 
 /// An open question: enough to list it; the full text is read with `GET …/messages/{id}`.

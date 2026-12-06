@@ -3,10 +3,10 @@
 
 mod common;
 
-use board_core::domain::ProjectId;
+use board_core::business::decisions::record::{Approval, ApprovalKind};
 use board_core::business::store::history::{ParseMode, compose_task, parse_task};
-use board_core::business::store::qa::{Approval, ApprovalKind};
 use board_core::business::store::{ApprovedVia, FileStore};
+use board_core::domain::ProjectId;
 use board_core::foundation::process::fingerprint_of;
 use chrono::Utc;
 use common::{Running, demo_project, run_cli_with_connection};

@@ -1,9 +1,9 @@
 //! One task of the progress table.
 
 use super::{ProgressResultPlan, ProgressTask, count, is_waiting, text};
-use crate::domain::{Assignee, Column, ResultKind, RunState};
 use crate::business::store::layout;
 use crate::business::store::model::TaskView;
+use crate::domain::{Assignee, Column, ResultKind, RunState};
 
 pub(super) fn task_of(task: &TaskView, project_dir: &std::path::Path) -> ProgressTask {
     ProgressTask {

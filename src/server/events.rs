@@ -171,7 +171,9 @@ fn mode_events(data_dir: std::path::PathBuf) -> impl Stream<Item = Result<Event,
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::business::store::projection::{ChangeSet, Facet, Resource, ResourceChange, ResourceId};
+    use crate::business::store::projection::{
+        ChangeSet, Facet, Resource, ResourceChange, ResourceId,
+    };
 
     fn set(task: i64) -> ChangeSet {
         ChangeSet {

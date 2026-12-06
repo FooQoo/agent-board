@@ -1,11 +1,11 @@
 #[path = "support/qa.rs"]
 mod qa;
 
-use board_core::domain::{Actor, Assignee, NewTask};
 use board_core::business::store::{
     FileStore,
     history::{ParseMode, parse_task},
 };
+use board_core::domain::{Actor, Assignee, NewTask};
 use chrono::Utc;
 
 /// The condition an AI card needs before it can start.

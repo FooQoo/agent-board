@@ -213,7 +213,7 @@ impl FileStore {
                     .as_deref()
                     .is_some_and(|agent| is_agent_connection(c, agent))
         });
-        if !on_connection || super::super::qa::task_waits(shared, project, task_id)? {
+        if !on_connection || crate::business::decisions::task_waits(shared, project, task_id)? {
             return Ok(false);
         }
         let language = self.history_language(project, &task)?;

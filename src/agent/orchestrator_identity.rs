@@ -7,8 +7,8 @@
 use sha2::{Digest, Sha256};
 
 use super::session_key::claude_key;
+use crate::business::decisions::record::{Approval, ApprovalKind, clip};
 use crate::error::CliError;
-use crate::business::store::qa::{Approval, ApprovalKind, clip};
 use crate::foundation::process::{self, Ancestor};
 
 /// What an orchestrator's secret starts with.

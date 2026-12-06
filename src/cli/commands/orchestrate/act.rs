@@ -9,13 +9,13 @@ use serde_json::{Value, json};
 
 use super::started_by_board;
 use crate::agent::orchestrator_identity as identity;
+use crate::business::decisions::record::REFUSED_BOARD_SESSION;
 use crate::cli::args::OrchestrateCommand;
 use crate::cli::commands::local_http::{self, LocalRequest};
 use crate::cli::commands::message::{data_dir, ensure_serving};
 use crate::cli::run::{fail, write_text};
 use crate::cli::{Context, Env, output};
 use crate::error::CliError;
-use crate::business::store::qa::REFUSED_BOARD_SESSION;
 
 /// How long one call may take; starting a run can wait for the scheduler.
 const CALL_TIMEOUT: Duration = Duration::from_secs(90);

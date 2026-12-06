@@ -9,15 +9,15 @@ use std::path::Path;
 
 use serde::Serialize;
 
-use crate::domain::{ChangeCursor, ProjectCatalog, ProjectId, ProjectMeta};
-use crate::error::CliError;
+use crate::business::decisions::record::{self, QaIndex, QuestionView, RequestView};
 use crate::business::store::FileStore;
 use crate::business::store::index;
 use crate::business::store::layout;
 use crate::business::store::lock::WriteLock;
 use crate::business::store::model::{EpicView, Problem, TaskView};
-use crate::business::store::qa::{self, QaIndex, QuestionView, RequestView};
 use crate::business::store::transaction;
+use crate::domain::{ChangeCursor, ProjectCatalog, ProjectId, ProjectMeta};
+use crate::error::CliError;
 
 /// One project as the snapshot returns it: the project, its content version and
 /// the cursor for that version, its tasks with their full history, and every
@@ -108,9 +108,11 @@ pub(crate) fn read_snapshot_locked(
     let cursor = ChangeCursor::new(project_id.clone(), &version)?;
     let file = read_project_file(shared, project_id)?;
     let next_task_id = file.next_task_id;
-    let versions = crate::business::store::releases::listed_versions(&project_dir);
-    let release_version =
-        crate::business::store::releases::effective_release(&versions, file.release_version.as_deref());
+    let versions = crate::business::versions::releases::listed_versions(&project_dir);
+    let release_version = crate::business::versions::releases::effective_release(
+        &versions,
+        file.release_version.as_deref(),
+    );
     let project = meta_of(file);
     // The registry is read once for the snapshot.
     let agents = crate::business::store::ops::registered_agents(shared, &project_dir);
@@ -130,17 +132,17 @@ pub(crate) fn read_snapshot_locked(
     let qa_index = QaIndex::load(shared, &project_dir)?;
     for task in &mut tasks {
         attach_epic(task, &epics);
-        qa::apply(task, &qa_index);
+        record::apply(task, &qa_index);
     }
     problems.extend(qa_index.problems.iter().cloned());
-    problems.extend(qa::missing_references(&tasks, &qa_index, |id| {
+    problems.extend(record::missing_references(&tasks, &qa_index, |id| {
         layout::shared_label(
             shared,
             &layout::task_md(&layout::task_dir(&project_dir, id)),
         )
     }));
-    let questions = qa::question_views(&qa_index, &tasks);
-    let requests = qa::request_views(&qa_index);
+    let questions = record::question_views(&qa_index, &tasks);
+    let requests = record::request_views(&qa_index);
     Ok(ProjectSnapshot {
         project,
         next_task_id,

@@ -60,8 +60,8 @@ fn the_message_counts_the_results_and_lists_the_first_titles() {
 
 #[test]
 fn recording_continues_from_the_newest_stored_summary_and_skips_an_empty_window() {
+    use crate::business::results::ResultInput;
     use crate::domain::{Actor, Assignee, NewTask, ResultKind};
-    use crate::business::store::ResultInput;
     let root = tempfile::tempdir().unwrap();
     let store = FileStore::open(&root.path().join("shared"));
     let project = store.create_project("Alpha", at(0, 0)).unwrap().id;
@@ -129,8 +129,8 @@ fn recording_continues_from_the_newest_stored_summary_and_skips_an_empty_window(
 
 #[test]
 fn a_result_saved_just_before_the_end_of_a_window_is_in_its_summary() {
+    use crate::business::results::ResultInput;
     use crate::domain::{Actor, Assignee, NewTask, ResultKind};
-    use crate::business::store::ResultInput;
     let root = tempfile::tempdir().unwrap();
     let store = FileStore::open(&root.path().join("shared"));
     let project = store.create_project("Alpha", at(0, 0)).unwrap().id;
@@ -182,9 +182,9 @@ mod window;
 
 #[test]
 fn recording_a_summary_dismisses_the_oldest_beyond_ten_and_keeps_every_line() {
-    use crate::domain::{Actor, Assignee, NewTask, ResultKind};
-    use crate::business::store::ResultInput;
+    use crate::business::results::ResultInput;
     use crate::business::store::notify::MAX_LISTED;
+    use crate::domain::{Actor, Assignee, NewTask, ResultKind};
     let root = tempfile::tempdir().unwrap();
     let store = FileStore::open(&root.path().join("shared"));
     let project = store.create_project("Alpha", at(0, 0)).unwrap().id;

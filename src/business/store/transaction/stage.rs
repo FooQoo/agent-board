@@ -4,8 +4,8 @@ use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::path::Path;
 
-use crate::error::CliError;
 use crate::business::store::io::{random_hex, sync_dir, write_error};
+use crate::error::CliError;
 
 /// Injection points used by storage tests. Hooks are ordinary Rust arguments;
 /// they have no environment-variable, file, or CLI configuration.

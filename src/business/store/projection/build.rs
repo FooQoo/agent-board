@@ -12,10 +12,10 @@ use super::{
     AssignedAgent, EpicProgress, EpicProjection, EpicSummaryFields, Projection, QuestionSummary,
     TaskProjection, TaskSummaryFields,
 };
+use crate::business::decisions::record::{QuestionStatus, QuestionView};
 use crate::business::store::index::hex_prefix;
 use crate::business::store::layout;
 use crate::business::store::model::{EpicView, TaskView};
-use crate::business::store::qa::{QuestionStatus, QuestionView};
 use crate::business::store::reader::ProjectSnapshot;
 use crate::business::store::validate::EpicId;
 
@@ -142,7 +142,7 @@ fn raw_digest(files: &[std::path::PathBuf]) -> String {
 fn question_summary(question: &QuestionView) -> QuestionSummary {
     QuestionSummary {
         id: question.id.clone(),
-        title: crate::business::store::message::title_of(&question.body),
+        title: crate::business::decisions::message::title_of(&question.body),
         recommended_choice_id: question.recommended_choice_id.clone(),
         referenced_by: question.referenced_by.clone(),
         created_at: crate::clock::format_utc(question.created_at),
@@ -265,7 +265,7 @@ pub fn project(shared: &Path, snapshot: &ProjectSnapshot) -> Projection {
         problems,
         questions,
         qa_hash,
-        messages: crate::business::store::message::messages(snapshot),
+        messages: crate::business::decisions::message::messages(snapshot),
         broken_tasks,
         broken_epics,
     }

@@ -66,7 +66,10 @@ fn a_new_project_gets_a_readme_in_the_language_setting() {
     set_locale(home.path(), "ja");
     let japanese = create(home.path(), "two");
     let text = fs::read_to_string(japanese.join("README.md")).unwrap();
-    assert_eq!(text, include_str!("../src/business/docs/templates/README.ja.md"));
+    assert_eq!(
+        text,
+        include_str!("../src/business/docs/templates/README.ja.md")
+    );
     assert!(text.contains("ドキュメント"));
 }
 

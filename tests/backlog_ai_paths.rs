@@ -9,8 +9,8 @@ mod qa;
 
 use std::path::PathBuf;
 
-use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState};
 use board_core::business::store::FileStore;
+use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState};
 use chrono::{TimeZone, Utc};
 
 fn now() -> chrono::DateTime<Utc> {

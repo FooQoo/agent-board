@@ -4,8 +4,8 @@
 use super::commands::{contains_sequence, runs_cli, tokens};
 use super::rules::{has_running_ai_task, is_pr_create};
 use super::{Call, Facts, Finding, Lang};
-use crate::domain::{Assignee, Column};
 use crate::business::progress::ProgressTask;
+use crate::domain::{Assignee, Column};
 
 /// Commands that count as recording the turn on the board.
 const RECORDS: &[&[&str]] = &[&["history", "add"], &["state"], &["mv"], &["result", "add"]];

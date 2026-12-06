@@ -1,6 +1,6 @@
+use crate::business::tasks::DeleteScope;
 use crate::cli::args::RmArgs;
 use crate::cli::{Context, Outcome};
-use crate::business::store::DeleteScope;
 use crate::{error::CliError, interact::confirm};
 use serde_json::json;
 use std::io::{BufRead, Write};

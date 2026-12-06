@@ -1,9 +1,9 @@
+use crate::business::store::validate::EpicId;
+use crate::business::tasks::{EditTarget, EditText, TaskEdit};
 use crate::cli::args::EditArgs;
 use crate::cli::{Context, Outcome};
 use crate::domain::Actor;
 use crate::error::CliError;
-use crate::business::store::validate::EpicId;
-use crate::business::store::{EditTarget, EditText, TaskEdit};
 use serde_json::json;
 
 /// `edit`: the title, the text, the epic, and the planned version in one save, through the same

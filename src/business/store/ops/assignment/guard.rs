@@ -44,9 +44,9 @@ impl Drop for SessionWrites {
 
 /// Planning and bookkeeping writes that belong to the project, not to the agent that works a
 /// card (version plans, release notes, epic membership, pausing runs): not checked while held.
-pub(in crate::business::store::ops) struct Exempt(());
+pub(in crate::business) struct Exempt(());
 
-pub(in crate::business::store::ops) fn exempt() -> Exempt {
+pub(in crate::business) fn exempt() -> Exempt {
     EXEMPT.with(|e| e.set(e.get() + 1));
     Exempt(())
 }
@@ -62,7 +62,7 @@ fn guarded(assignee: Assignee, status: Column) -> bool {
 }
 
 /// Check a save of `task` against what is on disk (`old`). Refuses before anything is written.
-pub(in crate::business::store::ops) fn check_session_write(
+pub(in crate::business) fn check_session_write(
     shared: &Path,
     dir: &Path,
     old: Option<&TaskMetadata>,
@@ -73,7 +73,7 @@ pub(in crate::business::store::ops) fn check_session_write(
 
 /// Check a task write without refreshing connection activity. Multi-task operations use this
 /// for their full authorization preflight, then perform the ordinary check once all targets pass.
-pub(in crate::business::store::ops) fn check_session_write_without_touch(
+pub(in crate::business) fn check_session_write_without_touch(
     shared: &Path,
     dir: &Path,
     old: Option<&TaskMetadata>,
@@ -134,10 +134,7 @@ fn check_session_write_inner(
 /// connection under the project lock. `None` for the web server, for a session outside the
 /// board's runs, for the run of a card, and when the secret is missing or no longer valid: the
 /// write it goes with is then simply not linked to a request.
-pub(in crate::business::store::ops) fn session_request_locked(
-    shared: &Path,
-    dir: &Path,
-) -> Option<String> {
+pub(in crate::business) fn session_request_locked(shared: &Path, dir: &Path) -> Option<String> {
     let secret = session_secret()?;
     let verified = super::authorize_locked_without_touch(shared, dir, &secret, |_| Ok(())).ok()?;
     match verified.run {
@@ -148,7 +145,7 @@ pub(in crate::business::store::ops) fn session_request_locked(
 
 /// [`check_session_write`] for an operation that writes side files before it saves the task:
 /// run it first, so a refused write leaves nothing behind.
-pub(in crate::business::store::ops) fn ensure_session_may_write(
+pub(in crate::business) fn ensure_session_may_write(
     shared: &Path,
     dir: &Path,
     task: &TaskFile,
@@ -160,7 +157,7 @@ pub(in crate::business::store::ops) fn ensure_session_may_write(
 /// no live agent at all gets its first agent, with both roles, so the first AI task creates the
 /// first agent. When agents exist but none has the execution role, the task gets no agent and
 /// the agent is chosen when it runs.
-pub(in crate::business::store::ops) fn new_task_agent_id_locked(
+pub(in crate::business) fn new_task_agent_id_locked(
     shared: &Path,
     dir: &Path,
     language: crate::business::store::history_language::HistoryLanguage,
@@ -177,7 +174,7 @@ pub(in crate::business::store::ops) fn new_task_agent_id_locked(
 }
 
 /// Create an agent with both roles, named after the language, and save the registry.
-pub(in crate::business::store::ops) fn create_first_agent_locked(
+pub(in crate::business) fn create_first_agent_locked(
     shared: &Path,
     dir: &Path,
     mut file: AgentsFile,

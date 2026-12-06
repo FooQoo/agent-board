@@ -6,10 +6,10 @@ use std::sync::{Arc, Mutex, mpsc};
 use std::thread::JoinHandle;
 use std::time::Duration;
 
-use board_core::domain::{Actor, Assignee, NewTask};
-use board_core::error::CliError;
 use board_core::business::store::FileStore;
 use board_core::business::store::watch::WatchMode;
+use board_core::domain::{Actor, Assignee, NewTask};
+use board_core::error::CliError;
 use board_core::server::monitor_connection::contracts::PublicOrigin;
 use board_core::server::monitor_connection::lifecycle::{
     Connector, MonitorEnv, OpenFuture, OpenRequest, OpenedTunnel, Secret,

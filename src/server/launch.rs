@@ -13,11 +13,11 @@ use super::idle::{Activity, IdleStop};
 use super::monitor_connection::{config::ConfigStore, lifecycle::MonitorConnections};
 use super::{AppState, MonitorOptions, MonitorReady, api, assets, bind, change_feed, instance};
 use super::{STALE_TEMPORARY_AGE, notification_settings, preferences};
-use crate::clock::format_utc;
 use crate::business::docs::DocsLocale;
-use crate::error::CliError;
 use crate::business::store::index::ProjectIndex;
 use crate::business::store::watch::{DocsSink, Watch, WatchMode};
+use crate::clock::format_utc;
+use crate::error::CliError;
 use crate::lifecycle::LifecycleGuard;
 use crate::paths::{self, ServeInfo, ServeMode};
 

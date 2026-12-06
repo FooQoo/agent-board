@@ -2,16 +2,16 @@
 
 use std::path::{Path, PathBuf};
 
-use crate::error::CliError;
 use crate::business::store::io;
 use crate::business::store::layout;
 use crate::business::store::model::TaskMetadata;
 use crate::business::store::transaction::{BatchFailure, FileChange};
+use crate::error::CliError;
 
 /// Save `metadata` as the `task.json` of task `id` and leave `TASK.md` as it is, so its
 /// modification time does not make an unchanged task look edited. The change goes through the
 /// batch journal like any other, and is refused if `task.json` changed since it was read.
-pub(in crate::business::store::ops) fn save_task_metadata_only(
+pub(in crate::business) fn save_task_metadata_only(
     shared: &Path,
     project_dir: &Path,
     id: i64,
@@ -35,7 +35,7 @@ pub(in crate::business::store::ops) fn save_task_metadata_only(
 
 /// Save changes to message files and task pairs as one batch: every file or none. This is the
 /// only way the operations reach the batch journal.
-pub(in crate::business::store::ops) fn save_changes(
+pub(in crate::business) fn save_changes(
     project_dir: &Path,
     changes: Vec<FileChange>,
 ) -> Result<(), CliError> {
@@ -43,7 +43,7 @@ pub(in crate::business::store::ops) fn save_changes(
 }
 
 /// [`save_changes`], and whether a failure came after the commit point.
-pub(in crate::business::store::ops) fn save_changes_reporting(
+pub(in crate::business) fn save_changes_reporting(
     project_dir: &Path,
     changes: Vec<FileChange>,
 ) -> Result<(), BatchFailure> {

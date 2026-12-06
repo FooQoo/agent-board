@@ -1,10 +1,11 @@
 //! A request that names a card is a note in that card's inbox: its state, delivery way, and
 //! times are stored with the request, and a card that is Done takes none.
 
+use board_core::business::decisions::SendRequestInput;
+use board_core::business::decisions::record::{DeliveryWay, NoteState, RequestStatus, notes_of};
+use board_core::business::store::FileStore;
 use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
 use board_core::error::CliError;
-use board_core::business::store::qa::{DeliveryWay, NoteState, RequestStatus, notes_of};
-use board_core::business::store::{FileStore, SendRequestInput};
 use chrono::Utc;
 
 struct Fixture {
@@ -73,7 +74,7 @@ impl Fixture {
             .map(|r| r.id)
     }
 
-    fn requests(&self) -> Vec<board_core::business::store::qa::RequestView> {
+    fn requests(&self) -> Vec<board_core::business::decisions::record::RequestView> {
         self.store.snapshot(&self.project).unwrap().requests.clone()
     }
 }

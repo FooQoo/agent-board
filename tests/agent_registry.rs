@@ -3,11 +3,11 @@
 //! takes an agent over, and a running task returns to waiting when its connection ends or goes
 //! quiet.
 
-use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState};
-use board_core::error::CliError;
 use board_core::business::store::{
     AgentRoles, ConnectionRole, FileStore, NewOrchestrator, STALE_RUN_SECONDS,
 };
+use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState};
+use board_core::error::CliError;
 use chrono::{DateTime, Duration, TimeZone, Utc};
 
 #[path = "support/qa.rs"]
@@ -707,7 +707,8 @@ fn an_answer_does_not_resume_a_card_on_a_stale_connection() {
     let secret = fx.connect("A-1", t0()).unwrap();
     let id = fx.paused_on_an_answered_question(&secret);
     // The connection shows no activity for longer than the stale limit.
-    let late = t0() + chrono::Duration::seconds(board_core::business::store::STALE_RUN_SECONDS + 60);
+    let late =
+        t0() + chrono::Duration::seconds(board_core::business::store::STALE_RUN_SECONDS + 60);
     fx.store
         .accept_message(&fx.project, "Q-1", Actor::Ai, late)
         .unwrap();

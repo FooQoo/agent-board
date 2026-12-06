@@ -1,8 +1,8 @@
 //! Awaiting an answer is a derived flag, not a run state: it follows the open questions a task
 //! refers to, for any assignee, lane, and run state, and never changes the stored run state.
 
-use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState};
 use board_core::business::store::FileStore;
+use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState};
 use chrono::{TimeZone, Utc};
 use std::cell::OnceCell;
 
@@ -412,17 +412,26 @@ fn next_tasks_carry_the_run_state_and_list_a_stalled_task_first() {
     assert_eq!(why(&fresh, running), None);
     assert_eq!(
         why(&fresh, idle_doing),
-        Some((board_core::business::progress::NextReason::Resume, RunState::Idle))
+        Some((
+            board_core::business::progress::NextReason::Resume,
+            RunState::Idle
+        ))
     );
     assert_eq!(
         why(&fresh, todo),
-        Some((board_core::business::progress::NextReason::NextInEpic, RunState::Idle))
+        Some((
+            board_core::business::progress::NextReason::NextInEpic,
+            RunState::Idle
+        ))
     );
 
     let stale = table(45);
     let first = &stale.next_tasks[0];
     assert_eq!(first.id, running);
-    assert_eq!(first.why, board_core::business::progress::NextReason::Stalled);
+    assert_eq!(
+        first.why,
+        board_core::business::progress::NextReason::Stalled
+    );
     assert_eq!(first.agent_status, RunState::Running);
     let json = serde_json::to_value(first).unwrap();
     assert_eq!(json["why"], "stalled");

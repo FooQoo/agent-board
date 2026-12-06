@@ -1,7 +1,7 @@
 //! The README placed in a `docs/` folder when it is created.
 
 /// The language of the placed README. Callers read the app's language setting
-/// and pass the result, so `file_store` never reads the setting itself.
+/// and pass the result, so `business::store` never reads the setting itself.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum DocsLocale {
     Ja,

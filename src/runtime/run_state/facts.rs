@@ -6,9 +6,9 @@ use std::path::Path;
 use rusqlite::{Connection, OpenFlags};
 use serde::Serialize;
 
+use crate::business::store::FileStore;
 use crate::domain::{ProjectId, RunFacts};
 use crate::error::CliError;
-use crate::business::store::FileStore;
 
 /// A card: its project and number.
 pub type CardKey = (String, i64);

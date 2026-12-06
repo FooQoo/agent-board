@@ -11,8 +11,8 @@ use axum::routing::{get, post};
 use axum::{Extension, Router};
 use serde_json::json;
 
-use crate::clock::{Clock, SystemClock};
 use crate::business::store::ApprovedVia;
+use crate::clock::{Clock, SystemClock};
 use crate::server::AppState;
 use crate::server::response::{error_response, json_response, runtime_error_response};
 use crate::server::store::{parse_project_id, refresh_index, with_request_files};
@@ -98,7 +98,7 @@ async fn list_requests(
                         "phrase": a.phrase,
                         "createdAt": crate::clock::format_utc(q.created_at),
                         "expiresAt": crate::clock::format_utc(
-                            q.created_at + chrono::Duration::seconds(crate::business::store::qa::APPROVAL_LIFETIME_SECONDS)
+                            q.created_at + chrono::Duration::seconds(crate::business::decisions::record::APPROVAL_LIFETIME_SECONDS)
                         ),
                     }))
                 })

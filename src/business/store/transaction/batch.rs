@@ -13,10 +13,10 @@ use serde::{Deserialize, Serialize};
 
 use super::journal::{Phase, hash};
 use super::paths::reject_symlinks;
-use crate::error::CliError;
+use crate::business::decisions::record::question_number;
 use crate::business::store::io::{random_hex, sync_dir, write_atomic, write_error};
-use crate::business::store::qa::question_number;
 use crate::business::store::validate::{EpicId, is_hex32};
+use crate::error::CliError;
 
 const DIR: &str = ".internal/batches";
 

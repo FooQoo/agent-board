@@ -4,10 +4,10 @@ use super::{
     MAX_LISTED, NOTIFY_DIR, Summary, files_in, io, layout, project_dir_checked, read_lines,
     write_lines,
 };
-use crate::domain::ProjectId;
-use crate::error::CliError;
 use crate::business::store::FileStore;
 use crate::business::store::lock::WriteLock;
+use crate::domain::ProjectId;
+use crate::error::CliError;
 
 impl FileStore {
     /// The summaries the list shows: not dismissed, newest first, at most [`MAX_LISTED`], even

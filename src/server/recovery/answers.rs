@@ -7,9 +7,9 @@ use std::sync::Arc;
 
 use super::ask::{RESUME_PREFIX, RESUME_SAME, STOP};
 use super::leave_stopped;
-use crate::domain::ProjectId;
+use crate::business::decisions::record::QuestionView;
 use crate::business::store::FileStore;
-use crate::business::store::qa::QuestionView;
+use crate::domain::ProjectId;
 use crate::foundation::lang::Lang;
 use crate::runtime::{RunOwner, WorkId};
 use crate::server::AppState;

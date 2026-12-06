@@ -139,7 +139,7 @@ pub struct Projection {
     pub questions: Vec<QuestionSummary>,
     pub qa_hash: String,
     /// The open questions and requests in the common shape.
-    pub messages: Vec<super::message::Message>,
+    pub messages: Vec<crate::business::decisions::message::Message>,
     /// Tasks and epics that could not be read at all, with a digest of their raw files.
     broken_tasks: BTreeMap<i64, String>,
     broken_epics: BTreeMap<String, String>,

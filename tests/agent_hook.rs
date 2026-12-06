@@ -131,8 +131,8 @@ fn task_body(text: &str) -> String {
 }
 
 fn board_with_descriptions(descriptions: &[String]) -> (tempfile::TempDir, std::path::PathBuf) {
-    use board_core::domain::{Actor, Assignee, NewTask};
     use board_core::business::store::FileStore;
+    use board_core::domain::{Actor, Assignee, NewTask};
     let home = tempdir().unwrap();
     let db_path = home.path().join("shared");
     let store = FileStore::open(&db_path);

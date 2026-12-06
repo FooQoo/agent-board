@@ -4,11 +4,11 @@
 use std::io::Cursor;
 use std::path::Path;
 
-use board_core::domain::{Actor, Assignee, AttachmentInput, NewTask, ProjectId};
-use board_core::error::CliError;
 use board_core::business::store::FileStore;
 use board_core::business::store::model::{AttachmentOwner, NewEpic};
 use board_core::business::store::validate::EpicId;
+use board_core::domain::{Actor, Assignee, AttachmentInput, NewTask, ProjectId};
+use board_core::error::CliError;
 use board_core::server::contracts::{
     BlockKind, DetailEvent, DetailResource, ResourceId, Section, StreamValidator,
 };

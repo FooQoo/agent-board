@@ -5,10 +5,10 @@
 use std::fs;
 use std::path::PathBuf;
 
-use board_core::domain::{Assignee, Column, ProjectId};
 use board_core::business::store::FileStore;
 use board_core::business::store::history_language::HistoryLanguage;
-use board_core::business::store::releases::STANDARD_TEMPLATE as STANDARD_RELEASE_TEMPLATE;
+use board_core::business::versions::releases::STANDARD_TEMPLATE as STANDARD_RELEASE_TEMPLATE;
+use board_core::domain::{Assignee, Column, ProjectId};
 use chrono::{DateTime, TimeZone, Utc};
 use serde_json::Value;
 

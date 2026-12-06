@@ -2,8 +2,8 @@ mod common;
 #[path = "support/qa.rs"]
 mod qa;
 
-use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, RunState};
 use board_core::business::store::{FileStore, history_language::HistoryLanguage};
+use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, RunState};
 use chrono::Utc;
 
 fn new_task(body: &str) -> NewTask {

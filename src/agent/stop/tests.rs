@@ -1,6 +1,6 @@
 use super::*;
-use crate::business::store::FileStore;
 use crate::business::progress::nudge::test_support::{Scenario, call, progress_with};
+use crate::business::store::FileStore;
 
 fn decide_for(scenario: &Scenario) -> Option<String> {
     decide(&scenario.facts(), RULES)

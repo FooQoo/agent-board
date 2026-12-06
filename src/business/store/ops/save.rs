@@ -4,21 +4,23 @@ mod batch;
 mod digest;
 mod folder;
 
-pub(super) use crate::business::store::transaction::{BatchFailure, FileChange};
-pub(super) use batch::{save_changes, save_changes_reporting, save_task_metadata_only};
-pub(super) use digest::{acceptance_digest, content_digest};
-pub(super) use folder::{NewAsset, create_task_folder, delete_task_folder};
+pub(in crate::business) use crate::business::store::transaction::{BatchFailure, FileChange};
+pub(in crate::business) use batch::{
+    save_changes, save_changes_reporting, save_task_metadata_only,
+};
+pub(in crate::business) use digest::{acceptance_digest, content_digest};
+pub(in crate::business) use folder::{NewAsset, create_task_folder, delete_task_folder};
 
 use std::path::Path;
 
-use crate::error::CliError;
 use crate::business::store::frontmatter::{self};
 use crate::business::store::history_language::HistoryLanguage;
 use crate::business::store::io;
 use crate::business::store::layout;
 use crate::business::store::model::TaskFile;
+use crate::error::CliError;
 
-pub(super) fn save_task(
+pub(in crate::business) fn save_task(
     shared: &Path,
     project_dir: &Path,
     task: &TaskFile,
@@ -28,7 +30,7 @@ pub(super) fn save_task(
 
 /// [`save_task`] for planning and bookkeeping that belongs to the project, not to the agent that
 /// works the card: the session write guard does not apply.
-pub(super) fn save_task_planning(
+pub(in crate::business) fn save_task_planning(
     shared: &Path,
     project_dir: &Path,
     task: &TaskFile,
@@ -37,7 +39,7 @@ pub(super) fn save_task_planning(
     save_task(shared, project_dir, task)
 }
 
-pub(super) fn save_task_with_markdown(
+pub(in crate::business) fn save_task_with_markdown(
     shared: &Path,
     project_dir: &Path,
     task: &TaskFile,
@@ -46,7 +48,7 @@ pub(super) fn save_task_with_markdown(
     save_task_text(shared, project_dir, task, replacement).map(drop)
 }
 
-pub(super) fn save_task_expected(
+pub(in crate::business) fn save_task_expected(
     shared: &Path,
     project_dir: &Path,
     task: &TaskFile,
@@ -60,7 +62,7 @@ pub(super) fn save_task_expected(
     save_pair_locked(project_dir, &targets, &old, &new)
 }
 
-pub(super) fn confirm_external_edit(
+pub(in crate::business) fn confirm_external_edit(
     shared: &Path,
     project_dir: &Path,
     project: &crate::domain::ProjectId,
@@ -88,7 +90,7 @@ pub(super) fn confirm_external_edit(
 
 /// Like `save_task_with_markdown`, and returns the TASK.md text that was committed,
 /// with `task.history` composed in, so a caller needs no read after the commit.
-pub(super) fn save_task_text(
+pub(in crate::business) fn save_task_text(
     shared: &Path,
     project_dir: &Path,
     task: &TaskFile,
@@ -101,7 +103,7 @@ pub(super) fn save_task_text(
 }
 
 /// The two files of a task as one change of a batch.
-pub(super) fn task_pair_changes(
+pub(in crate::business) fn task_pair_changes(
     shared: &Path,
     project_dir: &Path,
     task: &TaskFile,

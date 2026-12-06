@@ -9,7 +9,8 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-use board_core::business::store::{AgentRoles, FileStore, SendRequestInput};
+use board_core::business::decisions::SendRequestInput;
+use board_core::business::store::{AgentRoles, FileStore};
 use common::{Running, demo_project, json_ok, png, run_cli};
 use serde_json::Value;
 

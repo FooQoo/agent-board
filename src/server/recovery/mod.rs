@@ -32,9 +32,9 @@ mod target;
 
 use std::sync::{Arc, OnceLock};
 
-use crate::domain::{ProjectId, RunReason, RunStateInfo};
 use crate::business::store::FileStore;
 use crate::business::store::model::TaskView;
+use crate::domain::{ProjectId, RunReason, RunStateInfo};
 use crate::runtime::RunOwner;
 use crate::server::AppState;
 use step::Step;
@@ -121,7 +121,7 @@ pub(super) fn wants(task: &TaskView, info: &RunStateInfo) -> bool {
 
 /// Whether the question of the `raised` row is still open: asked, or held until sleep ends.
 pub(super) fn question_open(files: &FileStore, project: &ProjectId, id: &str) -> bool {
-    use crate::business::store::qa::QuestionStatus;
+    use crate::business::decisions::record::QuestionStatus;
     files
         .question(project, id)
         .is_ok_and(|q| matches!(q.status, QuestionStatus::Open | QuestionStatus::Held))

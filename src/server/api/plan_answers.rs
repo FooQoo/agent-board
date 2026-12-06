@@ -14,11 +14,11 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use super::request_run::resume::{Continued, Note, ResumeError, continue_plan};
-use crate::domain::ProjectId;
-use crate::business::store::FileStore;
-use crate::business::store::qa::{PlanState, QuestionStatus, RequestStatus};
-use crate::business::store::reader::ProjectSnapshot;
+use crate::business::decisions::record::{PlanState, QuestionStatus, RequestStatus};
 use crate::business::progress::answers::{ProgressAnswer, unaccepted_answers};
+use crate::business::store::FileStore;
+use crate::business::store::reader::ProjectSnapshot;
+use crate::domain::ProjectId;
 use crate::runtime::RunOwner;
 use crate::server::AppState;
 use crate::server::store::refresh_index;
@@ -197,7 +197,7 @@ pub(in crate::server) fn sweep_plan_answers(state: &Arc<AppState>) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::business::store::qa::{
+    use crate::business::decisions::record::{
         AnswerVia, Plan, Question, QuestionView, Reply, Request, RequestView,
     };
 
@@ -254,7 +254,7 @@ mod tests {
                 cards: vec![],
                 epic_id: None,
                 failure: (state == PlanState::Failed)
-                    .then_some(crate::business::store::qa::PlanFailure::Empty),
+                    .then_some(crate::business::decisions::record::PlanFailure::Empty),
             }),
             agent_id: None,
         })

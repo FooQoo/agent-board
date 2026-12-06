@@ -2,11 +2,11 @@
 
 use serde_json::json;
 
+use crate::business::store::Reporter;
 use crate::cli::args::{StateArgs, read_reason};
 use crate::cli::{Context, Outcome};
 use crate::domain::{Actor, ChangeContext, validate_work_reason};
 use crate::error::CliError;
-use crate::business::store::Reporter;
 
 pub fn run(ctx: &mut Context, args: &StateArgs) -> Result<Outcome, CliError> {
     let state = args.state.run_state();

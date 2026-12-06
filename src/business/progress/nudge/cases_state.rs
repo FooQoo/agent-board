@@ -4,8 +4,10 @@ use chrono::{Duration, Utc};
 
 use super::cases::{Case, case};
 use super::test_support::{Scenario, progress_with};
+use crate::business::progress::{
+    EpicToClose, Progress, ProgressAnswer, ProgressRequest, ProgressTask,
+};
 use crate::domain::{Column, RunState};
-use crate::business::progress::{EpicToClose, Progress, ProgressAnswer, ProgressRequest, ProgressTask};
 
 /// The table's only task, for a case to change.
 pub(super) fn task(p: &mut Progress) -> &mut ProgressTask {

@@ -7,8 +7,8 @@ use super::Recovery;
 use super::journal::{Journal, Phase, hashes};
 use super::paths::{journal_dir, read_pair, validate_targets};
 use super::stage::{Fault, Stage, point, replace};
-use crate::error::CliError;
 use crate::business::store::io::{sync_dir, write_error};
+use crate::error::CliError;
 
 /// Resolve all journals before publishing state. Hash conflicts leave every
 /// conflicting pair untouched and return file_error. Recovery is repeatable.

@@ -85,7 +85,8 @@ impl crate::business::store::FileStore {
         project: &crate::domain::ProjectId,
         id: i64,
     ) -> Result<Option<String>, CliError> {
-        let task = crate::business::store::reader::read_task_strict(self.shared_dir(), project, id)?;
+        let task =
+            crate::business::store::reader::read_task_strict(self.shared_dir(), project, id)?;
         if task.assignee != crate::domain::Assignee::Ai {
             return Ok(None);
         }

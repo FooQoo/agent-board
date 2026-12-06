@@ -4,8 +4,8 @@
 use chrono::Duration;
 
 use super::{Facts, Finding, Lang};
-use crate::domain::{Assignee, Column, RunState};
 use crate::business::progress::{Progress, ProgressTask};
+use crate::domain::{Assignee, Column, RunState};
 
 /// A running task with no history for this long may have stopped.
 pub use crate::business::progress::STALE_RUNNING_MINUTES;

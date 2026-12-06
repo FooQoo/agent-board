@@ -41,10 +41,10 @@ use super::{
 use crate::domain::{Assignee, Column, ProjectId, RunState};
 use crate::error::CliError;
 
-pub(in crate::business::store::ops) use connect::fresh_connection_locked;
+pub(in crate::business) use connect::fresh_connection_locked;
 pub use epic_assign::{AgentRef, EpicAssignReport, EpicAssignRow, EpicAssignState};
 pub use guard::{SessionWrites, enter_session_writes};
-pub(in crate::business::store::ops) use guard::{
+pub(in crate::business) use guard::{
     check_session_write, check_session_write_without_touch, ensure_session_may_write, exempt,
     new_task_agent_id_locked, session_request_locked,
 };
@@ -56,10 +56,10 @@ pub use orchestrator_approve::{
 };
 pub use planning_agent::PlanningAgent;
 pub(crate) use registry::registered_agents;
-pub(in crate::business::store::ops) use registry::{ensure_agent_live_locked, resolve_agent_id_locked};
+pub(in crate::business) use registry::{ensure_agent_live_locked, resolve_agent_id_locked};
 use revoke::{kept, revoke_where};
 pub use roles::AgentRole;
 pub use run_cards::RunCards;
 pub(crate) use store::digest_of;
 use store::*;
-pub(in crate::business::store::ops) use store::{authorize_locked, authorize_locked_without_touch};
+pub(in crate::business) use store::{authorize_locked, authorize_locked_without_touch};

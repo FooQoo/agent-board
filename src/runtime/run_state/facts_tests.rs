@@ -5,10 +5,10 @@ use rusqlite::Connection;
 use std::num::NonZeroU32;
 
 use super::facts::{CardKey, open_read_only, read_facts};
+use crate::business::store::{AgentRoles, FileStore};
 use crate::domain::{
     Assignee, CardFacts, Column, Policy, ProjectId, RunFacts, RunReason, RunState, derive_run_state,
 };
-use crate::business::store::{AgentRoles, FileStore};
 use crate::runtime::RuntimeStore;
 
 pub(super) struct Db {

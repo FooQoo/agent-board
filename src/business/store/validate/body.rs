@@ -1,9 +1,9 @@
 //! Checks of the TASK.md and EPIC.md text, and the question and answer text rules.
 
 use super::Defect;
+use crate::business::store::frontmatter;
 use crate::domain::{MAX_ANSWER_TEXT_CHARS, MAX_QUESTION_CHARS};
 use crate::error::CliError;
-use crate::business::store::frontmatter;
 
 /// The TASK.md written when a task is created without a body.
 pub fn task_template() -> String {

@@ -4,11 +4,11 @@
 use serde_json::json;
 
 use super::{Printed, invalid};
+use crate::business::decisions::{Accepted, RequestImage, SendRequestInput};
 use crate::cli::Context;
 use crate::cli::args::{MessageAcceptArgs, MessageAckArgs, MessageSendArgs, read_reason};
 use crate::domain::Actor;
 use crate::error::{CliError, FileAction};
-use crate::business::store::{Accepted, RequestImage, SendRequestInput};
 
 fn read_image(path: &std::path::Path) -> Result<RequestImage, CliError> {
     let bytes = std::fs::read(path).map_err(|e| CliError::FileError {
@@ -64,8 +64,9 @@ pub(super) fn send(ctx: &Context, args: &MessageSendArgs) -> Result<Printed, Cli
 }
 
 pub(super) fn accept(ctx: &Context, args: &MessageAcceptArgs) -> Result<Printed, CliError> {
-    let _session =
-        crate::business::store::enter_session_writes(crate::agent::connection_store::load_write_secret);
+    let _session = crate::business::store::enter_session_writes(
+        crate::agent::connection_store::load_write_secret,
+    );
     let accepted =
         ctx.files
             .accept_message(ctx.project_id()?, &args.id, Actor::Ai, ctx.clock.now())?;
@@ -84,8 +85,9 @@ pub(super) fn accept(ctx: &Context, args: &MessageAcceptArgs) -> Result<Printed,
 }
 
 pub(super) fn ack(ctx: &Context, args: &MessageAckArgs) -> Result<Printed, CliError> {
-    let _session =
-        crate::business::store::enter_session_writes(crate::agent::connection_store::load_write_secret);
+    let _session = crate::business::store::enter_session_writes(
+        crate::agent::connection_store::load_write_secret,
+    );
     let (request, changed) =
         ctx.files
             .acknowledge_note(ctx.project_id()?, &args.id, Actor::Ai, ctx.clock.now())?;

@@ -1,8 +1,8 @@
+use crate::business::store::model::TaskView;
+use crate::business::store::reader::AllSnapshots;
 use crate::cli::args::LsArgs;
 use crate::cli::{Context, Outcome};
 use crate::clock::format_utc;
-use crate::business::store::model::TaskView;
-use crate::business::store::reader::AllSnapshots;
 use crate::{
     domain::{Column, VersionFilter},
     error::CliError,

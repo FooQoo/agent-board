@@ -3,13 +3,14 @@
 
 use std::path::PathBuf;
 
-use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
-use board_core::error::CliError;
-use board_core::business::store::message::MessageKind;
+use board_core::business::decisions::message::MessageKind;
+use board_core::business::decisions::record::{AnswerVia, QuestionKind};
+use board_core::business::decisions::{AnswerItem, AskInput, AskQuestion, SendRequestInput};
+use board_core::business::store::FileStore;
 use board_core::business::store::model::Choice;
 use board_core::business::store::notify::SettledPlace;
-use board_core::business::store::qa::{AnswerVia, QuestionKind};
-use board_core::business::store::{AnswerItem, AskInput, AskQuestion, FileStore, SendRequestInput};
+use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
+use board_core::error::CliError;
 use chrono::Utc;
 
 struct Fixture {

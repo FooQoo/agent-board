@@ -6,29 +6,13 @@
 //! the body save cannot interleave with another writer. Direct editor saves
 //! do not take the lock.
 
-mod acceptance_check;
-mod assignment;
-mod move_task;
-
-mod attachment;
-mod completion;
-mod epic;
-mod history_event;
+pub(in crate::business) mod assignment;
+pub(in crate::business) mod attachment;
+pub(in crate::business) mod history_event;
 mod onboarding;
-mod qa;
-mod ready;
-mod release_doc;
-mod release_notes;
-mod request_create;
 mod run_state;
-mod save;
-mod send;
-mod send_group;
-mod task;
-mod text;
-mod version;
-mod version_names;
-mod version_plan;
+pub(in crate::business) mod save;
+pub(in crate::business) mod text;
 
 pub(crate) use assignment::{AgentRecord, registered_agents};
 pub use assignment::{
@@ -38,24 +22,15 @@ pub use assignment::{
     OrchestratorView, PlanningAgent, RunCards, RunScope, RunsBoardWork, STALE_RUN_SECONDS,
     SessionWrites, Verified, enter_session_writes,
 };
-use qa::task_waits;
-pub use qa::{
-    Accepted, AnswerItem, AskInput, AskQuestion, FiledApproval, RequestImage, SendRequestInput,
-};
-pub use release_doc::ReleaseDoc;
 pub use run_state::{Reporter, RunReport};
-pub use send::EpicSent;
-pub use send_group::GroupSent;
-pub use task::{
-    DeleteScope, EditTarget, EditText, ImageChanges, MAX_RESULTS, RecordedResult, ResultInput,
-    TaskCreate, TaskEdit,
-};
-pub use version::{EpicVersionSet, ProjectVersions, VersionChoice};
-pub use version_plan::{EpicVersionPlan, EpicVersionScope, SkipReason};
 
-use self::history_event::{HistoryKind, Transition, reason_or_default, transition_event};
-use self::save::{save_task, save_task_planning, save_task_text, save_task_with_markdown};
-use self::text::{write_parts, write_text};
+pub(in crate::business) use self::history_event::{
+    HistoryKind, Transition, reason_or_default, transition_event,
+};
+pub(in crate::business) use self::save::{
+    save_task, save_task_planning, save_task_text, save_task_with_markdown,
+};
+pub(in crate::business) use self::text::{write_parts, write_text};
 
 use std::path::{Path, PathBuf};
 
@@ -72,7 +47,7 @@ use crate::domain::{Column, ProjectId};
 use crate::error::CliError;
 
 /// A timestamp as it is stored: UTC, second precision.
-pub(super) fn stamp(now: DateTime<Utc>) -> DateTime<Utc> {
+pub(in crate::business) fn stamp(now: DateTime<Utc>) -> DateTime<Utc> {
     parse_utc(&format_utc(now)).unwrap_or(now)
 }
 
@@ -88,7 +63,7 @@ pub(crate) fn lock_project(
     Ok((dir, lock))
 }
 
-pub(super) fn save_project(
+pub(in crate::business) fn save_project(
     shared: &Path,
     project_dir: &Path,
     file: &ProjectFile,
@@ -99,7 +74,11 @@ pub(super) fn save_project(
 
 /// The position after the last unarchived task of a lane, read from the files.
 /// Tasks whose `task.json` is broken are not counted.
-pub(super) fn lane_end(shared: &Path, project: &ProjectId, lane: Column) -> Result<i64, CliError> {
+pub(in crate::business) fn lane_end(
+    shared: &Path,
+    project: &ProjectId,
+    lane: Column,
+) -> Result<i64, CliError> {
     let project_dir = layout::project_dir(shared, project);
     let mut last = 0;
     for task_id in reader::task_ids(&project_dir)? {

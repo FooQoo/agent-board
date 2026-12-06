@@ -1,9 +1,9 @@
 //! A connection the board opens for a session it launches: no code, origin `board`, replaces an
 //! earlier connection, and is revoked when the run ends.
 
+use board_core::business::store::{ConnectionView, FileStore};
 use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState};
 use board_core::error::CliError;
-use board_core::business::store::{ConnectionView, FileStore};
 use chrono::{DateTime, TimeZone, Utc};
 
 fn t0() -> DateTime<Utc> {

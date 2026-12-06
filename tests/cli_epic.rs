@@ -6,8 +6,8 @@ mod common;
 
 use std::path::Path;
 
-use board_core::domain::ProjectId;
 use board_core::business::store::FileStore;
+use board_core::domain::ProjectId;
 use common::{
     connect_default_agent, demo_project, json_error, json_ok, png, run_cli, run_cli_with_connection,
 };

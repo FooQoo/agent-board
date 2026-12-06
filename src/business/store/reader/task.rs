@@ -10,8 +10,7 @@ use std::path::Path;
 
 use chrono::{DateTime, Utc};
 
-use crate::domain::ProjectId;
-use crate::error::CliError;
+use crate::business::decisions::record::{self, QaIndex};
 use crate::business::store::frontmatter;
 use crate::business::store::history::{ParseMode, parse_task};
 use crate::business::store::io;
@@ -20,9 +19,10 @@ use crate::business::store::lock::WriteLock;
 use crate::business::store::model::{
     EpicView, Problem, ResultPlanView, TaskEpic, TaskFile, TaskMetadata, TaskView,
 };
-use crate::business::store::qa::{self, QaIndex};
 use crate::business::store::transaction;
 use crate::business::store::validate;
+use crate::domain::ProjectId;
+use crate::error::CliError;
 
 /// A task that was read leniently: its view and the defects of its text.
 pub(crate) struct TaskLoad {
@@ -292,6 +292,6 @@ pub(crate) fn read_task_locked(
     let agents = crate::business::store::ops::registered_agents(shared, &project_dir);
     super::snapshot::fill_card_agent(&mut view, &agents);
     attach_epic(&mut view, &read_epics(shared, &project_dir).0);
-    qa::apply(&mut view, &QaIndex::load(shared, &project_dir)?);
+    record::apply(&mut view, &QaIndex::load(shared, &project_dir)?);
     Ok(view)
 }

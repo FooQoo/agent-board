@@ -6,11 +6,11 @@
 use std::path::Path;
 
 use super::hook_state;
-use crate::clock::{Clock, SystemClock};
-use crate::domain::{ProjectId, validate_project_name};
-use crate::business::store::FileStore;
 use crate::business::progress::nudge::{self, Facts, Kind, Lang, RULES};
 use crate::business::progress::{self, Include};
+use crate::business::store::FileStore;
+use crate::clock::{Clock, SystemClock};
+use crate::domain::{ProjectId, validate_project_name};
 
 /// The fields of a Stop event's input the rules use.
 #[derive(serde::Deserialize, Default)]

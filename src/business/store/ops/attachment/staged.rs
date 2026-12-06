@@ -14,7 +14,7 @@ use crate::error::CliError;
 
 /// An image change set that is checked and staged before anything is
 /// committed: new files are written, the removed files stay where they are.
-pub(in crate::business::store::ops) struct StagedImages {
+pub(in crate::business) struct StagedImages {
     /// The task's images once the change set is committed.
     pub attachments: Vec<Attachment>,
     written: Vec<(String, PathBuf)>,
@@ -55,7 +55,7 @@ impl StagedImages {
 /// files, and return the resulting list. A new ID may not reuse the ID of a
 /// removed image, because both share one file path until the commit. On an
 /// error the files written so far are removed again.
-pub(in crate::business::store::ops) fn stage_images(
+pub(in crate::business) fn stage_images(
     shared: &Path,
     project_dir: &Path,
     task: &TaskFile,

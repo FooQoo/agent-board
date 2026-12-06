@@ -2,10 +2,10 @@
 //! command: it needs a terminal, so a connected agent is refused and nothing changes. Every test
 //! runs the real binary against a temporary data area.
 
-use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
 use board_core::business::store::FileStore;
 use board_core::business::store::model::{NewEpic, TaskView};
 use board_core::business::store::validate::EpicId;
+use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
 use chrono::{DateTime, TimeZone, Utc};
 use serde_json::Value;
 

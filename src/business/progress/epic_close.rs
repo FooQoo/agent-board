@@ -1,10 +1,10 @@
 //! `epicsToClose`: epics whose tasks are all Done while `EPIC.md` still has an unchecked
 //! reference condition. The text comes from the snapshot; a missing file reads as empty.
 
-use crate::domain::{Column, is_open_ended_epic};
 use crate::business::store::layout;
 use crate::business::store::onboarding_model::is_onboarding_sample;
 use crate::business::store::reader::ProjectSnapshot;
+use crate::domain::{Column, is_open_ended_epic};
 
 use super::EpicToClose;
 

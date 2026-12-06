@@ -4,8 +4,9 @@
 use std::fs;
 use std::path::PathBuf;
 
+use board_core::business::store::FileStore;
+use board_core::business::versions::VersionChoice;
 use board_core::domain::{Actor, Assignee, NewTask, ProjectId};
-use board_core::business::store::{FileStore, VersionChoice};
 use chrono::{DateTime, TimeZone, Utc};
 
 fn at(day: u32) -> DateTime<Utc> {
@@ -126,7 +127,7 @@ fn adding_creates_the_file_from_the_template_and_never_overwrites_one() {
     let file = f.release().join("v1.8.0.md");
     assert_eq!(
         fs::read_to_string(&file).unwrap(),
-        board_core::business::store::releases::STANDARD_TEMPLATE
+        board_core::business::versions::releases::STANDARD_TEMPLATE
     );
 
     // Someone writes the release document; listing the version again keeps it.

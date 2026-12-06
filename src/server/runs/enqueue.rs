@@ -4,8 +4,8 @@
 //! calls it before the lock that serializes starts. [`enqueue_prepared`] then builds the first
 //! message with the notes still waiting, registers the run in one transaction, and queues it.
 
+use crate::business::decisions::record::DeliveryWay;
 use crate::business::store::FileStore;
-use crate::business::store::qa::DeliveryWay;
 use crate::runtime::{CardRunRecord, NewWork, RuntimeError, WorkId, WorkKind};
 use crate::server::AppState;
 

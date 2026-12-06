@@ -12,9 +12,9 @@ use std::time::Duration;
 
 use super::AppState;
 use super::run_state_cache::ProjectStates;
-use crate::domain::ProjectId;
 use crate::business::store::FileStore;
 use crate::business::store::projection::{ChangeSet, Facet, Resource, ResourceChange, ResourceId};
+use crate::domain::ProjectId;
 use crate::runtime::run_state::{derive_cards, read_epic_run_keys, read_facts};
 
 /// The longest wait between two sweeps.

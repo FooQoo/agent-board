@@ -5,9 +5,9 @@
 //! when the assignee has no tool. A card in the Backlog or Done, or archived, starts no run: its
 //! notes wait for its next run.
 
-use crate::domain::{Assignee, ProjectId, RunState};
 use crate::business::store::FileStore;
 use crate::business::store::bindings::resolve_project;
+use crate::domain::{Assignee, ProjectId, RunState};
 use crate::runtime::WorkId;
 use crate::runtime::scheduler::Provider;
 use crate::server::AppState;

@@ -7,9 +7,9 @@ use std::path::PathBuf;
 use std::sync::{Arc, Barrier, mpsc};
 use std::time::Duration;
 
+use board_core::business::store::FileStore;
 use board_core::domain::{Actor, Assignee, NewTask, ProjectId};
 use board_core::error::CliError;
-use board_core::business::store::FileStore;
 use board_core::foundation::lock::WriteLock;
 use chrono::{TimeZone, Utc};
 

@@ -7,13 +7,15 @@ use serde_json::{Value, json};
 use super::{notify, started_by_board};
 use crate::agent::message_wait::{MessageWaitEnd, wait_for_questions};
 use crate::agent::orchestrator_identity as identity;
+use crate::business::decisions::record::{
+    APPROVAL_LIFETIME_SECONDS, APPROVE, Question, REFUSED_BOARD_SESSION,
+};
 use crate::cli::args::OrchestrateRequestArgs;
 use crate::cli::commands::message::{data_dir, ensure_serving};
 use crate::cli::run::{fail, write_text};
 use crate::cli::{Context, Env, output};
 use crate::domain::{Actor, ProjectId};
 use crate::error::CliError;
-use crate::business::store::qa::{APPROVAL_LIFETIME_SECONDS, APPROVE, Question, REFUSED_BOARD_SESSION};
 
 /// The exit code of a wait that ran out of time, or of a request that expired.
 const EXIT_TIMEOUT: i32 = 5;

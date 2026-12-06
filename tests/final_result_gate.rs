@@ -3,10 +3,12 @@
 //! `final_result_held`. The person's answer removes the conditions and records the result,
 //! lets the agent continue, or stops the run.
 
+use board_core::business::decisions::AnswerItem;
+use board_core::business::decisions::record::{AnswerVia, QuestionStatus};
+use board_core::business::results::ResultInput;
+use board_core::business::store::FileStore;
 use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, ResultKind};
 use board_core::error::CliError;
-use board_core::business::store::qa::{AnswerVia, QuestionStatus};
-use board_core::business::store::{AnswerItem, FileStore, ResultInput};
 use chrono::{DateTime, TimeZone, Utc};
 
 const TWO_CONDITIONS: &str = "---\nacceptance:\n  - id: AC-1\n    text: First\n    done: false\n  - id: AC-2\n    text: Second\n    done: false\n---\n\nBody\n";

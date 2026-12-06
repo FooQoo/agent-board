@@ -1,10 +1,11 @@
 //! Asking and answering project questions in tests.
 #![allow(dead_code)]
 
-use board_core::domain::{Actor, ProjectId};
+use board_core::business::decisions::record::{AnswerVia, Question};
+use board_core::business::decisions::{AnswerItem, AskInput, AskQuestion};
+use board_core::business::store::FileStore;
 use board_core::business::store::model::Choice;
-use board_core::business::store::qa::{AnswerVia, Question};
-use board_core::business::store::{AnswerItem, AskInput, AskQuestion, FileStore};
+use board_core::domain::{Actor, ProjectId};
 
 pub fn choices(pairs: &[(&str, &str)]) -> Vec<Choice> {
     pairs
@@ -30,7 +31,7 @@ pub fn ask(
             AskInput {
                 held: false,
                 urgent: None,
-                kind: board_core::business::store::qa::QuestionKind::Decision,
+                kind: board_core::business::decisions::record::QuestionKind::Decision,
                 actor: Actor::Ai,
                 questions: vec![AskQuestion {
                     body: body.into(),
@@ -84,7 +85,7 @@ pub fn ask_choices(
             AskInput {
                 held: false,
                 urgent: None,
-                kind: board_core::business::store::qa::QuestionKind::Decision,
+                kind: board_core::business::decisions::record::QuestionKind::Decision,
                 actor: Actor::Ai,
                 questions: vec![AskQuestion {
                     body: body.into(),

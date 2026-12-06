@@ -13,7 +13,7 @@ use crate::business::store::validate;
 /// Read every epic folder. An epic whose `epic.json` is defective is left out
 /// and reported in `problems`; its folder is never changed. A defect in
 /// EPIC.md is reported while the document text is still returned.
-pub(in crate::business::store) fn read_epics(
+pub(in crate::business) fn read_epics(
     shared: &Path,
     project_dir: &Path,
 ) -> (Vec<EpicView>, Vec<Problem>) {

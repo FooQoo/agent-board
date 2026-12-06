@@ -1,9 +1,9 @@
 //! The notes that go into the first instruction of a session the board starts: every note of
 //! the card that has not been delivered yet.
 
-use crate::domain::ProjectId;
+use crate::business::decisions::record::{NoteState, RequestStatus, RequestView};
 use crate::business::store::FileStore;
-use crate::business::store::qa::{NoteState, RequestStatus, RequestView};
+use crate::domain::ProjectId;
 
 /// The notes of the card that wait for delivery, oldest first.
 pub(crate) fn pending_notes(
@@ -27,9 +27,9 @@ pub(crate) fn pending_notes(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::business::decisions::SendRequestInput;
+    use crate::business::decisions::record::DeliveryWay;
     use crate::domain::{Actor, Assignee, NewTask};
-    use crate::business::store::SendRequestInput;
-    use crate::business::store::qa::DeliveryWay;
     use chrono::Utc;
 
     #[test]

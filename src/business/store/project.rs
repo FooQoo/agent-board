@@ -238,11 +238,11 @@ impl FileStore {
         };
         let had_content = !reader::task_ids(&dir)?.is_empty()
             || has_entries(layout::epics_dir(&dir))
-            || has_entries(crate::business::store::qa::qa_dir(&dir));
+            || has_entries(crate::business::decisions::record::qa_dir(&dir));
         for folder in [
             layout::tasks_dir(&dir),
             layout::epics_dir(&dir),
-            crate::business::store::qa::qa_dir(&dir),
+            crate::business::decisions::record::qa_dir(&dir),
         ] {
             let label = layout::shared_label(shared, &folder);
             let trash = dir.join(format!(

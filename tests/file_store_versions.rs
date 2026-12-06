@@ -4,10 +4,11 @@
 use std::fs;
 use std::path::PathBuf;
 
-use board_core::domain::{Actor, Assignee, NewTask, ProjectId};
+use board_core::business::store::FileStore;
 use board_core::business::store::model::{NewEpic, TaskView};
 use board_core::business::store::validate::EpicId;
-use board_core::business::store::{FileStore, VersionChoice};
+use board_core::business::versions::VersionChoice;
+use board_core::domain::{Actor, Assignee, NewTask, ProjectId};
 use chrono::{DateTime, TimeZone, Utc};
 use serde_json::Value;
 

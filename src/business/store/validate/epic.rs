@@ -6,8 +6,8 @@ use std::str::FromStr;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use super::{Defect, defect, is_hex32};
-use crate::error::CliError;
 use crate::business::store::model::EpicFile;
+use crate::error::CliError;
 
 /// An EPIC-ID in canonical form: `[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*`, 1 to 64
 /// characters. `FromStr` accepts only the canonical form; `normalize` folds

@@ -12,10 +12,10 @@ use std::ffi::OsString;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
+use crate::business::store::FileStore;
 use crate::clock::{Clock, SystemClock};
 use crate::domain::{ProjectId, ProjectMeta};
 use crate::error::CliError;
-use crate::business::store::FileStore;
 
 /// The project a command was told to work on, resolved once from `--project`
 /// before the command runs. The ID, not the name, is used from then on, so a

@@ -1,15 +1,15 @@
 //! The write guard (AC-1 to AC-3 of the task protection): every AI task has an agent, and from
 //! Doing onward only a session connected as that agent can change it.
 
+use board_core::business::decisions::{AskInput, AskQuestion};
+use board_core::business::results::ResultInput;
+use board_core::business::store::session_secret::load_secret;
+use board_core::business::store::{FileStore, NewOrchestrator, enter_session_writes};
 use board_core::domain::{
     Actor, Assignee, AttachmentInput, ChangeContext, Column, NewTask, ProjectId, ResultKind,
     RunState,
 };
 use board_core::error::CliError;
-use board_core::business::store::session_secret::load_secret;
-use board_core::business::store::{
-    AskInput, AskQuestion, FileStore, NewOrchestrator, ResultInput, enter_session_writes,
-};
 use chrono::{DateTime, TimeZone, Utc};
 use std::sync::Mutex;
 
@@ -125,7 +125,10 @@ fn every_ai_task_gets_the_first_agent_and_a_person_task_gets_none() {
     let ai2 = fx.task(Assignee::Ai);
     let agents = fx.store.list_agents(&fx.project).unwrap();
     assert_eq!(agents.len(), 1);
-    assert_eq!(agents[0].roles, board_core::business::store::AgentRoles::BOTH);
+    assert_eq!(
+        agents[0].roles,
+        board_core::business::store::AgentRoles::BOTH
+    );
     assert_eq!(agents[0].name, "エージェント");
     let id = agents[0].id.clone();
     for task in [ai, ai2] {
@@ -431,10 +434,9 @@ fn only_the_assigned_agents_connection_may_write_from_doing_onward() {
     let project_dir =
         board_core::business::store::layout::project_dir(fx.store.shared_dir(), &fx.project);
     std::fs::write(
-        board_core::business::store::layout::task_md(&board_core::business::store::layout::task_dir(
-            &project_dir,
-            unrelated,
-        )),
+        board_core::business::store::layout::task_md(
+            &board_core::business::store::layout::task_dir(&project_dir, unrelated),
+        ),
         "not valid task frontmatter",
     )
     .unwrap();
@@ -675,7 +677,7 @@ fn refused_multi_task_question_does_not_touch_connection_or_write_questions() {
                 actor: Actor::Ai,
                 held: false,
                 urgent: None,
-                kind: board_core::business::store::qa::QuestionKind::Decision,
+                kind: board_core::business::decisions::record::QuestionKind::Decision,
                 questions: vec![AskQuestion {
                     body: "Which approach?".into(),
                     choices: Vec::new(),

@@ -4,13 +4,13 @@
 use std::fs;
 use std::path::Path;
 
-use crate::error::CliError;
 use crate::business::store::io;
 use crate::business::store::layout;
 use crate::business::store::model::{TaskFile, TaskMetadata};
+use crate::error::CliError;
 
 /// An image a new task is created with: its file name in `assets/` and its bytes.
-pub(in crate::business::store::ops) struct NewAsset<'a> {
+pub(in crate::business) struct NewAsset<'a> {
     pub file_name: String,
     pub bytes: &'a [u8],
 }
@@ -19,7 +19,7 @@ pub(in crate::business::store::ops) struct NewAsset<'a> {
 /// `assets` are written into `tasks/.new-<random>/`, which one rename makes `tasks/<id>/`. A
 /// failure removes the staging folder, so the task is never seen half created. The caller holds
 /// the lock and has reserved the number.
-pub(in crate::business::store::ops) fn create_task_folder(
+pub(in crate::business) fn create_task_folder(
     shared: &Path,
     project_dir: &Path,
     task: &TaskFile,
@@ -73,7 +73,7 @@ pub(in crate::business::store::ops) fn create_task_folder(
 
 /// Remove the folder of task `id`. It is renamed to `tasks/.deleting-<random>` first, so a failure
 /// while its files are removed leaves no half-deleted task behind; the caller holds the lock.
-pub(in crate::business::store::ops) fn delete_task_folder(
+pub(in crate::business) fn delete_task_folder(
     shared: &Path,
     project_dir: &Path,
     id: i64,

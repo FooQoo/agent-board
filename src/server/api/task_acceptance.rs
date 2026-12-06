@@ -9,8 +9,8 @@ use axum::response::Response;
 use serde::Deserialize;
 
 use super::parse_task_id;
+use crate::business::results::ResultInput;
 use crate::domain::ResultKind;
-use crate::business::store::ResultInput;
 use crate::server::AppState;
 use crate::server::acceptance::{AcceptanceInput, set_project_task_acceptance};
 use crate::server::request::StrictJson;

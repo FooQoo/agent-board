@@ -7,7 +7,7 @@ use super::*;
 /// because that session works on its own card only. A connection that has shown no activity
 /// for [`STALE_RUN_SECONDS`] does not count, because the next stale-run sweep would pause the
 /// run again.
-pub(in crate::business::store::ops) fn fresh_connection_locked(
+pub(in crate::business) fn fresh_connection_locked(
     shared: &std::path::Path,
     project_dir: &std::path::Path,
     agent_id: &str,

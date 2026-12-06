@@ -5,12 +5,12 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::str::FromStr;
 
-use crate::domain::{ProjectId, ProjectMeta};
-use crate::error::CliError;
 use crate::business::store::io;
 use crate::business::store::layout;
 use crate::business::store::model::{ProjectFile, WorkspaceFile};
 use crate::business::store::validate;
+use crate::domain::{ProjectId, ProjectMeta};
+use crate::error::CliError;
 
 /// The project folder, or `project_not_found` when it does not exist.
 pub fn project_dir_checked(shared: &Path, id: &ProjectId) -> Result<PathBuf, CliError> {

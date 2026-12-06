@@ -2,11 +2,11 @@
 //! makes of the state, that a task that has run never goes back to idle, and that a person's
 //! task stays idle.
 
+use board_core::business::store::FileStore;
 use board_core::domain::{
     Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState, check_state_change,
 };
 use board_core::error::CliError;
-use board_core::business::store::FileStore;
 use chrono::{TimeZone, Utc};
 
 fn now() -> chrono::DateTime<Utc> {

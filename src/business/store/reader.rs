@@ -12,7 +12,7 @@ mod project;
 mod snapshot;
 mod task;
 
-pub(in crate::business::store) use self::epics::*;
+pub(in crate::business) use self::epics::*;
 pub(crate) use self::files::*;
 pub use self::project::*;
 pub use self::snapshot::*;

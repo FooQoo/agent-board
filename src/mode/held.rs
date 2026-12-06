@@ -10,10 +10,10 @@ use std::path::Path;
 use chrono::Utc;
 
 use super::{ModeKind, current, data_dir_of};
+use crate::business::decisions::record::{MessageState, message_ids, read_message};
+use crate::business::store::FileStore;
 use crate::domain::ProjectId;
 use crate::error::CliError;
-use crate::business::store::FileStore;
-use crate::business::store::qa::{MessageState, message_ids, read_message};
 
 /// Release the project's held questions if it is not asleep now. Returns the IDs released, in
 /// the order they were held; empty when asleep or when nothing is held.
@@ -37,7 +37,7 @@ pub fn held_ids(shared: &Path, project: &ProjectId) -> Vec<String> {
         .filter(|id| {
             matches!(
                 read_message(shared, &project_dir, id),
-                Ok(crate::business::store::qa::Message::Question(q)) if q.state() == MessageState::Held
+                Ok(crate::business::decisions::record::Message::Question(q)) if q.state() == MessageState::Held
             )
         })
         .collect()

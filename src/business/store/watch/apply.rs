@@ -8,10 +8,10 @@ use std::time::Duration;
 use tokio::time::Instant;
 
 use super::Target;
-use crate::domain::ProjectId;
 use crate::business::store::FileStore;
 use crate::business::store::index::ProjectIndex;
 use crate::business::store::projection::ChangeSink;
+use crate::domain::ProjectId;
 
 /// How long a project waits to be read again after its reload found another writer
 /// holding the lock past the wait.

@@ -3,12 +3,12 @@
 use super::events::{Events, ids_of};
 use super::{data_dir, input, notify};
 use crate::agent::message_wait::{MessageWaitEnd, read_questions, wait_for_questions};
+use crate::business::decisions::record::MessageState;
 use crate::cli::Context;
 use crate::cli::Env;
 use crate::cli::args::{MessageAskArgs, MessageWaitArgs};
 use crate::cli::run::fail;
 use crate::error::CliError;
-use crate::business::store::qa::MessageState;
 
 /// The exit code of a wait that ran out of time; the questions stay open.
 pub const EXIT_TIMEOUT: i32 = 5;
@@ -83,8 +83,9 @@ fn wait_and_print(
 }
 
 pub(super) fn ask(ctx: &mut Context, env: &mut Env, args: &MessageAskArgs) -> i32 {
-    let _session =
-        crate::business::store::enter_session_writes(crate::agent::connection_store::load_write_secret);
+    let _session = crate::business::store::enter_session_writes(
+        crate::agent::connection_store::load_write_secret,
+    );
     let prepared = (|| {
         let project = ctx.project_id()?.clone();
         // In sleep mode nothing reaches the board, the notifications, or the chat.

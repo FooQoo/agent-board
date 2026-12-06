@@ -7,13 +7,13 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use super::request_plan_detail::{CreatedByPlan, created_during};
-use crate::clock;
-use crate::domain::ProjectId;
-use crate::business::store::FileStore;
-use crate::business::store::qa::{
+use crate::business::decisions::record::{
     MessageView, Plan, PlanFailure, PlanState, QuestionStatus, QuestionView, RequestStatus,
     RequestView,
 };
+use crate::business::store::FileStore;
+use crate::clock;
+use crate::domain::ProjectId;
 use crate::runtime::EndedPlanRun;
 use crate::server::AppState;
 use crate::server::store::{refresh_index, with_files};
@@ -260,8 +260,8 @@ mod tests {
         assert_eq!(closed.state, PlanState::Failed);
     }
 
-    fn question(id: &str, request: Option<&str>) -> crate::business::store::qa::Question {
-        crate::business::store::qa::Question {
+    fn question(id: &str, request: Option<&str>) -> crate::business::decisions::record::Question {
+        crate::business::decisions::record::Question {
             id: id.into(),
             body: "Which?".into(),
             tasks: vec![],
@@ -282,18 +282,18 @@ mod tests {
     fn only_the_open_decisions_of_the_request_keep_its_plan_waiting() {
         let at = clock::now();
         let mut answered = question("Q-4", Some("Q-1"));
-        answered.reply = Some(crate::business::store::qa::Reply {
+        answered.reply = Some(crate::business::decisions::record::Reply {
             choice: None,
             text: Some("Yes.".into()),
             images: vec![],
-            via: crate::business::store::qa::AnswerVia::Ui,
+            via: crate::business::decisions::record::AnswerVia::Ui,
             at,
             accepted_at: None,
         });
         let mut withdrawn = question("Q-5", Some("Q-1"));
         withdrawn.withdrawn_at = Some(at);
         let mut notice = question("Q-6", Some("Q-1"));
-        notice.kind = crate::business::store::qa::QuestionKind::Notice;
+        notice.kind = crate::business::decisions::record::QuestionKind::Notice;
         let mut held = question("Q-7", Some("Q-1"));
         held.held_at = Some(at);
         let views: Vec<QuestionView> = [

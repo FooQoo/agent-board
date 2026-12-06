@@ -4,8 +4,8 @@ use std::path::PathBuf;
 
 use serde::Serialize;
 
-use crate::domain::Attachment;
 use crate::business::store::validate::EpicId;
+use crate::domain::Attachment;
 
 /// The owner of an image: a task (task) or an epic.
 #[derive(Debug, Clone, PartialEq, Eq)]

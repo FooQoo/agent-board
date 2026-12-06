@@ -90,17 +90,19 @@ pub fn project_version(project_dir: &Path) -> String {
             }
         }
     }
-    for folder in child_folders(&super::qa::qa_dir(project_dir)) {
-        let path = super::qa::message_file(&folder);
+    for folder in child_folders(&crate::business::decisions::record::qa_dir(project_dir)) {
+        let path = crate::business::decisions::record::message_file(&folder);
         if path.is_file() {
             items.push(content_item(project_dir, &path));
         }
-        for path in child_files(&super::qa::attachments_dir(&folder)) {
+        for path in child_files(&crate::business::decisions::record::attachments_dir(
+            &folder,
+        )) {
             items.push((layout::project_label(project_dir, &path), None));
         }
     }
     // The version names count, not the files' contents: the Docs are not board data.
-    for name in super::releases::listed_versions(project_dir) {
+    for name in crate::business::versions::releases::listed_versions(project_dir) {
         items.push((format!("docs/release/{name}.md"), None));
     }
     items.sort_by(|a, b| a.0.cmp(&b.0));

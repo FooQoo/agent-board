@@ -2,9 +2,9 @@
 
 use clap::{Args, Subcommand};
 
+use crate::business::versions::VersionChoice;
 use crate::domain::validate_version_name;
 use crate::error::CliError;
-use crate::business::store::VersionChoice;
 
 #[derive(Args, Debug)]
 pub struct ReleaseArgs {

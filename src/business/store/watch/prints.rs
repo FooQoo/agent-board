@@ -7,8 +7,8 @@ use std::fs;
 use std::path::Path;
 use std::time::SystemTime;
 
-use crate::domain::ProjectId;
 use crate::business::store::notify::NOTIFY_DIR;
+use crate::domain::ProjectId;
 
 /// The names, sizes, and modification times of the files in one `notify/` folder.
 type Print = Vec<(String, u64, Option<SystemTime>)>;

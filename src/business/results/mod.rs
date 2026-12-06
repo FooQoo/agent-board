@@ -1,0 +1,13 @@
+//! Results and acceptance conditions: recording a card's results, checking its conditions, the
+//! acceptance check an agent's move to Done passes first, and the gate that holds a final result
+//! while a condition is unmet.
+
+mod acceptance;
+pub(in crate::business) mod acceptance_check;
+mod final_gate;
+mod final_gate_answer;
+mod result;
+mod result_record;
+mod result_text;
+
+pub use result::{MAX_RESULTS, RecordedResult, ResultInput};

@@ -794,10 +794,10 @@ impl<F: FnMut()> BufRead for SlowAnswer<F> {
 
 mod races {
     use super::*;
+    use board_core::business::store::FileStore;
     use board_core::cli::args::ProjectRenameArgs;
     use board_core::cli::commands::project;
     use board_core::domain::{Actor, Assignee, NewTask, ProjectId};
-    use board_core::business::store::FileStore;
 
     struct World {
         _dir: tempfile::TempDir,

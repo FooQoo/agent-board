@@ -8,10 +8,10 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use board_core::domain::{Actor, Assignee, Column, NewTask, ProjectId};
 use board_core::business::store::FileStore;
 use board_core::business::store::model::NewEpic;
 use board_core::business::store::validate::EpicId;
+use board_core::domain::{Actor, Assignee, Column, NewTask, ProjectId};
 use chrono::Utc;
 use common::Running;
 use serde_json::Value;

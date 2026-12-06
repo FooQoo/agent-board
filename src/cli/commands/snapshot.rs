@@ -1,8 +1,8 @@
 use crate::{
+    business::store::reader::FetchedSnapshot,
     cli::{Context, Outcome},
     clock::format_utc,
     error::CliError,
-    business::store::reader::FetchedSnapshot,
 };
 
 pub fn run(ctx: &mut Context) -> Result<Outcome, CliError> {

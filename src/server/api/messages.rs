@@ -10,9 +10,9 @@ use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 
 use super::notes::send_request_routed;
-use crate::error::CliError;
-use crate::business::store::message::MessageKind;
+use crate::business::decisions::message::MessageKind;
 use crate::business::store::notify::SettledPlace;
+use crate::error::CliError;
 use crate::server::AppState;
 use crate::server::messages::{AnswersInput, answer_questions, list_response, withdraw_message};
 use crate::server::messages_answer::answer_questions_multipart;

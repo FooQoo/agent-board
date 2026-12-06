@@ -7,11 +7,11 @@ use std::path::PathBuf;
 use chrono::{DateTime, Duration, Utc};
 use serde::Serialize;
 
-use crate::domain::{Assignee, Column, ResultKind};
 use crate::business::store::layout;
 use crate::business::store::model::TaskView;
 use crate::business::store::onboarding_model::is_onboarding_sample;
 use crate::business::store::reader::ProjectSnapshot;
+use crate::domain::{Assignee, Column, ResultKind};
 
 /// How many tasks `finalResultMissing` holds at most.
 const MAX_FINAL_RESULT_MISSING: usize = 5;

@@ -212,7 +212,7 @@ pub(super) fn ensure_name_free(
 }
 
 /// Look the secret up under the project lock, and record the activity when it is a while old.
-pub(in crate::business::store::ops) fn verify_locked(
+pub(in crate::business) fn verify_locked(
     shared: &std::path::Path,
     dir: &std::path::Path,
     secret: &str,
@@ -222,7 +222,7 @@ pub(in crate::business::store::ops) fn verify_locked(
 }
 
 /// Record activity only after the caller authorizes its operation under the same lock.
-pub(in crate::business::store::ops) fn authorize_locked(
+pub(in crate::business) fn authorize_locked(
     shared: &std::path::Path,
     dir: &std::path::Path,
     secret: &str,
@@ -232,7 +232,7 @@ pub(in crate::business::store::ops) fn authorize_locked(
     authorize_locked_inner(shared, dir, secret, now, true, authorize)
 }
 
-pub(in crate::business::store::ops) fn authorize_locked_without_touch(
+pub(in crate::business) fn authorize_locked_without_touch(
     shared: &std::path::Path,
     dir: &std::path::Path,
     secret: &str,

@@ -9,12 +9,13 @@ mod qa;
 use std::fs;
 use std::path::PathBuf;
 
+use board_core::business::store::model::{AttachmentOwner, NewEpic};
+use board_core::business::store::validate::EpicId;
+use board_core::business::store::{DraftSave, FileStore};
+use board_core::business::tasks::ImageChanges;
 use board_core::domain::{
     Actor, Assignee, AttachmentInput, ChangeContext, Column, Draft, NewTask, ProjectId,
 };
-use board_core::business::store::model::{AttachmentOwner, NewEpic};
-use board_core::business::store::validate::EpicId;
-use board_core::business::store::{DraftSave, FileStore, ImageChanges};
 use chrono::{TimeZone, Utc};
 use serde_json::{Value, json};
 

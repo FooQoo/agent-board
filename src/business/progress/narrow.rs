@@ -3,8 +3,8 @@
 use std::collections::HashSet;
 
 use super::Progress;
-use crate::domain::VersionFilter;
 use crate::business::store::reader::ProjectSnapshot;
+use crate::domain::VersionFilter;
 
 /// Hide the tasks that `filter` does not keep from every task list of the table.
 pub(super) fn narrow(table: &mut Progress, snapshot: &ProjectSnapshot, filter: &VersionFilter) {

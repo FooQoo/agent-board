@@ -3,7 +3,7 @@
 //!
 //! - the foundation uses nothing else;
 //! - `domain` uses the foundation;
-//! - the business layer (`file_store`, `docs`, `content_language`, `progress`) uses `domain` and
+//! - the business layer (`business`, `content_language`) uses `domain` and
 //!   the foundation, never the system layer or an entrance;
 //! - the system layer (`runtime`, `mode`, `providers`) may also read and call the business layer;
 //! - the entrances (`server`, `cli`, `agent`) and their helpers (`setup`, `autostart`, `interact`,
@@ -30,7 +30,7 @@ fn layer_of(module: &str) -> Option<Layer> {
         "foundation" | "brand" | "brand_file" | "clock" | "error" | "lifecycle" | "paths"
         | "plugin_hash" => Layer::Foundation,
         "domain" => Layer::Domain,
-        "file_store" | "docs" | "content_language" | "progress" => Layer::Business,
+        "business" | "content_language" => Layer::Business,
         "runtime" | "mode" | "providers" => Layer::System,
         "server" | "cli" | "agent" | "setup" | "autostart" | "interact" | "skills" => {
             Layer::Entrance
@@ -52,9 +52,9 @@ const ALLOWED: &[(&str, &str, &str)] = &[
         "the command line runs the hook and the question wait",
     ),
     (
-        "file_store",
+        "business",
         "providers",
-        "the agent registry still lives in file_store and checks a tool against providers.json",
+        "the agent registry still lives in business::store and checks a tool against providers.json",
     ),
     (
         "autostart",

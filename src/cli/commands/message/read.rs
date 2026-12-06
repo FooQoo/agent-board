@@ -3,13 +3,13 @@
 use serde_json::json;
 
 use super::{Printed, answer_text, head};
+use crate::business::decisions::record::{MessageView, QuestionView, RequestView};
 use crate::cli::Context;
 use crate::cli::args::{
     MessageLinkArgs, MessageLsArgs, MessageShowArgs, MessageStatusArg, MessageTypeArg,
     MessageWithdrawArgs,
 };
 use crate::error::CliError;
-use crate::business::store::qa::{MessageView, QuestionView, RequestView};
 
 fn referenced(question: &QuestionView) -> String {
     if question.referenced_by.is_empty() {
@@ -153,8 +153,9 @@ pub(super) fn withdraw(ctx: &Context, args: &MessageWithdrawArgs) -> Result<Prin
 }
 
 pub(super) fn link(ctx: &Context, args: &MessageLinkArgs, add: bool) -> Result<Printed, CliError> {
-    let _session =
-        crate::business::store::enter_session_writes(crate::agent::connection_store::load_write_secret);
+    let _session = crate::business::store::enter_session_writes(
+        crate::agent::connection_store::load_write_secret,
+    );
     let project = ctx.project_id()?;
     let task = ctx.files.link_questions(
         project,

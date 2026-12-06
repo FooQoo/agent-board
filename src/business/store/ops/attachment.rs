@@ -6,9 +6,9 @@
 //! owner's JSON. The limits are per owner: 20 images, 50 MiB in total, and
 //! 10 MiB per image (see `domain::validate_attachment`).
 
-pub(super) mod locked;
+pub(in crate::business) mod locked;
 mod owner;
-pub(super) mod staged;
+pub(in crate::business) mod staged;
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -66,14 +66,14 @@ fn check_limits(existing: &[Attachment], added_bytes: usize) -> Result<(), CliEr
 }
 
 /// The last part of a name sent by a client, so no folder part reaches the record.
-pub(super) fn last_part(name: &str) -> String {
+pub(in crate::business) fn last_part(name: &str) -> String {
     name.rsplit(['/', '\\']).next().unwrap_or(name).to_string()
 }
 
 /// Validate an image and write its file below the owner's `assets/` folder.
 /// Nothing is recorded: the caller adds the returned metadata to the owner,
 /// saves it, and removes the file again when the save fails.
-pub(super) fn write_image(
+pub(in crate::business) fn write_image(
     shared: &Path,
     project_dir: &Path,
     owner: &AttachmentOwner,

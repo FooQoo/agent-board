@@ -105,7 +105,11 @@ pub fn current(data_dir: &Path, project: &str) -> ModeKind {
 
 /// Fills the `mode`, `modeSource`, and `modeUntil` of the progress table while the project is not
 /// in sparring. All are left out for sparring.
-pub fn fill_progress(table: &mut crate::business::progress::Progress, shared: &Path, project: &str) {
+pub fn fill_progress(
+    table: &mut crate::business::progress::Progress,
+    shared: &Path,
+    project: &str,
+) {
     let state = state(&data_dir_of(shared), project);
     let effective = state.effective_at(Local::now());
     if effective.kind == ModeKind::Sparring {

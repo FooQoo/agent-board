@@ -8,8 +8,8 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 
-use board_core::domain::ProjectId;
 use board_core::business::store::{ApprovedVia, FileStore};
+use board_core::domain::ProjectId;
 use chrono::Utc;
 use common::{Running, connect_default_agent, demo_project, run_cli};
 
@@ -97,7 +97,7 @@ fn store_of(home: &Path) -> (FileStore, ProjectId) {
 /// An orchestrator whose chat is this very test process, so the sweep that ends the connections
 /// of gone chats leaves it alone. Returns its secret.
 fn approved_live(home: &Path) -> String {
-    use board_core::business::store::qa::{Approval, ApprovalKind};
+    use board_core::business::decisions::record::{Approval, ApprovalKind};
     use board_core::foundation::process::fingerprint_of;
     use sha2::{Digest, Sha256};
     let secret = "orch_0123456789abcdef0123456789abcdef0123456789abcdef";

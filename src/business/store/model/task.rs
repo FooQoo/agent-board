@@ -5,8 +5,8 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 use super::{HeldFinal, HistoryRecord, RequestAnswer};
-use crate::domain::{Assignee, Attachment, AttachmentInput, Column, Draft, RunState, TaskResult};
 use crate::business::store::onboarding_model::OnboardingSample;
+use crate::domain::{Assignee, Attachment, AttachmentInput, Column, Draft, RunState, TaskResult};
 
 /// In-memory task aggregate. Metadata is in `task.json`; text and history are in TASK.md.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

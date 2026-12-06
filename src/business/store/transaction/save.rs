@@ -8,8 +8,8 @@ use super::paths::{journal_dir, label, read_pair, validate_targets};
 use super::recover::recover_locked;
 use super::stage::{Fault, Stage, point, replace};
 use super::{PairBytes, PairTargets};
-use crate::error::CliError;
 use crate::business::store::io::{random_hex, sync_dir, write_atomic, write_error};
+use crate::error::CliError;
 
 /// Save an existing pair. `old` must still match the target files. This
 /// function does not acquire the lock; doing so belongs to the calling store.

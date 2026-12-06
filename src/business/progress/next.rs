@@ -6,10 +6,10 @@ use serde::Serialize;
 
 use chrono::{DateTime, Duration, Utc};
 
-use crate::domain::{Assignee, Column, RunState};
 use crate::business::store::layout;
 use crate::business::store::model::TaskView;
 use crate::business::store::reader::ProjectSnapshot;
+use crate::domain::{Assignee, Column, RunState};
 
 /// A running task with no history for this long may have stopped; `nextTasks` lists it first.
 pub const STALE_RUNNING_MINUTES: i64 = 30;

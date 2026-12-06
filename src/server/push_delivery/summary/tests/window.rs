@@ -8,8 +8,8 @@ fn task_with_result(
     title: &str,
     when: DateTime<Utc>,
 ) -> i64 {
+    use crate::business::results::ResultInput;
     use crate::domain::{Actor, Assignee, NewTask, ResultKind};
-    use crate::business::store::ResultInput;
     let task = store
         .create_task(
             project,

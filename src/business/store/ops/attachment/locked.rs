@@ -15,7 +15,7 @@ use crate::domain::{Attachment, AttachmentInput, ProjectId};
 use crate::error::CliError;
 
 /// `add_attachment_gated` for a caller that already holds the project lock.
-pub(in crate::business::store::ops) fn add_image_locked(
+pub(in crate::business) fn add_image_locked(
     shared: &Path,
     project_dir: &Path,
     project: &ProjectId,
@@ -47,7 +47,7 @@ pub(in crate::business::store::ops) fn add_image_locked(
 }
 
 /// `delete_attachment_gated` for a caller that already holds the project lock.
-pub(in crate::business::store::ops) fn delete_image_locked(
+pub(in crate::business) fn delete_image_locked(
     shared: &Path,
     project_dir: &Path,
     project: &ProjectId,

@@ -11,8 +11,8 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::{Duration, Instant};
 
-use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
 use board_core::business::store::{AgentRoles, FileStore};
+use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
 use chrono::Utc;
 use common::Running;
 use rusqlite::Connection;
@@ -361,7 +361,7 @@ fn a_usage_limit_with_no_other_agent_is_waited_out() {
 
 impl Board {
     /// Waits until the board raised its question for the card, and returns the question.
-    fn wait_for_question(&self) -> board_core::business::store::qa::QuestionView {
+    fn wait_for_question(&self) -> board_core::business::decisions::record::QuestionView {
         self.wait_for("the board to raise its question", |b| {
             b.store.question(&b.project, "Q-1").is_ok()
         });

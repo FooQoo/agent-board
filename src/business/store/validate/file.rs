@@ -7,12 +7,12 @@ use serde_json::Value;
 use super::body::normalize_answer_text;
 use super::choice::choice_items_defect;
 use super::{Defect, defect, is_hex32};
+use crate::business::store::layout::FORMAT_NAME;
+use crate::business::store::model::{Choice, HistoryRecord, ProjectFile, TaskFile, WorkspaceFile};
 use crate::domain::{
     RunState, check_work_state, validate_project_name, validate_title, validate_version_name,
 };
 use crate::error::CliError;
-use crate::business::store::layout::FORMAT_NAME;
-use crate::business::store::model::{Choice, HistoryRecord, ProjectFile, TaskFile, WorkspaceFile};
 
 /// Accept the requested format version. A missing version is `file_invalid`;
 /// any other version is `format_unsupported`. Nothing is converted.

@@ -4,8 +4,8 @@
 #[path = "support/mobile_monitor.rs"]
 mod support;
 
-use board_core::domain::{Actor, Assignee, NewTask};
 use board_core::business::store::FileStore;
+use board_core::domain::{Actor, Assignee, NewTask};
 use support::{Running, home};
 
 /// The monitor fixture plus task #2 with one condition.
