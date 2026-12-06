@@ -242,7 +242,14 @@ pub fn plan(env: &PolicyEnv, user: &UserPolicy, support: Result<(), String>) -> 
 }
 
 #[cfg(test)]
-pub(crate) use tests::{current_user_policy, launch_for};
+pub(crate) use tests::{launch_with, user_policy};
+
+/// The launch of an execution session in `workspace`, with the policy file read here. Only an
+/// agent that the board did not start reads it this way; a launch of the board's gets its
+/// flags from the board (see `scheduler::acp::Permissions`).
+pub fn launch_for(workspace: &Path) -> Launch {
+    launch_with(workspace, None, &user_policy(None))
+}
 
 /// Whether the platform's sandbox runs, checked once per process.
 #[cfg(not(test))]
@@ -275,18 +282,37 @@ fn probe() -> Result<(), String> {
         .clone()
 }
 
-/// The launch of an execution session in `workspace`, from the real machine and the user's
-/// policy file. Notes about the file and the fallback reason go to stderr. Tests get a fixed
-/// machine instead (see `tests::launch_for`), so that no test depends on the host.
+/// The data directory whose policy file applies: `given`, else the one in use.
 #[cfg(not(test))]
-pub fn launch_for(workspace: &Path) -> Launch {
-    let Ok(data_dir) = crate::paths::data_dir() else {
-        return fallback_without_data_dir();
+fn data_dir_or_current(given: Option<&Path>) -> Option<PathBuf> {
+    given
+        .map(Path::to_path_buf)
+        .or_else(|| crate::paths::data_dir().ok())
+}
+
+/// The user's policy file in `data_dir` (the data directory in use when `None`), read once for
+/// a launch: the board's verdicts and the flags of the agent's start both come from it. Notes
+/// about the file go to stderr. Tests get the policy `tests::set_user_policy` gave instead.
+#[cfg(not(test))]
+pub fn user_policy(data_dir: Option<&Path>) -> UserPolicy {
+    let Some(dir) = data_dir_or_current(data_dir) else {
+        return UserPolicy::default();
     };
-    let loaded = user::load(&data_dir);
+    let loaded = user::load(&dir);
     for note in &loaded.notes {
         eprintln!("agboard-policy: {note}");
     }
+    loaded.policy
+}
+
+/// The launch of an execution session in `workspace` under `user`, from the real machine. The
+/// fallback reason goes to stderr. Tests get a fixed machine instead (see
+/// `tests::launch_with`), so that no test depends on the host.
+#[cfg(not(test))]
+pub fn launch_with(workspace: &Path, data_dir: Option<&Path>, user: &UserPolicy) -> Launch {
+    let Some(data_dir) = data_dir_or_current(data_dir) else {
+        return fallback_without_data_dir(user);
+    };
     let env = PolicyEnv {
         workspace: workspace.to_path_buf(),
         git_common: linked_git_dirs(workspace).map(|(_, common)| common),
@@ -298,7 +324,7 @@ pub fn launch_for(workspace: &Path) -> Launch {
             .filter(|s| !s.is_empty()),
         macos: cfg!(target_os = "macos"),
     };
-    let launch = plan(&env, &loaded.policy, probe());
+    let launch = plan(&env, user, probe());
     if let Launch::Fallback { reason, .. } = &launch {
         eprintln!("agboard-policy: fallback because {reason}");
     }
@@ -306,25 +332,18 @@ pub fn launch_for(workspace: &Path) -> Launch {
 }
 
 #[cfg(not(test))]
-fn fallback_without_data_dir() -> Launch {
+fn fallback_without_data_dir(user: &UserPolicy) -> Launch {
     eprintln!("agboard-policy: fallback because the data directory cannot be found");
-    let user = UserPolicy::default();
     Launch::Fallback {
         reason: "the data directory cannot be found".to_owned(),
-        allowed_tools: allowed_tools(&user),
-        settings: json!({ "permissions": { "deny": deny_rules(&user) } }).to_string(),
+        allowed_tools: allowed_tools(user),
+        settings: json!({ "permissions": { "deny": deny_rules(user) } }).to_string(),
     }
 }
 
-/// The user's policy file in `data_dir`; the defaults when it is missing or cannot be read.
+/// The user's policy file in `data_dir`, read with no notes; the defaults when it is missing or
+/// cannot be read. The server reads it this way for a decision outside a launch, such as
+/// whether a session is told to publish.
 pub fn user_policy_in(data_dir: &Path) -> UserPolicy {
     user::load(data_dir).policy
-}
-
-/// The user's policy file for the data directory in use, for the ACP permission answers.
-#[cfg(not(test))]
-pub fn current_user_policy() -> UserPolicy {
-    crate::paths::data_dir()
-        .map(|dir| user::load(&dir).policy)
-        .unwrap_or_default()
 }

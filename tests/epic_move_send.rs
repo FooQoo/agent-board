@@ -1,5 +1,6 @@
-//! A person's send of Backlog cards moves the whole epic in one request; an agent's move does
-//! not. Every test uses a temporary data area; servers listen on port 0.
+//! A person's send of a selection of Backlog cards moves the whole epic in one request; the send
+//! of one card, from the screen or by `agboard mv`, does not. Every test uses a temporary data
+//! area; servers listen on port 0.
 
 mod common;
 
@@ -169,11 +170,14 @@ fn a_card_without_an_epic_goes_alone_and_two_epics_are_counted() {
     let server = Running::start(home.path());
     start_card_four(&server, &base);
 
-    let alone = server.write("POST", &format!("{base}/tasks/6/send"), Some("{}"));
+    let alone = server.write(
+        "POST",
+        &format!("{base}/tasks/send"),
+        Some(&json!({"taskIds": [6]}).to_string()),
+    );
     assert_eq!(alone.status, 200, "{}", alone.body);
     assert_eq!(alone.json()["sent"], json!([6]));
     assert_eq!(alone.json()["epics"], json!([]));
-    assert_eq!(alone.json()["task"]["taskStatus"], "todo");
 
     let both = server.write(
         "POST",
@@ -192,6 +196,70 @@ fn a_card_without_an_epic_goes_alone_and_two_epics_are_counted() {
         Some(r#"{"taskIds":[]}"#),
     );
     assert_eq!(empty.status, 422, "{}", empty.body);
+    server.stop();
+}
+
+/// The send of one card from the screen goes through the same send as `agboard mv <id> todo`: the
+/// card goes alone, and the other Backlog cards of its epic stay.
+#[test]
+fn a_person_sending_one_card_sends_only_that_card() {
+    let home = fixture();
+    let base = format!("/api/projects/{}", project_id(home.path()));
+    let server = Running::start(home.path());
+    start_card_four(&server, &base);
+
+    let one = server.write("POST", &format!("{base}/tasks/2/send"), Some("{}"));
+    assert_eq!(one.status, 200, "{}", one.body);
+    assert_eq!(one.json()["sent"], json!([2]));
+    assert_eq!(one.json()["changed"], true);
+    assert_eq!(one.json()["task"]["taskStatus"], "todo");
+    assert_eq!(
+        last_reason(&task(home.path(), &base, 2)),
+        "A person sent the task to Todo."
+    );
+    for id in [1, 3] {
+        assert_eq!(
+            task(home.path(), &base, id)["taskStatus"],
+            "backlog",
+            "card {id}"
+        );
+    }
+
+    let again = server.write("POST", &format!("{base}/tasks/2/send"), Some("{}"));
+    assert_eq!(again.status, 200, "{}", again.body);
+    assert_eq!(again.json()["sent"], json!([]));
+    assert_eq!(again.json()["changed"], false);
+    server.stop();
+}
+
+/// The reason of an epic send is checked in the store, so the screen's reason meets the same
+/// limits as the command line's `--reason`.
+#[test]
+fn the_screen_reason_of_an_epic_send_is_checked_like_the_command_line() {
+    let home = fixture();
+    let base = format!("/api/projects/{}", project_id(home.path()));
+    let server = Running::start(home.path());
+    let long = "x".repeat(10_001);
+    let refused = server.write(
+        "POST",
+        &format!("{base}/epics/LATER/send"),
+        Some(&json!({"reason": long}).to_string()),
+    );
+    assert_eq!(refused.status, 422, "{}", refused.body);
+    assert_eq!(refused.code(), "invalid_value");
+    assert_eq!(task(home.path(), &base, 5)["taskStatus"], "backlog");
+
+    let sent = server.write(
+        "POST",
+        &format!("{base}/epics/LATER/send"),
+        Some(&json!({"reason": "Start the later work"}).to_string()),
+    );
+    assert_eq!(sent.status, 200, "{}", sent.body);
+    assert_eq!(sent.json()["sent"], json!([5]));
+    assert_eq!(
+        last_reason(&task(home.path(), &base, 5)),
+        "A person sent the task to Todo. Start the later work"
+    );
     server.stop();
 }
 

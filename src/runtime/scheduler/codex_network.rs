@@ -10,7 +10,7 @@
 //! and open the pull request but never merge, and the policy file can close the network with
 //! `"codexPublish": false` (or `"publish": false`). Planning sessions never get it.
 
-use super::claude_policy::{self, UserPolicy};
+use super::claude_policy::UserPolicy;
 use crate::runtime::SessionPhase;
 
 pub(super) const FLAG: &str = "sandbox_workspace_write.network_access=true";
@@ -20,14 +20,9 @@ pub fn allowed(policy: &UserPolicy, phase: SessionPhase) -> bool {
     phase == SessionPhase::Execution && policy.publish && policy.codex_publish
 }
 
-/// Whether the network of a session in `phase` is open under the user's policy file.
-pub fn enabled(phase: SessionPhase) -> bool {
-    allowed(&claude_policy::current_user_policy(), phase)
-}
-
-/// The `-c` flags of a Codex launch: none when the network stays closed.
-pub fn exec_flags(phase: SessionPhase) -> Vec<String> {
-    if enabled(phase) {
+/// The `-c` flags of a Codex launch under `policy`: none when the network stays closed.
+pub fn exec_flags(policy: &UserPolicy, phase: SessionPhase) -> Vec<String> {
+    if allowed(policy, phase) {
         vec!["-c".into(), FLAG.into()]
     } else {
         Vec::new()

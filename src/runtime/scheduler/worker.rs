@@ -134,6 +134,7 @@ impl ProviderAdapter for CliProviderAdapter {
             env,
             driver,
             prompt: first_message,
+            permissions,
         } = self.launch(request);
         let prompt = first_message.unwrap_or(prompt);
         // Before the child starts, so nothing it does is counted as already there.
@@ -200,6 +201,7 @@ impl ProviderAdapter for CliProviderAdapter {
             log: &out_path,
             board: self.board_turn(&request.claim),
             lang: self.log_lang(),
+            permissions: &permissions,
         });
         self.live.lock().unwrap_or_else(|e| e.into_inner()).insert(
             attempt,

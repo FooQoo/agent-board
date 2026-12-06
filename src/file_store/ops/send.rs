@@ -113,6 +113,23 @@ pub(super) fn move_to_todo(
 }
 
 impl FileStore {
+    /// Send one Backlog card to Todo, and only that card: the send of the board's send route.
+    /// The command line's `mv <id> todo` reaches the same [`FileStore::send_task_locked`] through
+    /// the move. A card that is already out of the Backlog changes nothing.
+    pub fn send_task(
+        &self,
+        project: &ProjectId,
+        id: i64,
+        ctx: &ChangeContext,
+        ack: bool,
+        now: DateTime<Utc>,
+    ) -> Result<Changed<TaskView>, CliError> {
+        let shared = self.shared_dir();
+        let (project_dir, _lock) = lock_project(shared, project)?;
+        let task = reader::read_task_strict(shared, project, id)?;
+        self.send_task_locked(project, &project_dir, task, ctx, ack, now)
+    }
+
     /// Send one Backlog card to Todo, at the end of the lane, with the project lock held and the
     /// card read. A card that is already out of the Backlog changes nothing, so a retry is safe.
     /// A card a person is editing (`draft: human`) is refused with `task_is_draft`.
@@ -149,7 +166,9 @@ impl FileStore {
     /// Send the Backlog cards of an epic to Todo in one save: all of them, or
     /// only `task_ids`. Nothing is sent when any of them cannot be: a card a
     /// person is editing, or an open question an agent or an unconfirmed person
-    /// meets. A card that is not in the Backlog is left as it is.
+    /// meets. A card that is not in the Backlog is left as it is. A reason that is
+    /// not blank is checked here for every caller, the screen and the command line
+    /// alike: its length, and for an agent the saved language.
     #[allow(clippy::too_many_arguments)]
     pub fn send_epic(
         &self,
@@ -161,6 +180,16 @@ impl FileStore {
         note: &str,
         now: DateTime<Utc>,
     ) -> Result<Changed<EpicSent>, CliError> {
+        let note = if note.trim().is_empty() {
+            String::new()
+        } else {
+            let note = crate::domain::validate_work_reason(note)?;
+            if actor == Actor::Ai {
+                crate::content_language::ensure(self.shared_dir(), &[&note])?;
+            }
+            note
+        };
+        let note = note.as_str();
         let shared = self.shared_dir();
         let (project_dir, _lock) = lock_project(shared, project)?;
         let (_, epic) = read_epic_file(shared, project, id)?;

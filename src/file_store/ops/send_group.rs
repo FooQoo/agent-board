@@ -1,10 +1,11 @@
-//! A person's send of Backlog cards: the epic goes with its cards.
+//! A person's send of a selection of Backlog cards: the epic goes with its cards.
 //!
-//! When a person sends a Backlog card to Todo, every other Backlog card of the same epic goes with
-//! it, in the same save. A card without an epic goes alone; a card that is already out of the
-//! Backlog, archived, or a person's draft is left as it is, and a draft epic does not pull its
-//! cards along. The cards that came along carry one history entry that says so. An agent's move
-//! (`agboard mv`) never comes here: it sends exactly the card it names.
+//! When a person sends picked Backlog cards to Todo, every other Backlog card of their epics goes
+//! with them, in the same save. A card without an epic goes alone; a card that is already out of
+//! the Backlog, archived, or a person's draft is left as it is, and a draft epic does not pull its
+//! cards along. The cards that came along carry one history entry that says so. A send of one
+//! card never comes here, from the screen or from `agboard mv`: it sends exactly the card it names
+//! (`FileStore::send_task`).
 
 use std::collections::BTreeMap;
 

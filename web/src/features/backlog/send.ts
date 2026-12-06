@@ -8,8 +8,8 @@ import type { MovedEpics } from './epicSelection';
 export type BacklogTarget = 'todo' | 'doing' | 'done';
 
 /**
- * Sends one Backlog card to Todo, as a person, or moves it to Doing or Done. `ack` confirms the
- * warning about open questions.
+ * Sends one Backlog card to Todo, as a person, or moves it to Doing or Done. Only that card goes:
+ * the other Backlog cards of its epic stay. `ack` confirms the warning about open questions.
  */
 export function sendTask(
   projectId: ProjectId,
@@ -19,7 +19,7 @@ export function sendTask(
 ) {
   const base = `${projectPath(projectId)}/tasks/${id}`;
   return to === 'todo'
-    ? postTask<{ task: Task; changed: boolean } & SentCards>(`${base}/send`, { ack })
+    ? postTask<{ task: Task; changed: boolean; sent: number[] }>(`${base}/send`, { ack })
     : postTask<{ task: Task; changed: boolean }>(`${base}/move`, {
         taskStatus: to,
         fromStatus: 'backlog',

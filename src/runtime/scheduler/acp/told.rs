@@ -15,6 +15,7 @@ use std::collections::{HashSet, VecDeque};
 use std::path::Path;
 
 use super::answers::{denial_note, denial_text};
+use super::permissions::Permissions;
 use super::transport::notice;
 use crate::foundation::lang::Lang;
 use crate::runtime::SessionPhase;
@@ -25,8 +26,9 @@ const MAX_FOLLOW_UPS: usize = 5;
 
 /// What the client knows about the denials of the turn that runs.
 pub(super) struct Told {
-    /// Only an execution session is told: a planning session's turns are its plan.
-    execution: bool,
+    /// The session's permissions, which say what it may run instead. Only an execution
+    /// session is told: a planning session's turns are its plan.
+    permissions: Permissions,
     /// How many denials there were when the turn started.
     before: usize,
     /// The denied requests the agent has been told about, by what was asked.
@@ -36,9 +38,9 @@ pub(super) struct Told {
 }
 
 impl Told {
-    pub(super) fn new(phase: SessionPhase) -> Self {
+    pub(super) fn new(permissions: Permissions) -> Self {
         Self {
-            execution: phase == SessionPhase::Execution,
+            permissions,
             before: 0,
             subjects: HashSet::new(),
             follow_ups: 0,
@@ -60,7 +62,11 @@ impl Told {
         (log, lang): (&Path, Lang),
         queue: &mut VecDeque<String>,
     ) {
-        if cancelled || !self.execution || !queue.is_empty() || self.follow_ups >= MAX_FOLLOW_UPS {
+        if cancelled
+            || self.permissions.phase != SessionPhase::Execution
+            || !queue.is_empty()
+            || self.follow_ups >= MAX_FOLLOW_UPS
+        {
             return;
         }
         let denials = observed.denials();
@@ -90,9 +96,9 @@ impl Told {
         for call in new {
             self.subjects.insert(call.subject.clone());
             text.push_str("\n- ");
-            text.push_str(&denial_text(call));
+            text.push_str(&denial_text(call, &self.permissions));
             note.push_str("\n- ");
-            note.push_str(&denial_note(call, lang));
+            note.push_str(&denial_note(call, &self.permissions, lang));
         }
         self.follow_ups += 1;
         notice(log, "info", &note);
@@ -105,8 +111,18 @@ mod tests {
     use super::*;
     use crate::runtime::scheduler::output::DeniedCall;
 
+    /// The permissions of a session held to the allow-list.
+    fn outside(phase: SessionPhase) -> Permissions {
+        Permissions::test(
+            phase,
+            super::super::permissions::Table::AllowList("test".to_owned()),
+            Default::default(),
+        )
+    }
+
     fn deny(observed: &Observed, subject: &str) {
         observed.denials.lock().unwrap().push(DeniedCall {
+            tool: "Bash".to_owned(),
             subject: subject.to_owned(),
             english: "it is not one of the allowed commands",
             japanese: "許可されたコマンドではない",
@@ -135,7 +151,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let log = dir.path().join("attempt.jsonl");
         let observed = Observed::default();
-        let mut told = Told::new(SessionPhase::Execution);
+        let mut told = Told::new(outside(SessionPhase::Execution));
 
         // A turn without a denial adds nothing.
         assert_eq!(turn(&mut told, &observed, &log, &[], false), None);
@@ -168,7 +184,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let log = dir.path().join("attempt.jsonl");
         let observed = Observed::default();
-        let mut told = Told::new(SessionPhase::Execution);
+        let mut told = Told::new(outside(SessionPhase::Execution));
         let mut queue = VecDeque::new();
         told.turn_starts(&observed);
         deny(&observed, "node build.js");
@@ -199,7 +215,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let log = dir.path().join("attempt.jsonl");
         let observed = Observed::default();
-        let mut told = Told::new(SessionPhase::Execution);
+        let mut told = Told::new(outside(SessionPhase::Execution));
         for n in 0..MAX_FOLLOW_UPS {
             let subject = format!("tool-{n}");
             assert!(turn(&mut told, &observed, &log, &[&subject], false).is_some());
@@ -212,7 +228,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let log = dir.path().join("attempt.jsonl");
         let observed = Observed::default();
-        let mut told = Told::new(SessionPhase::Execution);
+        let mut told = Told::new(outside(SessionPhase::Execution));
         assert_eq!(turn(&mut told, &observed, &log, &["make"], true), None);
     }
 
@@ -221,7 +237,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let observed = Observed::default();
         let mut queue = VecDeque::from(["a note from a person".to_owned()]);
-        let mut told = Told::new(SessionPhase::Execution);
+        let mut told = Told::new(outside(SessionPhase::Execution));
         told.turn_starts(&observed);
         deny(&observed, "make");
         told.after_turn(
@@ -237,7 +253,7 @@ mod tests {
     fn a_planning_session_is_not_told() {
         let dir = tempfile::tempdir().unwrap();
         let observed = Observed::default();
-        let mut told = Told::new(SessionPhase::Planning);
+        let mut told = Told::new(outside(SessionPhase::Planning));
         assert_eq!(
             turn(
                 &mut told,

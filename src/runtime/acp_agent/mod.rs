@@ -29,6 +29,7 @@ mod tests;
 
 use std::ffi::OsString;
 
+pub(crate) use self::claude::LAUNCH_VARIABLE as CLAUDE_LAUNCH;
 pub(crate) use self::codex::FLAGS_VARIABLE as CODEX_FLAGS;
 pub(crate) use self::server::{Adapter, serve};
 

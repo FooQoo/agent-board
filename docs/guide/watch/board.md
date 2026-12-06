@@ -159,7 +159,7 @@ You send a plan to Todo from the board, or tell the agent in the chat to start i
 - **On the board**, drag a card you have not selected onto Todo (or straight onto Doing or Done; the lane under the pointer gets a dashed outline), or choose **Send to Todo** in the plan's details.
 - **On the phone**, hold the card and swipe it to the left, then choose the Todo button. This moves that one card; swiping a Backlog card to the right does nothing. Backlog cards go to Todo only on the phone.
 
-When the card belongs to an epic, the other Backlog cards of the same epic move to Todo with it, in the same step. The same holds when you send a selection or choose **Send to Todo** in the details; see [An epic moves as a whole](#epic-moves-whole).
+Only that card moves, even when it belongs to an epic: the other Backlog cards of the epic stay in the Backlog. To send the whole epic, pick it in the selection mode or use the send button in the epic's details; see [An epic moves as a whole](#epic-moves-whole).
 
 **Send several cards.** Start the selection mode, pick the cards, and send them together:
 
@@ -170,7 +170,9 @@ When the card belongs to an epic, the other Backlog cards of the same epic move 
 
 #### An epic moves as a whole {#epic-moves-whole}
 
-A person's send of a Backlog card to Todo always takes the other Backlog cards of its epic along, with no exceptions: the epic moves as a unit. This applies to a selection, to a single send, to a drag, and to **Send to Todo** in the details. A card without an epic moves alone. Cards that are already in Doing or Done stay where they are, and an epic you are still drafting does not move its cards. Agents moving a card with `agboard mv` are not affected: it moves exactly the card it names.
+When you send a selection, the epic moves as a unit: the other Backlog cards of each picked card's epic go along. A card without an epic moves alone. Cards that are already in Doing or Done stay where they are, and an epic you are still drafting does not move its cards.
+
+Moving one card on its own moves only that card: a drag of a card you have not selected, the swipe on the phone, and **Send to Todo** in the details. `agboard mv <id> todo` works the same way.
 
 In the selection mode, the epic's merged cell is the only control of its cards. It is at least 44 pixels wide and high, so it is easy to press. Choose it to pick the whole epic, and choose it again to clear it; on the phone, tapping one of the epic's cards does the same. A line at the top of the lane says how many cards will move, such as `4 cards will move (epic HOTL)`, and the send button shows the same number.
 

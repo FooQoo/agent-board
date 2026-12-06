@@ -240,11 +240,14 @@ fn the_api_sends_a_card_and_the_cards_of_an_epic_with_the_warning_for_open_quest
     assert_eq!(reply.status, 200, "{}", reply.body);
     assert_eq!(reply.json()["task"]["taskStatus"], "todo");
     assert_eq!(reply.json()["changed"], true);
-    // Card 1 belongs to the epic, so its send brings the card with the open question and is
-    // warned about it until `ack`.
+    // Card 1 belongs to the epic but goes alone, so the open question of card 2 does not stop it.
     let with_epic = server.write("POST", &format!("{base}/tasks/1/send"), Some("{}"));
-    assert_eq!(with_epic.status, 409, "{}", with_epic.body);
-    assert_eq!(with_epic.code(), "send_with_open_questions");
+    assert_eq!(with_epic.status, 200, "{}", with_epic.body);
+    assert_eq!(with_epic.json()["sent"], json!([1]));
+    // Card 2 has the open question: warned about it until `ack`.
+    let warned_card = server.write("POST", &format!("{base}/tasks/2/send"), Some("{}"));
+    assert_eq!(warned_card.status, 409, "{}", warned_card.body);
+    assert_eq!(warned_card.code(), "send_with_open_questions");
     let again = server.write("POST", &format!("{base}/tasks/4/send"), Some("{}"));
     assert_eq!(again.json()["changed"], false, "a retry changes nothing");
     let bad = server.write("POST", &format!("{base}/tasks/2/send"), Some(r#"{"x":1}"#));
@@ -267,6 +270,6 @@ fn the_api_sends_a_card_and_the_cards_of_an_epic_with_the_warning_for_open_quest
         Some(r#"{"ack":true}"#),
     );
     assert_eq!(all.status, 200, "{}", all.body);
-    assert_eq!(all.json()["sent"], json!([1, 2]));
+    assert_eq!(all.json()["sent"], json!([2]));
     server.stop();
 }
