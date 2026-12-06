@@ -231,14 +231,14 @@ describe('EpicList', () => {
   });
 
   it('keeps the question open and says why when the delete is refused', async () => {
-    const { WriteError } = await import('../../src/shared/api/writeErrors');
+    const { HttpError } = await import('../../src/shared/api/errors');
     renderDetail(
       <EpicDetailPanel
         projectId={PROJECT_A.id}
         epic={epic('FILE-SHARE', { body: 'Plan.' })}
         onEdit={() => {}}
         onDelete={async () => {
-          throw new WriteError('refused', 409, 'epic_in_use');
+          throw new HttpError('refused', 409, 'epic_in_use');
         }}
         onClose={() => {}}
       />,

@@ -2,7 +2,6 @@ import { useEffect, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ConnectionStateView } from '../../pages/monitor/connection/ConnectionStateView';
 import { useMonitorConnection } from '../../pages/monitor/hooks/useMonitorConnection';
-import { csrfHeaders, readToken } from '../../shared/api/http';
 import { registerServiceWorker } from '../../features/push-notifications/subscribe';
 import { syncPreferences } from '../../shared/preferences';
 import { openRemoteSession, unlockRemote, usesRemoteSession } from './session';
@@ -25,8 +24,7 @@ export function RemoteGate({ children }: { children: ReactNode }) {
   const ready = state.status === 'ready';
   // The saved language and theme can be read only once there is a session.
   useEffect(() => {
-    if (ready && usesRemoteSession())
-      void syncPreferences({ url: '/api/preferences', token: readToken, headers: csrfHeaders });
+    if (ready && usesRemoteSession()) void syncPreferences({ url: '/api/preferences' });
   }, [ready]);
   // The worker lets a phone receive Web Push; the board never depends on it.
   useEffect(() => {

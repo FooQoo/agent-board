@@ -1,85 +1,21 @@
-import { i18n } from '../i18n';
-import type { ApiError, Task } from './contracts';
+import type { Task } from './contracts';
 import type { EditorAttachment } from '../ui/editor/attachmentTypes';
-import { authHeaders } from './http';
-import { writeFailure } from './writeErrors';
-import { headerName } from '../brand';
+import { HttpError } from './errors';
+import { sendForm, writeJson } from './http';
 
-export async function postEmpty(path: string): Promise<{ task: Task }> {
-  const response = await fetch(path, {
-    method: 'POST',
-    headers: {
-      ...authHeaders(),
-      [headerName('language')]: i18n.resolvedLanguage === 'ja' ? 'ja' : 'en',
-    },
-  });
-  const body = (await response.json()) as { task?: Task; error?: ApiError['error'] };
-  if (!response.ok || !body.task)
-    throw writeFailure(
-      body.error?.reason ?? `Request failed (${response.status})`,
-      response.status,
-      body.error?.code ?? null,
-      body.error?.message ?? null,
-    );
+/** A card write's answer, which must hold the card. */
+function withTask(body: { task?: Task } | undefined): { task: Task } {
+  if (body?.task === undefined) throw new HttpError('Request failed (200)', 200, null, { body });
   return { task: body.task };
 }
 
+/** Posts with no body; the answer is `{task}`. */
+export async function postEmpty(path: string): Promise<{ task: Task }> {
+  return withTask(await writeJson<{ task?: Task }>('POST', path));
+}
+
 export async function postTask<T>(path: string, value: unknown): Promise<T> {
-  return writeJson('POST', path, value);
-}
-
-export async function writeJson<T>(
-  method: 'POST' | 'PATCH' | 'PUT',
-  path: string,
-  value: unknown,
-): Promise<T> {
-  const response = await fetch(path, {
-    method,
-    headers: {
-      'Content-Type': 'application/json',
-      ...authHeaders(),
-      [headerName('language')]: i18n.resolvedLanguage === 'ja' ? 'ja' : 'en',
-    },
-    body: JSON.stringify(value),
-  });
-  const body = (await response.json()) as {
-    task?: Task;
-    changed?: boolean;
-    error?: ApiError['error'];
-  };
-  if (!response.ok) {
-    throw writeFailure(
-      body.error?.reason ?? `Request failed (${response.status})`,
-      response.status,
-      body.error?.code ?? null,
-      body.error?.message ?? null,
-      body,
-    );
-  }
-  return body as T;
-}
-
-/** Posts a multipart form and reads the JSON the server answers; a refusal throws the write failure. */
-export async function postForm<T>(path: string, form: FormData): Promise<T> {
-  const response = await fetch(path, {
-    method: 'POST',
-    headers: {
-      ...authHeaders(),
-      [headerName('language')]: i18n.resolvedLanguage === 'ja' ? 'ja' : 'en',
-    },
-    body: form,
-  });
-  const body = (await response.json()) as { error?: ApiError['error'] };
-  if (!response.ok) {
-    throw writeFailure(
-      body.error?.reason ?? `Request failed (${response.status})`,
-      response.status,
-      body.error?.code ?? null,
-      body.error?.message ?? null,
-      body,
-    );
-  }
-  return body as T;
+  return writeJson<T>('POST', path, value);
 }
 
 export function multipartBody(
@@ -103,49 +39,16 @@ export function multipartBody(
   return form;
 }
 
+/** Sends a multipart card write; the answer is `{task}`. */
 export async function sendMultipart(path: string, body: FormData, method: 'POST' | 'PATCH') {
-  const response = await fetch(path, {
-    method,
-    headers: {
-      ...authHeaders(),
-      [headerName('language')]: i18n.resolvedLanguage === 'ja' ? 'ja' : 'en',
-    },
-    body,
-  });
-  const data = (await response.json()) as { task?: Task; error?: ApiError['error'] };
-  if (!response.ok || !data.task)
-    throw writeFailure(
-      data.error?.reason ?? `Request failed (${response.status})`,
-      response.status,
-      data.error?.code ?? null,
-      data.error?.message ?? null,
-    );
-  return { task: data.task };
+  return withTask(await sendForm<{ task?: Task }>(method, path, body));
 }
 
-/** Sends a write that answers `{card}` or an error body (PATCH and PUT). */
+/** Sends a write that answers `{task}` (PATCH and PUT). */
 export async function sendTask(
   method: 'PATCH' | 'PUT',
   path: string,
   value: unknown,
 ): Promise<{ task: Task }> {
-  const response = await fetch(path, {
-    method,
-    headers: {
-      'Content-Type': 'application/json',
-      ...authHeaders(),
-      [headerName('language')]: i18n.resolvedLanguage === 'ja' ? 'ja' : 'en',
-    },
-    body: JSON.stringify(value),
-  });
-  const body = (await response.json()) as { task?: Task; error?: ApiError['error'] };
-  if (!response.ok || body.task === undefined) {
-    throw writeFailure(
-      body.error?.reason ?? `Request failed (${response.status})`,
-      response.status,
-      body.error?.code ?? null,
-      body.error?.message ?? null,
-    );
-  }
-  return { task: body.task };
+  return withTask(await writeJson<{ task?: Task }>(method, path, value));
 }

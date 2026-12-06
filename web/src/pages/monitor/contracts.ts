@@ -1,4 +1,5 @@
 import type { ColumnName, Task, ProjectId } from '../../shared/api/contracts';
+import { projectPath } from '../../shared/api/http';
 import type { PreferencesEndpoint } from '../../shared/preferences';
 import type { PhoneGuideLink } from '../../features/onboarding/model/phoneGuideLink';
 import type { HeaderProps, HeaderSettings } from '../../shared/ui/app-header/Header';
@@ -40,9 +41,9 @@ export interface MonitorReadResolvers {
 /** Resolvers for pages that are not connected to a server (stories, the sample-data mode). */
 export const unconnectedMonitorReadResolvers: MonitorReadResolvers = {
   attachmentUrl: (projectId, taskId, attachmentId) =>
-    `/api/projects/${encodeURIComponent(projectId)}/tasks/${taskId}/attachments/${encodeURIComponent(attachmentId)}`,
+    `${projectPath(projectId)}/tasks/${taskId}/attachments/${encodeURIComponent(attachmentId)}`,
   epicAttachmentUrl: (projectId, epicId, attachmentId) =>
-    `/api/projects/${encodeURIComponent(projectId)}/epics/${encodeURIComponent(epicId)}/attachments/${encodeURIComponent(attachmentId)}`,
+    `${projectPath(projectId)}/epics/${encodeURIComponent(epicId)}/attachments/${encodeURIComponent(attachmentId)}`,
 };
 
 /**

@@ -168,10 +168,16 @@ describe('App', () => {
       expect(screen.queryByRole('button', { name: /Prepare the Windows build/ })).toBeNull(),
     );
     expect(screen.getByText('7 tasks')).toBeTruthy();
-    expect(fetchMock).toHaveBeenCalledWith(`/api/projects/${PROJECT_A.id}/tasks/14/archive`, {
-      method: 'POST',
-      headers: { 'X-Agboard-Token': 'test-token', 'X-Agboard-Language': 'en' },
-    });
+    expect(fetchMock).toHaveBeenCalledWith(
+      `/api/projects/${PROJECT_A.id}/tasks/14/archive`,
+      expect.objectContaining({
+        method: 'POST',
+        headers: expect.objectContaining({
+          'X-Agboard-Token': 'test-token',
+          'X-Agboard-Language': 'en',
+        }),
+      }),
+    );
   });
 
   it('reads the board from its Summary and never from the board route', async () => {

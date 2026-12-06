@@ -1,4 +1,5 @@
-import { authHeaders, failureReason, projectPath } from '../../../shared/api/http';
+import { HttpError } from '../../../shared/api/errors';
+import { getJson, projectPath, request as httpRequest } from '../../../shared/api/http';
 import type { ProjectId } from '../../../shared/api/contracts';
 import type { EarlierPage } from './runLogModel';
 
@@ -52,21 +53,6 @@ export class SseParser {
   }
 }
 
-/** The log could not be opened: the server's answer, or no answer at all (`status` 0). */
-export class RunLogError extends Error {
-  constructor(
-    message: string,
-    readonly status: number,
-  ) {
-    super(message);
-  }
-
-  /** A refusal that asking again will not change. */
-  get final(): boolean {
-    return this.status >= 400 && this.status < 500;
-  }
-}
-
 export interface RunLogRequest {
   projectId: ProjectId;
   taskId: number;
@@ -83,7 +69,7 @@ export interface RunLogRequest {
 /**
  * Reads the run's log stream and hands every frame over until the stream closes. It uses `fetch`
  * and not `EventSource`, so the page's token goes with the request. Resolves when the server
- * closes the stream; rejects with a `RunLogError` when it cannot be opened or breaks.
+ * closes the stream; rejects with an `HttpError` when it cannot be opened or breaks.
  */
 /** The route of a run log's owner: a card, the request whose planning run it is, or an epic. */
 export function ownerPath(
@@ -108,21 +94,15 @@ export async function readRunLog(
   const suffix = query.size > 0 ? `?${query.toString()}` : '';
   let response: Response;
   try {
-    response = await fetch(`${ownerPath(request.projectId, request)}/run/log${suffix}`, {
-      cache: 'no-store',
+    response = await httpRequest(`${ownerPath(request.projectId, request)}/run/log${suffix}`, {
+      accept: 'text/event-stream',
       signal: request.signal,
-      headers: { Accept: 'text/event-stream', ...authHeaders() },
     });
   } catch (cause) {
     if (request.signal?.aborted) return;
-    throw new RunLogError(cause instanceof Error ? cause.message : 'Network error', 0);
+    throw cause;
   }
-  if (!response.ok || !response.body) {
-    const reason =
-      failureReason(await response.json().catch(() => null)) ??
-      `Request failed (${response.status})`;
-    throw new RunLogError(reason, response.status);
-  }
+  if (!response.body) throw new HttpError('Request failed (200)', response.status, null);
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   const parser = new SseParser();
@@ -134,13 +114,15 @@ export async function readRunLog(
     }
   } catch (cause) {
     if (request.signal?.aborted) return;
-    throw new RunLogError(cause instanceof Error ? cause.message : 'The stream broke', 0);
+    throw new HttpError(cause instanceof Error ? cause.message : 'The stream broke', 0, null, {
+      cause,
+    });
   }
 }
 
 /**
  * Reads the events of the runs before event `before` of the card's whole log: `GET …/run/log?before=`.
- * Rejects with a `RunLogError` when the server refuses or cannot be reached.
+ * Rejects with an `HttpError` when the server refuses or cannot be reached.
  */
 export async function readEarlierRuns(request: {
   projectId: ProjectId;
@@ -150,25 +132,10 @@ export async function readEarlierRuns(request: {
   before: number;
   signal?: AbortSignal;
 }): Promise<EarlierPage> {
-  let response: Response;
-  try {
-    response = await fetch(
-      `${ownerPath(request.projectId, request)}/run/log?before=${request.before}`,
-      {
-        cache: 'no-store',
-        signal: request.signal,
-        headers: { Accept: 'application/json', ...authHeaders() },
-      },
-    );
-  } catch (cause) {
-    throw new RunLogError(cause instanceof Error ? cause.message : 'Network error', 0);
-  }
-  const body = (await response.json().catch(() => null)) as
-    | (Partial<EarlierPage> & { error?: unknown })
-    | null;
-  if (!response.ok || !body || !Array.isArray(body.events)) {
-    const reason = failureReason(body) ?? `Request failed (${response.status})`;
-    throw new RunLogError(reason, response.status);
-  }
+  const body = await getJson<Partial<EarlierPage> | undefined>(
+    `${ownerPath(request.projectId, request)}/run/log?before=${request.before}`,
+    { signal: request.signal },
+  );
+  if (!body || !Array.isArray(body.events)) throw new HttpError('Request failed (200)', 200, null);
   return { ...body, events: body.events };
 }

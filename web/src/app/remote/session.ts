@@ -2,7 +2,7 @@
 // session cookie, which the four-digit passcode opens, authenticates every request, and writes add
 // the session's CSRF token. The local page carries its token and has no session.
 
-import { readToken, setCsrfToken } from '../../shared/api/http';
+import { readToken, setCsrfToken, watchAnswers } from '../../shared/api/http';
 import {
   currentCsrf,
   openSessionAt,
@@ -39,8 +39,7 @@ export async function unlockRemote(code: string): Promise<MonitorSession> {
   return keep(await unlockAt(REMOTE_UNLOCK_URL, code));
 }
 
-function pathOf(input: RequestInfo | URL): string {
-  const raw = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+function pathOf(raw: string): string {
   try {
     return new URL(raw, window.location.origin).pathname;
   } catch {
@@ -53,13 +52,10 @@ function pathOf(input: RequestInfo | URL): string {
  * (expired, or the connection started again) brings the passcode screen back.
  */
 export function watchSessionLoss(): void {
-  const original = window.fetch.bind(window);
-  window.fetch = async (input, init) => {
-    const response = await original(input, init);
-    if (response.status === 401 && !pathOf(input).startsWith(REMOTE_PREFIX)) {
+  watchAnswers((path, status) => {
+    if (status === 401 && !pathOf(path).startsWith(REMOTE_PREFIX)) {
       setCsrfToken('');
       reportAuthLoss('session_required');
     }
-    return response;
-  };
+  });
 }

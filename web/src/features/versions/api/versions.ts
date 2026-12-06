@@ -1,8 +1,6 @@
-import { i18n } from '../../../shared/i18n';
-import type { ApiError, ProjectId, Task } from '../../../shared/api/contracts';
-import { authHeaders, projectPath } from '../../../shared/api/http';
-import { WriteError, writeFailure } from '../../../shared/api/writeErrors';
-import { headerName } from '../../../shared/brand';
+import type { ProjectId, Task } from '../../../shared/api/contracts';
+import { HttpError } from '../../../shared/api/errors';
+import { projectPath, writeJson } from '../../../shared/api/http';
 
 /** The project's versions and the release version: `GET .../versions`. */
 export interface ProjectVersions {
@@ -33,37 +31,23 @@ export interface EpicVersionResult {
 }
 
 /** The task's planned version is no longer what the page showed; `current` is what it is now. */
-export class PlannedVersionChangedError extends Error {
+export class PlannedVersionChangedError extends HttpError {
   constructor(
     message: string,
     readonly current: string | null,
+    source?: HttpError,
   ) {
-    super(message);
+    super(message, source?.status ?? 409, source?.code ?? 'planned_version_changed', {
+      reason: source?.reason,
+      detail: source?.detail,
+      body: source?.body,
+      cause: source,
+    });
   }
 }
 
-async function send<T>(method: 'POST' | 'PUT', path: string, value: unknown): Promise<T> {
-  const response = await fetch(path, {
-    method,
-    headers: {
-      'Content-Type': 'application/json',
-      ...authHeaders(),
-      [headerName('language')]: i18n.resolvedLanguage === 'ja' ? 'ja' : 'en',
-    },
-    body: JSON.stringify(value),
-  });
-  const body = (await response.json()) as { error?: ApiError['error'] };
-  if (!response.ok) {
-    throw writeFailure(
-      body.error?.reason ?? `Request failed (${response.status})`,
-      response.status,
-      body.error?.code ?? null,
-      body.error?.message ?? null,
-      body,
-    );
-  }
-  return body as T;
-}
+const send = <T>(method: 'POST' | 'PUT', path: string, value: unknown): Promise<T> =>
+  writeJson<T>(method, path, value);
 
 /** Lists a version. Listing one that is listed changes nothing (`changed: false`). */
 export function addVersion(projectId: ProjectId, name: string) {
@@ -106,12 +90,13 @@ export async function setTaskPlannedVersion(
       body,
     );
   } catch (cause) {
-    if (cause instanceof WriteError && cause.code === 'planned_version_changed') {
+    if (cause instanceof HttpError && cause.code === 'planned_version_changed') {
       const current = (cause.body as { currentPlannedVersion?: unknown } | null)
         ?.currentPlannedVersion;
       throw new PlannedVersionChangedError(
         cause.message,
         typeof current === 'string' ? current : null,
+        cause,
       );
     }
     throw cause;

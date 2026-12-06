@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { WriteError } from '../../api/writeErrors';
+import { HttpError } from '../../api/errors';
 import { usePreviewLock } from './usePreviewLock';
 
 interface Input {
@@ -26,7 +26,7 @@ function setup(
   return { ...hook, enterFn, leaveFn };
 }
 
-const running = () => new WriteError('running', 409, 'invalid_state_for_draft');
+const running = () => new HttpError('running', 409, 'invalid_state_for_draft');
 
 describe('usePreviewLock', () => {
   it('reads without entering and cannot save while there is no change', () => {
@@ -109,7 +109,7 @@ describe('usePreviewLock', () => {
     const enter = vi
       .fn<() => Promise<string>>()
       .mockRejectedValueOnce(new Error('network'))
-      .mockRejectedValueOnce(new WriteError('boom', 500, 'internal'))
+      .mockRejectedValueOnce(new HttpError('boom', 500, 'internal'))
       .mockResolvedValue('a');
     const { result, rerender } = setup(enter);
     await act(async () => rerender(edited));

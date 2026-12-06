@@ -8,7 +8,7 @@ import {
   useInfiniteQuery,
 } from '@tanstack/react-query';
 import { useCallback, useEffect } from 'react';
-import { FetchError } from '../../../shared/api/http';
+import { HttpError } from '../../../shared/api/errors';
 import type { Epic, ProjectId } from '../../../shared/api/contracts';
 import { queryKeys } from '../../../shared/data/core/query-keys';
 import { useOptionalDataCore, useReadClient } from '../../../shared/data/react';
@@ -112,7 +112,7 @@ function view(
   query: UseInfiniteQueryResult<Joined, Error>,
 ): Omit<ArchivePages, 'loadMore' | 'retryMore' | 'reload' | 'remove'> {
   const { data, error } = query;
-  const notFound = error instanceof FetchError && error.projectNotFound;
+  const notFound = error instanceof HttpError && error.projectNotFound;
   // A project that is gone, or a first read that failed, leaves no rows to show.
   const failed = query.isError && (data === undefined || notFound);
   const refreshFailed = query.isError && data !== undefined && !query.isFetchNextPageError;

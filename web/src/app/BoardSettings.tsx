@@ -6,7 +6,6 @@ import { AgentConnectionEntryRow } from '../features/agent-connection/AgentConne
 import { OrchestratorListSlot } from './orchestratorSlot';
 import { AgentConnectionSettings } from '../features/agent-connection/AgentConnectionSettings';
 import { SettingsDialog } from '../features/settings/ui/SettingsDialog';
-import { csrfHeaders, readToken } from '../shared/api/http';
 import { TutorialEntryRow } from './onboarding/TutorialEntryRow';
 import { requestTutorial } from './onboarding/tutorialRequest';
 import { ModeSettingsSection } from './modeSlot';
@@ -19,7 +18,7 @@ import type { SettingsSlotState } from '../shared/ui/app-header/Header';
 const boardPreferences: PreferencesEndpoint | undefined =
   import.meta.env.MODE === 'mock' || import.meta.env.MODE === 'demo'
     ? undefined
-    : { url: '/api/preferences', token: readToken, headers: csrfHeaders };
+    : { url: '/api/preferences' };
 /**
  * A phone connects to an `agboard serve` on this computer; the demo on a static site has none. A
  * page that itself came through the ngrok entrance does not show the connection either: it is

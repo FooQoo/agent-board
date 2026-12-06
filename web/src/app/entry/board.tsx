@@ -8,7 +8,7 @@ import { initializeTheme } from '../../shared/theme';
 import { watchKeyboardInset } from '../../shared/viewport/keyboardInset';
 import { watchStableHeight } from '../../shared/viewport/stableHeight';
 import { syncPreferences } from '../../shared/preferences';
-import { csrfHeaders, readToken } from '../../shared/api/http';
+import { readToken } from '../../shared/api/http';
 import '../../shared/styles/tokens.css';
 import '../../shared/styles/app.css';
 import '../../shared/styles/resize.css';
@@ -27,8 +27,7 @@ const serverless = import.meta.env.MODE === 'mock' || import.meta.env.MODE === '
 // gate (a chunk the local page never loads) holds the board back and its first read waits for the
 // passcode.
 const remote = !serverless && readToken() === '';
-if (!serverless && !remote)
-  void syncPreferences({ url: '/api/preferences', token: readToken, headers: csrfHeaders });
+if (!serverless && !remote) void syncPreferences({ url: '/api/preferences' });
 
 const initial =
   import.meta.env.MODE === 'mock' ? readMockInitial(window.location.search) : undefined;

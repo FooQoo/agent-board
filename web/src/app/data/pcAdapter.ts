@@ -1,5 +1,5 @@
 import type { ProjectId } from '../../shared/api/contracts';
-import { FetchError, projectPath } from '../../shared/api/http';
+import { getJson, HttpError, projectPath, request } from '../../shared/api/http';
 import { readyBuildId } from '../../shared/lib/build/buildId';
 import {
   type ChangedEvent,
@@ -33,16 +33,6 @@ export interface PcAdapter extends DataAdapter {
   subscribe(listener: (note: PcStreamNote) => void): () => void;
 }
 
-async function failure(response: Response, path: string): Promise<FetchError> {
-  let code: string | null = null;
-  try {
-    code = ((await response.json()) as { error?: { code?: string } }).error?.code ?? null;
-  } catch {
-    // The body was not JSON.
-  }
-  return new FetchError(`GET ${path} failed with status ${response.status}`, response.status, code);
-}
-
 function detailPath(request: DetailRequest): string {
   const { resource } = request;
   const base = projectPath(resource.projectId);
@@ -68,24 +58,13 @@ export function createPcAdapter(): PcAdapter {
   return {
     async fetchSummary(projectId: ProjectId, signal: AbortSignal): Promise<Summary> {
       const path = `${projectPath(projectId)}/summary`;
-      const response = await fetch(path, {
-        headers: { Accept: 'application/json' },
-        cache: 'no-store',
-        signal,
-      });
-      if (!response.ok) throw await failure(response, path);
-      return parseSummary(await response.json());
+      return parseSummary(await getJson(path, { signal }));
     },
 
-    async *streamDetail(request: DetailRequest, signal: AbortSignal): AsyncGenerator<DetailEvent> {
-      const path = detailPath(request);
-      const response = await fetch(path, {
-        headers: { Accept: 'application/x-ndjson' },
-        cache: 'no-store',
-        signal,
-      });
-      if (!response.ok) throw await failure(response, path);
-      if (!response.body) throw new FetchError(`GET ${path} had no body`, response.status, null);
+    async *streamDetail(detail: DetailRequest, signal: AbortSignal): AsyncGenerator<DetailEvent> {
+      const path = detailPath(detail);
+      const response = await request(path, { accept: 'application/x-ndjson', signal });
+      if (!response.body) throw new HttpError(`GET ${path} had no body`, response.status, null);
       yield* ndjsonEvents(response.body);
     },
 

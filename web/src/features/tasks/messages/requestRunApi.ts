@@ -1,26 +1,11 @@
-import { authHeaders, failureReason, projectPath } from '../../../shared/api/http';
+import { refusalOf } from '../../../shared/api/errors';
+import { projectPath, writeJson } from '../../../shared/api/http';
 
 const runPath = (projectId: string, requestId: string) =>
   `${projectPath(projectId)}/messages/${encodeURIComponent(requestId)}/run`;
 
-async function post(url: string, body: unknown): Promise<string | null> {
-  try {
-    const response = await fetch(url, {
-      method: 'POST',
-      cache: 'no-store',
-      headers: {
-        Accept: 'application/json',
-        'Content-Type': 'application/json',
-        ...authHeaders(),
-      },
-      body: JSON.stringify(body),
-    });
-    if (response.ok) return null;
-    return failureReason(await response.json().catch(() => null)) ?? '';
-  } catch {
-    return '';
-  }
-}
+const post = (url: string, body: unknown): Promise<string | null> =>
+  refusalOf(writeJson('POST', url, body));
 
 /**
  * Continues the planning run of a request: `POST …/messages/{id}/run`. `agentId` is the agent a

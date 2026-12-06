@@ -13,6 +13,7 @@ import {
   type Theme,
 } from '../theme';
 import { headerName } from '../brand';
+import { fetchAnswer, failureOf, HttpError, request } from '../api/http';
 
 export interface Preferences {
   locale: Locale;
@@ -34,17 +35,6 @@ export interface PreferencesEndpoint {
   headers?: () => Record<string, string> | Promise<Record<string, string>>;
   /** Called with the status when a save is refused, so the endpoint can drop a stale credential. */
   onRefused?: (status: number) => void;
-}
-
-/** A failed read or save. `status` is 0 when the request never got an answer. */
-export class PreferencesError extends Error {
-  constructor(
-    message: string,
-    readonly status: number,
-    readonly code: string | null,
-  ) {
-    super(message);
-  }
 }
 
 function isMode(value: unknown): value is Mode {
@@ -74,14 +64,6 @@ export function parsePreferenceEvent(data: string): Preferences | null {
   } catch {
     return null;
   }
-}
-
-async function failure(response: Response): Promise<PreferencesError> {
-  const body = (await response.json().catch(() => null)) as {
-    error?: { code?: unknown };
-  } | null;
-  const code = typeof body?.error?.code === 'string' ? body.error.code : null;
-  return new PreferencesError(`request failed with ${response.status}`, response.status, code);
 }
 
 // Ordering rules. `shownRevision` is the newest server revision this page shows: an older result
@@ -142,54 +124,40 @@ function settleSave(): void {
   if (held && held.revision > shownRevision) applyPreferences(held);
 }
 
-export async function loadPreferences(
-  endpoint: PreferencesEndpoint,
-  fetcher: typeof fetch = fetch,
-): Promise<Preferences> {
-  let response: Response;
-  try {
-    response = await fetcher(endpoint.url, {
-      headers: { Accept: 'application/json' },
-      cache: 'no-store',
-    });
-  } catch {
-    throw new PreferencesError('network', 0, null);
-  }
-  if (!response.ok) throw await failure(response);
+/** The preferences of an OK answer; any other shape is an `unexpected_response` failure. */
+async function readPreferences(response: Response): Promise<Preferences> {
   const parsed = parsePreferences(await response.json().catch(() => null));
-  if (!parsed) throw new PreferencesError('invalid response', response.status, null);
+  if (!parsed) {
+    throw new HttpError('invalid response', response.status, 'unexpected_response');
+  }
   return parsed;
+}
+
+export async function loadPreferences(endpoint: PreferencesEndpoint): Promise<Preferences> {
+  return readPreferences(await request(endpoint.url));
 }
 
 async function putPreferences(
   endpoint: PreferencesEndpoint,
   patch: PreferencesPatch,
-  fetcher: typeof fetch,
 ): Promise<Preferences> {
   const token = endpoint.token?.() ?? '';
-  let response: Response;
+  let extra: Record<string, string> = {};
   try {
-    const extra = (await endpoint.headers?.()) ?? {};
-    response = await fetcher(endpoint.url, {
-      method: 'PUT',
-      headers: {
-        Accept: 'application/json',
-        'Content-Type': 'application/json',
-        ...(token ? { [headerName('token')]: token } : {}),
-        ...extra,
-      },
-      body: JSON.stringify(patch),
-    });
-  } catch {
-    throw new PreferencesError('network', 0, null);
+    extra = (await endpoint.headers?.()) ?? {};
+  } catch (cause) {
+    throw new HttpError('Network request failed.', 0, 'network_error', { cause });
   }
+  const response = await fetchAnswer(endpoint.url, {
+    method: 'PUT',
+    json: patch,
+    headers: { ...(token ? { [headerName('token')]: token } : {}), ...extra },
+  });
   if (!response.ok) {
     endpoint.onRefused?.(response.status);
-    throw await failure(response);
+    throw await failureOf(response);
   }
-  const parsed = parsePreferences(await response.json().catch(() => null));
-  if (!parsed) throw new PreferencesError('invalid response', response.status, null);
-  return parsed;
+  return readPreferences(response);
 }
 
 /**
@@ -200,11 +168,10 @@ async function putPreferences(
 export function savePreferences(
   endpoint: PreferencesEndpoint,
   patch: PreferencesPatch,
-  fetcher: typeof fetch = fetch,
 ): Promise<Preferences> {
   const seq = markLocalChoice();
   pendingSaves += 1;
-  const run = saveQueue.then(() => putPreferences(endpoint, patch, fetcher));
+  const run = saveQueue.then(() => putPreferences(endpoint, patch));
   saveQueue = run.catch(() => undefined);
   return run.then(
     (parsed) => {
@@ -239,13 +206,10 @@ export function applyPreferences(prefs: Preferences): boolean {
  * Startup: reads the saved preferences and shows them when they are there. A failed read keeps
  * the page as the browser copy painted it. Returns the saved value, or null when none was read.
  */
-export async function syncPreferences(
-  endpoint: PreferencesEndpoint,
-  fetcher: typeof fetch = fetch,
-): Promise<Preferences | null> {
+export async function syncPreferences(endpoint: PreferencesEndpoint): Promise<Preferences | null> {
   const seq = choiceSeq;
   try {
-    const prefs = await loadPreferences(endpoint, fetcher);
+    const prefs = await loadPreferences(endpoint);
     // The user chose something while this read was in flight: the choice wins.
     if (seq === choiceSeq) receive(prefs);
     else remember(prefs);

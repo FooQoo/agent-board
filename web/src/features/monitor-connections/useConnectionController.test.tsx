@@ -1,6 +1,7 @@
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ConnectionRequestError, type ConnectionSnapshot, type RegisteredDevice } from './api';
+import { HttpError } from '../../shared/api/http';
+import type { ConnectionSnapshot, RegisteredDevice } from './api';
 
 const api = vi.hoisted(() => ({
   getConnection: vi.fn(),
@@ -114,7 +115,7 @@ describe('useConnectionController', () => {
     api.getConnection.mockResolvedValue(snapshot({ status: 'ready' }));
     api.getDevices.mockResolvedValue([]);
     api.stopConnection
-      .mockRejectedValueOnce(new ConnectionRequestError(500, 'start_failed'))
+      .mockRejectedValueOnce(new HttpError('failed', 500, 'start_failed'))
       .mockResolvedValueOnce(snapshot({ status: 'disabled' }));
     const { result } = renderHook(() => useConnectionController(true));
     await waitFor(() => expect(result.current.status).toBe('ready'));
@@ -129,7 +130,7 @@ describe('useConnectionController', () => {
   it('reads the devices again after a failed removal', async () => {
     api.getConnection.mockResolvedValue(snapshot());
     api.getDevices.mockResolvedValue([device]);
-    api.removeDevice.mockRejectedValue(new ConnectionRequestError(404, 'device_not_found'));
+    api.removeDevice.mockRejectedValue(new HttpError('failed', 404, 'device_not_found'));
     const { result } = renderHook(() => useConnectionController(true));
     await waitFor(() => expect(result.current.devices).toEqual([device]));
     api.getDevices.mockResolvedValue([]);

@@ -1,7 +1,7 @@
 import type { ProjectId, Task, TaskSummary } from '../../shared/api/contracts';
 import { projectPath } from '../../shared/api/http';
 import { postTask } from '../../shared/api/write';
-import { WriteError } from '../../shared/api/writeErrors';
+import { HttpError } from '../../shared/api/errors';
 import type { MovedEpics } from './epicSelection';
 
 /** The lanes a person can drop a Backlog card on. */
@@ -59,7 +59,7 @@ export function sendEpic(projectId: ProjectId, epicId: string, ack: boolean, tas
 
 /** The refusal of a failed write as an outcome field; nothing for a failure the server did not explain. */
 function refusalOf(cause: unknown): { refusal?: string } {
-  return cause instanceof WriteError && cause.code ? { refusal: cause.code } : {};
+  return cause instanceof HttpError && cause.code ? { refusal: cause.code } : {};
 }
 
 export interface SendOutcome {

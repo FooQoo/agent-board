@@ -1,10 +1,7 @@
-import type { ApiError, ProjectId } from '../../../shared/api/contracts';
-import { authHeaders, projectPath } from '../../../shared/api/http';
-import { writeFailure } from '../../../shared/api/writeErrors';
-import { i18n } from '../../../shared/i18n';
+import type { ProjectId } from '../../../shared/api/contracts';
+import { postMessageRequest } from '../../../shared/api/messageRequest';
 import type { EditorAttachment } from '../../../shared/ui/editor/attachmentTypes';
 import { storedImageName } from '../../../shared/ui/editor/storedImageName';
-import { headerName } from '../../../shared/brand';
 
 export { storedImageName };
 
@@ -58,34 +55,13 @@ export async function sendMessageRequest(
     agentId?: string;
   },
 ): Promise<void> {
-  const response = await fetch(`${projectPath(projectId)}/messages/requests`, {
-    method: 'POST',
-    headers: {
-      ...authHeaders(),
-      [headerName('language')]: i18n.resolvedLanguage === 'ja' ? 'ja' : 'en',
-    },
-    body: buildRequestForm(input.text, input.attachments, input.targetTaskId, {
+  await postMessageRequest<unknown>(
+    projectId,
+    buildRequestForm(input.text, input.attachments, input.targetTaskId, {
       ifAwaiting: input.ifAwaiting,
       stop: input.stop,
       implement: input.implement,
       agentId: input.agentId,
     }),
-  });
-  if (response.ok) return;
-  // The planning start answers 409 with the reason as a plain string; the other refusals send an object.
-  let error: ApiError['error'] | string | undefined;
-  try {
-    error = ((await response.json()) as { error?: ApiError['error'] | string }).error;
-  } catch {
-    error = undefined;
-  }
-  if (typeof error === 'string' && error !== '')
-    throw writeFailure(error, response.status, null, null);
-  const detail = typeof error === 'object' ? error : undefined;
-  throw writeFailure(
-    detail?.reason ?? `Request failed (${response.status})`,
-    response.status,
-    detail?.code ?? null,
-    detail?.message ?? null,
   );
 }

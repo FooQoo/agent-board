@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { Agent } from '../../shared/api/agents';
-import { WriteError } from '../../shared/api/writeErrors';
+import { HttpError } from '../../shared/api/errors';
 import { AgentRegistrationForm } from './AgentRegistrationForm';
 
 afterEach(cleanup);
@@ -69,7 +69,7 @@ it('shows the reason the server gives for refusing a change', async () => {
   const onSave = vi
     .fn()
     .mockRejectedValue(
-      new WriteError('Another agent is already named Builder.', 409, 'agent_name_taken'),
+      new HttpError('Another agent is already named Builder.', 409, 'agent_name_taken'),
     );
   const onClose = vi.fn();
   render(<AgentRegistrationForm agent={agent('codex')} onSave={onSave} onClose={onClose} />);

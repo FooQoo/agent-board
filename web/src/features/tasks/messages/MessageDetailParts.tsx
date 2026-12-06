@@ -1,16 +1,16 @@
 import { ArrowLeftIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { WriteError } from '@/shared/api/writeErrors';
+import { HttpError } from '@/shared/api/errors';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { Spinner } from '@/shared/ui/spinner/Spinner';
-import { type MessageDetail, type NoteDelivery } from './model/messages';
+import type { MessageDetail, NoteDelivery } from './model/messages';
 import type { RequestPlan } from './model/requestPlan';
 
 /** How a failed write is told: a conflict (409) is the question changing under the person. */
 export function failureKey(error: unknown): 'conflict' | 'gone' | 'failed' {
-  if (error instanceof WriteError && error.status === 409) return 'conflict';
-  if (error instanceof WriteError && error.status === 404) return 'gone';
+  if (error instanceof HttpError && error.status === 409) return 'conflict';
+  if (error instanceof HttpError && error.status === 404) return 'gone';
   return 'failed';
 }
 

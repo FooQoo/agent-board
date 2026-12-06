@@ -1,5 +1,5 @@
 import type { ProjectId } from '../../shared/api/contracts';
-import { csrfHeaders, projectPath, readToken } from '../../shared/api/http';
+import { projectPath } from '../../shared/api/http';
 import type { MonitorEnvironment } from '../../pages/monitor/MonitorProject';
 import { messagesApi } from '../../features/tasks/messages/api';
 import { setAcceptance } from '../../features/tasks/api/edit';
@@ -24,7 +24,7 @@ export function boardEnvironment(): MonitorEnvironment {
   const serverless = import.meta.env.MODE === 'mock' || import.meta.env.MODE === 'demo';
   const preferences: PreferencesEndpoint | undefined = serverless
     ? undefined
-    : { url: '/api/preferences', token: readToken, headers: csrfHeaders };
+    : { url: '/api/preferences' };
   return {
     readResolvers: {
       attachmentUrl: (projectId, taskId, attachmentId) =>

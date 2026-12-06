@@ -116,7 +116,12 @@ describe('a planning start that cannot happen', () => {
     const reason = 'The project’s default agent has no tool set; choose one in settings.';
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => Response.json({ error: reason }, { status: 409 })),
+      vi.fn(async () =>
+        Response.json(
+          { error: { code: 'refused', message: 'The request was refused.', reason } },
+          { status: 409 },
+        ),
+      ),
     );
     await expect(sendMessageRequest(PROJECT, { text: 'x', attachments: [] })).rejects.toThrow(
       reason,

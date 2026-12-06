@@ -1,9 +1,9 @@
 import type { AgentLimit } from '../detail/runApi';
 import { useCallback, useEffect } from 'react';
 import type { ProjectId } from '../../../shared/api/contracts';
-import { authHeaders } from '../../../shared/api/http';
 import { queryKeys } from '../../../shared/data/core/query-keys';
 import { useReadQuery } from '../../../shared/data/react';
+import { readRun } from '../detail/runApi';
 import { ownerPath } from './runLogApi';
 
 /** `state` is `none`, `queued`, `running` or `ended`. */
@@ -29,12 +29,10 @@ async function fetchRunSummary(
 ): Promise<RunSummary> {
   // An epic's `…/run` is the epic's run control; the footer of its log reads `…/run/summary`.
   const suffix = epicId === undefined ? '/run' : '/run/summary';
-  const response = await fetch(`${ownerPath(projectId, { taskId, requestId, epicId })}${suffix}`, {
-    cache: 'no-store',
-    headers: { Accept: 'application/json', ...authHeaders() },
-  });
-  const body = (await response.json().catch(() => null)) as Partial<RunSummary> | null;
-  if (!response.ok || !body) throw new Error('The run could not be read.');
+  const body = await readRun<Partial<RunSummary>>(
+    `${ownerPath(projectId, { taskId, requestId, epicId })}${suffix}`,
+  );
+  if (!body) throw new Error('The run could not be read.');
   return {
     state: body.state ?? 'none',
     savedSession: body.savedSession === true,

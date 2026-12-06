@@ -13,7 +13,7 @@ import {
 import { useMessagesPanel } from '../../src/features/tasks/messages/useMessagesPanel';
 import type { Message } from '../../src/shared/data/api/contracts';
 import { selectLocale } from '../../src/shared/i18n';
-import { WriteError } from '../../src/shared/api/writeErrors';
+import { HttpError } from '../../src/shared/api/errors';
 
 const message = (over: Partial<Message> & Pick<Message, 'id' | 'type'>): Message => ({
   from: 'ai',
@@ -176,7 +176,7 @@ describe('MessageCenter', () => {
     const user = userEvent.setup();
     const routes = api({
       answer: vi.fn(async () => {
-        throw new WriteError('conflict', 409, 'conflict', null, null);
+        throw new HttpError('conflict', 409, 'conflict');
       }),
     });
     render(<Harness routes={routes} />);

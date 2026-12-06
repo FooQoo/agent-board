@@ -1,5 +1,13 @@
-import type { ApiError, ProjectId } from './contracts';
+// The one way the web app talks to the server. Every read and write goes through `request` (or a
+// helper built on it): it adds the credential and the language, turns a failed answer or a missing
+// answer into an `HttpError`, and tells the page when its build is out of date.
+
+import type { ProjectId } from './contracts';
+import { HttpError, STALE_PAGE_EVENT } from './errors';
 import { headerName, metaName } from '../brand';
+import { i18n } from '../i18n';
+
+export { HttpError } from './errors';
 
 const TOKEN_META = metaName('token');
 
@@ -17,9 +25,9 @@ export function setCsrfToken(token: string): void {
 }
 
 /**
- * The credential a write sends. The local page carries the board's token and sends it. A page that
- * came through the ngrok entrance carries none: its session cookie authenticates, and a write adds
- * the session's CSRF token.
+ * The credential a request sends. The local page carries the board's token and sends it. A page
+ * that came through the ngrok entrance carries none: its session cookie authenticates, and a write
+ * adds the session's CSRF token.
  */
 export function authHeaders(): Record<string, string> {
   const token = readToken();
@@ -27,58 +35,152 @@ export function authHeaders(): Record<string, string> {
   return { [headerName('token')]: token };
 }
 
-/** The extra header a preferences save sends through the ngrok entrance; none on the local page. */
-export function csrfHeaders(): Record<string, string> {
-  return readToken() === '' && csrfToken !== '' ? { [headerName('csrf')]: csrfToken } : {};
+/** The language the server writes its reasons in: the page's. */
+function languageHeader(): Record<string, string> {
+  return { [headerName('language')]: i18n.resolvedLanguage === 'ja' ? 'ja' : 'en' };
 }
 
-/** A failed read. `status` is 0 when the request never got an answer. */
-export class FetchError extends Error {
-  constructor(
-    message: string,
-    readonly status: number,
-    readonly code: string | null,
-  ) {
-    super(message);
-  }
+export type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
-  /** The project does not exist (it was deleted, or the URL names an unknown ID). */
-  get projectNotFound(): boolean {
-    return this.status === 404 && this.code === 'project_not_found';
-  }
+export interface RequestOptions {
+  method?: Method;
+  /** A body sent as JSON. */
+  json?: unknown;
+  /** A body sent as a multipart form. */
+  form?: FormData;
+  /** The `Accept` header; JSON by default. */
+  accept?: string;
+  /** Headers added after the credential and the language, such as another endpoint's credential. */
+  headers?: Record<string, string>;
+  signal?: AbortSignal;
+  /** Gives up after this long with the `timeout` failure. */
+  timeoutMs?: number;
+  /** `manual` leaves a redirect as an unreadable answer instead of following it. */
+  redirect?: RequestRedirect;
 }
 
-export async function getJson<T>(path: string): Promise<T> {
-  const response = await fetch(path, {
-    headers: { Accept: 'application/json' },
-    cache: 'no-store',
-  });
-  if (!response.ok) {
-    let code: string | null = null;
-    try {
-      code = ((await response.json()) as Partial<ApiError>).error?.code ?? null;
-    } catch {
-      // The body was not JSON.
-    }
-    throw new FetchError(
-      `GET ${path} failed with status ${response.status}`,
-      response.status,
-      code,
-    );
-  }
-  return (await response.json()) as T;
+/** Listeners told about every answer: the remote session watches for a 401. */
+const answerListeners = new Set<(path: string, status: number) => void>();
+
+/** Be told the path and status of every answer. Returns the function that stops it. */
+export function watchAnswers(listener: (path: string, status: number) => void): () => void {
+  answerListeners.add(listener);
+  return () => {
+    answerListeners.delete(listener);
+  };
 }
 
 /**
- * The `reason` of the server's failure body `{"error":{"code","message","reason"}}`, or null
- * when the body is not one.
+ * Sends one request and resolves to the answer, whatever its status. A request that gets no
+ * answer rejects with an `HttpError` of status 0 (`network_error`, or `timeout`); one the caller
+ * aborted rejects with the abort reason.
  */
-export function failureReason(body: unknown): string | null {
-  if (typeof body !== 'object' || body === null) return null;
-  const error = (body as { error?: unknown }).error;
-  if (typeof error !== 'object' || error === null) return null;
-  const reason = (error as { reason?: unknown }).reason;
-  return typeof reason === 'string' ? reason : null;
+export async function fetchAnswer(path: string, options: RequestOptions = {}): Promise<Response> {
+  const method = options.method ?? 'GET';
+  const external = options.signal;
+  if (external?.aborted) throw external.reason ?? new DOMException('Aborted', 'AbortError');
+  const controller = options.timeoutMs === undefined ? null : new AbortController();
+  const abortFromCaller = () => controller?.abort(external?.reason);
+  if (controller) external?.addEventListener('abort', abortFromCaller, { once: true });
+  let timedOut = false;
+  const timer =
+    controller === null
+      ? undefined
+      : setTimeout(() => {
+          timedOut = true;
+          controller.abort();
+        }, options.timeoutMs);
+  try {
+    const response = await fetch(path, {
+      method,
+      cache: 'no-store',
+      redirect: options.redirect,
+      signal: controller?.signal ?? external,
+      headers: {
+        Accept: options.accept ?? 'application/json',
+        ...(options.json === undefined ? {} : { 'Content-Type': 'application/json' }),
+        ...authHeaders(),
+        ...languageHeader(),
+        ...options.headers,
+      },
+      body: options.form ?? (options.json === undefined ? undefined : JSON.stringify(options.json)),
+    });
+    for (const listener of [...answerListeners]) listener(path, response.status);
+    return response;
+  } catch (cause) {
+    if (external?.aborted) throw external.reason ?? cause;
+    throw new HttpError(
+      cause instanceof Error && cause.message ? cause.message : 'Network request failed.',
+      0,
+      timedOut ? 'timeout' : 'network_error',
+      { cause },
+    );
+  } finally {
+    clearTimeout(timer);
+    external?.removeEventListener('abort', abortFromCaller);
+  }
+}
+
+/**
+ * The failure of an answer that was not OK, read from its body. A `page_out_of_date` refusal also
+ * tells the page that its build is out of date.
+ */
+export async function failureOf(response: Response): Promise<HttpError> {
+  const body: unknown = await response.json().catch(() => null);
+  const error = (body as { error?: unknown } | null)?.error;
+  const fields = typeof error === 'object' && error !== null ? error : {};
+  const text = (key: string) => {
+    const value = (fields as Record<string, unknown>)[key];
+    return typeof value === 'string' ? value : null;
+  };
+  const code = text('code');
+  const reason = text('reason');
+  if (code === 'page_out_of_date') window.dispatchEvent(new Event(STALE_PAGE_EVENT));
+  return new HttpError(reason ?? `Request failed (${response.status})`, response.status, code, {
+    reason,
+    detail: text('message'),
+    body,
+  });
+}
+
+/** Sends one request and resolves to its OK answer; any other answer rejects with its `HttpError`. */
+export async function request(path: string, options: RequestOptions = {}): Promise<Response> {
+  const response = await fetchAnswer(path, options);
+  if (!response.ok) throw await failureOf(response);
+  return response;
+}
+
+/** The JSON of an OK answer, or `undefined` when it has no body (204). */
+async function jsonOf<T>(response: Response): Promise<T> {
+  const text = await response.text();
+  if (text === '') return undefined as T;
+  try {
+    return JSON.parse(text) as T;
+  } catch (cause) {
+    throw new HttpError(
+      `Request failed (${response.status})`,
+      response.status,
+      'unexpected_response',
+      {
+        cause,
+      },
+    );
+  }
+}
+
+/** Reads JSON. */
+export async function getJson<T>(path: string, options: Omit<RequestOptions, 'method'> = {}) {
+  return jsonOf<T>(await request(path, options));
+}
+
+/** Sends a write with a JSON body (or none) and resolves to the JSON it answers. */
+export async function writeJson<T>(method: Exclude<Method, 'GET'>, path: string, value?: unknown) {
+  return jsonOf<T>(await request(path, { method, json: value }));
+}
+
+/** Sends a multipart form and resolves to the JSON it answers. */
+export async function sendForm<T>(method: Exclude<Method, 'GET'>, path: string, form: FormData) {
+  return jsonOf<T>(await request(path, { method, form }));
 }
 
 export function projectPath(projectId: ProjectId): string {

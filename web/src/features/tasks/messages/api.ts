@@ -1,8 +1,9 @@
 import type { ProjectId } from '@/shared/api/contracts';
 import type { Message } from '@/shared/data/api/contracts';
-import { getJson, projectPath } from '@/shared/api/http';
+import { getJson, projectPath, sendForm } from '@/shared/api/http';
+import { postMessageRequest } from '@/shared/api/messageRequest';
 import { answerOrchestratorRequest } from '@/shared/api/orchestrators';
-import { postForm, postTask } from '@/shared/api/write';
+import { postTask } from '@/shared/api/write';
 import type { EditorAttachment } from '@/shared/ui/editor/attachmentTypes';
 import { storedImageName } from '@/shared/ui/editor/storedImageName';
 import {
@@ -47,7 +48,8 @@ export async function answerMessages(
     taken.add(name.toLowerCase());
     form.append(`images.${only.questionId}`, attachment.file as File, name);
   }
-  return postForm<{ questions: unknown[] }>(
+  return sendForm<{ questions: unknown[] }>(
+    'POST',
     `${projectPath(projectId)}/messages/answers/multipart`,
     form,
   );
@@ -63,7 +65,7 @@ export async function resendRequest(projectId: ProjectId, text: string) {
   const form = new FormData();
   form.append('text', text);
   form.append('plan', 'true');
-  return postForm<unknown>(`${projectPath(projectId)}/messages/requests`, form);
+  return postMessageRequest<unknown>(projectId, form);
 }
 
 /** The periodic summaries of the project that were not dismissed, newest first. */

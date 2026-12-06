@@ -1,28 +1,12 @@
-// The phone's access to the board through the ngrok entrance: its error type, the app session and
-// the CSRF token.
+// The phone's access to the board through the ngrok entrance: the app session and the CSRF token.
+
+import { fetchAnswer, HttpError } from '../../shared/api/http';
 
 export const MONITOR_REQUEST_TIMEOUT_MS = 10_000;
 
 export interface MonitorRequestOptions {
   signal?: AbortSignal;
   timeoutMs?: number;
-}
-
-/** The body of an error answer of the monitor. */
-export interface ErrorBody {
-  error?: { code?: string; message?: string; reason?: string };
-}
-
-export class MonitorClientError extends Error {
-  constructor(
-    message: string,
-    readonly status: number,
-    readonly code: string | null,
-    readonly reason: string | null = null,
-  ) {
-    super(message);
-    this.name = 'MonitorClientError';
-  }
 }
 
 /**
@@ -58,69 +42,38 @@ export interface MonitorSession {
 
 /**
  * One request to the session routes, with the caller's abort signal and the timeout. `handle`
- * reads the response inside that window. A failure to get any answer is a `network_error` or a
- * `timeout`.
+ * reads the response. A failure to get any answer is a `network_error` or a `timeout`.
  */
 async function exchange<T>(
   path: string,
-  init: RequestInit,
+  init: { method?: 'GET' | 'POST'; json?: unknown },
   options: MonitorRequestOptions,
   handle: (response: Response) => Promise<T>,
 ): Promise<T> {
-  const controller = new AbortController();
-  const external = options.signal;
-  if (external?.aborted) throw external.reason ?? new DOMException('Aborted', 'AbortError');
-  const abortFromCaller = () => controller.abort(external?.reason);
-  external?.addEventListener('abort', abortFromCaller, { once: true });
-  let timedOut = false;
-  const timeout = setTimeout(() => {
-    timedOut = true;
-    controller.abort();
-  }, options.timeoutMs ?? MONITOR_REQUEST_TIMEOUT_MS);
-  try {
-    let response: Response;
-    try {
-      response = await fetch(path, {
-        ...init,
-        cache: 'no-store',
-        redirect: 'manual',
-        signal: controller.signal,
-      });
-    } catch (cause) {
-      if (external?.aborted) throw external.reason ?? cause;
-      throw new MonitorClientError(
-        `${init.method ?? 'GET'} ${path} failed.`,
-        0,
-        timedOut ? 'timeout' : 'network_error',
-        timedOut ? 'Request timed out.' : 'Network request failed.',
-      );
-    }
-    return await handle(response);
-  } finally {
-    clearTimeout(timeout);
-    external?.removeEventListener('abort', abortFromCaller);
-  }
+  const response = await fetchAnswer(path, {
+    ...init,
+    redirect: 'manual',
+    signal: options.signal,
+    timeoutMs: options.timeoutMs ?? MONITOR_REQUEST_TIMEOUT_MS,
+  });
+  return handle(response);
 }
 
 /** The error for an answer that is neither a session nor a known refusal. */
-function sessionFailure(response: Response, errorCode: string | undefined): MonitorClientError {
+function sessionFailure(response: Response, errorCode: string | undefined): HttpError {
   if (response.type === 'opaqueredirect' || (response.status >= 300 && response.status < 400))
-    return new MonitorClientError(
-      'Something other than the monitor answered.',
-      0,
-      'unexpected_response',
-    );
+    return new HttpError('Something other than the monitor answered.', 0, 'unexpected_response');
   if (response.status >= 500)
-    return new MonitorClientError('The monitor failed.', response.status, 'server_error');
+    return new HttpError('The monitor failed.', response.status, 'server_error');
   if (response.status === 401 && errorCode === 'session_required')
-    return new MonitorClientError('The passcode is needed.', 401, 'session_required');
+    return new HttpError('The passcode is needed.', 401, 'session_required');
   if (response.status === 429 && errorCode === 'unlock_locked')
-    return new MonitorClientError('Too many wrong passcodes.', 429, 'unlock_locked');
+    return new HttpError('Too many wrong passcodes.', 429, 'unlock_locked');
   if (response.status === 403 && errorCode === 'unlock_failed')
-    return new MonitorClientError('The passcode was not accepted.', 403, 'unlock_failed');
+    return new HttpError('The passcode was not accepted.', 403, 'unlock_failed');
   if (response.status === 403)
-    return new MonitorClientError('The monitor is not available.', 403, 'unavailable');
-  return new MonitorClientError(
+    return new HttpError('The monitor is not available.', 403, 'unavailable');
+  return new HttpError(
     'Something other than the monitor answered.',
     response.status,
     'unexpected_response',
@@ -159,7 +112,7 @@ export function openSessionAt(
   url: string,
   options: MonitorRequestOptions = {},
 ): Promise<MonitorSession> {
-  return exchange(url, { headers: { Accept: 'application/json' } }, options, takeSession);
+  return exchange(url, {}, options, takeSession);
 }
 
 /**
@@ -173,14 +126,5 @@ export function unlockAt(
   code: string,
   options: MonitorRequestOptions = {},
 ): Promise<MonitorSession> {
-  return exchange(
-    url,
-    {
-      method: 'POST',
-      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-      body: JSON.stringify({ code }),
-    },
-    options,
-    takeSession,
-  );
+  return exchange(url, { method: 'POST', json: { code } }, options, takeSession);
 }

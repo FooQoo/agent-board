@@ -11,7 +11,7 @@ vi.mock('../../src/features/epics/api', async (importOriginal) => ({
 import { useEpicWrites } from '../../src/features/epics/editor/epicApi';
 import { useMessageWrites } from '../../src/features/tasks/messages/useMessageWrites';
 import type { MessagesApi } from '../../src/features/tasks/messages/model/messages';
-import { WriteError } from '../../src/shared/api/writeErrors';
+import { HttpError } from '../../src/shared/api/errors';
 
 beforeEach(() => vi.resetAllMocks());
 
@@ -19,7 +19,7 @@ describe('useEpicWrites', () => {
   it('reads the project again after a write that went through, not after a refusal', async () => {
     const changed = vi.fn();
     api.updateEpic.mockResolvedValueOnce({ epic: {} });
-    api.deleteEpic.mockRejectedValueOnce(new WriteError('in use', 409, 'epic_in_use', null));
+    api.deleteEpic.mockRejectedValueOnce(new HttpError('in use', 409, 'epic_in_use'));
     const { result } = renderHook(() => useEpicWrites(changed));
     const epic = result.current('p', 'E');
     await act(() => epic.saveWaves([[1]]));
@@ -64,7 +64,7 @@ describe('useMessageWrites', () => {
 
   it('rejects with the error of the api so the screen can show its reason', async () => {
     const messages = makeApi();
-    const error = new WriteError('gone', 404, 'not_found', null);
+    const error = new HttpError('gone', 404, 'not_found');
     vi.mocked(messages.withdraw).mockRejectedValue(error);
     const { result } = renderHook(() => useMessageWrites(messages, 'p'));
     await expect(act(() => result.current.withdraw('m'))).rejects.toBe(error);

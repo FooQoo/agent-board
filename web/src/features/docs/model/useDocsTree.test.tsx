@@ -14,7 +14,12 @@ describe('useDocsTree', () => {
   it('reads the docs list when the dialog opens, and again on reload', async () => {
     const { wrapper } = fakeCore();
     const tree = { nodes: [], truncated: false };
-    const fetchMock = vi.fn(async () => ({ ok: true, status: 200, json: async () => tree }));
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => tree,
+      text: async () => JSON.stringify(tree),
+    }));
     vi.stubGlobal('fetch', fetchMock);
     const { result } = renderHook(() => useDocsTree(P1), { wrapper });
     expect(result.current.status).toBe('loading');

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { HttpError } from '../../shared/api/http';
 import {
-  ConnectionRequestError,
   deleteSavedToken,
   getConnection,
   getDevices,
@@ -91,7 +91,7 @@ export function useConnectionController(open: boolean, projectId: string | null 
 
   const messageOf = useCallback(
     (cause: unknown): string => {
-      if (cause instanceof ConnectionRequestError) {
+      if (cause instanceof HttpError) {
         switch (cause.code) {
           case 'revision_conflict':
             return t('monitorConnectionPc.error.conflict');

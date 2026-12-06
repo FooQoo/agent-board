@@ -1,6 +1,6 @@
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { FetchError } from '../../src/shared/api/http';
+import { HttpError } from '../../src/shared/api/errors';
 import type { ChangedEvent } from '../../src/shared/data/api/contracts';
 import { fakeCore } from '../../src/shared/data/react/test-support';
 import { PresentationGate } from '../../src/shared/data/core/presentation-gate';
@@ -132,7 +132,7 @@ describe('useArchivePages with a data core', () => {
   });
 
   it('reports a project that is gone as not found', async () => {
-    fetchPage.mockRejectedValueOnce(new FetchError('gone', 404, 'project_not_found'));
+    fetchPage.mockRejectedValueOnce(new HttpError('gone', 404, 'project_not_found'));
     const { result } = setup();
     await waitFor(() => expect(result.current.status).toBe('error'));
     expect(result.current.error).toBe('not_found');

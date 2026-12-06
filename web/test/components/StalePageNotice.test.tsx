@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { STALE_PAGE_EVENT, writeFailure } from '../../src/app/api';
+import { STALE_PAGE_EVENT } from '../../src/app/api';
+import { failureOf } from '../../src/shared/api/http';
 import { StalePageNotice } from '../../src/shared/ui/stale-page-notice/StalePageNotice';
 import { selectLocale } from '../../src/shared/i18n';
 
@@ -25,14 +26,24 @@ describe('StalePageNotice', () => {
   });
 });
 
-describe('writeFailure', () => {
-  it('fires the stale-page event only for a page with an out-of-date token', () => {
+describe('failureOf', () => {
+  it('fires the stale-page event only for a page with an out-of-date token', async () => {
     const onStale = vi.fn();
     window.addEventListener(STALE_PAGE_EVENT, onStale);
-    const other = writeFailure('Bad file.', 422, 'file_invalid', 'task.md');
+    const other = await failureOf(
+      Response.json(
+        { error: { code: 'file_invalid', message: 'task.md', reason: 'Bad file.' } },
+        { status: 422 },
+      ),
+    );
     expect(other.code).toBe('file_invalid');
     expect(onStale).not.toHaveBeenCalled();
-    const stale = writeFailure('Reload.', 403, 'page_out_of_date', null);
+    const stale = await failureOf(
+      Response.json(
+        { error: { code: 'page_out_of_date', message: 'Reload.', reason: 'Reload.' } },
+        { status: 403 },
+      ),
+    );
     expect(stale.status).toBe(403);
     expect(onStale).toHaveBeenCalledTimes(1);
     window.removeEventListener(STALE_PAGE_EVENT, onStale);
