@@ -4,10 +4,12 @@
 mod acceptance;
 mod archive;
 mod create;
+mod create_with;
 pub(super) use create::{NewTaskFields, new_task_file, new_task_markdown};
 mod delete;
 mod draft;
 mod edit;
+mod edit_draft;
 mod edit_images;
 mod final_gate;
 mod final_gate_answer;
@@ -16,6 +18,9 @@ mod result_record;
 mod result_text;
 mod saved;
 
+pub use create_with::TaskCreate;
+pub use delete::DeleteScope;
+pub use edit::{EditTarget, EditText, TaskEdit};
 pub use edit_images::ImageChanges;
 pub use result::{MAX_RESULTS, RecordedResult, ResultInput};
 

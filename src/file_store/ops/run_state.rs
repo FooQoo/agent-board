@@ -12,7 +12,48 @@ use super::{
 use crate::domain::{Actor, ChangeContext, Changed, ProjectId, RunState, check_run_report};
 use crate::error::CliError;
 
+/// Who reports a run state: the person on the board, a session through its connection (its
+/// secret), or a command line without a connection.
+#[derive(Debug, Clone, Copy)]
+pub enum Reporter<'a> {
+    Person,
+    Connection(&'a str),
+    Unconnected,
+}
+
+/// What a run-state report did. `managed_by_board_run` says the board runs the card now: the
+/// state follows the run, nothing was changed, and the report is not an error.
+#[derive(Debug, Clone)]
+pub struct RunReport {
+    pub value: TaskView,
+    pub changed: bool,
+    pub managed_by_board_run: bool,
+}
+
+/// Whether the board runs the card now, asked under the project lock. The run's database is
+/// above the files, so the caller passes the question in (`runtime::run_state::report`).
+pub type BoardRuns<'a> = &'a dyn Fn() -> Result<bool, CliError>;
+
 impl FileStore {
+    /// A run-state report: the store half of `runtime::run_state::report`, the one function both
+    /// entrances call. Under the project lock it first asks `board_runs`; a card the board runs
+    /// is left as it is and the report succeeds with `managed_by_board_run`. Otherwise the report
+    /// follows [`FileStore::set_agent_status`]'s rules: a connection is checked, a person cannot
+    /// report through a connection, and a command line without one is refused.
+    #[allow(clippy::too_many_arguments)]
+    pub fn report_run_state(
+        &self,
+        project: &ProjectId,
+        id: i64,
+        state: RunState,
+        ctx: ChangeContext,
+        reporter: Reporter<'_>,
+        board_runs: BoardRuns<'_>,
+        now: DateTime<Utc>,
+    ) -> Result<RunReport, CliError> {
+        self.set_agent_status_guarded(project, id, state, ctx, now, reporter, Some(board_runs))
+    }
+
     /// Change a task's run state. Only an AI-owned task in Doing can run or pause, and only
     /// idle to running, running to paused, and paused to running are allowed. An agent may
     /// pause its own running task (the stale-running reminder asks for it) but cannot
@@ -26,26 +67,22 @@ impl FileStore {
         ctx: ChangeContext,
         now: DateTime<Utc>,
     ) -> Result<Changed<TaskView>, CliError> {
-        self.set_agent_status_guarded(project, id, state, ctx, now, None)
+        self.set_agent_status_guarded(project, id, state, ctx, now, Reporter::Person, None)
+            .map(RunReport::into_changed)
     }
 
     /// [`FileStore::set_agent_status`] for a command line without a connection. AI state changes
     /// require a verified connection even when the first agent is the only registered agent.
     pub fn set_agent_status_unconnected(
         &self,
-        _project: &ProjectId,
-        _id: i64,
-        _state: RunState,
+        project: &ProjectId,
+        id: i64,
+        state: RunState,
         ctx: ChangeContext,
-        _now: DateTime<Utc>,
+        now: DateTime<Utc>,
     ) -> Result<Changed<TaskView>, CliError> {
-        Err(if ctx.actor == Actor::Ai {
-            CliError::NotConnected
-        } else {
-            CliError::HumanOnly {
-                action: "Changing a run state from the command line as a person".into(),
-            }
-        })
+        self.set_agent_status_guarded(project, id, state, ctx, now, Reporter::Unconnected, None)
+            .map(RunReport::into_changed)
     }
 
     /// [`FileStore::set_agent_status`] for a session that acts through its connection. The secret
@@ -61,9 +98,19 @@ impl FileStore {
         secret: &str,
         now: DateTime<Utc>,
     ) -> Result<Changed<TaskView>, CliError> {
-        self.set_agent_status_guarded(project, id, state, ctx, now, Some(secret))
+        self.set_agent_status_guarded(
+            project,
+            id,
+            state,
+            ctx,
+            now,
+            Reporter::Connection(secret),
+            None,
+        )
+        .map(RunReport::into_changed)
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn set_agent_status_guarded(
         &self,
         project: &ProjectId,
@@ -71,11 +118,33 @@ impl FileStore {
         state: RunState,
         ctx: ChangeContext,
         now: DateTime<Utc>,
-        secret: Option<&str>,
-    ) -> Result<Changed<TaskView>, CliError> {
+        reporter: Reporter<'_>,
+        board_runs: Option<BoardRuns<'_>>,
+    ) -> Result<RunReport, CliError> {
         let shared = self.shared_dir();
         let (project_dir, _lock) = lock_project(shared, project)?;
         let mut task = reader::read_task_strict(shared, project, id)?;
+        // While the board runs the card its state is derived from the run: checked under the lock,
+        // so a run that starts or ends cannot slip between the check and the save.
+        if let Some(board_runs) = board_runs
+            && board_runs()?
+        {
+            return Ok(RunReport {
+                value: reader::read_task_locked(shared, project, id)?,
+                changed: false,
+                managed_by_board_run: true,
+            });
+        }
+        let secret = match reporter {
+            Reporter::Person => None,
+            Reporter::Connection(_) | Reporter::Unconnected if ctx.actor == Actor::Human => {
+                return Err(CliError::HumanOnly {
+                    action: "Changing a run state from the command line as a person".into(),
+                });
+            }
+            Reporter::Connection(secret) => Some(secret),
+            Reporter::Unconnected => return Err(CliError::NotConnected),
+        };
         let validate = |verified: Option<&super::assignment::Verified>| {
             if let Some(verified) = verified {
                 if task.assignee != crate::domain::Assignee::Ai {
@@ -130,9 +199,10 @@ impl FileStore {
             && !claims
             && (claimed_by.is_none() || task.run_connection_id == run_connection)
         {
-            return Ok(Changed {
+            return Ok(RunReport {
                 value: reader::read_task_locked(shared, project, id)?,
                 changed: false,
+                managed_by_board_run: false,
             });
         }
         if task.agent_status == state {
@@ -147,9 +217,10 @@ impl FileStore {
                 task.updated_at = at;
                 save_task(shared, &project_dir, &task)?;
             }
-            return Ok(Changed {
+            return Ok(RunReport {
                 value: reader::read_task_locked(shared, project, id)?,
                 changed: true,
+                managed_by_board_run: false,
             });
         }
         if claims {
@@ -172,9 +243,19 @@ impl FileStore {
         task.updated_at = at;
         task.history.push(event);
         save_task(shared, &project_dir, &task)?;
-        Ok(Changed {
+        Ok(RunReport {
             value: reader::read_task_locked(shared, project, id)?,
             changed: true,
+            managed_by_board_run: false,
         })
+    }
+}
+
+impl RunReport {
+    fn into_changed(self) -> Changed<TaskView> {
+        Changed {
+            value: self.value,
+            changed: self.changed,
+        }
     }
 }

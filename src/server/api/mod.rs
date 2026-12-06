@@ -4,9 +4,6 @@ mod agent_change;
 mod agents;
 mod archive;
 mod archive_page;
-pub(crate) mod board_run_start;
-pub(crate) mod card_session;
-pub(crate) mod card_workspace;
 pub(in crate::server) mod cli_scope;
 mod detail;
 mod docs;
@@ -34,10 +31,7 @@ pub(in crate::server) mod request_plan;
 mod request_plan_detail;
 pub(in crate::server) mod request_plan_end;
 pub(crate) mod request_run;
-pub(crate) mod resume_note;
-mod run_brief;
 pub(crate) mod run_log;
-pub(crate) mod run_publish;
 pub(crate) mod run_stop;
 mod runtime;
 pub(crate) mod runtime_bridge;
@@ -46,7 +40,10 @@ mod summaries;
 mod summary;
 mod task_acceptance;
 mod task_attachments;
+mod task_create;
 mod task_edit;
+mod task_id;
+pub(crate) use task_id::parse_task_id;
 mod task_multipart;
 mod tasks;
 mod version_plan;
@@ -57,9 +54,9 @@ mod worktrees;
 use std::sync::Arc;
 
 use axum::routing::{delete, get, patch, post, put};
-use axum::{Router, http::StatusCode, middleware, response::Response};
+use axum::{Router, middleware};
 
-use super::{AppState, events, response::error_response};
+use super::{AppState, events};
 use crate::file_store::ApprovedVia;
 use archive::*;
 use archive_page::archive;
@@ -76,6 +73,7 @@ use summaries::{dismiss_summary, list_summaries};
 use summary::summary;
 use task_acceptance::*;
 use task_attachments::*;
+use task_create::*;
 use task_edit::*;
 use task_multipart::*;
 use tasks::*;
@@ -285,16 +283,4 @@ fn routes(
         .route("/api/health", get(health))
         .merge(preferences::routes())
         .merge(docs::read_routes())
-}
-
-/// A task ID from the URL; one that cannot be a task is `task_not_found`.
-fn parse_task_id(raw: &str) -> Result<i64, Box<Response>> {
-    raw.parse::<i64>().map_err(|_| {
-        Box::new(error_response(
-            StatusCode::NOT_FOUND,
-            "task_not_found",
-            "task not found.",
-            "Task ID is invalid.",
-        ))
-    })
 }

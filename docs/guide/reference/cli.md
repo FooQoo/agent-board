@@ -59,6 +59,8 @@ agboard --project "My project" snapshot --json
 
 `--assignee` names the owner. `--actor` names who makes the change and controls permissions: use `human` for a person and `ai` for an agent. `snapshot` returns the complete board and history, including epics and any file problems.
 
+`add` and `edit` can set the epic (`--epic`) and the planned version (`--planned-version`) together with the title and the text. The change is saved at once or not at all: a wrong epic or version leaves the board as it was. The commands that change a task (`add`, `edit`, `rm`, `state`, `epic send`) follow the same rules as the same operation on the board.
+
 ## Report work
 
 Report the start of work:

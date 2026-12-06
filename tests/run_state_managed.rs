@@ -211,3 +211,21 @@ fn the_board_summary_and_the_command_line_show_the_same_state() {
     assert_eq!(summary["runState"], shown["runState"]);
     server.stop();
 }
+
+/// The board's agent-status route and `agboard state` go through the same function, so a card the
+/// board runs answers the same way: nothing changes, and the report succeeds.
+#[test]
+fn the_agent_status_route_answers_a_card_the_board_runs_like_the_command_line() {
+    let board = board();
+    let server = common::Running::start(board.home.path());
+    let reply = server.write(
+        "POST",
+        &format!("/api/projects/{}/tasks/1/agent-status", board.project),
+        Some(r#"{"agentStatus":"running"}"#),
+    );
+    assert_eq!(reply.status, 200, "{}", reply.body);
+    assert_eq!(reply.json()["managedByBoardRun"], true, "{}", reply.body);
+    assert_eq!(reply.json()["changed"], false, "{}", reply.body);
+    server.stop();
+    assert_eq!(board.stored_state(), "idle");
+}

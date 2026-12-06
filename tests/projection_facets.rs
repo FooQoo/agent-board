@@ -311,7 +311,13 @@ fn projection_archive_and_restore_are_summary_and_delete_is_deleted() {
     assert!(!facets.contains(&Facet::Deleted), "{facets:?}");
     assert!(!facets.contains(&Facet::Document), "{facets:?}");
 
-    fx.store.delete_task(&fx.project, 1).unwrap();
+    fx.store
+        .delete_task(
+            &fx.project,
+            1,
+            board_core::file_store::DeleteScope::Confirmed,
+        )
+        .unwrap();
     let sets = fx.reload();
     assert_eq!(task_facets(&sets, 1), Some(vec![Facet::Deleted]));
     assert!(fx.projection().tasks.is_empty());

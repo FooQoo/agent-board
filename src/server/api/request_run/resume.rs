@@ -1,10 +1,7 @@
 //! Continuing the planning run of a request: resume its session, or start a new one with the
 //! earlier runs' log when another agent runs it or the session cannot be resumed; steer it with a
 //! note; stop it. It is the same operation as resuming the run of a card, with the request as the
-//! owner of the run (see `card_session` for the card).
-
-use std::sync::Mutex;
-use std::time::Duration;
+//! owner of the run (see `server::runs::session` for the card).
 
 use crate::domain::ProjectId;
 use crate::error::CliError;
@@ -15,14 +12,13 @@ use crate::runtime::run_end::{Ended, RunEnd};
 use crate::runtime::scheduler::Provider;
 use crate::runtime::{NewWork, RunOwner, RuntimeError, SavedSession, WorkId, WorkKind};
 use crate::server::AppState;
-use crate::server::api::run_brief::plan_brief;
-use crate::server::api::runtime::now_secs;
-use crate::server::api::runtime_bridge::{RunBlock, provider_for_tool, run_blocker};
+use crate::server::runs::agent::provider_for_tool;
+use crate::server::runs::blockers::{RunBlock, run_blocker};
+use crate::server::runs::brief::plan_brief;
+use crate::server::runs::stop::stop_active;
+use crate::server::runs::{RUN_START_LOCK, now_secs};
 
 use super::brief::{continue_brief, earlier_work};
-
-/// Serializes the checks and the start of the runs that continue a plan.
-static RESUME_LOCK: Mutex<()> = Mutex::new(());
 
 /// Why a plan was not continued.
 #[derive(Debug)]
@@ -140,27 +136,59 @@ fn resumable(
     }))
 }
 
-/// Stops the live process of the owner's active planning run. The stop is recorded first, so its
-/// end is read as a stop; returns whether the run no longer holds a slot.
-pub(crate) fn stop_active(state: &AppState, project: &ProjectId, owner: &RunOwner) -> bool {
-    let store = &state.runtime.store;
-    let Ok(session) = store.board_run_session_of(project.as_str(), owner, None) else {
-        return false;
-    };
-    let Some(session) = session else {
-        return true;
-    };
-    let files = FileStore::open(&state.shared);
-    matches!(
-        state.runtime.end_run_and_wait(
-            &files,
-            WorkId(session.work_id),
-            RunEnd::Stopped,
-            None::<fn()>,
-            Duration::from_secs(10),
-        ),
-        Ok(Ended::Released)
-    )
+/// What a continuation of a plan asks, to weigh against the plan's run as it stands.
+struct Current<'a> {
+    files: &'a FileStore,
+    project: &'a ProjectId,
+    request_id: &'a str,
+    owner: &'a RunOwner,
+    agent: Option<&'a str>,
+    note: Option<Note<'a>>,
+}
+
+impl Current<'_> {
+    /// Weighs the plan's run as it stands: a note for a live session is typed into it
+    /// (`Some`), a run that cannot be continued now refuses, and a run that has to make way for
+    /// the new one is stopped when `may_stop` allows; otherwise a new run can start (`None`).
+    fn take(&self, state: &AppState, may_stop: bool) -> Result<Option<Continued>, ResumeError> {
+        let run = state
+            .runtime
+            .store
+            .board_run_state_of(self.project.as_str(), self.owner)?;
+        let make_way = match (run.state, self.note) {
+            ("running", Some(note)) => {
+                if let Some(session) = &run.session
+                    && state.runtime.live.is_live(session.work_id)
+                    && self.agent.is_none()
+                {
+                    let name = resolve_project(self.files, self.project)
+                        .map(|(name, _)| name)
+                        .unwrap_or_else(|_| self.project.to_string());
+                    let message = note.live(self.request_id, &name);
+                    state
+                        .runtime
+                        .live
+                        .send_user(session.work_id, &message)
+                        .map_err(|e| ResumeError::Refused(e.to_string()))?;
+                    return Ok(Some(Continued::Live));
+                }
+                true
+            }
+            ("running", None) if self.agent.is_some() => true,
+            ("running", None) => return refused("The plan is running."),
+            ("queued", _) if self.agent.is_none() => {
+                return refused("The plan is already queued to run.");
+            }
+            _ => false,
+        };
+        if make_way && !may_stop {
+            return refused("The plan has just started again; try again in a moment.");
+        }
+        if make_way && !stop_active(state, self.project, self.owner) {
+            return refused("The plan did not leave after it was interrupted; try again.");
+        }
+        Ok(None)
+    }
 }
 
 /// Continues the planning run of `request_id`, with `agent` when a person chose one, and with
@@ -182,37 +210,23 @@ pub(crate) fn continue_plan(
     let Some(plan) = store.request_plan_run(project.as_str(), request_id)? else {
         return refused("This request has not started a plan.");
     };
-    let _guard = RESUME_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-    let run = store.board_run_state_of(project.as_str(), &owner)?;
-    match (run.state, note) {
-        ("running", Some(note)) => {
-            if let Some(session) = &run.session
-                && state.runtime.live.is_live(session.work_id)
-                && agent.is_none()
-            {
-                let name = resolve_project(&files, project)
-                    .map(|(name, _)| name)
-                    .unwrap_or_else(|_| project.to_string());
-                let message = note.live(request_id, &name);
-                state
-                    .runtime
-                    .live
-                    .send_user(session.work_id, &message)
-                    .map_err(|e| ResumeError::Refused(e.to_string()))?;
-                return Ok(Continued::Live);
-            }
-            if !stop_active(state, project, &owner) {
-                return refused("The plan did not leave after it was interrupted; try again.");
-            }
-        }
-        ("running", None) if agent.is_some() => {
-            if !stop_active(state, project, &owner) {
-                return refused("The plan did not leave after it was interrupted; try again.");
-            }
-        }
-        ("running", None) => return refused("The plan is running."),
-        ("queued", _) if agent.is_none() => return refused("The plan is already queued to run."),
-        _ => {}
+    // A run that has to make way is stopped before the lock that serializes every start: the
+    // stop waits for the process to leave, and no other start waits behind it.
+    let current = Current {
+        files: &files,
+        project,
+        request_id,
+        owner: &owner,
+        agent,
+        note,
+    };
+    if let Some(live) = current.take(state, true)? {
+        return Ok(live);
+    }
+    let _guard = RUN_START_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    // Another start may have queued or started the plan meanwhile.
+    if let Some(live) = current.take(state, false)? {
+        return Ok(live);
     }
     let (agent_id, provider) = plan_agent(state, &files, project, agent, &owner)?;
     let (name, workspace) = resolve_project(&files, project)?;

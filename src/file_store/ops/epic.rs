@@ -4,6 +4,7 @@
 
 mod edit;
 mod membership;
+pub(super) use membership::set_epic_in;
 mod seed;
 
 use std::path::{Path, PathBuf};

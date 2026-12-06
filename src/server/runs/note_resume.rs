@@ -1,8 +1,9 @@
 //! Delivering the notes of a card that is not running by starting its next run at once. The
-//! run picks its session by the same rule as "Run now" (see `card_session`): it resumes the
+//! run picks its session by the same rule as "Run now" (see `session`): it resumes the
 //! saved session, or starts a new one with the reason in the card's history. It is refused
 //! while another run of the card is queued or running, while a paused run reserves the workspace, and
-//! when the assignee has no tool.
+//! when the assignee has no tool. A card in the Backlog or Done, or archived, starts no run: its
+//! notes wait for its next run.
 
 use crate::domain::{Assignee, ProjectId, RunState};
 use crate::file_store::FileStore;
@@ -11,23 +12,23 @@ use crate::runtime::WorkId;
 use crate::runtime::scheduler::Provider;
 use crate::server::AppState;
 
-use super::brief::pending_notes;
-use crate::server::api::board_run_start::{Refusal, StartError, resolve_card_agent};
-use crate::server::api::card_session::{CardRun, choose_session, enqueue_card_run};
-use crate::server::api::card_workspace::card_workspace;
-use crate::server::api::runtime::now_secs;
-use crate::server::api::runtime_bridge::{
-    RUN_NOW_LOCK, RunBlock, duplicate_run_blocker, run_blocker,
-};
+use super::agent::resolve_card_agent;
+use super::blockers::{RunBlock, duplicate_run_blocker, lane_blocker, run_blocker};
+use super::enqueue::enqueue_card_run;
+use super::notes::pending_notes;
+use super::session::{CardRun, choose_session};
+use super::start::{Refusal, StartError};
+use super::workspace::card_workspace;
+use super::{RUN_START_LOCK, now_secs};
 
 /// What delivering by a new run needs, found before the note is stored.
-pub(super) struct ResumePlan {
+pub(crate) struct ResumePlan {
     provider: Provider,
     agent_id: String,
 }
 
 /// Why a note-triggered resume could not start.
-pub(super) struct ResumeRefusal {
+pub(crate) struct ResumeRefusal {
     pub code: Option<&'static str>,
     pub reason: String,
 }
@@ -45,7 +46,7 @@ impl ResumeRefusal {
 /// can happen now. `Ok(None)` means another way delivers it: the card is running (a live
 /// session or the hook), is a person's card, or has no saved session (the first instruction
 /// or the hook). `Err(refusal)` means a run would start but cannot, and says why.
-pub(super) fn plan(
+pub(crate) fn plan(
     state: &AppState,
     files: &FileStore,
     project: &ProjectId,
@@ -53,7 +54,12 @@ pub(super) fn plan(
 ) -> Result<Option<ResumePlan>, ResumeRefusal> {
     let task = crate::runtime::run_state::view::task(files, project, task_id)
         .map_err(|e| ResumeRefusal::plain(e.to_string()))?;
-    if task.agent_status == RunState::Running || task.assignee != Assignee::Ai {
+    // A card that cannot run where it is (the Backlog, Done, or archived) keeps the note for its
+    // next run.
+    if task.agent_status == RunState::Running
+        || task.assignee != Assignee::Ai
+        || lane_blocker(&task).is_some()
+    {
         return Ok(None);
     }
     let saved = state
@@ -102,14 +108,14 @@ pub(super) fn plan(
 /// Start the card's next run with every pending note of the card, and record them delivered.
 /// The checks of [`plan`] are repeated under the lock that serializes runs, so two notes
 /// sent together start one run. Returns the new work item, or why nothing started.
-pub(super) fn deliver(
+pub(crate) fn deliver(
     state: &AppState,
     files: &FileStore,
     project: &ProjectId,
     task_id: i64,
     plan: ResumePlan,
 ) -> Result<WorkId, String> {
-    let _guard = RUN_NOW_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let _guard = RUN_START_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     if pending_notes(files, project, task_id).is_empty() {
         return Err("The notes were delivered already.".to_owned());
     }
@@ -119,6 +125,9 @@ pub(super) fn deliver(
     }
     let task = crate::runtime::run_state::view::task(files, project, task_id)
         .map_err(|e| e.to_string())?;
+    if let Some(reason) = lane_blocker(&task) {
+        return Err(reason.to_owned());
+    }
     let workspace = card_workspace(state, project, task_id, &task.title, &repo)?;
     if let Some(RunBlock::Refused(reason)) = run_blocker(
         state,

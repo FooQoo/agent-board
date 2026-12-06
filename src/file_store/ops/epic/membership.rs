@@ -7,9 +7,10 @@ use chrono::{DateTime, Utc};
 use crate::domain::{Actor, Changed, ProjectId, is_open_ended_epic};
 use crate::error::CliError;
 use crate::file_store::FileStore;
+use crate::file_store::history_language::HistoryLanguage;
 use crate::file_store::io;
 use crate::file_store::layout;
-use crate::file_store::model::TaskView;
+use crate::file_store::model::{TaskFile, TaskView};
 use crate::file_store::reader;
 use crate::file_store::validate::EpicId;
 
@@ -17,6 +18,43 @@ use super::super::{
     HistoryKind, Transition, lock_project, save_task_planning, stamp, transition_event,
 };
 use super::read_epic_file;
+
+/// Put `next` on the task as its epic and record the change, with the history language given:
+/// shared by [`FileStore::set_task_epic`] and the one-save create and edit. The caller has checked
+/// that the epic exists and that `next` differs from the task's epic.
+pub(in crate::file_store::ops) fn set_epic_in(
+    task: &mut TaskFile,
+    next: Option<String>,
+    language: HistoryLanguage,
+    now: DateTime<Utc>,
+) -> Result<(), CliError> {
+    let at = stamp(now);
+    let english = format!(
+        "Changed epic from {} to {}.",
+        task.epic_id.as_deref().unwrap_or("none"),
+        next.as_deref().unwrap_or("none")
+    );
+    let japanese = format!(
+        "所属エピックを{}から{}に変更しました。",
+        task.epic_id.as_deref().unwrap_or("なし"),
+        next.as_deref().unwrap_or("なし")
+    );
+    let reason = language.text(&english, &japanese);
+    let event = transition_event(Transition {
+        language,
+        kind: HistoryKind::Epic,
+        reason: Some(reason),
+        from_task: Some(task.task_status),
+        to_task: task.task_status,
+        from_agent: Some(task.agent_status),
+        to_agent: task.agent_status,
+        at,
+    })?;
+    task.history.push(event);
+    task.epic_id = next;
+    task.updated_at = at;
+    Ok(())
+}
 
 impl FileStore {
     /// Delete an epic folder. Refused with `epic_open_ended` for the BUG and
@@ -83,32 +121,8 @@ impl FileStore {
                 changed: false,
             });
         }
-        let at = stamp(now);
         let language = self.history_language(project, &task)?;
-        let english = format!(
-            "Changed epic from {} to {}.",
-            task.epic_id.as_deref().unwrap_or("none"),
-            next.as_deref().unwrap_or("none")
-        );
-        let japanese = format!(
-            "所属エピックを{}から{}に変更しました。",
-            task.epic_id.as_deref().unwrap_or("なし"),
-            next.as_deref().unwrap_or("なし")
-        );
-        let reason = language.text(&english, &japanese);
-        let event = transition_event(Transition {
-            language: self.history_language(project, &task)?,
-            kind: HistoryKind::Epic,
-            reason: Some(reason),
-            from_task: Some(task.task_status),
-            to_task: task.task_status,
-            from_agent: Some(task.agent_status),
-            to_agent: task.agent_status,
-            at,
-        })?;
-        task.history.push(event);
-        task.epic_id = next;
-        task.updated_at = at;
+        set_epic_in(&mut task, next, language, now)?;
         save_task_planning(shared, &project_dir, &task)?;
         Ok(Changed {
             value: reader::read_task_locked(shared, project, task_id)?,
