@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { WriteError } from '../../../shared/api/writeErrors';
+import { HttpError } from '../../../shared/api/errors';
 import { useWrite } from '../../../shared/data/react/use-write';
 
 /**
@@ -35,7 +35,7 @@ export function useArchiveSelected({
       } catch (cause) {
         setNotice(
           t(
-            cause instanceof WriteError && cause.status === 409
+            cause instanceof HttpError && cause.status === 409
               ? 'archive.selection.conflict'
               : 'archive.selection.failed',
           ),

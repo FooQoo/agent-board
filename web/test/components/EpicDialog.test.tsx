@@ -3,7 +3,7 @@ import { renderProgressTask } from '../support/composition';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { WriteError } from '../../src/app/api';
+import { HttpError } from '../../src/app/api';
 import { EpicDialog, type EpicApi } from '../../src/features/epics/editor/EpicDialog';
 import { selectLocale } from '../../src/shared/i18n';
 import type { Task, Epic } from '../../src/shared/api/contracts';
@@ -369,7 +369,7 @@ describe('save failures', () => {
       calls.push('save');
       if (failFirst) {
         failFirst = false;
-        throw new WriteError('Epic is busy.', 409, 'epic_busy');
+        throw new HttpError('Epic is busy.', 409, 'epic_busy');
       }
     });
     const { dialog, onClosed } = await openEpic(api);

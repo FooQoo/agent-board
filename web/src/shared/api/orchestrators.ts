@@ -1,8 +1,5 @@
-import { i18n } from '../i18n';
-import { authHeaders, getJson, projectPath } from './http';
-import { writeFailure } from './writeErrors';
+import { getJson, projectPath, request } from './http';
 import { postTask } from './write';
-import { headerName } from '../brand';
 
 /** An approved chat that works the board as an orchestrator. */
 export interface Orchestrator {
@@ -32,14 +29,5 @@ export async function answerOrchestratorRequest(
 }
 
 export async function revokeOrchestrator(projectId: string, id: string): Promise<void> {
-  const response = await fetch(`${base(projectId)}/${encodeURIComponent(id)}`, {
-    method: 'DELETE',
-    headers: {
-      ...authHeaders(),
-      [headerName('language')]: i18n.resolvedLanguage === 'ja' ? 'ja' : 'en',
-    },
-  });
-  if (!response.ok) {
-    throw writeFailure(`Request failed (${response.status})`, response.status, null, null);
-  }
+  await request(`${base(projectId)}/${encodeURIComponent(id)}`, { method: 'DELETE' });
 }

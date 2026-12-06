@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { FetchError } from '../../../shared/api/http';
+import { HttpError } from '../../../shared/api/errors';
 import type { ProjectId } from '../../../shared/api/contracts';
 import type { Summary } from '../../../shared/data/api';
 import { useSummary } from '../../../shared/data/react';
@@ -32,7 +32,7 @@ export function useBoard(projectId: ProjectId | null): UseBoardResult {
     if (state === 'ready') setSyncedAt({ projectId, at: new Date() });
   }, [state, summary, projectId]);
 
-  const notFound = error instanceof FetchError && error.projectNotFound;
+  const notFound = error instanceof HttpError && error.projectNotFound;
   let status: UseBoardResult['status'] = 'loading';
   if (notFound) status = 'error';
   else if (summary !== null) status = 'ready';

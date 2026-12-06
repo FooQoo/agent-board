@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeTask } from '../.storybook/support/fixtures';
 import { EditDialog, type EditDialogProps } from '../src/features/tasks/editor/EditDialog';
 import { selectLocale } from '../src/shared/i18n';
-import { WriteError } from '../src/shared/api/writeErrors';
+import { HttpError } from '../src/shared/api/errors';
 import type { Task } from '../src/shared/api/contracts';
 import type { ChangeSubscription } from '../src/shared/ui/editor/useFollowLatest';
 
@@ -103,7 +103,7 @@ describe('task preview', () => {
     const onSubmit = vi
       .fn<(data: unknown) => Promise<void>>()
       .mockResolvedValueOnce(undefined)
-      .mockRejectedValueOnce(new WriteError('down', 503, null))
+      .mockRejectedValueOnce(new HttpError('down', 503, null))
       .mockResolvedValue(undefined);
     const { user, onClose, leaveDraft } = setup({ task, onSubmit });
     await user.click(screen.getByRole('button', { name: 'Remove shot.png' }));
@@ -128,7 +128,7 @@ describe('task preview', () => {
     const onSubmit = vi
       .fn<(data: unknown) => Promise<void>>()
       .mockResolvedValueOnce(undefined)
-      .mockRejectedValueOnce(new WriteError('down', 503, null))
+      .mockRejectedValueOnce(new HttpError('down', 503, null))
       .mockResolvedValue(undefined);
     const { user, onClose } = setup({ task, onSubmit });
     await user.click(screen.getByRole('button', { name: 'Remove shot.png' }));
@@ -190,7 +190,7 @@ describe('task preview states', () => {
 
   it('keeps the input and stops saving when the task started running at the first change', async () => {
     const enterDraft = vi.fn(async () => {
-      throw new WriteError('running', 409, 'invalid_state_for_draft');
+      throw new HttpError('running', 409, 'invalid_state_for_draft');
     });
     const { user } = setup({ enterDraft });
     await user.type(titleInput(), '!');

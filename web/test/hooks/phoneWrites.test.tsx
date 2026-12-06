@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useLaneWrites } from '../../src/pages/monitor/hooks/useLaneWrites';
 import { useLaneOverlay } from '../../src/pages/monitor/hooks/useLaneOverlay';
-import { WriteError } from '../../src/shared/api/writeErrors';
+import { HttpError } from '../../src/shared/api/errors';
 
 const EMPTY_LANES = { backlog: [], todo: [], doing: [], review: [], done: [] } as never;
 const writes = {
@@ -52,7 +52,7 @@ describe('phone lane writes', () => {
   });
 
   it('shows the notice with the server reason when a move is refused, and reads again', async () => {
-    writes.move.mockRejectedValue(new WriteError('Task changed.', 409, 'status_mismatch'));
+    writes.move.mockRejectedValue(new HttpError('Task changed.', 409, 'status_mismatch'));
     const { result, onWritten } = setup();
     await act(() => result.current.lane.moveNow(item(5), 'doing'));
     expect(result.current.lane.notice).toEqual(expect.any(String));

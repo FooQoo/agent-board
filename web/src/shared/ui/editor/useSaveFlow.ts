@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { WriteError } from '../../api/writeErrors';
+import { HttpError } from '../../api/errors';
 
 /**
  * Runs a save once at a time. While it runs the dialog cannot be closed; when it fails the input
@@ -40,7 +40,7 @@ export function useSaveFlow({
         // The server's reason is not shown: a known code has its own sentence, any other failure
         // gets the design's sentence, and the input stays in both cases.
         setError(
-          cause instanceof WriteError && cause.code === 'task_not_draft'
+          cause instanceof HttpError && cause.code === 'task_not_draft'
             ? t('editor.notDraft')
             : t('editor.saveFailed'),
         );

@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { FetchError } from '@/shared/api/http';
+import { HttpError } from '@/shared/api/errors';
 import type { ProjectId } from '@/shared/api/contracts';
 import { queryKeys } from '@/shared/data/core/query-keys';
 import { useReadClient, useReadQuery } from '@/shared/data/react';
@@ -47,7 +47,7 @@ export function useDocument(projectId: ProjectId, path: string | null) {
       });
       return shown === undefined || shown.revision === file.revision ? 'unchanged' : 'updated';
     } catch (cause) {
-      return cause instanceof FetchError && cause.status === 404 ? 'deleted' : 'failed';
+      return cause instanceof HttpError && cause.status === 404 ? 'deleted' : 'failed';
     }
   }, [client, projectId, path]);
   const state: DocumentState =

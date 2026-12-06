@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { selectLocale } from '../../src/shared/i18n';
 import { MonitorView } from '../../src/pages/monitor/View';
-import { MonitorClientError } from '../../src/pages/monitor/session';
+import { HttpError } from '../../src/shared/api/http';
 import { createMonitorFixture, createMonitorFixtureProps } from '../../src/pages/monitor/mock';
 import {
   createMonitorFixtureAdapter,
@@ -208,7 +208,7 @@ describe('monitor detail drawer', () => {
     const user = userEvent.setup();
     const missing = setup({
       failEpic: true,
-      detailError: new MonitorClientError('gone', 404, 'epic_not_found'),
+      detailError: new HttpError('gone', 404, 'epic_not_found'),
     });
     render(missing.view());
     await user.click(screen.getByRole('button', { name: 'MOB-1' }));

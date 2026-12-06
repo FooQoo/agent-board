@@ -1,4 +1,5 @@
-import { authHeaders, failureReason } from '../../../shared/api/http';
+import { refusalOf } from '../../../shared/api/errors';
+import { getJson, projectPath, writeJson } from '../../../shared/api/http';
 
 export interface AgentLimit {
   name: string;
@@ -44,23 +45,28 @@ export function hasCardRun(run: BoardRun): boolean {
   return run.state !== 'none' || run.workId !== null;
 }
 
-const runPath = (projectId: string, taskId: number) =>
-  `/api/projects/${encodeURIComponent(projectId)}/tasks/${taskId}/run`;
+export const runPath = (projectId: string, taskId: number) =>
+  `${projectPath(projectId)}/tasks/${taskId}/run`;
 
 /** The answer of the run route, or the same object in the card's Detail, as a `BoardRun`. */
 export function toBoardRun(body: Partial<BoardRun>): BoardRun {
   return { ...NO_RUN, ...body, deniedTools: body.deniedTools ?? [] } as BoardRun;
 }
 
+/** The raw answer of a run route (`…/run`, or an epic's `…/run/summary`). */
+export function readRun<T extends { state?: unknown }>(path: string): Promise<T | undefined> {
+  return getJson<T | undefined>(path);
+}
+
 /** The latest run started from the board for the task, or `null` when the answer is unreadable. */
 export async function fetchBoardRun(projectId: string, taskId: number): Promise<BoardRun | null> {
-  const response = await fetch(runPath(projectId, taskId), {
-    cache: 'no-store',
-    headers: { Accept: 'application/json', ...authHeaders() },
-  });
-  const body = (await response.json().catch(() => null)) as Partial<BoardRun> | null;
-  if (!response.ok || !body || typeof body.state !== 'string') return null;
-  return toBoardRun(body);
+  try {
+    const body = await readRun<Partial<BoardRun>>(runPath(projectId, taskId));
+    if (!body || typeof body.state !== 'string') return null;
+    return toBoardRun(body);
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -75,25 +81,12 @@ export async function startBoardRun(
   taskId: number,
   options: { ignoreOrder?: boolean; agentId?: string } = {},
 ): Promise<string | null> {
-  try {
-    const response = await fetch(runPath(projectId, taskId), {
-      method: 'POST',
-      cache: 'no-store',
-      headers: {
-        Accept: 'application/json',
-        'Content-Type': 'application/json',
-        ...authHeaders(),
-      },
-      body: JSON.stringify({
-        ...(options.ignoreOrder ? { ignoreOrder: true } : {}),
-        ...(options.agentId ? { agentId: options.agentId } : {}),
-      }),
-    });
-    if (response.ok) return null;
-    return failureReason(await response.json().catch(() => null)) ?? '';
-  } catch {
-    return '';
-  }
+  return refusalOf(
+    writeJson('POST', runPath(projectId, taskId), {
+      ...(options.ignoreOrder ? { ignoreOrder: true } : {}),
+      ...(options.agentId ? { agentId: options.agentId } : {}),
+    }),
+  );
 }
 
 /**
@@ -102,15 +95,5 @@ export async function startBoardRun(
  * gave none.
  */
 export async function stopBoardRun(projectId: string, taskId: number): Promise<string | null> {
-  try {
-    const response = await fetch(`${runPath(projectId, taskId)}/stop`, {
-      method: 'POST',
-      cache: 'no-store',
-      headers: { Accept: 'application/json', ...authHeaders() },
-    });
-    if (response.ok) return null;
-    return failureReason(await response.json().catch(() => null)) ?? '';
-  } catch {
-    return '';
-  }
+  return refusalOf(writeJson('POST', `${runPath(projectId, taskId)}/stop`));
 }

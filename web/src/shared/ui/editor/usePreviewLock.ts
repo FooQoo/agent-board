@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { WriteError } from '../../api/writeErrors';
+import { HttpError } from '../../api/errors';
 
 export type PreviewProblem = 'running' | 'conflict' | 'failed' | null;
 
@@ -72,7 +72,7 @@ export function usePreviewLock({
         setEntered(true);
         setProblem(held === before ? null : 'conflict');
       } catch (error) {
-        const refused = error instanceof WriteError && error.code === 'invalid_state_for_draft';
+        const refused = error instanceof HttpError && error.code === 'invalid_state_for_draft';
         setProblem(refused ? 'running' : 'failed');
       }
     })();

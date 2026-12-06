@@ -1,7 +1,5 @@
-import { i18n } from '../../shared/i18n';
-import { readToken } from '../../shared/api/http';
+import { getJson, writeJson } from '../../shared/api/http';
 import type { ConnectionStatus } from './ui/connectionProgress';
-import { headerName } from '../../shared/brand';
 
 /** The fixed reasons a start can fail; the server never sends anything else. */
 export type FailureCode =
@@ -54,16 +52,6 @@ export interface ConnectionSnapshot {
   passcode?: string;
 }
 
-/** A request the server refused, or one that never got an answer (`status` 0). */
-export class ConnectionRequestError extends Error {
-  constructor(
-    readonly status: number,
-    readonly code: string | null,
-  ) {
-    super(`monitor connection request failed (${status}${code ? ` ${code}` : ''})`);
-  }
-}
-
 const BASE = '/api/monitor-connections';
 
 /** A phone or browser registered with the passcode. Never carries the device token. */
@@ -76,40 +64,11 @@ export interface RegisteredDevice {
   lastSeenAt: string;
 }
 
-async function request<T = ConnectionSnapshot>(
+function request<T = ConnectionSnapshot>(
   path: string,
   init: { method: 'GET' | 'PUT' | 'POST' | 'DELETE'; body?: unknown },
 ): Promise<T> {
-  let response: Response;
-  try {
-    response = await fetch(path, {
-      method: init.method,
-      cache: 'no-store',
-      headers: {
-        Accept: 'application/json',
-        ...(init.method === 'GET'
-          ? {}
-          : {
-              'Content-Type': 'application/json',
-              [headerName('token')]: readToken(),
-              [headerName('language')]: i18n.resolvedLanguage === 'ja' ? 'ja' : 'en',
-            }),
-      },
-      body: init.body === undefined ? undefined : JSON.stringify(init.body),
-    });
-  } catch {
-    throw new ConnectionRequestError(0, null);
-  }
-  if (!response.ok) {
-    let code: string | null = null;
-    try {
-      code = ((await response.json()) as { error?: { code?: string } }).error?.code ?? null;
-    } catch {
-      // The body was not JSON.
-    }
-    throw new ConnectionRequestError(response.status, code);
-  }
-  return (await response.json()) as T;
+  return init.method === 'GET' ? getJson<T>(path) : writeJson<T>(init.method, path, init.body);
 }
 
 export const getConnection = () => request(BASE, { method: 'GET' });

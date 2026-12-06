@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MonitorClientError } from '../../src/pages/monitor/session';
+import { HttpError } from '../../src/shared/api/http';
 import { unconnectedMonitorReadResolvers } from '../../src/pages/monitor/contracts';
 import { MonitorProject } from '../../src/pages/monitor/MonitorProject';
 import { selectLocale } from '../../src/shared/i18n';
@@ -85,7 +85,7 @@ describe('MonitorProject', () => {
     await tick();
     act(() => adapter.handlers?.onOpen?.());
     await act(async () => {
-      adapter.summaryCalls[0]?.reject(new MonitorClientError('gone', 404, 'project_not_found'));
+      adapter.summaryCalls[0]?.reject(new HttpError('gone', 404, 'project_not_found'));
       await vi.advanceTimersByTimeAsync(0);
     });
     expect(onNotFound).toHaveBeenCalled();

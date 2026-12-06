@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { authHeaders, csrfHeaders, setCsrfToken } from '../../shared/api/http';
+import { authHeaders, getJson, setCsrfToken } from '../../shared/api/http';
 import { onMonitorAuthLoss } from '../../pages/monitor/session';
 import { openRemoteSession, unlockRemote, usesRemoteSession, watchSessionLoss } from './session';
 
@@ -26,14 +26,12 @@ describe('the credential a write sends', () => {
     setToken('t'.repeat(64));
     setCsrfToken('c'.repeat(64));
     expect(authHeaders()).toEqual({ 'X-Agboard-Token': 't'.repeat(64) });
-    expect(csrfHeaders()).toEqual({});
   });
 
   it('is the session CSRF token on a page without a token, and never the token header', () => {
     setToken('');
     setCsrfToken('c'.repeat(64));
     expect(authHeaders()).toEqual({ 'X-Agboard-Csrf': 'c'.repeat(64) });
-    expect(csrfHeaders()).toEqual({ 'X-Agboard-Csrf': 'c'.repeat(64) });
   });
 
   it('keeps the empty token header before a session exists', () => {
@@ -89,7 +87,7 @@ describe('the passcode session', () => {
     watchSessionLoss();
     const losses: string[] = [];
     const stop = onMonitorAuthLoss((loss) => losses.push(loss));
-    await window.fetch('/api/projects');
+    await getJson('/api/projects').catch(() => undefined);
     stop();
     expect(losses).toEqual(['session_required']);
     expect(authHeaders()).toEqual({ 'X-Agboard-Token': '' });

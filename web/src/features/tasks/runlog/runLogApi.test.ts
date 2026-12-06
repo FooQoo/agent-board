@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { RunLogError, SseParser, type SseFrame, readEarlierRuns, readRunLog } from './runLogApi';
+import { HttpError } from '../../../shared/api/errors';
+import { SseParser, type SseFrame, readEarlierRuns, readRunLog } from './runLogApi';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -68,7 +69,7 @@ describe('readRunLog', () => {
       ),
     );
     const error = await readRunLog({ projectId: 'p1', taskId: 7 }, () => {}).catch((e) => e);
-    expect(error).toBeInstanceOf(RunLogError);
+    expect(error).toBeInstanceOf(HttpError);
     expect(error.message).toBe('This card has no run.');
     expect(error.final).toBe(true);
   });
@@ -109,7 +110,7 @@ describe('readRunLog', () => {
       ),
     );
     const error = await readEarlierRuns({ projectId: 'p1', taskId: 7, before: 40 }).catch((e) => e);
-    expect(error).toBeInstanceOf(RunLogError);
+    expect(error).toBeInstanceOf(HttpError);
     expect(error.message).toBe('Not today.');
   });
 });

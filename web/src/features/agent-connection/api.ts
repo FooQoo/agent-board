@@ -1,5 +1,6 @@
-import { postTask, writeJson } from '../../shared/api/write';
-import { WriteError } from '../../shared/api/writeErrors';
+import { postTask } from '../../shared/api/write';
+import { writeJson } from '../../shared/api/http';
+import { HttpError } from '../../shared/api/errors';
 import { agentsPath, type Agent } from '../../shared/api/agents';
 
 const agentPath = (projectId: string, agentId: string) =>
@@ -24,5 +25,5 @@ export async function prepareFirstAgent(projectId: string): Promise<void> {
 
 /** The server's reason for a refused write, so the person sees why; `null` for anything else. */
 export function refusalReason(error: unknown): string | null {
-  return error instanceof WriteError && error.code !== null ? error.message : null;
+  return error instanceof HttpError && error.code !== null ? error.message : null;
 }

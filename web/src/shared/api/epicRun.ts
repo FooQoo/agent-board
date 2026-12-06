@@ -1,5 +1,6 @@
 import type { TFunction } from 'i18next';
-import { authHeaders } from './http';
+import { reasonOf } from './errors';
+import { getJson, projectPath, writeJson } from './http';
 
 /** Why an epic's run is not going on, or cannot start; `kind` is one of the codes the server sends. */
 export interface RunStop {
@@ -53,39 +54,23 @@ export function cannotStart(run: EpicRun): boolean {
 export const toEpicRun = (body: Partial<EpicRun>): EpicRun => ({ ...NO_RUN, ...body }) as EpicRun;
 
 const epicPath = (projectId: string, epicId: string) =>
-  `/api/projects/${encodeURIComponent(projectId)}/epics/${encodeURIComponent(epicId)}`;
+  `${projectPath(projectId)}/epics/${encodeURIComponent(epicId)}`;
 
-async function call(
-  method: 'GET' | 'POST',
-  path: string,
-  body?: unknown,
+/** The run an answer holds, or the reason it does not (an empty string when it gave none). */
+async function runOf(
+  answer: Promise<Partial<EpicRun> | undefined>,
 ): Promise<{ run: EpicRun } | { error: string }> {
   try {
-    const response = await fetch(path, {
-      method,
-      cache: 'no-store',
-      headers: {
-        Accept: 'application/json',
-        ...(method === 'GET' ? {} : { 'Content-Type': 'application/json' }),
-        ...authHeaders(),
-      },
-      body: method === 'GET' ? undefined : JSON.stringify(body ?? {}),
-    });
-    const parsed = (await response.json().catch(() => null)) as
-      | (Partial<EpicRun> & { error?: { reason?: string } | string })
-      | null;
-    if (!response.ok || !parsed || typeof parsed.state !== 'string') {
-      const error = parsed?.error;
-      return { error: (typeof error === 'string' ? error : error?.reason) ?? '' };
-    }
+    const parsed = await answer;
+    if (!parsed || typeof parsed.state !== 'string') return { error: '' };
     return { run: toEpicRun(parsed) };
-  } catch {
-    return { error: '' };
+  } catch (cause) {
+    return { error: reasonOf(cause) };
   }
 }
 
 export const fetchRun = (projectId: string, epicId: string) =>
-  call('GET', `${epicPath(projectId, epicId)}/run`);
+  runOf(getJson<Partial<EpicRun>>(`${epicPath(projectId, epicId)}/run`));
 
 /**
  * One press of "Run epic" on a card: starts the run of the card's epic, or continues the stopped
@@ -97,13 +82,17 @@ export const startRun = (
   epicId: string,
   options: { agentId?: string; note?: string } = {},
 ) =>
-  call('POST', `${epicPath(projectId, epicId)}/run`, {
-    ...(options.agentId ? { agentId: options.agentId } : {}),
-    ...(options.note ? { note: options.note } : {}),
-  });
+  runOf(
+    writeJson<Partial<EpicRun>>('POST', `${epicPath(projectId, epicId)}/run`, {
+      ...(options.agentId ? { agentId: options.agentId } : {}),
+      ...(options.note ? { note: options.note } : {}),
+    }),
+  );
 
 /** Stops the epic's run: `POST …/epics/{id}/run/stop`; resolves to `null` when it stopped, else the reason. */
 export async function stopRun(projectId: string, epicId: string): Promise<string | null> {
-  const result = await call('POST', `${epicPath(projectId, epicId)}/run/stop`);
+  const result = await runOf(
+    writeJson<Partial<EpicRun>>('POST', `${epicPath(projectId, epicId)}/run/stop`, {}),
+  );
   return 'error' in result ? result.error : null;
 }

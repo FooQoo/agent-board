@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { WriteError, editTask } from '../../src/app/api';
+import { HttpError, editTask } from '../../src/app/api';
 import { ActionDialog } from '../../src/app/dialogs/ActionDialog';
 import { selectLocale } from '../../src/shared/i18n';
 import { editorSpy } from '../editor/fakeRichEditor';
@@ -348,7 +348,7 @@ describe('save failures', () => {
     const onSubmit = vi
       .fn<(data: Data) => Promise<void>>()
       .mockResolvedValueOnce(undefined)
-      .mockRejectedValueOnce(new WriteError('Description is too long.', 422, 'invalid_value'))
+      .mockRejectedValueOnce(new HttpError('Description is too long.', 422, 'invalid_value'))
       .mockResolvedValueOnce(undefined);
     const { dialog, onClosed } = await openEdit(onSubmit, task);
     await userEvent.click(within(dialog).getByRole('button', { name: 'Remove old.png' }));
@@ -376,7 +376,7 @@ describe('save failures', () => {
 
   it('says the task is not a draft for a 409 task_not_draft', async () => {
     const onSubmit = vi.fn(async (_data: Data) => {
-      throw new WriteError('Task #14 is not a draft.', 409, 'task_not_draft');
+      throw new HttpError('Task #14 is not a draft.', 409, 'task_not_draft');
     });
     const { dialog } = await openEdit(onSubmit);
     setDescription('x', dialog);

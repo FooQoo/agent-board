@@ -1,14 +1,14 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MonitorClientError } from '../../src/pages/monitor/session';
+import { HttpError } from '../../src/shared/api/http';
 import { useMonitorConnection } from '../../src/pages/monitor/hooks/useMonitorConnection';
 
 const visibility = (value: DocumentVisibilityState) =>
   Object.defineProperty(document, 'visibilityState', { configurable: true, value });
 
-const passcodeNeeded = () => new MonitorClientError('passcode', 401, 'session_required');
-const notTheMonitor = () => new MonitorClientError('other', 0, 'unexpected_response');
-const offline = () => new MonitorClientError('offline', 0, 'network_error');
+const passcodeNeeded = () => new HttpError('passcode', 401, 'session_required');
+const notTheMonitor = () => new HttpError('other', 0, 'unexpected_response');
+const offline = () => new HttpError('offline', 0, 'network_error');
 const flush = () => act(async () => {});
 
 beforeEach(() => {
@@ -72,7 +72,7 @@ describe('useMonitorConnection', () => {
 
   it('keeps asking after a wrong passcode and says nothing about how many tries are left', async () => {
     const openSession = vi.fn().mockRejectedValue(passcodeNeeded());
-    const unlock = vi.fn().mockRejectedValue(new MonitorClientError('no', 403, 'unlock_failed'));
+    const unlock = vi.fn().mockRejectedValue(new HttpError('no', 403, 'unlock_failed'));
     const { result } = renderHook(() =>
       useMonitorConnection({ usesSession: () => true, openSession, unlock }),
     );
@@ -115,8 +115,8 @@ describe('useMonitorConnection', () => {
     await flush();
     const kinds: (string | null)[] = [];
     for (const cause of [
-      new MonitorClientError('locked', 429, 'unlock_locked'),
-      new MonitorClientError('stopped', 403, 'unavailable'),
+      new HttpError('locked', 429, 'unlock_locked'),
+      new HttpError('stopped', 403, 'unavailable'),
       offline(),
       notTheMonitor(),
     ]) {
@@ -211,7 +211,7 @@ describe('useMonitorConnection', () => {
   });
 
   it('shows a stopped connection', async () => {
-    const openSession = vi.fn().mockRejectedValue(new MonitorClientError('no', 403, 'unavailable'));
+    const openSession = vi.fn().mockRejectedValue(new HttpError('no', 403, 'unavailable'));
     const { result } = renderHook(() =>
       useMonitorConnection({ usesSession: () => true, openSession }),
     );

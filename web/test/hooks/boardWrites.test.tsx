@@ -17,7 +17,7 @@ vi.mock('../../src/features/messages/ask/sendRequest', () => ({ sendMessageReque
 
 import { useDialogSubmit, useReorder } from '../../src/app/useBoardWrites';
 import { useFinalizeDraft } from '../../src/features/tasks/detail/useFinalizeDraft';
-import { WriteError } from '../../src/shared/api/writeErrors';
+import { HttpError } from '../../src/shared/api/errors';
 
 beforeEach(() => vi.resetAllMocks());
 
@@ -51,7 +51,7 @@ describe('useDialogSubmit', () => {
 
   it('rejects with the server reason and reads nothing when the save is refused', async () => {
     const refresh = vi.fn();
-    api.editTask.mockRejectedValue(new WriteError('Version changed.', 409, 'version_mismatch'));
+    api.editTask.mockRejectedValue(new HttpError('Version changed.', 409, 'version_mismatch'));
     const { result } = renderHook(() => useDialogSubmit(session, refresh, vi.fn()));
     await expect(result.current({ title: 'T' } as never)).rejects.toMatchObject({
       message: 'Version changed.',

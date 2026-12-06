@@ -1,34 +1,20 @@
-import { i18n } from '../../shared/i18n';
-import type { ApiError, Draft, Epic, ProjectId } from '../../shared/api/contracts';
-import { projectPath, authHeaders } from '../../shared/api/http';
-import { writeFailure } from '../../shared/api/writeErrors';
+import type { Draft, Epic, ProjectId } from '../../shared/api/contracts';
+import { HttpError } from '../../shared/api/errors';
+import { projectPath, request, sendForm, writeJson } from '../../shared/api/http';
 import type { EditorAttachment } from '../../shared/ui/editor/attachmentTypes';
-import { headerName } from '../../shared/brand';
 
-/** Sends a request whose answer is `{epic}` or an error body. */
+/** Sends a request whose answer is `{epic}`. */
 async function sendEpic(
-  method: 'POST' | 'PATCH' | 'DELETE',
+  method: 'POST' | 'PATCH',
   path: string,
-  body?: FormData | Record<string, unknown>,
+  body: FormData | Record<string, unknown>,
 ): Promise<{ epic: Epic }> {
-  const isForm = body instanceof FormData;
-  const response = await fetch(path, {
-    method,
-    headers: {
-      ...(isForm || body === undefined ? {} : { 'Content-Type': 'application/json' }),
-      ...authHeaders(),
-      [headerName('language')]: i18n.resolvedLanguage === 'ja' ? 'ja' : 'en',
-    },
-    body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
-  });
-  const data = (await response.json()) as { epic?: Epic; error?: ApiError['error'] };
-  if (!response.ok || data.epic === undefined)
-    throw writeFailure(
-      data.error?.reason ?? `Request failed (${response.status})`,
-      response.status,
-      data.error?.code ?? null,
-      data.error?.message ?? null,
-    );
+  const data =
+    body instanceof FormData
+      ? await sendForm<{ epic?: Epic }>(method, path, body)
+      : await writeJson<{ epic?: Epic }>(method, path, body);
+  if (data?.epic === undefined)
+    throw new HttpError('Request failed (200)', 200, null, { body: data });
   return { epic: data.epic };
 }
 
@@ -37,18 +23,9 @@ async function sendEpic(
  * (archived ones included) still names it.
  */
 export async function deleteEpic(projectId: ProjectId, epicId: string): Promise<void> {
-  const response = await fetch(`${projectPath(projectId)}/epics/${encodeURIComponent(epicId)}`, {
+  await request(`${projectPath(projectId)}/epics/${encodeURIComponent(epicId)}`, {
     method: 'DELETE',
-    headers: authHeaders(),
   });
-  if (response.ok) return;
-  const body = (await response.json().catch(() => ({}))) as { error?: ApiError['error'] };
-  throw writeFailure(
-    body.error?.reason ?? `Request failed (${response.status})`,
-    response.status,
-    body.error?.code ?? null,
-    body.error?.message ?? null,
-  );
 }
 
 /** The name, color, draft flag or document of an epic. Only the given fields change. */
@@ -94,8 +71,12 @@ export function addEpicAttachments(
 
 /** Removes one image from an epic. */
 export function deleteEpicAttachment(projectId: ProjectId, epicId: string, attachmentId: string) {
-  return sendEpic(
+  return writeJson<{ epic?: Epic }>(
     'DELETE',
     `${projectPath(projectId)}/epics/${encodeURIComponent(epicId)}/attachments/${encodeURIComponent(attachmentId)}`,
-  );
+  ).then((data) => {
+    if (data?.epic === undefined)
+      throw new HttpError('Request failed (200)', 200, null, { body: data });
+    return { epic: data.epic };
+  });
 }

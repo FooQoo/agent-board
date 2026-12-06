@@ -1,10 +1,8 @@
 import type { TFunction } from 'i18next';
-import { i18n } from '../../../shared/i18n';
 import type { ColumnName, ProjectId, Task } from '../../../shared/api/contracts';
-import { projectPath, authHeaders } from '../../../shared/api/http';
+import { HttpError } from '../../../shared/api/errors';
+import { projectPath, request } from '../../../shared/api/http';
 import { postEmpty, postTask } from '../../../shared/api/write';
-import { WriteError } from '../../../shared/api/writeErrors';
-import { headerName } from '../../../shared/brand';
 
 export function archiveTask(projectId: ProjectId, id: number) {
   return postEmpty(`${projectPath(projectId)}/tasks/${id}/archive`);
@@ -30,28 +28,26 @@ export type DeleteResult = 'deleted' | 'not_found' | 'failed';
 
 export async function deleteTask(projectId: ProjectId, id: number): Promise<DeleteResult> {
   try {
-    const response = await fetch(`${projectPath(projectId)}/tasks/${id}`, {
-      method: 'DELETE',
-      headers: {
-        ...authHeaders(),
-        [headerName('language')]: i18n.resolvedLanguage === 'ja' ? 'ja' : 'en',
-      },
-    });
-    if (response.status === 204) return 'deleted';
-    if (response.status === 404) return 'not_found';
-    return 'failed';
-  } catch {
-    return 'failed';
+    await request(`${projectPath(projectId)}/tasks/${id}`, { method: 'DELETE' });
+    return 'deleted';
+  } catch (cause) {
+    return cause instanceof HttpError && cause.status === 404 ? 'not_found' : 'failed';
   }
 }
 
 /** The task left the status the move started from; `current` is where it is now. */
-export class TaskStatusChangedError extends Error {
+export class TaskStatusChangedError extends HttpError {
   constructor(
     message: string,
     readonly current: ColumnName,
+    source?: HttpError,
   ) {
-    super(message);
+    super(message, source?.status ?? 409, source?.code ?? 'task_status_changed', {
+      reason: source?.reason,
+      detail: source?.detail,
+      body: source?.body,
+      cause: source,
+    });
   }
 }
 
@@ -74,15 +70,15 @@ export async function moveTask(
       { taskStatus, fromStatus },
     );
   } catch (cause) {
-    const current = (cause instanceof WriteError ? cause.body : null) as {
+    const current = (cause instanceof HttpError ? cause.body : null) as {
       currentStatus?: unknown;
     } | null;
     if (
-      cause instanceof WriteError &&
+      cause instanceof HttpError &&
       cause.code === 'task_status_changed' &&
       COLUMNS.includes(current?.currentStatus as ColumnName)
     )
-      throw new TaskStatusChangedError(cause.message, current?.currentStatus as ColumnName);
+      throw new TaskStatusChangedError(cause.message, current?.currentStatus as ColumnName, cause);
     throw cause;
   }
 }
@@ -103,9 +99,9 @@ export async function reorderTask(projectId: ProjectId, id: number, beforeId: nu
 export function moveFailureNotice(cause: unknown, t: TFunction) {
   if (cause instanceof TaskStatusChangedError)
     return t('moveNotice.statusChanged', { status: t(`column.${cause.current}`) });
-  if (cause instanceof WriteError && cause.code === 'acceptance_required')
+  if (cause instanceof HttpError && cause.code === 'acceptance_required')
     return t('moveNotice.acceptanceRequired');
-  if (cause instanceof WriteError && cause.status < 500 && cause.message)
+  if (cause instanceof HttpError && cause.status < 500 && cause.message)
     return t('moveNotice.refused', { reason: cause.message });
   return t('moveNotice.failed');
 }

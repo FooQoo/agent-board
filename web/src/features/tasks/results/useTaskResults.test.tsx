@@ -17,6 +17,7 @@ describe('useTaskResults', () => {
       ok: true,
       status: 200,
       json: async () => ({ results: [] }),
+      text: async () => JSON.stringify({ results: [] }),
     }));
     vi.stubGlobal('fetch', fetchMock);
     const { result, rerender } = renderHook(
@@ -33,11 +34,21 @@ describe('useTaskResults', () => {
 
   it('keeps the results and says the refresh failed; Retry reads without hidden retries', async () => {
     const { wrapper } = fakeCore();
-    const body = { ok: true, status: 200, json: async () => ({ results: [] }) };
+    const body = {
+      ok: true,
+      status: 200,
+      json: async () => ({ results: [] }),
+      text: async () => JSON.stringify({ results: [] }),
+    };
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(body)
-      .mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({}) })
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 500,
+        json: async () => ({}),
+        text: async () => '{}',
+      })
       .mockResolvedValue(body);
     vi.stubGlobal('fetch', fetchMock);
     const { result, rerender } = renderHook(

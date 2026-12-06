@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import type { ProjectId } from '../../../shared/api/contracts';
-import { RunLogError, type SseFrame, readEarlierRuns, readRunLog } from './runLogApi';
+import { HttpError } from '../../../shared/api/errors';
+import { type SseFrame, readEarlierRuns, readRunLog } from './runLogApi';
 import {
   EMPTY_LOG,
   type EarlierPage,
@@ -168,7 +169,7 @@ export function useRunLog(
         );
       } catch (cause) {
         if (abort.signal.aborted) return;
-        if (cause instanceof RunLogError && cause.final) {
+        if (cause instanceof HttpError && cause.final) {
           setError(cause.message);
           setStatus('error');
           return;

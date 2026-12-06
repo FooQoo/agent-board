@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { WriteError } from '../../../shared/api/writeErrors';
+import { HttpError } from '../../../shared/api/errors';
 import {
   PlannedVersionChangedError,
   addVersion,
@@ -13,6 +13,7 @@ function answer(status: number, body: unknown) {
     ok: status < 400,
     status,
     json: async () => body,
+    text: async () => JSON.stringify(body),
   }));
   vi.stubGlobal('fetch', fetchMock);
   return fetchMock;
@@ -73,7 +74,7 @@ describe('version writes', () => {
       choice: 'named',
       version: 'x',
     }).catch((e: unknown) => e);
-    expect(failure).toBeInstanceOf(WriteError);
+    expect(failure).toBeInstanceOf(HttpError);
   });
 
   it('previews and applies an epic-wide change with the checked tasks', async () => {

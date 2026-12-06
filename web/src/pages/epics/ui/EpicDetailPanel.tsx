@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useEpicDetail } from '../../../shared/data/react';
 import { useTranslation } from 'react-i18next';
 import type { Epic, EpicTaskCounts, ProjectId } from '../../../shared/api/contracts';
-import { WriteError } from '../../../shared/api/writeErrors';
+import { HttpError } from '../../../shared/api/errors';
 import { isOpenEndedEpic } from '../../../shared/api/openEndedEpic';
 import { noOperations, type OperationControls } from '../../../shared/lib/operations/operations';
 import { EpicBadge } from '../../../features/epics/label/EpicBadge';
@@ -109,7 +109,7 @@ export function EpicDetailPanel({
     } catch (cause) {
       if (operation.current !== null) controls.current.saveFailed(operation.current);
       setDeleteError(
-        cause instanceof WriteError && cause.code === 'epic_in_use'
+        cause instanceof HttpError && cause.code === 'epic_in_use'
           ? t('epic.deleteInUse')
           : t('epic.deleteFailed'),
       );

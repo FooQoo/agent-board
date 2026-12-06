@@ -8,7 +8,7 @@ import { TransientNotice } from '../../../shared/ui/transient-notice/TransientNo
 import { AgentAvatar } from '../../../shared/ui/agent/AgentIdentity';
 import { useToolLabel } from '../../../shared/ui/agent/useToolLabel';
 import { loadAgents, type Agent } from '../../../shared/api/agents';
-import { WriteError } from '../../../shared/api/writeErrors';
+import { HttpError } from '../../../shared/api/errors';
 import { assignAgent } from '../api/edit';
 import { RowButton } from '@/shared/ui/row-button';
 import './task-agent.css';
@@ -79,7 +79,7 @@ export function TaskAgentPicker({
     } catch (error) {
       // A change of an epic's card changes every open card of the epic, so a running one stops it.
       const running =
-        error instanceof WriteError && error.code === 'epic_card_running'
+        error instanceof HttpError && error.code === 'epic_card_running'
           ? /#(\d+)/.exec(error.detail ?? '')?.[1]
           : undefined;
       setNotice({

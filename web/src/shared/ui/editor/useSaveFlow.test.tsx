@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { WriteError } from '../../api/writeErrors';
+import { HttpError } from '../../api/errors';
 import '../../i18n';
 import { useSaveFlow } from './useSaveFlow';
 
@@ -29,7 +29,7 @@ describe('useSaveFlow', () => {
     const { result } = renderHook(() => useSaveFlow({ onClose, closeOnSuccess: false }));
     await act(() =>
       result.current.run(async () => {
-        throw new WriteError('boom', 500, null);
+        throw new HttpError('boom', 500, null);
       }),
     );
     expect(onClose).not.toHaveBeenCalled();

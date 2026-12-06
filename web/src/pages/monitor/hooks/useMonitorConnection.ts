@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { MonitorClientError, onMonitorAuthLoss, type MonitorAuthLoss } from '../session';
+import { HttpError } from '../../../shared/api/http';
+import { onMonitorAuthLoss, type MonitorAuthLoss } from '../session';
 
 /** Why the phone is asked for the passcode again instead of being shown the monitor. */
 export type MonitorConnectionFailure = 'expired' | 'unavailable' | 'unreachable';
@@ -43,7 +44,7 @@ const LOSS_LIMIT = 3;
 const LOSS_WINDOW_MS = 60_000;
 
 function classify(cause: unknown): 'passcode' | 'unavailable' | 'network' {
-  if (cause instanceof MonitorClientError) {
+  if (cause instanceof HttpError) {
     if (cause.code === 'session_required') return 'passcode';
     if (cause.code === 'unavailable') return 'unavailable';
   }
@@ -51,7 +52,7 @@ function classify(cause: unknown): 'passcode' | 'unavailable' | 'network' {
 }
 
 function unlockFailureOf(cause: unknown): UnlockFailure {
-  if (cause instanceof MonitorClientError) {
+  if (cause instanceof HttpError) {
     if (cause.code === 'unlock_failed') return 'wrong';
     if (cause.code === 'unlock_locked') return 'locked';
     if (cause.code === 'unavailable') return 'unavailable';
@@ -68,8 +69,7 @@ function unlockFailureOf(cause: unknown): UnlockFailure {
  */
 export function useMonitorConnection({
   openSession,
-  unlock: unlockWith = () =>
-    Promise.reject(new MonitorClientError('No passcode route.', 0, 'unavailable')),
+  unlock: unlockWith = () => Promise.reject(new HttpError('No passcode route.', 0, 'unavailable')),
   usesSession,
 }: UseMonitorConnectionOptions): UseMonitorConnectionResult {
   const session = usesSession();
