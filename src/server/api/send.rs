@@ -1,5 +1,6 @@
-//! Sending a plan from the Backlog to Todo: one card, or the cards of an epic. Only a person
-//! sends, so the actor is always the person.
+//! Sending a plan from the Backlog to Todo: one card, a selection, or the cards of an epic. Only
+//! a person sends, so the actor is always the person. One card goes alone, through the same
+//! send as the command line's `mv <id> todo`; a selection takes the rest of each card's epic.
 
 use std::sync::Arc;
 
@@ -12,7 +13,7 @@ use serde::Deserialize;
 
 use super::epics::parse_epic_id;
 use super::parse_task_id;
-use crate::domain::Actor;
+use crate::domain::{Actor, ChangeContext, Changed};
 use crate::error::CliError;
 use crate::file_store::GroupSent;
 use crate::server::AppState;
@@ -50,6 +51,9 @@ pub(super) struct SendEpicInput {
     task_ids: Option<Vec<i64>>,
     #[serde(default)]
     ack: bool,
+    /// Why the cards go; checked as the command line's `--reason` is.
+    #[serde(default)]
+    reason: String,
 }
 
 /// Send one Backlog card to Todo.
@@ -68,26 +72,39 @@ pub(super) async fn send_task(
         Err(response) => return *response,
     };
     let result = with_request_files(&state, &headers, move |store| {
-        let sent =
-            store.send_tasks_with_epics(&project_id, &[id], input.ack, crate::clock::now())?;
-        let task = crate::runtime::run_state::view::task(&store, &project_id, id)?;
-        Ok((task, sent))
+        let ctx = ChangeContext {
+            actor: Actor::Human,
+            reason: String::new(),
+        };
+        let sent = store.send_task(&project_id, id, &ctx, input.ack, crate::clock::now())?;
+        let mut task = sent.value;
+        crate::runtime::run_state::view::put_on_task(store.shared_dir(), &project_id, &mut task);
+        Ok(Changed {
+            value: task,
+            changed: sent.changed,
+        })
     })
     .await;
     match result {
-        Ok((task, sent)) => {
+        Ok(sent) => {
             if sent.changed {
                 refresh_index(&state);
             }
-            let mut body = group_json(&sent.value, sent.changed);
-            body["task"] = serde_json::json!(task);
-            json_response(StatusCode::OK, &body)
+            let moved: Vec<i64> = if sent.changed {
+                vec![sent.value.id]
+            } else {
+                Vec::new()
+            };
+            json_response(
+                StatusCode::OK,
+                &serde_json::json!({"task": sent.value, "sent": moved, "changed": sent.changed}),
+            )
         }
         Err(error) => runtime_error_response(&error),
     }
 }
 
-/// The cards that went to Todo, with how many each epic had: the shape of both send answers.
+/// The cards that went to Todo, with how many each epic had.
 fn group_json(sent: &GroupSent, changed: bool) -> serde_json::Value {
     serde_json::json!({
         "sent": sent.sent,
@@ -159,7 +176,7 @@ pub(super) async fn send_epic(
             input.task_ids.as_deref(),
             Actor::Human,
             input.ack,
-            "",
+            &input.reason,
             crate::clock::now(),
         )
     })

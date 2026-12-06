@@ -3,7 +3,8 @@ import { cliOk, defaultAcceptanceBody, mainProject, nextTaskId, resetBoard } fro
 import { expect, test, type Page } from '../../helpers/fixtures';
 import { waitForSync } from '../../helpers/ui';
 
-// When a person sends a Backlog card to Todo, the other Backlog cards of its epic go with it in one request.
+// When a person sends a selection of Backlog cards to Todo, the other Backlog cards of their epics go with them in one
+// request. One card sent alone (a drag or the details' button) goes alone.
 
 /** Epic MOVE with three Backlog cards, an epic LATER with one, and a card without an epic. */
 function seedEpics(): number[] {
@@ -76,24 +77,20 @@ test('a card without an epic goes alone, and the epic cell picks and clears its 
   await expect(notice(page)).toHaveCount(0);
 });
 
-test('dragging one epic card to Todo moves its epic with it, and the details send another epic after it', async ({ page }) => {
+test('dragging one epic card to Todo moves only that card, and so does the details button', async ({ page }) => {
   const ids = seedEpics();
   await openBoard(page);
   await dragCardToLane(page, card(page, 'Backlog', /Move plan 2/), lane(page, 'Todo'));
-  await expect.poll(() => lanes(ids)).toEqual(['todo', 'todo', 'todo', 'backlog', 'backlog']);
-  await expect(notice(page, 'Epic MOVE: 3 cards moved to Todo')).toBeVisible();
-  // The card that was dragged says a person sent it; each card that came along has one entry that says why.
+  await expect.poll(() => lanes(ids)).toEqual(['backlog', 'todo', 'backlog', 'backlog', 'backlog']);
+  await expect(notice(page)).toHaveCount(0);
   const reasons = (id: number) =>
     JSON.parse(cliOk(mainProject, ['show', String(id), '--json']).stdout).task.history.map((entry: { reason: string }) => entry.reason);
-  const series = (id: number) => reasons(id).filter((reason: string) => reason.includes("as part of the epic's series"));
-  expect(series(ids[0])).toHaveLength(1);
-  expect(series(ids[2])).toHaveLength(1);
-  expect(series(ids[1])).toHaveLength(0);
+  expect(reasons(ids[1]).at(-1)).toBe('A person sent the task to Todo.');
 
   // The details' button is a person's move of one card too.
-  await card(page, 'Backlog', /Later plan/).click();
+  await card(page, 'Backlog', /Move plan 3/).click();
   await page.getByRole('button', { name: 'Send to Todo', exact: true }).click();
-  await expect.poll(() => lanes(ids)).toEqual(['todo', 'todo', 'todo', 'todo', 'backlog']);
+  await expect.poll(() => lanes(ids)).toEqual(['backlog', 'todo', 'todo', 'backlog', 'backlog']);
 });
 
 test('two epics in one move are both named in the notice', async ({ page }) => {

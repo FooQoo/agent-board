@@ -230,10 +230,8 @@ export function useAppActions(model: AppControllerModel) {
         : archiveSelected.notice
           ? archiveSelected.dismissNotice
           : dismissMoveNotice,
-    movedNotice: backlogSend.movedNotice ?? backlogMove.movedNotice,
-    dismissMovedNotice: backlogSend.movedNotice
-      ? backlogSend.dismissMovedNotice
-      : backlogMove.dismissMovedNotice,
+    movedNotice: backlogSend.movedNotice,
+    dismissMovedNotice: backlogSend.dismissMovedNotice,
     backlogSend,
     backlogMove,
     submitDialog,
