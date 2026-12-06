@@ -7,7 +7,7 @@ mod archive_page;
 pub(crate) mod board_run_start;
 pub(crate) mod card_session;
 pub(crate) mod card_workspace;
-mod cli_scope;
+pub(in crate::server) mod cli_scope;
 mod detail;
 mod docs;
 mod draft_wire;

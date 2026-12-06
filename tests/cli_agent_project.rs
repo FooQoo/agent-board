@@ -39,6 +39,7 @@ fn json_of(assert: assert_cmd::assert::Assert) -> Value {
 fn runtime_requires_assignee_actor_and_reason_and_records_the_exchange() {
     let home = tempdir().unwrap();
     invoke(home.path(), &["init"]).success();
+    let _server = common::Running::start(home.path());
     invoke(home.path(), &["add", "Work"]).failure();
     let file = condition_file(home.path());
     let created = invoke(

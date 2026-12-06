@@ -85,7 +85,7 @@ These checks prove that a request came from the page in a browser. They do not s
 
 A few actions can only be taken by the running server, such as starting the planning of a request with `agboard message send --plan`. The command does not use the page token for them. Each `serve` makes a second random secret (32 bytes in hexadecimal) and writes it to `cli-secret` in the data area with mode 0600, before it writes `serve.json`, and removes it when it stops.
 
-The command sends the secret in the `X-Agboard-Cli` header. The write guard accepts it only after the page checks failed, and only on the routes of its own default-deny table (`src/server/api/cli_scope.rs`), which today holds `POST …/messages/requests`. On that route a request with the secret must ask for planning and may not name a card or stop a run; anything else is 403. The ngrok and Tailscale entrance removes the header.
+The command sends the secret in the `X-Agboard-Cli` header. The write guard accepts it only after the page checks failed, and only on the routes of its own default-deny table (`src/server/api/cli_scope.rs`), which today holds `POST …/messages/requests` and `POST …/messages/answers/multipart`. On the request route a request with the secret must ask for planning and may not name a card or stop a run; anything else is 403. The answers route is the one `message answer` calls, and only a request with the secret may name the answer channel (`via`). The ngrok and Tailscale entrance removes the header.
 
 The secret proves only that the caller can read the user's data area. Every process of the user can, including agent sessions, so it is not a check that a person made the request.
 

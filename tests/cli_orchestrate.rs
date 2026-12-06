@@ -427,6 +427,7 @@ fn work_that_is_released_or_of_another_process_does_not_refuse_a_chat() {
 fn nobody_can_answer_an_approval_request_from_the_command_line() {
     let home = demo();
     chat(home.path(), &["orchestrate request --no-wait --json"]);
+    let _server = common::Running::start(home.path());
     let (code, _, err) = run_cli(
         home.path(),
         &[

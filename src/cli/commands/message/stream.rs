@@ -30,9 +30,7 @@ pub(crate) fn ensure_serving(ctx: &Context) -> Result<(), CliError> {
         Ok(())
     } else {
         Err(CliError::BoardUnavailable {
-            reason:
-                "A wait needs a running server. Run \"agboard serve\" first, or ask with --no-wait."
-                    .into(),
+            reason: "This needs a running server. Run \"agboard serve\" first.".into(),
         })
     }
 }

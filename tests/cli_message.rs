@@ -163,6 +163,7 @@ fn one_ask_makes_one_message_for_each_question() {
 fn an_answer_is_one_question_at_a_time_and_the_first_one_stands() {
     let home = tempfile::tempdir().unwrap();
     demo_project(home.path());
+    let _server = common::Running::start(home.path());
     ask(home.path());
 
     let answered = msg_json(
@@ -208,6 +209,7 @@ fn an_answer_is_one_question_at_a_time_and_the_first_one_stands() {
 fn an_answer_can_carry_images_the_waiting_agent_receives() {
     let home = tempfile::tempdir().unwrap();
     demo_project(home.path());
+    let _server = common::Running::start(home.path());
     ask(home.path());
     let image = home.path().join("sketch.png");
     std::fs::write(&image, PNG).unwrap();
@@ -262,6 +264,7 @@ fn an_answer_can_carry_images_the_waiting_agent_receives() {
 fn a_question_with_choices_can_be_answered_with_only_a_note() {
     let home = tempfile::tempdir().unwrap();
     demo_project(home.path());
+    let _server = common::Running::start(home.path());
     ask(home.path());
     // Neither a choice nor a note: refused.
     let (code, error) = json_error(
@@ -334,6 +337,7 @@ fn a_question_with_choices_can_be_answered_with_only_a_note() {
 fn a_withdrawn_question_ends_a_wait_with_exit_6() {
     let home = tempfile::tempdir().unwrap();
     demo_project(home.path());
+    let _server = common::Running::start(home.path());
     ask(home.path());
     msg_json(
         home.path(),

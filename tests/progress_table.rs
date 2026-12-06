@@ -307,6 +307,7 @@ fn epics_without_listed_tasks_are_left_out_and_done_and_pending_tasks_are_not_li
 #[test]
 fn a_pending_task_returns_to_the_table_once_it_is_idle_again() {
     let home = demo();
+    let _server = common::Running::start(home.path());
     let task = add(home.path(), "asks", Some("ALPHA"));
     ok(run_cli(
         home.path(),

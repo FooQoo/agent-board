@@ -9,6 +9,7 @@ use axum::response::Response;
 use serde::Deserialize;
 
 use super::AppState;
+use super::messages_answer::{answer_via, record_answers};
 use super::response::{cli_error_with, json_response, runtime_error_response};
 use super::store::{parse_project_id, refresh_index, with_request_files};
 use crate::domain::Actor;
@@ -30,6 +31,10 @@ pub(crate) struct AnswerInputItem {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct AnswersInput {
     pub(super) answers: Vec<AnswerInputItem>,
+    /// Where the person answered. Only `agboard message answer` (with the CLI secret) may
+    /// name it, as `chat` or `cli`; the board's pages always record `ui`.
+    #[serde(default)]
+    pub(super) via: Option<AnswerVia>,
 }
 
 /// Run blocking file work against the shared folder.
@@ -155,7 +160,7 @@ pub(crate) async fn list_response(
 
 /// A refusal because some questions were answered or withdrawn first: the standard error,
 /// the two ID lists, and the questions as they are recorded now.
-fn conflict_response(
+pub(super) fn conflict_response(
     store: &FileStore,
     project: &str,
     ids: &[String],
@@ -197,6 +202,10 @@ pub(crate) async fn answer_questions(
     raw_project: String,
     input: AnswersInput,
 ) -> Response {
+    let via = match answer_via(input.via) {
+        Ok(via) => via,
+        Err(error) => return runtime_error_response(&error),
+    };
     let items = input
         .answers
         .into_iter()
@@ -207,60 +216,7 @@ pub(crate) async fn answer_questions(
             images: Vec::new(),
         })
         .collect();
-    record_answers(headers, state, raw_project, items).await
-}
-
-pub(super) async fn record_answers(
-    headers: HeaderMap,
-    state: Arc<AppState>,
-    raw_project: String,
-    items: Vec<AnswerItem>,
-) -> Response {
-    let project = match parse_project_id(&raw_project) {
-        Ok(project) => project,
-        Err(error) => return runtime_error_response(&error),
-    };
-    let ids: Vec<String> = items.iter().map(|a| a.question_id.clone()).collect();
-    let stop_project = project.clone();
-    let result = with_request_files(&state, &headers, move |store| {
-        // The cards whose held final result the person stops; their runs end after the answer.
-        let stops = store.held_final_stops(&project, &items);
-        Ok(
-            match store.answer_questions(&project, items, AnswerVia::Ui, crate::clock::now()) {
-                Ok(questions) => Ok((questions, stops)),
-                Err(
-                    error
-                    @ (CliError::QuestionAnswered { .. } | CliError::QuestionWithdrawn { .. }),
-                ) => Err(Ok(conflict_response(&store, &raw_project, &ids, &error))),
-                Err(error) => Err(Err(error)),
-            },
-        )
-    })
-    .await;
-    match result {
-        Ok(Ok((questions, stops))) => {
-            refresh_index(&state);
-            for card in stops {
-                let _ = crate::server::api::run_stop::stop_card_run(
-                    &state,
-                    &headers,
-                    &stop_project,
-                    card,
-                )
-                .await;
-            }
-            // "Redo" and "Stop" of a notice run now that the answer is recorded.
-            super::notice_actions::run(&state, &headers, &stop_project, &questions).await;
-            // The questions the board raised when automatic recovery gave up act likewise.
-            super::recovery::answers::run(&state, &stop_project, &questions).await;
-            json_response(
-                StatusCode::OK,
-                &serde_json::json!({ "questions": questions }),
-            )
-        }
-        Ok(Err(Ok(conflict))) => conflict,
-        Ok(Err(Err(error))) | Err(error) => runtime_error_response(&error),
-    }
+    record_answers(headers, state, raw_project, items, via).await
 }
 
 /// `POST …/messages/{id}/withdraw`: a person withdraws a request.
