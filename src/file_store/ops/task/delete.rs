@@ -29,8 +29,12 @@ impl FileStore {
     ) -> Result<(), CliError> {
         let shared = self.shared_dir();
         let (project_dir, _lock) = lock_project(shared, project)?;
-        let task = reader::read_task_strict(shared, project, id)?;
-        if scope == DeleteScope::Archived && task.archived_at.is_none() {
+        // A confirmed delete reads nothing, so it also removes a task whose files are broken.
+        if scope == DeleteScope::Archived
+            && reader::read_task_strict(shared, project, id)?
+                .archived_at
+                .is_none()
+        {
             return Err(CliError::TaskNotArchived { id });
         }
         delete_task_folder(shared, &project_dir, id)
