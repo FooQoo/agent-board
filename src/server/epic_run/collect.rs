@@ -7,7 +7,7 @@ use super::branch;
 use super::facts::Facts;
 use super::progress::{Fact, Progress, build};
 use crate::domain::ProjectId;
-use crate::runtime::scheduler::hide_secrets;
+use crate::runtime::execution::hide_secrets;
 use crate::runtime::{RunOwner, is_run_key};
 use crate::server::AppState;
 use crate::server::api::run_log::handoff::{HandoffSource, conversation};

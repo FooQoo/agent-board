@@ -63,7 +63,7 @@ pub fn normalize_acp(line: &str) -> Vec<LogEvent> {
     }
 }
 
-/// A line the board itself wrote into the log (see `scheduler::acp::notice`): how the session
+/// A line the board itself wrote into the log (see `execution::acp::notice`): how the session
 /// started (`info`, such as which permission rules decide), a warning, or the reason the
 /// client ended the session.
 fn notice(value: &Value) -> Vec<LogEvent> {

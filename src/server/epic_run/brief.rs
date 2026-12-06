@@ -4,7 +4,7 @@
 //! subagents, and the board asks for neither a commit for each card nor a fixed order beyond the
 //! plan. A run that continues gets the same plan and the progress as it is then.
 
-use crate::runtime::scheduler::SUBAGENTS_MARKER;
+use crate::runtime::execution::SUBAGENTS_MARKER;
 use crate::runtime::turn_context::EXECUTION_COMMANDS;
 use crate::server::runs::publish::{CODEX_PUSH, Publish, READ_CI_LOG};
 use crate::server::runs::session::BriefInput;

@@ -13,8 +13,8 @@ use std::path::Path;
 
 use super::read::Follower;
 use crate::file_store::model::HistoryRecord;
+use crate::runtime::execution::hide_secrets;
 use crate::runtime::runlog::{LogEvent, LogKind, LogStatus, cut};
-use crate::runtime::scheduler::hide_secrets;
 use crate::runtime::worktree::Mode;
 use crate::runtime::worktree::git::Git;
 use crate::runtime::{RunOwner, RuntimeStore};

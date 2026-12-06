@@ -6,7 +6,7 @@
 //! no Node, no external adapter, and no community package in between.
 //!
 //! The board starts them as child processes of itself (`std::env::current_exe()`, see
-//! `scheduler::acp::own`) and talks to them with the one ACP client it has. They never decide
+//! `execution::acp::own`) and talks to them with the one ACP client it has. They never decide
 //! a permission: every approval request of the CLI is forwarded to the client as
 //! `session/request_permission`, and the client's policy table answers it.
 //!

@@ -5,7 +5,7 @@
 //! Permissions. The CLI runs with `--permission-prompt-tool stdio`: a tool it would ask
 //! about arrives as a `can_use_tool` control request, which goes on to the client as
 //! `session/request_permission`, and the client's decision is the `control_response`. A
-//! session that runs in the OS sandbox (`scheduler::claude_policy`) is not asked about the
+//! session that runs in the OS sandbox (`execution::claude_policy`) is not asked about the
 //! commands the sandbox contains. A planning session starts in `plan` mode, an execution
 //! session in `acceptEdits` with the sandbox settings of the board's policy; a session that
 //! started in `plan` cannot leave it, because it has no sandbox settings. The board decides
@@ -32,7 +32,7 @@ use serde_json::{Value, json};
 use super::bridge::Launch;
 use super::server::{Adapter, Prepared};
 use super::translate::{Ask, Event, Failure, Open, Step, Translator, TurnEnd, known_mode};
-use crate::runtime::scheduler::claude_policy;
+use crate::runtime::execution::claude_policy;
 
 /// The variable that carries the flags the board decided for an execution session's start, a
 /// JSON array of strings: `--settings` with the sandbox settings, or the fallback's

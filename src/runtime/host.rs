@@ -4,7 +4,8 @@ use std::sync::{Arc, Mutex};
 
 use tokio::sync::Notify;
 
-use super::scheduler::{LiveHub, SchedulerStore};
+use super::execution::LiveHub;
+use super::scheduler::SchedulerStore;
 use super::worktree::WorktreeManager;
 use super::{RuntimeError, RuntimeStore, WorkId};
 
