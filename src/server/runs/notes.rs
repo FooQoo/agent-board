@@ -6,7 +6,7 @@ use crate::file_store::FileStore;
 use crate::file_store::qa::{NoteState, RequestStatus, RequestView};
 
 /// The notes of the card that wait for delivery, oldest first.
-pub(in crate::server::api) fn pending_notes(
+pub(crate) fn pending_notes(
     files: &FileStore,
     project: &ProjectId,
     task_id: i64,

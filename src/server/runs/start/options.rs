@@ -5,7 +5,7 @@ use super::Order;
 use crate::domain::ProjectId;
 use crate::runtime::WorkId;
 use crate::server::AppState;
-use crate::server::api::runtime_bridge::duplicate_run_blocker;
+use crate::server::runs::blockers::duplicate_run_blocker;
 
 /// How a card's run starts: whether it may wait for a free slot, whether it keeps the order of
 /// the card's epic, which agent runs it, and what recovery says about it.
@@ -17,7 +17,7 @@ pub(crate) struct StartOptions<'a> {
     pub agent: Option<&'a str>,
     /// Why the run recovers an earlier one, so that its first message and the card's history
     /// say so.
-    pub recovery: Option<&'a crate::server::api::resume_note::Recovery>,
+    pub recovery: Option<&'a crate::server::runs::resume_note::Recovery>,
 }
 
 impl StartOptions<'static> {

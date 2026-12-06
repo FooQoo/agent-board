@@ -1,23 +1,23 @@
 //! Starting a run from a board card: the one path behind "Run now", a queued run, the epic
 //! series, and a request's implementation. A card that ran before resumes its saved session.
 
-use crate::domain::{Assignee, ProjectId};
+use crate::domain::ProjectId;
 use crate::error::CliError;
 use crate::file_store::FileStore;
 use crate::file_store::bindings::resolve_project;
-use crate::file_store::model::TaskView;
 use crate::runtime::run_end::{Ended, RunEnd};
-use crate::runtime::scheduler::Provider;
 use crate::runtime::{RuntimeError, WorkId};
 use crate::server::AppState;
+use crate::server::epic_order::order_blocker;
 
-use super::card_session::{CardRun, choose_session, enqueue_card_run};
-use super::card_workspace::card_workspace;
-use super::runtime::now_secs;
-use super::runtime_bridge::{RUN_NOW_LOCK, RunBlock, provider_for_tool, run_blocker_except};
+use super::agent::resolve_run_agent;
+use super::blockers::{RunBlock, run_blocker_except};
+use super::session::{CardRun, choose_session, enqueue_card_run};
+use super::workspace::card_workspace;
+use super::{RUN_START_LOCK, now_secs};
+
 pub(crate) mod options;
 mod reason;
-use crate::server::epic_order::order_blocker;
 pub(crate) use options::StartOptions;
 use options::{start_blocker, waiting_work};
 
@@ -59,90 +59,45 @@ pub(crate) enum Order {
     Ignore,
 }
 
-fn refused(kind: Refusal, reason: impl Into<String>) -> StartError {
+pub(super) fn refused(kind: Refusal, reason: impl Into<String>) -> StartError {
     StartError::Refused {
         kind,
         reason: reason.into(),
     }
 }
 
-/// The live agent and provider that will run `task`, or why it cannot run.
-///
-/// Shared by card starts and note-triggered resumes so both distinguish a missing execution role,
-/// a deleted (archived) assignee, and a missing tool.
-pub(crate) fn resolve_card_agent(
-    files: &FileStore,
+/// A person starts the card's run, on the board page or through an orchestrator chat: the run
+/// waits for a free slot or workspace instead of being refused, keeps to the epic's order unless
+/// `order` says the person chose otherwise, and runs with `agent` when the person chose one.
+/// What the board counted against the card starts over, and a run out of order is recorded in
+/// the card's history.
+pub(crate) fn start_by_person(
+    state: &AppState,
     project: &ProjectId,
-    task: &TaskView,
-) -> Result<(String, Provider), StartError> {
-    if task.assignee != Assignee::Ai {
-        return Err(refused(
-            Refusal::NotAi,
-            "This task is assigned to a person; assign it to an agent to run it.",
-        ));
-    }
-    let agent = match files.execution_agent(project, task.agent_id.as_deref()) {
-        Ok(Some(agent)) => agent,
-        Ok(None) => {
-            return Err(refused(
-                Refusal::AgentDeleted,
-                "This task's assigned agent was deleted; choose another agent for this task.",
-            ));
-        }
-        Err(CliError::NoAgentForRole { .. }) => {
-            return Err(refused(
-                Refusal::NoAgentForRole,
-                "No agent has the execution role; give an agent the execution role in settings.",
-            ));
-        }
-        Err(error) => return Err(StartError::Cli(error)),
+    task_id: i64,
+    order: Order,
+    agent: Option<&str>,
+) -> Result<WorkId, StartError> {
+    let options = StartOptions {
+        queue_when_busy: true,
+        order,
+        agent,
+        recovery: None,
     };
-    let provider =
-        provider_for_tool(files.shared_dir(), agent.tool.as_deref()).ok_or_else(|| {
-            refused(
-                Refusal::NoTool,
-                "This task has no agent with a tool set; choose a tool for its agent in settings.",
-            )
-        })?;
-    Ok((agent.id, provider))
-}
-
-/// The live agent and provider that runs `task` when a person chose `chosen` for this run, or
-/// the card's own agent without a choice. The chosen agent must be live, have the execution
-/// role, and have a tool that can run; the reason of a refusal names what is missing.
-pub(crate) fn resolve_run_agent(
-    files: &FileStore,
-    project: &ProjectId,
-    task: &TaskView,
-    chosen: Option<&str>,
-) -> Result<(String, Provider), StartError> {
-    let Some(id) = chosen else {
-        return resolve_card_agent(files, project, task);
-    };
-    if task.assignee != Assignee::Ai {
-        return Err(refused(
-            Refusal::NotAi,
-            "This task is assigned to a person; assign it to an agent to run it.",
-        ));
+    let work = start_card_run_with(state, project, task_id, &options)?;
+    // What the board counted against the card starts again: a person took it up.
+    crate::server::recovery::person_acted(state, project, task_id);
+    if order == Order::Ignore {
+        let files = FileStore::open(&state.shared);
+        let _ = files.add_localized_history(
+            project,
+            task_id,
+            "A person ran this card out of the order of its epic.",
+            "人が、エピックの順番を無視してこのカードを実行しました。",
+            crate::clock::now(),
+        );
     }
-    let agent = files
-        .registered_agent(project, id)
-        .map_err(StartError::Cli)?
-        .ok_or_else(|| refused(Refusal::AgentDeleted, format!("Agent {id} does not exist.")))?;
-    if !agent.roles.has(crate::file_store::AgentRole::Execution) {
-        return Err(refused(
-            Refusal::NoAgentForRole,
-            format!("Agent {id} does not have the execution role."),
-        ));
-    }
-    let provider =
-        provider_for_tool(files.shared_dir(), agent.tool.as_deref()).ok_or_else(|| {
-            refused(
-                Refusal::NoTool,
-                format!("Agent {id} has no tool set; choose a tool for it in settings."),
-            )
-        })?;
-    Ok((agent.id, provider))
+    Ok(work)
 }
 
 /// Bridge a board card into `agboard.db`, authorize its direct execution, and queue it. The checks
@@ -209,7 +164,7 @@ pub(crate) fn start_card_run_with(
         };
         refused(kind, e.reason)
     })?;
-    let _guard = RUN_NOW_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let _guard = RUN_START_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(reason) = start_blocker(state, project, task_id, takeover) {
         return Err(refused(Refusal::Busy, reason));
     }
@@ -244,7 +199,7 @@ pub(crate) fn start_card_run_with(
         let _ = files.assign_task_agent(project, task_id, Some(&agent_id), crate::clock::now());
     }
     // A card that ran before, stopped or not, resumes its saved session when the same agent
-    // runs it again (see `card_session`).
+    // runs it again (see `session`).
     let choice = choose_session(state, project, task_id, provider, &agent_id)
         .map_err(StartError::Runtime)?;
     // Why the run stopped, as the run state derived it, becomes a short note in the first

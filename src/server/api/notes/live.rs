@@ -11,7 +11,7 @@ use crate::runtime::scheduler::output_path;
 use crate::runtime::{SessionPhase, WorkId};
 use crate::server::AppState;
 
-use super::brief::pending_notes;
+use crate::server::runs::notes::pending_notes;
 
 /// The work item of the card's active run when that run takes live messages.
 pub(super) fn live_work(state: &AppState, project: &ProjectId, task_id: i64) -> Option<i64> {
@@ -45,7 +45,7 @@ pub(super) fn deliver(
         .live
         .send_user(
             work_id,
-            &crate::server::api::run_brief::live_brief(task_id, &texts),
+            &crate::server::runs::brief::live_brief(task_id, &texts),
         )
         .map_err(|e| e.to_string())?;
     for note in &notes {

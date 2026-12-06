@@ -87,3 +87,21 @@ pub(crate) fn run_blocker_except(
     }
     None
 }
+
+/// Why a run cannot start because work for the same task is already queued or running.
+pub(crate) fn duplicate_run_blocker(
+    state: &AppState,
+    project_id: &ProjectId,
+    task_id: i64,
+) -> Option<String> {
+    match state
+        .runtime
+        .store
+        .board_run_state(project_id.as_str(), task_id)
+    {
+        Ok(run) if run.state == "queued" => Some("This task is already queued to run.".to_owned()),
+        Ok(run) if run.state == "running" => Some("This task is already running.".to_owned()),
+        Ok(_) => None,
+        Err(error) => Some(error.to_string()),
+    }
+}

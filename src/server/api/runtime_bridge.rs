@@ -1,43 +1,26 @@
-use std::path::Path;
-use std::sync::{Arc, Mutex};
+//! The routes of a card's run: `POST …/tasks/{id}/run` starts it, and `GET …/tasks/{id}/run`
+//! reads it. The start itself is a run operation (`server::runs::start`).
+
+use std::sync::Arc;
 
 use axum::Json;
 use axum::extract::{Path as AxumPath, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 
-use super::board_run_start::{Order, Refusal, StartError, StartOptions, start_card_run_with};
 use super::parse_task_id;
 use crate::domain::ProjectId;
 use crate::file_store::FileStore;
-use crate::runtime::scheduler::{ExternalId, Provider};
 use crate::runtime::{RuntimeError, WorkId};
 use crate::server::AppState;
 use crate::server::response::{
     refused, refused_as, runtime_error, runtime_error_response, server_failed,
 };
+use crate::server::runs::start::{Order, Refusal, StartError, start_by_person};
 use crate::server::store::parse_project_id;
 
-/// Maps an agent's tool name to the Agent Board provider that runs it; `None` for no tool or an
-/// unknown one.
-pub(crate) fn provider_for_tool(shared: &Path, tool: Option<&str>) -> Option<Provider> {
-    match tool? {
-        "claude-code" => Some(Provider::ClaudeCode),
-        "codex" => Some(Provider::Codex),
-        other => {
-            // An external provider counts only while it is registered.
-            let slug = other.strip_prefix(crate::providers::TOOL_PREFIX)?;
-            crate::providers::load_from(&crate::providers::path_near(shared))
-                .providers
-                .iter()
-                .find(|p| p.id == slug)
-                .map(|p| Provider::External(ExternalId::new(&p.id)))
-        }
-    }
-}
-
-/// Bridges an existing board task into `agboard.db`, authorizes direct execution, and
-/// queues it for immediate single-item dispatch.
+/// `POST /api/projects/{project}/tasks/{id}/run`: a person (on the board page or through an
+/// orchestrator chat) starts the card's run.
 pub(super) async fn run_board_task(
     State(state): State<Arc<AppState>>,
     AxumPath((raw_project, raw_id)): AxumPath<(String, String)>,
@@ -52,7 +35,7 @@ pub(super) async fn run_board_task(
         Err(response) => return *response,
     };
     // `{"ignoreOrder": true}` is a person's choice to run the card before the cards that come
-    // first in its epic; it is recorded in the card's history.
+    // first in its epic.
     let body: serde_json::Value = serde_json::from_slice(&body).unwrap_or_default();
     let ignore = body
         .get("ignoreOrder")
@@ -65,21 +48,7 @@ pub(super) async fn run_board_task(
         .and_then(serde_json::Value::as_str)
         .map(str::to_owned);
     let started = tokio::task::spawn_blocking(move || {
-        let options = StartOptions {
-            queue_when_busy: true,
-            order,
-            agent: agent.as_deref(),
-            recovery: None,
-        };
-        let started = start_card_run_with(&state, &project_id, task_id, &options);
-        if started.is_ok() {
-            // What the board counted against the card starts again: a person took it up.
-            crate::server::recovery::person_acted(&state, &project_id, task_id);
-        }
-        if ignore && started.is_ok() {
-            note_out_of_order(&state, &project_id, task_id);
-        }
-        started
+        start_by_person(&state, &project_id, task_id, order, agent.as_deref())
     })
     .await;
     match started {
@@ -104,39 +73,6 @@ pub(super) async fn run_board_task(
         })) => refused_as("no_agent_for_role", reason, serde_json::json!({})),
         Ok(Err(StartError::Refused { reason, .. })) => refused(reason),
         Err(error) => server_failed(error),
-    }
-}
-
-/// Records in the card's history that a person ran it before the cards that come first.
-fn note_out_of_order(state: &AppState, project_id: &ProjectId, task_id: i64) {
-    let files = FileStore::open(&state.shared);
-    let _ = files.add_localized_history(
-        project_id,
-        task_id,
-        "A person ran this card out of the order of its epic.",
-        "人が、エピックの順番を無視してこのカードを実行しました。",
-        crate::clock::now(),
-    );
-}
-
-/// Serializes the duplicate check and the enqueue of "Run now" requests.
-pub(crate) static RUN_NOW_LOCK: Mutex<()> = Mutex::new(());
-
-/// Why a run cannot start because work for the same task is already queued or running.
-pub(crate) fn duplicate_run_blocker(
-    state: &AppState,
-    project_id: &ProjectId,
-    task_id: i64,
-) -> Option<String> {
-    match state
-        .runtime
-        .store
-        .board_run_state(project_id.as_str(), task_id)
-    {
-        Ok(run) if run.state == "queued" => Some("This task is already queued to run.".to_owned()),
-        Ok(run) if run.state == "running" => Some("This task is already running.".to_owned()),
-        Ok(_) => None,
-        Err(error) => Some(error.to_string()),
     }
 }
 
@@ -239,39 +175,4 @@ fn board_run_body(
         .map(crate::domain::RunReason::as_str)
         .into();
     Ok(body)
-}
-
-mod run_blocker;
-pub(crate) use run_blocker::{RunBlock, provider_limited_until, run_blocker, run_blocker_except};
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_tool_name_maps_to_its_provider() {
-        let home = tempfile::tempdir().unwrap();
-        let shared = home.path().join("shared");
-        std::fs::write(
-            home.path().join("providers.json"),
-            r#"[{"id":"example-agent","command":"x"}]"#,
-        )
-        .unwrap();
-        assert_eq!(
-            provider_for_tool(&shared, Some("claude-code")),
-            Some(Provider::ClaudeCode)
-        );
-        assert_eq!(
-            provider_for_tool(&shared, Some("codex")),
-            Some(Provider::Codex)
-        );
-        let external = Provider::External(ExternalId::new("example-agent"));
-        assert_eq!(
-            provider_for_tool(&shared, Some("external:example-agent")),
-            Some(external)
-        );
-        assert_eq!(provider_for_tool(&shared, Some("external:missing")), None);
-        assert_eq!(provider_for_tool(&shared, Some("other")), None);
-        assert_eq!(provider_for_tool(&shared, None), None);
-    }
 }

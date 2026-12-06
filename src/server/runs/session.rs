@@ -19,7 +19,7 @@ use crate::runtime::{NewWork, RuntimeError, SavedSession, WorkId, WorkKind};
 use crate::server::AppState;
 
 use super::notes::pending_notes;
-use super::runtime::now_secs;
+use super::now_secs;
 use fresh_cause::FreshCause;
 
 mod fresh_cause;
@@ -84,7 +84,7 @@ pub(crate) struct BriefInput<'a> {
     /// The notes of the user that wait in the card's inbox, oldest first.
     pub notes: &'a [String],
     /// How far the session publishes its work when it is done.
-    pub publish: super::run_publish::Publish,
+    pub publish: super::publish::Publish,
 }
 
 /// Builds the first message of a run instead of the card's own brief.
@@ -117,14 +117,16 @@ fn earlier_work(state: &AppState, files: &FileStore, run: &CardRun<'_>) -> Optio
         .map(|task| task.history)
         .unwrap_or_default();
     let log_dir = crate::mode::data_dir_of(&state.shared).join(crate::id_name!("-logs"));
-    super::run_log::handoff::handoff(&super::run_log::handoff::HandoffSource {
-        store: &state.runtime.store,
-        log_dir: &log_dir,
-        project: run.project.as_str(),
-        owner: crate::runtime::RunOwner::of_key(run.task_id),
-        workspace: run.workspace,
-        history: &history,
-    })
+    crate::server::api::run_log::handoff::handoff(
+        &crate::server::api::run_log::handoff::HandoffSource {
+            store: &state.runtime.store,
+            log_dir: &log_dir,
+            project: run.project.as_str(),
+            owner: crate::runtime::RunOwner::of_key(run.task_id),
+            workspace: run.workspace,
+            history: &history,
+        },
+    )
 }
 
 /// Register the card's run in `agboard.db` as an authorized direct execution, with the session
@@ -161,7 +163,7 @@ pub(crate) fn enqueue_card_run(
         .configure_agent_work(item.id, run.provider, false, kept_agent)?;
     let pending = pending_notes(&files, run.project, run.task_id);
     let texts: Vec<String> = pending.iter().map(|n| n.body.clone()).collect();
-    let publish = super::run_publish::publish_mode(
+    let publish = super::publish::publish_mode(
         &crate::mode::data_dir_of(&state.shared),
         run.workspace,
         run.provider,
@@ -181,10 +183,10 @@ pub(crate) fn enqueue_card_run(
             },
         ),
         (None, choice) => {
-            let finish = super::run_brief::Finish::for_publish(publish);
+            let finish = super::brief::Finish::for_publish(publish);
             match choice {
                 SessionChoice::Resume(_) => (
-                    super::run_brief::continue_brief(
+                    super::brief::continue_brief(
                         run.task_id,
                         run.title,
                         run.description,
@@ -202,7 +204,7 @@ pub(crate) fn enqueue_card_run(
                         _ => None,
                     };
                     (
-                        super::run_brief::run_brief(
+                        super::brief::run_brief(
                             run.task_id,
                             run.title,
                             run.description,

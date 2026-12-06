@@ -1,10 +1,9 @@
 //! Continuing the planning run of a request: resume its session, or start a new one with the
 //! earlier runs' log when another agent runs it or the session cannot be resumed; steer it with a
 //! note; stop it. It is the same operation as resuming the run of a card, with the request as the
-//! owner of the run (see `card_session` for the card).
+//! owner of the run (see `server::runs::session` for the card).
 
 use std::sync::Mutex;
-use std::time::Duration;
 
 use crate::domain::ProjectId;
 use crate::error::CliError;
@@ -15,9 +14,11 @@ use crate::runtime::run_end::{Ended, RunEnd};
 use crate::runtime::scheduler::Provider;
 use crate::runtime::{NewWork, RunOwner, RuntimeError, SavedSession, WorkId, WorkKind};
 use crate::server::AppState;
-use crate::server::api::run_brief::plan_brief;
-use crate::server::api::runtime::now_secs;
-use crate::server::api::runtime_bridge::{RunBlock, provider_for_tool, run_blocker};
+use crate::server::runs::agent::provider_for_tool;
+use crate::server::runs::blockers::{RunBlock, run_blocker};
+use crate::server::runs::brief::plan_brief;
+use crate::server::runs::now_secs;
+use crate::server::runs::stop::stop_active;
 
 use super::brief::{continue_brief, earlier_work};
 
@@ -138,29 +139,6 @@ fn resumable(
         saved.provider == provider.as_str()
             && saved.agent_id.as_deref().is_none_or(|id| id == agent)
     }))
-}
-
-/// Stops the live process of the owner's active planning run. The stop is recorded first, so its
-/// end is read as a stop; returns whether the run no longer holds a slot.
-pub(crate) fn stop_active(state: &AppState, project: &ProjectId, owner: &RunOwner) -> bool {
-    let store = &state.runtime.store;
-    let Ok(session) = store.board_run_session_of(project.as_str(), owner, None) else {
-        return false;
-    };
-    let Some(session) = session else {
-        return true;
-    };
-    let files = FileStore::open(&state.shared);
-    matches!(
-        state.runtime.end_run_and_wait(
-            &files,
-            WorkId(session.work_id),
-            RunEnd::Stopped,
-            None::<fn()>,
-            Duration::from_secs(10),
-        ),
-        Ok(Ended::Released)
-    )
 }
 
 /// Continues the planning run of `request_id`, with `agent` when a person chose one, and with
