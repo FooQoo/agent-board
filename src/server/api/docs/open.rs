@@ -14,7 +14,7 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 
 use super::{PathQuery, failure};
-use crate::docs::{DocsPath, DocsRoot};
+use crate::business::docs::{DocsPath, DocsRoot};
 use crate::error::CliError;
 use crate::interact::browser::Platform;
 use crate::server::AppState;

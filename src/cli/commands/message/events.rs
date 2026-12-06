@@ -10,7 +10,7 @@ use super::stream::{EXIT_TIMEOUT, EXIT_WITHDRAWN};
 use crate::agent::message_wait::{Heartbeat, MessageWaitEnd};
 use crate::cli::output;
 use crate::error::CliError;
-use crate::file_store::qa::{MessageState, Question, QuestionView};
+use crate::business::store::qa::{MessageState, Question, QuestionView};
 
 /// Writes the events, as JSON Lines or as English sentences.
 pub(super) struct Events<'a> {

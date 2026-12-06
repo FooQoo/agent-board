@@ -6,7 +6,7 @@ use std::path::Path;
 
 use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState};
 use board_core::error::CliError;
-use board_core::file_store::FileStore;
+use board_core::business::store::FileStore;
 use chrono::{TimeZone, Utc};
 
 struct Fixture {
@@ -206,9 +206,9 @@ fn state_history_and_questions_survive_reopen() {
         json.get("requestAnswers")
             .is_none_or(|answers| answers == &serde_json::json!([]))
     );
-    let history = board_core::file_store::history::parse_task(
+    let history = board_core::business::store::history::parse_task(
         &fs::read_to_string(fx.task_dir(id).join("TASK.md")).unwrap(),
-        board_core::file_store::history::ParseMode::Stored,
+        board_core::business::store::history::ParseMode::Stored,
     );
     assert_eq!(history.history.len(), 4);
     assert_eq!(history.history[1].reason, "Start");

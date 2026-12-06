@@ -5,7 +5,7 @@
 mod support;
 
 use board_core::domain::{Actor, Assignee, NewTask};
-use board_core::file_store::FileStore;
+use board_core::business::store::FileStore;
 use support::{Running, home};
 
 /// The monitor fixture plus task #2 with one condition.

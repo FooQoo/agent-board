@@ -5,9 +5,9 @@ mod common;
 
 use board_core::domain::{Actor, Assignee, Draft, NewTask, ProjectId};
 use board_core::error::CliError;
-use board_core::file_store::FileStore;
-use board_core::file_store::model::NewEpic;
-use board_core::file_store::validate::EpicId;
+use board_core::business::store::FileStore;
+use board_core::business::store::model::NewEpic;
+use board_core::business::store::validate::EpicId;
 use chrono::{TimeZone, Utc};
 use serde_json::{Value, json};
 use std::fs;

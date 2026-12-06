@@ -5,15 +5,15 @@
 use std::path::Path;
 
 use crate::domain::{Column, ProjectId, RunState};
-use crate::file_store::FileStore;
-use crate::file_store::qa::{DeliveryWay, NoteState, RequestStatus};
+use crate::business::store::FileStore;
+use crate::business::store::qa::{DeliveryWay, NoteState, RequestStatus};
 
 /// The `AGBOARD_NOTES` context for the session's agent, or `None` when no note waits. Each note
 /// is shown once: it is marked delivered with way `hook` before it is returned, and a note
 /// that was delivered another way (the first instruction, a resume, a live message) is never
 /// shown again. A session with no connection knows no agent, so it is handed no note.
 pub(super) fn take(shared: &Path, project: &ProjectId) -> Option<String> {
-    let scope = crate::file_store::session_secret::session_scope(shared, project)?;
+    let scope = crate::business::store::session_secret::session_scope(shared, project)?;
     let files = FileStore::open(shared);
     let snapshot = crate::runtime::run_state::view::board(&files, project).ok()?;
     let mut shown = Vec::new();
@@ -56,7 +56,7 @@ pub(super) fn take(shared: &Path, project: &ProjectId) -> Option<String> {
     if shown.is_empty() {
         return None;
     }
-    shown.sort_by_key(|n| n["id"].as_str().map(crate::file_store::qa::question_number));
+    shown.sort_by_key(|n| n["id"].as_str().map(crate::business::store::qa::question_number));
     let body = serde_json::json!({
         "notes": shown,
         "instruction": "The user sent these notes to your cards while you work. Follow them, \
@@ -67,9 +67,9 @@ pub(super) fn take(shared: &Path, project: &ProjectId) -> Option<String> {
 
 /// The image paths of a note, or an empty list.
 fn note_images(shared: &Path, project: &ProjectId, id: &str) -> Vec<String> {
-    let dir = crate::file_store::layout::project_dir(shared, project);
+    let dir = crate::business::store::layout::project_dir(shared, project);
     let attachments =
-        crate::file_store::qa::attachments_dir(&crate::file_store::qa::message_dir(&dir, id));
+        crate::business::store::qa::attachments_dir(&crate::business::store::qa::message_dir(&dir, id));
     let Ok(entries) = std::fs::read_dir(attachments) else {
         return Vec::new();
     };

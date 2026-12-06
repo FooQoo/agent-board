@@ -33,8 +33,8 @@ mod target;
 use std::sync::{Arc, OnceLock};
 
 use crate::domain::{ProjectId, RunReason, RunStateInfo};
-use crate::file_store::FileStore;
-use crate::file_store::model::TaskView;
+use crate::business::store::FileStore;
+use crate::business::store::model::TaskView;
 use crate::runtime::RunOwner;
 use crate::server::AppState;
 use step::Step;
@@ -91,7 +91,7 @@ impl Stopped {
 pub(super) fn collect_epics(
     state: &AppState,
     project: &ProjectId,
-    view: &crate::file_store::reader::ProjectSnapshot,
+    view: &crate::business::store::reader::ProjectSnapshot,
     runs: &std::collections::HashMap<crate::runtime::run_state::CardKey, crate::domain::RunFacts>,
     now: i64,
     out: &mut Vec<Stopped>,
@@ -121,7 +121,7 @@ pub(super) fn wants(task: &TaskView, info: &RunStateInfo) -> bool {
 
 /// Whether the question of the `raised` row is still open: asked, or held until sleep ends.
 pub(super) fn question_open(files: &FileStore, project: &ProjectId, id: &str) -> bool {
-    use crate::file_store::qa::QuestionStatus;
+    use crate::business::store::qa::QuestionStatus;
     files
         .question(project, id)
         .is_ok_and(|q| matches!(q.status, QuestionStatus::Open | QuestionStatus::Held))

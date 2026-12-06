@@ -11,8 +11,8 @@ use super::AppState;
 use super::api::run_stop::stop_card_run;
 use super::store::{refresh_index, with_request_files};
 use crate::domain::ProjectId;
-use crate::file_store::SendRequestInput;
-use crate::file_store::qa::{NOTICE_REDO, NOTICE_STOP, QuestionView};
+use crate::business::store::SendRequestInput;
+use crate::business::store::qa::{NOTICE_REDO, NOTICE_STOP, QuestionView};
 use crate::foundation::lang::Lang;
 use crate::foundation::lang::saved_lang;
 
@@ -34,7 +34,7 @@ pub(super) async fn run(
 ) {
     for question in answered.iter().filter(|q| q.notice) {
         let choice = question.reply.as_ref().and_then(|r| r.choice_id.as_deref());
-        let title = crate::file_store::message::title_of(&question.body);
+        let title = crate::business::store::message::title_of(&question.body);
         for task in &question.tasks {
             let task = *task;
             match choice {

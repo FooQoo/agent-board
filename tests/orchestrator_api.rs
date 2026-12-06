@@ -11,8 +11,8 @@ use std::process::{Command, Stdio};
 
 use board_core::domain::{Actor, ProjectId};
 use board_core::error::CliError;
-use board_core::file_store::qa::{Approval, ApprovalKind, MessageState};
-use board_core::file_store::{ApprovedVia, FileStore};
+use board_core::business::store::qa::{Approval, ApprovalKind, MessageState};
+use board_core::business::store::{ApprovedVia, FileStore};
 use board_core::foundation::process::fingerprint_of;
 use board_core::runtime::RuntimeStore;
 use chrono::{DateTime, Duration, TimeZone, Utc};
@@ -24,7 +24,7 @@ const CHAT: &str = "#!/bin/sh\n\"$1\" --project Demo orchestrate request --no-wa
 
 /// The check of approval that a chat runs no work of the board, read from the store's data area.
 fn board_work(
-    store: &board_core::file_store::FileStore,
+    store: &board_core::business::store::FileStore,
 ) -> impl Fn(&[(u32, String)]) -> Result<bool, board_core::error::CliError> {
     let shared = store.shared_dir().to_path_buf();
     move |processes| board_core::runtime::runs_board_work(&shared, processes)

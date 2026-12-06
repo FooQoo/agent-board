@@ -14,8 +14,8 @@ use super::response::{cli_error_with, json_response, runtime_error_response};
 use super::store::{parse_project_id, refresh_index, with_request_files};
 use crate::domain::Actor;
 use crate::error::CliError;
-use crate::file_store::qa::{AnswerVia, MessageView, QuestionStatus, QuestionView};
-use crate::file_store::{AnswerItem, FileStore};
+use crate::business::store::qa::{AnswerVia, MessageView, QuestionStatus, QuestionView};
+use crate::business::store::{AnswerItem, FileStore};
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -89,7 +89,7 @@ pub(crate) async fn message_response(shared: PathBuf, raw_project: String, id: S
 /// A request as the detail route returns it: its fields and `images`, the names of the pictures
 /// stored with it, which `GET …/messages/{id}/attachments/{name}` serves.
 pub(crate) fn request_with_images(
-    request: &crate::file_store::qa::RequestView,
+    request: &crate::business::store::qa::RequestView,
     images: Vec<String>,
 ) -> serde_json::Value {
     let mut value = serde_json::json!(request);

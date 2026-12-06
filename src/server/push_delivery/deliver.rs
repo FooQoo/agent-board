@@ -100,7 +100,7 @@ impl Dispatcher {
         &self,
         ctx: &Context,
         project: &str,
-        summary: &crate::file_store::notify::Summary,
+        summary: &crate::business::store::notify::Summary,
     ) {
         let key = format!("summary:{project}:{}", summary.id);
         let fresh: Vec<&Subscription> = ctx

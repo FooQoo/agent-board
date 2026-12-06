@@ -5,7 +5,7 @@ mod common;
 
 use std::path::Path;
 
-use board_core::file_store::FileStore;
+use board_core::business::store::FileStore;
 use chrono::Utc;
 use common::{connect_default_agent, demo_project, json_ok, run_cli, run_cli_with_connection};
 use serde_json::Value;
@@ -29,7 +29,7 @@ fn other_agent_secret(home: &Path) -> String {
         .register_agent(
             &project,
             "Screen",
-            board_core::file_store::AgentRoles::NONE,
+            board_core::business::store::AgentRoles::NONE,
             None,
             now,
         )

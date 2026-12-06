@@ -5,7 +5,7 @@ use std::fs;
 use std::path::Path;
 
 use board_core::error::CliError;
-use board_core::file_store::io::{write_atomic, write_json};
+use board_core::business::store::io::{write_atomic, write_json};
 
 fn names(dir: &Path) -> Vec<String> {
     let mut names: Vec<String> = fs::read_dir(dir)

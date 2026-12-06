@@ -9,8 +9,8 @@ use std::time::Duration;
 use super::request_plan_detail::{CreatedByPlan, created_during};
 use crate::clock;
 use crate::domain::ProjectId;
-use crate::file_store::FileStore;
-use crate::file_store::qa::{
+use crate::business::store::FileStore;
+use crate::business::store::qa::{
     MessageView, Plan, PlanFailure, PlanState, QuestionStatus, QuestionView, RequestStatus,
     RequestView,
 };
@@ -260,8 +260,8 @@ mod tests {
         assert_eq!(closed.state, PlanState::Failed);
     }
 
-    fn question(id: &str, request: Option<&str>) -> crate::file_store::qa::Question {
-        crate::file_store::qa::Question {
+    fn question(id: &str, request: Option<&str>) -> crate::business::store::qa::Question {
+        crate::business::store::qa::Question {
             id: id.into(),
             body: "Which?".into(),
             tasks: vec![],
@@ -282,18 +282,18 @@ mod tests {
     fn only_the_open_decisions_of_the_request_keep_its_plan_waiting() {
         let at = clock::now();
         let mut answered = question("Q-4", Some("Q-1"));
-        answered.reply = Some(crate::file_store::qa::Reply {
+        answered.reply = Some(crate::business::store::qa::Reply {
             choice: None,
             text: Some("Yes.".into()),
             images: vec![],
-            via: crate::file_store::qa::AnswerVia::Ui,
+            via: crate::business::store::qa::AnswerVia::Ui,
             at,
             accepted_at: None,
         });
         let mut withdrawn = question("Q-5", Some("Q-1"));
         withdrawn.withdrawn_at = Some(at);
         let mut notice = question("Q-6", Some("Q-1"));
-        notice.kind = crate::file_store::qa::QuestionKind::Notice;
+        notice.kind = crate::business::store::qa::QuestionKind::Notice;
         let mut held = question("Q-7", Some("Q-1"));
         held.held_at = Some(at);
         let views: Vec<QuestionView> = [

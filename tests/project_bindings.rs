@@ -8,8 +8,8 @@ use std::path::{Path, PathBuf};
 
 use assert_cmd::Command;
 use board_core::error::CliError;
-use board_core::file_store::FileStore;
-use board_core::file_store::bindings::Binding;
+use board_core::business::store::FileStore;
+use board_core::business::store::bindings::Binding;
 use chrono::{TimeZone, Utc};
 use serde_json::Value;
 use tempfile::{TempDir, tempdir};
@@ -161,13 +161,13 @@ fn an_unknown_folder_cannot_be_canonicalized_and_a_file_is_not_a_folder() {
     let file = work.join("note.txt");
     fs::write(&file, "x").unwrap();
     assert_eq!(
-        board_core::file_store::bindings::canonical_folder(&root.path().join("missing"))
+        board_core::business::store::bindings::canonical_folder(&root.path().join("missing"))
             .unwrap_err()
             .code(),
         "invalid_value"
     );
     assert_eq!(
-        board_core::file_store::bindings::canonical_folder(&file)
+        board_core::business::store::bindings::canonical_folder(&file)
             .unwrap_err()
             .code(),
         "invalid_value"
@@ -505,6 +505,6 @@ fn a_worktree_folder_handed_in_resolves_to_its_project_but_is_never_its_folder()
         .unwrap_err();
     assert_eq!(unbound.code(), "folder_unbound");
     assert_eq!(store.bindings().unwrap().len(), 1);
-    let (_, folder) = board_core::file_store::bindings::resolve_project(&store, &alpha.id).unwrap();
+    let (_, folder) = board_core::business::store::bindings::resolve_project(&store, &alpha.id).unwrap();
     assert_eq!(folder, work.join("x"));
 }

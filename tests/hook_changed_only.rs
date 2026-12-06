@@ -5,7 +5,7 @@ use std::io::Cursor;
 
 use board_core::agent::hook;
 use board_core::domain::{Actor, Assignee, NewTask};
-use board_core::file_store::FileStore;
+use board_core::business::store::FileStore;
 use chrono::Utc;
 
 struct Fx {

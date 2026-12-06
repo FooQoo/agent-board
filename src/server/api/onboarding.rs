@@ -13,7 +13,7 @@ use super::super::AppState;
 use super::super::request::ApiJson;
 use super::super::response::{json_response, runtime_error_response};
 use super::super::store::with_files;
-use crate::file_store::onboarding_state::GuideOutcome;
+use crate::business::store::onboarding_state::GuideOutcome;
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]

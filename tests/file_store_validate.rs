@@ -2,8 +2,8 @@
 //! conditions, the answer inputs, and the formatVersion gate.
 
 use board_core::error::CliError;
-use board_core::file_store::model::Choice;
-use board_core::file_store::validate::{
+use board_core::business::store::model::Choice;
+use board_core::business::store::validate::{
     check_format_version, check_task_body, ensure_task_body, normalize_answer_text,
     normalize_choices, normalize_question, task_template,
 };

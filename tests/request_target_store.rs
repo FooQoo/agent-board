@@ -3,8 +3,8 @@
 
 use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
 use board_core::error::CliError;
-use board_core::file_store::qa::{DeliveryWay, NoteState, RequestStatus, notes_of};
-use board_core::file_store::{FileStore, SendRequestInput};
+use board_core::business::store::qa::{DeliveryWay, NoteState, RequestStatus, notes_of};
+use board_core::business::store::{FileStore, SendRequestInput};
 use chrono::Utc;
 
 struct Fixture {
@@ -73,7 +73,7 @@ impl Fixture {
             .map(|r| r.id)
     }
 
-    fn requests(&self) -> Vec<board_core::file_store::qa::RequestView> {
+    fn requests(&self) -> Vec<board_core::business::store::qa::RequestView> {
         self.store.snapshot(&self.project).unwrap().requests.clone()
     }
 }

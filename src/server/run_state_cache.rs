@@ -11,8 +11,8 @@ use std::sync::RwLock;
 use sha2::{Digest, Sha256};
 
 use crate::domain::RunStateInfo;
-use crate::file_store::FileStore;
-use crate::file_store::reader::ProjectSnapshot;
+use crate::business::store::FileStore;
+use crate::business::store::reader::ProjectSnapshot;
 
 /// The derived states of one project's cards that have a run.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

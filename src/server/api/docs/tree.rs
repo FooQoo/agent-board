@@ -7,7 +7,7 @@ use axum::http::StatusCode;
 use axum::response::Response;
 
 use super::failure;
-use crate::docs::{DocsError, DocsRoot, reader};
+use crate::business::docs::{DocsError, DocsRoot, reader};
 use crate::server::AppState;
 use crate::server::response::json_response;
 use crate::server::store::parse_project_id;

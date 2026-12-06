@@ -8,9 +8,9 @@ use crate::{
     clock::{Clock, SystemClock},
     domain::{ProjectId, validate_project_name},
     error::CliError,
-    file_store::FileStore,
+    business::progress::{self, Include, nudge::Reminder},
+    business::store::FileStore,
     foundation::lang::saved_language,
-    progress::{self, Include, nudge::Reminder},
 };
 
 /// Largest progress JSON passed on, in UTF-8 bytes.
@@ -87,7 +87,7 @@ pub(crate) fn progress_context(
     // The end of a sleep window is noticed here; the file watcher tells the board.
     let _ = crate::mode::release_held(store.shared_dir(), &meta.id);
     let snapshot = super::run_state::view::board(&store, &meta.id).map_err(failed)?;
-    let scope = crate::file_store::session_secret::session_scope(store.shared_dir(), &meta.id);
+    let scope = crate::business::store::session_secret::session_scope(store.shared_dir(), &meta.id);
     let mut value = progress::build_scoped(
         &snapshot,
         store.shared_dir(),

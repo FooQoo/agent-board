@@ -7,7 +7,7 @@ use axum::http::StatusCode;
 use axum::response::Response;
 use serde::Serialize;
 
-use crate::docs::DocsRoot;
+use crate::business::docs::DocsRoot;
 use crate::server::AppState;
 use crate::server::response::{json_response, runtime_error_response};
 use crate::server::store::with_files;

@@ -10,9 +10,9 @@ use crate::cli::args::{
 use crate::cli::{Context, Outcome};
 use crate::domain::{Draft, is_open_ended_epic};
 use crate::error::CliError;
-use crate::file_store::model::{EpicUpdate, EpicView, NewEpic};
-use crate::file_store::reader::ProjectSnapshot;
-use crate::file_store::validate::EpicId;
+use crate::business::store::model::{EpicUpdate, EpicView, NewEpic};
+use crate::business::store::reader::ProjectSnapshot;
+use crate::business::store::validate::EpicId;
 use crate::interact::confirm;
 
 pub fn run(ctx: &mut Context, args: &EpicArgs) -> Result<Outcome, CliError> {

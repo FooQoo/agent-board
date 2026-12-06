@@ -9,7 +9,7 @@ use crate::cli::args::{
     MessageWithdrawArgs,
 };
 use crate::error::CliError;
-use crate::file_store::qa::{MessageView, QuestionView, RequestView};
+use crate::business::store::qa::{MessageView, QuestionView, RequestView};
 
 fn referenced(question: &QuestionView) -> String {
     if question.referenced_by.is_empty() {
@@ -118,7 +118,7 @@ fn describe_request(r: &RequestView) -> String {
 
 pub(super) fn show(ctx: &Context, args: &MessageShowArgs) -> Result<Printed, CliError> {
     let project = ctx.project_id()?;
-    let project_dir = crate::file_store::layout::project_dir(ctx.files.shared_dir(), project);
+    let project_dir = crate::business::store::layout::project_dir(ctx.files.shared_dir(), project);
     Ok(match ctx.files.message(project, &args.id)? {
         MessageView::Question(question) => {
             let question = question.with_image_paths(&project_dir);
@@ -154,7 +154,7 @@ pub(super) fn withdraw(ctx: &Context, args: &MessageWithdrawArgs) -> Result<Prin
 
 pub(super) fn link(ctx: &Context, args: &MessageLinkArgs, add: bool) -> Result<Printed, CliError> {
     let _session =
-        crate::file_store::enter_session_writes(crate::agent::connection_store::load_write_secret);
+        crate::business::store::enter_session_writes(crate::agent::connection_store::load_write_secret);
     let project = ctx.project_id()?;
     let task = ctx.files.link_questions(
         project,

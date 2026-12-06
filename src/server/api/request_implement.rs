@@ -8,7 +8,7 @@ use std::time::Duration;
 use super::request_plan_detail::created_during;
 use super::request_plan_end::assign_plan_cards;
 use crate::domain::{Assignee, Column, ProjectId};
-use crate::file_store::qa::MessageView;
+use crate::business::store::qa::MessageView;
 use crate::foundation::lang::Lang;
 use crate::foundation::lang::saved_lang;
 use crate::runtime::{PendingImplementation, RuntimeStore};

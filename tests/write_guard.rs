@@ -6,8 +6,8 @@ use board_core::domain::{
     RunState,
 };
 use board_core::error::CliError;
-use board_core::file_store::session_secret::load_secret;
-use board_core::file_store::{
+use board_core::business::store::session_secret::load_secret;
+use board_core::business::store::{
     AskInput, AskQuestion, FileStore, NewOrchestrator, ResultInput, enter_session_writes,
 };
 use chrono::{DateTime, TimeZone, Utc};
@@ -125,7 +125,7 @@ fn every_ai_task_gets_the_first_agent_and_a_person_task_gets_none() {
     let ai2 = fx.task(Assignee::Ai);
     let agents = fx.store.list_agents(&fx.project).unwrap();
     assert_eq!(agents.len(), 1);
-    assert_eq!(agents[0].roles, board_core::file_store::AgentRoles::BOTH);
+    assert_eq!(agents[0].roles, board_core::business::store::AgentRoles::BOTH);
     assert_eq!(agents[0].name, "エージェント");
     let id = agents[0].id.clone();
     for task in [ai, ai2] {
@@ -155,7 +155,7 @@ fn only_the_assigned_agents_connection_may_write_from_doing_onward() {
         .register_agent(
             &fx.project,
             "Screen",
-            board_core::file_store::AgentRoles::NONE,
+            board_core::business::store::AgentRoles::NONE,
             None,
             t0(),
         )
@@ -429,9 +429,9 @@ fn only_the_assigned_agents_connection_may_write_from_doing_onward() {
     );
     let unrelated = fx.task(Assignee::Human);
     let project_dir =
-        board_core::file_store::layout::project_dir(fx.store.shared_dir(), &fx.project);
+        board_core::business::store::layout::project_dir(fx.store.shared_dir(), &fx.project);
     std::fs::write(
-        board_core::file_store::layout::task_md(&board_core::file_store::layout::task_dir(
+        board_core::business::store::layout::task_md(&board_core::business::store::layout::task_dir(
             &project_dir,
             unrelated,
         )),
@@ -506,7 +506,7 @@ fn only_the_assigned_agents_connection_may_write_from_doing_onward() {
             fx.store
                 .add_attachment(
                     &fx.project,
-                    &board_core::file_store::model::AttachmentOwner::Task(id),
+                    &board_core::business::store::model::AttachmentOwner::Task(id),
                     AttachmentInput {
                         id: "img-1".into(),
                         name: "a.png".into(),
@@ -641,7 +641,7 @@ fn refused_multi_task_question_does_not_touch_connection_or_write_questions() {
         .register_agent(
             &fx.project,
             "Other",
-            board_core::file_store::AgentRoles::NONE,
+            board_core::business::store::AgentRoles::NONE,
             None,
             t0(),
         )
@@ -675,7 +675,7 @@ fn refused_multi_task_question_does_not_touch_connection_or_write_questions() {
                 actor: Actor::Ai,
                 held: false,
                 urgent: None,
-                kind: board_core::file_store::qa::QuestionKind::Decision,
+                kind: board_core::business::store::qa::QuestionKind::Decision,
                 questions: vec![AskQuestion {
                     body: "Which approach?".into(),
                     choices: Vec::new(),
@@ -737,7 +737,7 @@ fn an_orchestrator_may_write_any_card_and_an_assigned_agent_still_may_not() {
         .register_agent(
             &fx.project,
             "Screen",
-            board_core::file_store::AgentRoles::NONE,
+            board_core::business::store::AgentRoles::NONE,
             None,
             t0(),
         )

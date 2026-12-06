@@ -8,7 +8,7 @@ use crate::cli::Env;
 use crate::cli::args::{MessageAskArgs, MessageWaitArgs};
 use crate::cli::run::fail;
 use crate::error::CliError;
-use crate::file_store::qa::MessageState;
+use crate::business::store::qa::MessageState;
 
 /// The exit code of a wait that ran out of time; the questions stay open.
 pub const EXIT_TIMEOUT: i32 = 5;
@@ -49,7 +49,7 @@ fn wait_and_print(
     let mut events = Events {
         out: &mut *env.stdout,
         json: ctx.json,
-        project_dir: crate::file_store::layout::project_dir(ctx.files.shared_dir(), &project),
+        project_dir: crate::business::store::layout::project_dir(ctx.files.shared_dir(), &project),
     };
     let result = wait_for_questions(
         ctx.files.shared_dir(),
@@ -70,7 +70,7 @@ fn wait_and_print(
     // hook. A failure here loses nothing; the answers stay listed until they are accepted.
     if handed
         && let Ok(written) = {
-            let _session = crate::file_store::enter_session_writes(
+            let _session = crate::business::store::enter_session_writes(
                 crate::agent::connection_store::load_write_secret,
             );
             ctx.files.accept_answers(&project, ids, ctx.clock.now())
@@ -84,7 +84,7 @@ fn wait_and_print(
 
 pub(super) fn ask(ctx: &mut Context, env: &mut Env, args: &MessageAskArgs) -> i32 {
     let _session =
-        crate::file_store::enter_session_writes(crate::agent::connection_store::load_write_secret);
+        crate::business::store::enter_session_writes(crate::agent::connection_store::load_write_secret);
     let prepared = (|| {
         let project = ctx.project_id()?.clone();
         // In sleep mode nothing reaches the board, the notifications, or the chat.

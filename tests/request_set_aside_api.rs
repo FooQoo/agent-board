@@ -11,9 +11,9 @@ use std::path::Path;
 use std::time::{Duration, Instant};
 
 use board_core::domain::Actor;
-use board_core::file_store::model::Choice;
-use board_core::file_store::qa::QuestionKind;
-use board_core::file_store::{AskInput, AskQuestion, FileStore, SendRequestInput};
+use board_core::business::store::model::Choice;
+use board_core::business::store::qa::QuestionKind;
+use board_core::business::store::{AskInput, AskQuestion, FileStore, SendRequestInput};
 use common::{Running, demo_project};
 use serde_json::Value;
 

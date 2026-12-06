@@ -13,7 +13,7 @@ use crate::cli::run::{fail, write_text};
 use crate::cli::{Context, Env, output};
 use crate::domain::{Actor, ProjectId};
 use crate::error::CliError;
-use crate::file_store::qa::{APPROVAL_LIFETIME_SECONDS, APPROVE, Question, REFUSED_BOARD_SESSION};
+use crate::business::store::qa::{APPROVAL_LIFETIME_SECONDS, APPROVE, Question, REFUSED_BOARD_SESSION};
 
 /// The exit code of a wait that ran out of time, or of a request that expired.
 const EXIT_TIMEOUT: i32 = 5;

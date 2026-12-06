@@ -4,7 +4,7 @@ mod qa;
 mod support;
 
 use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask};
-use board_core::file_store::FileStore;
+use board_core::business::store::FileStore;
 use support::{Running, home};
 
 fn pending_fixture() -> tempfile::TempDir {

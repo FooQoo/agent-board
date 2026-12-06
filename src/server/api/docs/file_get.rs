@@ -8,7 +8,7 @@ use axum::response::Response;
 
 use super::tree::{blocking, project_root};
 use super::{PathQuery, failure};
-use crate::docs::{DocsPath, reader};
+use crate::business::docs::{DocsPath, reader};
 use crate::server::AppState;
 use crate::server::response::json_response;
 

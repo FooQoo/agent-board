@@ -9,7 +9,7 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-use board_core::file_store::{AgentRoles, FileStore, SendRequestInput};
+use board_core::business::store::{AgentRoles, FileStore, SendRequestInput};
 use common::{Running, demo_project, json_ok, png, run_cli};
 use serde_json::Value;
 
@@ -104,7 +104,7 @@ fn a_request_without_a_card_is_planned_by_the_default_agent_into_the_backlog() {
     assert!(
         matches!(
             planner,
-            board_core::file_store::PlanningAgent::NoTool { .. }
+            board_core::business::store::PlanningAgent::NoTool { .. }
         ),
         "no tool yet: {planner:?}"
     );
@@ -276,7 +276,7 @@ fn a_request_without_a_card_is_planned_by_the_default_agent_into_the_backlog() {
         .unwrap();
     assert!(matches!(
         store.planning_agent(&project).unwrap(),
-        board_core::file_store::PlanningAgent::NoTool { .. }
+        board_core::business::store::PlanningAgent::NoTool { .. }
     ));
     let started = json_ok(
         &home,

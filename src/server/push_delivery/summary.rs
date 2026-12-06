@@ -14,9 +14,9 @@ use chrono::{DateTime, Local, NaiveTime, TimeZone, Timelike, Utc};
 
 use super::message::{Lang, Payload, shorten};
 use crate::domain::ProjectId;
-use crate::file_store::FileStore;
-use crate::file_store::model::TaskView;
-use crate::file_store::notify::Summary;
+use crate::business::store::FileStore;
+use crate::business::store::model::TaskView;
+use crate::business::store::notify::Summary;
 use crate::server::monitor_connection::contracts::PublicOrigin;
 
 /// How often the task checks whether a window is due.

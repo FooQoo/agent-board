@@ -7,9 +7,9 @@ use std::fs;
 use std::path::PathBuf;
 
 use board_core::domain::{Actor, Assignee, ChangeContext, Column, ProjectId};
-use board_core::file_store::FileStore;
-use board_core::file_store::frontmatter::AcceptanceItem;
-use board_core::file_store::history_language::HistoryLanguage;
+use board_core::business::store::FileStore;
+use board_core::business::store::frontmatter::AcceptanceItem;
+use board_core::business::store::history_language::HistoryLanguage;
 use chrono::{DateTime, TimeZone, Utc};
 use common::{Running, run_cli};
 

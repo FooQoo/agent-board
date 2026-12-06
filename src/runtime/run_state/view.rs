@@ -10,9 +10,9 @@ use std::path::Path;
 use super::overlay_tasks;
 use crate::domain::ProjectId;
 use crate::error::CliError;
-use crate::file_store::FileStore;
-use crate::file_store::model::TaskView;
-use crate::file_store::reader::{AllSnapshots, ProjectSnapshot};
+use crate::business::store::FileStore;
+use crate::business::store::model::TaskView;
+use crate::business::store::reader::{AllSnapshots, ProjectSnapshot};
 
 /// One card, read strictly, with its run state.
 pub fn task(files: &FileStore, project: &ProjectId, id: i64) -> Result<TaskView, CliError> {

@@ -15,10 +15,10 @@ use crate::cli::args::{
     ProjectArgs, ProjectBindArgs, ProjectCommand, ProjectCreateArgs, ProjectRenameArgs,
 };
 use crate::cli::{Context, Outcome};
-use crate::docs::DocsLocale;
+use crate::business::docs::DocsLocale;
 use crate::domain::validate_project_name;
 use crate::error::CliError;
-use crate::file_store::bindings::canonical_folder;
+use crate::business::store::bindings::canonical_folder;
 use crate::interact::confirm;
 use crate::server::preferences::PreferencesStore;
 

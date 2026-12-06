@@ -12,7 +12,7 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use board_core::domain::ProjectId;
-use board_core::file_store::FileStore;
+use board_core::business::store::FileStore;
 use board_core::server::contracts::{ChangeId, ChangeResource, Changed, Facet};
 use chrono::Utc;
 
@@ -202,7 +202,7 @@ fn events_a_version_change_announces_the_project_and_a_planned_version_the_task(
         .set_task_planned_version(
             &project,
             1,
-            &board_core::file_store::VersionChoice::Release,
+            &board_core::business::store::VersionChoice::Release,
             board_core::domain::Actor::Human,
             Utc::now(),
         )

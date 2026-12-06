@@ -6,7 +6,7 @@ use std::path::Path;
 
 use board_core::domain::ProjectId;
 use board_core::error::CliError;
-use board_core::file_store::FileStore;
+use board_core::business::store::FileStore;
 use chrono::{TimeZone, Utc};
 
 fn now() -> chrono::DateTime<Utc> {

@@ -8,9 +8,9 @@ use serde::Deserialize;
 use crate::cli::args::QuestionKindArg;
 use crate::domain::Actor;
 use crate::error::{CliError, FileAction};
-use crate::file_store::model::Choice;
-use crate::file_store::qa::QuestionKind;
-use crate::file_store::{AskInput, AskQuestion, RequestImage};
+use crate::business::store::model::Choice;
+use crate::business::store::qa::QuestionKind;
+use crate::business::store::{AskInput, AskQuestion, RequestImage};
 
 /// The default wait, in seconds.
 pub(super) const DEFAULT_TIMEOUT: u64 = 600;

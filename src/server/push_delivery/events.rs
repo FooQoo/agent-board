@@ -11,7 +11,7 @@
 use std::collections::BTreeMap;
 
 use crate::domain::ResultKind;
-use crate::file_store::model::TaskView;
+use crate::business::store::model::TaskView;
 use crate::server::notification_settings::NotificationSettings;
 
 /// What a task shows to a notification: the facts that change while work goes on.

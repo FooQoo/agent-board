@@ -12,8 +12,8 @@ use chrono::Utc;
 use super::{ModeKind, current, data_dir_of};
 use crate::domain::ProjectId;
 use crate::error::CliError;
-use crate::file_store::FileStore;
-use crate::file_store::qa::{MessageState, message_ids, read_message};
+use crate::business::store::FileStore;
+use crate::business::store::qa::{MessageState, message_ids, read_message};
 
 /// Release the project's held questions if it is not asleep now. Returns the IDs released, in
 /// the order they were held; empty when asleep or when nothing is held.
@@ -29,7 +29,7 @@ pub fn release_held(shared: &Path, project: &ProjectId) -> Result<Vec<String>, C
 
 /// The IDs of the questions held now, lowest number first. Unreadable messages are skipped.
 pub fn held_ids(shared: &Path, project: &ProjectId) -> Vec<String> {
-    let project_dir = crate::file_store::layout::project_dir(shared, project);
+    let project_dir = crate::business::store::layout::project_dir(shared, project);
     let Ok(ids) = message_ids(&project_dir) else {
         return Vec::new();
     };
@@ -37,7 +37,7 @@ pub fn held_ids(shared: &Path, project: &ProjectId) -> Vec<String> {
         .filter(|id| {
             matches!(
                 read_message(shared, &project_dir, id),
-                Ok(crate::file_store::qa::Message::Question(q)) if q.state() == MessageState::Held
+                Ok(crate::business::store::qa::Message::Question(q)) if q.state() == MessageState::Held
             )
         })
         .collect()

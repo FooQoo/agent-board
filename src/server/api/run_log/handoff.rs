@@ -12,7 +12,7 @@ use std::collections::VecDeque;
 use std::path::Path;
 
 use super::read::Follower;
-use crate::file_store::model::HistoryRecord;
+use crate::business::store::model::HistoryRecord;
 use crate::runtime::execution::hide_secrets;
 use crate::runtime::runlog::{LogEvent, LogKind, LogStatus, cut};
 use crate::runtime::worktree::Mode;

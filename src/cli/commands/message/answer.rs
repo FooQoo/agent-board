@@ -11,8 +11,8 @@ use crate::cli::commands::local_http::{self, LocalRequest};
 use crate::cli::run::write_text;
 use crate::cli::{Context, Env, errors, output};
 use crate::error::CliError;
-use crate::file_store::RequestImage;
-use crate::file_store::qa::QuestionStatus;
+use crate::business::store::RequestImage;
+use crate::business::store::qa::QuestionStatus;
 
 /// How long the board may take to save the answers and run what follows them.
 const CALL_TIMEOUT: Duration = Duration::from_secs(90);

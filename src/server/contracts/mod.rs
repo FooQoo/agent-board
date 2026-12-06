@@ -30,7 +30,7 @@ pub const INVALID_SECTIONS: &str = "invalid_sections";
 /// The media type of a Detail response.
 pub const NDJSON_CONTENT_TYPE: &str = "application/x-ndjson";
 
-pub use crate::file_store::detail_version::Version;
+pub use crate::business::store::detail_version::Version;
 
 /// One decision option, named as in the board's `Task`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

@@ -2,7 +2,7 @@ use crate::{
     cli::{Context, Outcome},
     clock::format_utc,
     error::CliError,
-    file_store::reader::FetchedSnapshot,
+    business::store::reader::FetchedSnapshot,
 };
 
 pub fn run(ctx: &mut Context) -> Result<Outcome, CliError> {

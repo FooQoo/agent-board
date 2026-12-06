@@ -18,8 +18,8 @@ use super::contracts::{
 use super::response::{json_response, runtime_error_response};
 use super::run_state_cache::{ProjectStates, RunStateCache};
 use super::store::{indexed_projection_in, parse_project_id};
-use crate::file_store::index::ProjectIndex;
-use crate::file_store::projection::Projection;
+use crate::business::store::index::ProjectIndex;
+use crate::business::store::projection::Projection;
 
 /// `GET .../projects/{id}/summary`.
 pub(crate) fn respond(

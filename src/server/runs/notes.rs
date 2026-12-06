@@ -2,8 +2,8 @@
 //! the card that has not been delivered yet.
 
 use crate::domain::ProjectId;
-use crate::file_store::FileStore;
-use crate::file_store::qa::{NoteState, RequestStatus, RequestView};
+use crate::business::store::FileStore;
+use crate::business::store::qa::{NoteState, RequestStatus, RequestView};
 
 /// The notes of the card that wait for delivery, oldest first.
 pub(crate) fn pending_notes(
@@ -28,8 +28,8 @@ pub(crate) fn pending_notes(
 mod tests {
     use super::*;
     use crate::domain::{Actor, Assignee, NewTask};
-    use crate::file_store::SendRequestInput;
-    use crate::file_store::qa::DeliveryWay;
+    use crate::business::store::SendRequestInput;
+    use crate::business::store::qa::DeliveryWay;
     use chrono::Utc;
 
     #[test]

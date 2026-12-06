@@ -9,7 +9,7 @@ use crate::cli::{Context, Env, Outcome, Target, commands};
 use crate::clock::SystemClock;
 use crate::domain::validate_project_name;
 use crate::error::CliError;
-use crate::file_store::FileStore;
+use crate::business::store::FileStore;
 
 /// How a command uses the projects, which decides how its target is resolved.
 enum Access {
@@ -150,7 +150,7 @@ fn dispatch(ctx: &mut Context, command: &Command) -> Result<Outcome, CliError> {
     // A command line is a session, so its task writes are checked against its connection. The
     // server (`serve`) is where a person acts and is never checked.
     let _session = (!matches!(command, Command::Serve(_))).then(|| {
-        crate::file_store::enter_session_writes(crate::agent::connection_store::load_write_secret)
+        crate::business::store::enter_session_writes(crate::agent::connection_store::load_write_secret)
     });
     match command {
         Command::Project(args) => commands::project::run(ctx, args),

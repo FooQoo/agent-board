@@ -5,8 +5,8 @@ use std::path::Path;
 
 use crate::domain::{Assignee, ProjectId};
 use crate::error::CliError;
-use crate::file_store::FileStore;
-use crate::file_store::model::TaskView;
+use crate::business::store::FileStore;
+use crate::business::store::model::TaskView;
 use crate::runtime::scheduler::{ExternalId, Provider};
 
 use super::start::{Refusal, StartError, refused};
@@ -92,7 +92,7 @@ pub(crate) fn resolve_run_agent(
         .registered_agent(project, id)
         .map_err(StartError::Cli)?
         .ok_or_else(|| refused(Refusal::AgentDeleted, format!("Agent {id} does not exist.")))?;
-    if !agent.roles.has(crate::file_store::AgentRole::Execution) {
+    if !agent.roles.has(crate::business::store::AgentRole::Execution) {
         return Err(refused(
             Refusal::NoAgentForRole,
             format!("Agent {id} does not have the execution role."),

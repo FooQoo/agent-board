@@ -6,8 +6,8 @@ use std::path::PathBuf;
 use std::sync::mpsc;
 
 use board_core::domain::{Actor, Assignee, NewTask, ProjectId};
-use board_core::file_store::FileStore;
-use board_core::file_store::watch::WatchMode;
+use board_core::business::store::FileStore;
+use board_core::business::store::watch::WatchMode;
 use board_core::runtime::runlog::{LogEvent, LogProvider, LogTail};
 use board_core::server::{self, ServeConfig};
 use chrono::{TimeZone, Utc};

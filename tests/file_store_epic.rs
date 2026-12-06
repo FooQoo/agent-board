@@ -6,9 +6,9 @@ use std::path::PathBuf;
 
 use board_core::domain::{Actor, Assignee, NewTask, ProjectId};
 use board_core::error::CliError;
-use board_core::file_store::FileStore;
-use board_core::file_store::model::{EpicUpdate, EpicView, NewEpic, TaskView};
-use board_core::file_store::validate::EpicId;
+use board_core::business::store::FileStore;
+use board_core::business::store::model::{EpicUpdate, EpicView, NewEpic, TaskView};
+use board_core::business::store::validate::EpicId;
 use chrono::{TimeZone, Utc};
 
 fn at(day: u32) -> chrono::DateTime<Utc> {

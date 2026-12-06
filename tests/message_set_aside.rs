@@ -5,11 +5,11 @@ use std::path::PathBuf;
 
 use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
 use board_core::error::CliError;
-use board_core::file_store::message::MessageKind;
-use board_core::file_store::model::Choice;
-use board_core::file_store::notify::SettledPlace;
-use board_core::file_store::qa::{AnswerVia, QuestionKind};
-use board_core::file_store::{AnswerItem, AskInput, AskQuestion, FileStore, SendRequestInput};
+use board_core::business::store::message::MessageKind;
+use board_core::business::store::model::Choice;
+use board_core::business::store::notify::SettledPlace;
+use board_core::business::store::qa::{AnswerVia, QuestionKind};
+use board_core::business::store::{AnswerItem, AskInput, AskQuestion, FileStore, SendRequestInput};
 use chrono::Utc;
 
 struct Fixture {

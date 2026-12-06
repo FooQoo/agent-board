@@ -2,9 +2,9 @@
 #![allow(dead_code)]
 
 use board_core::domain::{Actor, ProjectId};
-use board_core::file_store::model::Choice;
-use board_core::file_store::qa::{AnswerVia, Question};
-use board_core::file_store::{AnswerItem, AskInput, AskQuestion, FileStore};
+use board_core::business::store::model::Choice;
+use board_core::business::store::qa::{AnswerVia, Question};
+use board_core::business::store::{AnswerItem, AskInput, AskQuestion, FileStore};
 
 pub fn choices(pairs: &[(&str, &str)]) -> Vec<Choice> {
     pairs
@@ -30,7 +30,7 @@ pub fn ask(
             AskInput {
                 held: false,
                 urgent: None,
-                kind: board_core::file_store::qa::QuestionKind::Decision,
+                kind: board_core::business::store::qa::QuestionKind::Decision,
                 actor: Actor::Ai,
                 questions: vec![AskQuestion {
                     body: body.into(),
@@ -84,7 +84,7 @@ pub fn ask_choices(
             AskInput {
                 held: false,
                 urgent: None,
-                kind: board_core::file_store::qa::QuestionKind::Decision,
+                kind: board_core::business::store::qa::QuestionKind::Decision,
                 actor: Actor::Ai,
                 questions: vec![AskQuestion {
                     body: body.into(),

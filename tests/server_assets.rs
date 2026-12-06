@@ -13,7 +13,7 @@ use std::thread::JoinHandle;
 use std::time::Duration;
 
 use board_core::error::CliError;
-use board_core::file_store::watch::WatchMode;
+use board_core::business::store::watch::WatchMode;
 use board_core::server::web_assets::APP_ASSETS;
 use board_core::server::{ServeConfig, run_until_in};
 

@@ -11,7 +11,7 @@ use super::{Printed, data_dir, ensure_serving};
 use crate::cli::Context;
 use crate::cli::commands::local_http::{self, LocalRequest};
 use crate::error::CliError;
-use crate::file_store::RequestImage;
+use crate::business::store::RequestImage;
 
 /// How long the board may take to save the request and queue its planning run.
 const CALL_TIMEOUT: Duration = Duration::from_secs(90);

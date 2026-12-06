@@ -5,7 +5,7 @@ use serde_json::json;
 use crate::cli::args::{DecisionAddArgs, DecisionArgs, DecisionCommand};
 use crate::cli::{Context, Outcome};
 use crate::error::CliError;
-use crate::file_store::model::Decision;
+use crate::business::store::model::Decision;
 
 pub fn run(ctx: &mut Context, args: &DecisionArgs) -> Result<Outcome, CliError> {
     let DecisionCommand::Add(add) = &args.command;

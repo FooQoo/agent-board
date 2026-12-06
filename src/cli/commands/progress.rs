@@ -1,5 +1,5 @@
 //! `agboard progress`: the tasks an agent can pick up, by epic in wave
-//! order. The table is built by `crate::progress`, the same code the hook uses.
+//! order. The table is built by `crate::business::progress`, the same code the hook uses.
 
 use std::fmt::Write as _;
 
@@ -9,7 +9,7 @@ use crate::cli::args::ProgressCommandArgs;
 use crate::cli::{Context, Outcome};
 use crate::domain::{Assignee, Column, RunState};
 use crate::error::CliError;
-use crate::progress::{self, Include, Progress, ProgressTask};
+use crate::business::progress::{self, Include, Progress, ProgressTask};
 
 pub fn run(ctx: &Context, args: &ProgressCommandArgs) -> Result<Outcome, CliError> {
     let project = ctx.project_id()?;
@@ -19,7 +19,7 @@ pub fn run(ctx: &Context, args: &ProgressCommandArgs) -> Result<Outcome, CliErro
     // The end of a sleep window is noticed here: held questions are delivered before the table.
     let released = crate::mode::release_held(ctx.files.shared_dir(), project)?;
     let snapshot = crate::runtime::run_state::view::board(&ctx.files, project)?;
-    let scope = crate::file_store::session_secret::session_scope(ctx.files.shared_dir(), project);
+    let scope = crate::business::store::session_secret::session_scope(ctx.files.shared_dir(), project);
     let mut table = progress::build_scoped(
         &snapshot,
         ctx.files.shared_dir(),

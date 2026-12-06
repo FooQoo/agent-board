@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use super::{PendingChoice, Version};
 use crate::domain::{Assignee, Column, RunState};
-pub use crate::file_store::detail_version::DetailVersions;
+pub use crate::business::store::detail_version::DetailVersions;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
@@ -20,7 +20,7 @@ pub struct Summary {
     /// The open questions of the project, in ID order.
     pub questions: Vec<SummaryQuestion>,
     /// Open questions and requests in one shape, oldest first.
-    pub messages: Vec<crate::file_store::message::Message>,
+    pub messages: Vec<crate::business::store::message::Message>,
 }
 
 /// An open question: enough to list it; the full text is read with `GET …/messages/{id}`.
@@ -57,7 +57,7 @@ pub struct SummaryTask {
     pub agent_status: RunState,
     pub assignee: Assignee,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub assigned_agent: Option<crate::file_store::projection::AssignedAgent>,
+    pub assigned_agent: Option<crate::business::store::projection::AssignedAgent>,
     pub draft: Option<crate::domain::Draft>,
     #[serde(default)]
     pub external_edit: bool,

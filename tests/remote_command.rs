@@ -194,7 +194,7 @@ fn a_connection_that_is_not_ready_fails_and_prints_no_address_or_passcode() {
 fn home() -> tempfile::TempDir {
     use board_core::domain::{Actor, Assignee, NewTask};
     let home = tempfile::tempdir().unwrap();
-    let files = board_core::file_store::FileStore::open(&home.path().join("shared"));
+    let files = board_core::business::store::FileStore::open(&home.path().join("shared"));
     let id = files
         .create_project("monitor", chrono::Utc::now())
         .unwrap()

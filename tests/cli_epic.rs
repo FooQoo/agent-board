@@ -7,7 +7,7 @@ mod common;
 use std::path::Path;
 
 use board_core::domain::ProjectId;
-use board_core::file_store::FileStore;
+use board_core::business::store::FileStore;
 use common::{
     connect_default_agent, demo_project, json_error, json_ok, png, run_cli, run_cli_with_connection,
 };
@@ -340,12 +340,12 @@ fn a_draft_epic_refuses_cli_edit_but_reads_and_member_work_still_work() {
     epic_add(home.path(), "FILE-SHARE", "File share", Some("#111111"));
     let store = FileStore::open(&home.path().join("shared"));
     let project = project_id(home.path());
-    let epic = board_core::file_store::validate::EpicId::normalize("FILE-SHARE").unwrap();
+    let epic = board_core::business::store::validate::EpicId::normalize("FILE-SHARE").unwrap();
     store
         .update_epic(
             &project,
             &epic,
-            board_core::file_store::model::EpicUpdate {
+            board_core::business::store::model::EpicUpdate {
                 draft: Some(Some(board_core::domain::Draft::Human)),
                 ..Default::default()
             },

@@ -61,8 +61,8 @@ pub struct PlanArgs {
 
 impl PlanArgs {
     /// The choice asked for, or `None` when no option was given.
-    pub fn choice(&self) -> Result<Option<crate::file_store::VersionChoice>, CliError> {
-        use crate::file_store::VersionChoice;
+    pub fn choice(&self) -> Result<Option<crate::business::store::VersionChoice>, CliError> {
+        use crate::business::store::VersionChoice;
         if let Some(name) = &self.planned_version {
             return Ok(Some(VersionChoice::Named(validate_version_name(name)?)));
         }

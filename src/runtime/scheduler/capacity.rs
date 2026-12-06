@@ -10,7 +10,7 @@ use std::path::Path;
 use rusqlite::{Connection, OptionalExtension};
 
 use crate::domain::ProjectId;
-use crate::file_store::FileStore;
+use crate::business::store::FileStore;
 
 use super::SchedulerStore;
 use crate::runtime::{RuntimeError, WorkId};

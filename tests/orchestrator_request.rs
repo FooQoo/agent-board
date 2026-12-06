@@ -4,8 +4,8 @@
 
 use board_core::domain::{Actor, ProjectId};
 use board_core::error::CliError;
-use board_core::file_store::qa::{AnswerVia, Approval, ApprovalKind, MessageState};
-use board_core::file_store::{AnswerItem, FileStore};
+use board_core::business::store::qa::{AnswerVia, Approval, ApprovalKind, MessageState};
+use board_core::business::store::{AnswerItem, FileStore};
 use chrono::{DateTime, Duration, TimeZone, Utc};
 use tempfile::{TempDir, tempdir};
 

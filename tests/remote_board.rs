@@ -618,7 +618,7 @@ fn the_old_monitor_addresses_are_not_found_on_the_local_entrance_too() {
 #[test]
 fn projects_are_listed_and_switched_through_the_entrance_as_on_the_pc() {
     let home = home();
-    let store = board_core::file_store::FileStore::open(&home.path().join("shared"));
+    let store = board_core::business::store::FileStore::open(&home.path().join("shared"));
     let second = store
         .create_project("second", chrono::Utc::now())
         .unwrap()
@@ -709,7 +709,7 @@ fn projects_are_listed_and_switched_through_the_entrance_as_on_the_pc() {
 fn home() -> tempfile::TempDir {
     use board_core::domain::{Actor, Assignee, NewTask};
     let home = tempfile::tempdir().unwrap();
-    let files = board_core::file_store::FileStore::open(&home.path().join("shared"));
+    let files = board_core::business::store::FileStore::open(&home.path().join("shared"));
     let id = files
         .create_project("monitor", chrono::Utc::now())
         .unwrap()

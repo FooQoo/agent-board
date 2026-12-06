@@ -11,7 +11,7 @@ use super::api::request_plan;
 use super::response::{json_response, runtime_error_response};
 use super::store::{parse_project_id, refresh_index, with_request_files};
 use crate::error::CliError;
-use crate::file_store::{RequestImage, SendRequestInput};
+use crate::business::store::{RequestImage, SendRequestInput};
 
 /// A request as the form carries it.
 pub(crate) struct RequestForm {

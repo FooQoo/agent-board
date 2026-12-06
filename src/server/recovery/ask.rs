@@ -7,9 +7,9 @@
 
 use super::step::Step;
 use crate::domain::RunReason;
-use crate::file_store::model::Choice;
-use crate::file_store::qa::QuestionKind;
-use crate::file_store::{AskInput, AskQuestion, FileStore};
+use crate::business::store::model::Choice;
+use crate::business::store::qa::QuestionKind;
+use crate::business::store::{AskInput, AskQuestion, FileStore};
 use crate::foundation::lang::Lang;
 use crate::mode::ModeKind;
 use crate::server::store::refresh_index;

@@ -61,20 +61,20 @@ fn a_new_project_gets_a_readme_in_the_language_setting() {
     let english = create(home.path(), "one");
     assert_eq!(
         fs::read_to_string(english.join("README.md")).unwrap(),
-        include_str!("../src/docs/templates/README.en.md")
+        include_str!("../src/business/docs/templates/README.en.md")
     );
     set_locale(home.path(), "ja");
     let japanese = create(home.path(), "two");
     let text = fs::read_to_string(japanese.join("README.md")).unwrap();
-    assert_eq!(text, include_str!("../src/docs/templates/README.ja.md"));
+    assert_eq!(text, include_str!("../src/business/docs/templates/README.ja.md"));
     assert!(text.contains("ドキュメント"));
 }
 
 #[test]
 fn the_readme_names_where_the_docs_are_and_what_deleting_the_project_does() {
     for text in [
-        include_str!("../src/docs/templates/README.en.md"),
-        include_str!("../src/docs/templates/README.ja.md"),
+        include_str!("../src/business/docs/templates/README.en.md"),
+        include_str!("../src/business/docs/templates/README.ja.md"),
     ] {
         assert!(text.contains("docs/"));
         assert!(text.contains(".md"));
@@ -94,7 +94,7 @@ fn startup_places_a_readme_only_in_a_docs_folder_it_creates() {
     let server = Running::start(home.path());
     assert_eq!(
         fs::read_to_string(missing.join("README.md")).unwrap(),
-        include_str!("../src/docs/templates/README.ja.md")
+        include_str!("../src/business/docs/templates/README.ja.md")
     );
     assert_eq!(
         fs::read_to_string(existing.join("README.md")).unwrap(),
@@ -123,7 +123,7 @@ fn creating_a_project_never_touches_another_projects_readme() {
 #[test]
 fn deleting_a_project_deletes_its_docs_folder_too() {
     let home = tempfile::tempdir().unwrap();
-    let store = board_core::file_store::FileStore::open(&home.path().join("shared"));
+    let store = board_core::business::store::FileStore::open(&home.path().join("shared"));
     let id = store
         .create_project("doomed", chrono::Utc::now())
         .unwrap()

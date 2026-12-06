@@ -5,7 +5,7 @@ use std::path::Path;
 
 use super::Claim;
 use crate::domain::ProjectId;
-use crate::file_store::FileStore;
+use crate::business::store::FileStore;
 use crate::runtime::{BoardRunLink, RuntimeStore, is_run_key};
 
 /// Notes on, and the progress of, the card a board run was started from.

@@ -11,7 +11,7 @@ use std::process::Command;
 use std::time::{Duration, Instant};
 
 use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
-use board_core::file_store::{AgentRoles, FileStore};
+use board_core::business::store::{AgentRoles, FileStore};
 use chrono::Utc;
 use common::Running;
 use serde_json::Value;

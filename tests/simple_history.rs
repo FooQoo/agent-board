@@ -2,7 +2,7 @@
 mod qa;
 
 use board_core::domain::{Actor, Assignee, NewTask};
-use board_core::file_store::{
+use board_core::business::store::{
     FileStore,
     history::{ParseMode, parse_task},
 };
@@ -117,7 +117,7 @@ fn answers_survive_later_questions_restart_and_empty_history() {
 
 #[test]
 fn history_reason_limit_and_unknown_fields_are_strict() {
-    use board_core::file_store::{history::compose_task, model::HistoryRecord};
+    use board_core::business::store::{history::compose_task, model::HistoryRecord};
     let event = HistoryRecord {
         at: "2026-10-15T00:00:00Z".parse().unwrap(),
         reason: "x".repeat(10_000),

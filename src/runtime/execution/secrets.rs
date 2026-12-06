@@ -18,7 +18,7 @@ const TOKEN_PREFIXES: [&str; 9] = [
 /// timestamps, and ids stay, since the reader is an agent that needs them.
 pub fn hide_secrets(text: &str) -> String {
     let mut text = text.to_owned();
-    if let Ok(secret) = std::env::var(crate::file_store::session_secret::SECRET_ENV)
+    if let Ok(secret) = std::env::var(crate::business::store::session_secret::SECRET_ENV)
         && secret.len() >= 8
     {
         text = text.replace(secret.as_str(), "<REDACTED>");

@@ -9,8 +9,8 @@ use std::path::PathBuf;
 
 use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState};
 use board_core::error::CliError;
-use board_core::file_store::qa::{AnswerVia, MessageView, QuestionStatus, RequestStatus};
-use board_core::file_store::{
+use board_core::business::store::qa::{AnswerVia, MessageView, QuestionStatus, RequestStatus};
+use board_core::business::store::{
     Accepted, AnswerItem, AskInput, AskQuestion, FileStore, RequestImage, SendRequestInput,
 };
 use chrono::Utc;
@@ -86,7 +86,7 @@ impl Fixture {
                 AskInput {
                     held: false,
                     urgent: None,
-                    kind: board_core::file_store::qa::QuestionKind::Decision,
+                    kind: board_core::business::store::qa::QuestionKind::Decision,
                     actor: Actor::Ai,
                     questions: vec![AskQuestion {
                         body: body.into(),
@@ -109,7 +109,7 @@ impl Fixture {
         id: &str,
         choice: Option<&str>,
         text: Option<&str>,
-    ) -> Result<Vec<board_core::file_store::qa::QuestionView>, CliError> {
+    ) -> Result<Vec<board_core::business::store::qa::QuestionView>, CliError> {
         self.store.answer_questions(
             &self.project,
             vec![AnswerItem {
@@ -157,7 +157,7 @@ fn every_message_is_one_file_and_one_sequence_numbers_them() {
             AskInput {
                 held: false,
                 urgent: None,
-                kind: board_core::file_store::qa::QuestionKind::Decision,
+                kind: board_core::business::store::qa::QuestionKind::Decision,
                 actor: Actor::Ai,
                 questions: vec![
                     AskQuestion {
@@ -800,7 +800,7 @@ fn a_refused_ask_writes_nothing_and_reserves_no_number() {
             AskInput {
                 held: false,
                 urgent: None,
-                kind: board_core::file_store::qa::QuestionKind::Decision,
+                kind: board_core::business::store::qa::QuestionKind::Decision,
                 actor,
                 questions,
                 tasks,
@@ -876,7 +876,7 @@ fn a_question_copied_into_history_keeps_which_question_an_image_came_from() {
             AskInput {
                 held: false,
                 urgent: None,
-                kind: board_core::file_store::qa::QuestionKind::Decision,
+                kind: board_core::business::store::qa::QuestionKind::Decision,
                 actor: Actor::Ai,
                 questions: vec![
                     ask("First ![](attachments/layout.png)", vec![image()]),
@@ -936,7 +936,7 @@ fn a_released_held_question_keeps_which_question_an_image_came_from() {
             AskInput {
                 held: true,
                 urgent: None,
-                kind: board_core::file_store::qa::QuestionKind::Decision,
+                kind: board_core::business::store::qa::QuestionKind::Decision,
                 actor: Actor::Ai,
                 questions: vec![AskQuestion {
                     body: "Held ![](attachments/layout.png) ![](attachments/gone.png)".into(),

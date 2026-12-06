@@ -63,7 +63,7 @@ pub(super) fn start_blocker(
 /// Why a card cannot run on its own: its epic has a run that is queued or going, and that run
 /// does the card.
 fn epic_run_blocker(state: &AppState, project: &ProjectId, task_id: i64) -> Option<String> {
-    let files = crate::file_store::FileStore::open(&state.shared);
+    let files = crate::business::store::FileStore::open(&state.shared);
     let epic = crate::runtime::run_state::view::task(&files, project, task_id)
         .ok()?
         .epic_id?;
@@ -104,7 +104,7 @@ pub(crate) fn release_waiting_run(state: &AppState, project: &ProjectId, task_id
         return;
     };
     if let (true, Some(work)) = (run.state == "queued", run.work_id) {
-        let files = crate::file_store::FileStore::open(&state.shared);
+        let files = crate::business::store::FileStore::open(&state.shared);
         let replaced = crate::runtime::run_end::RunEnd::Replaced;
         if let Err(error) = state.runtime.end_run(&files, WorkId(work), replaced) {
             eprintln!("run start: giving up the waiting run of card #{task_id} failed: {error}");

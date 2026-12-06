@@ -1,8 +1,8 @@
 //! How the run of an epic ends, from its cards.
 
 use super::*;
-use crate::file_store::model::NewEpic;
-use crate::file_store::validate::EpicId;
+use crate::business::store::model::NewEpic;
+use crate::business::store::validate::EpicId;
 use crate::runtime::run_end::run_end_of;
 
 impl Fx {

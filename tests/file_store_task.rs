@@ -6,8 +6,8 @@ use std::path::PathBuf;
 
 use board_core::domain::{Actor, Assignee, Changed, Draft, NewTask, ProjectId};
 use board_core::error::CliError;
-use board_core::file_store::model::TaskView;
-use board_core::file_store::{DeleteScope, DraftSave, FileStore};
+use board_core::business::store::model::TaskView;
+use board_core::business::store::{DeleteScope, DraftSave, FileStore};
 use chrono::{TimeZone, Utc};
 
 fn now() -> chrono::DateTime<Utc> {
@@ -66,9 +66,9 @@ impl Fixture {
 
     fn history(&self, id: i64) -> serde_json::Value {
         let markdown = fs::read_to_string(self.task_dir(id).join("TASK.md")).unwrap();
-        let parsed = board_core::file_store::history::parse_task(
+        let parsed = board_core::business::store::history::parse_task(
             &markdown,
-            board_core::file_store::history::ParseMode::Stored,
+            board_core::business::store::history::ParseMode::Stored,
         );
         serde_json::to_value(parsed.history).unwrap()
     }
@@ -625,9 +625,9 @@ fn a_half_written_body_reads_as_a_problem_and_recovers_when_it_is_finished() {
     let fx = fixture();
     fx.create("one");
     let markdown = fs::read_to_string(fx.task_dir(1).join("TASK.md")).unwrap();
-    let created = board_core::file_store::history::parse_task(
+    let created = board_core::business::store::history::parse_task(
         &markdown,
-        board_core::file_store::history::ParseMode::Stored,
+        board_core::business::store::history::ParseMode::Stored,
     );
     // What a reader sees while an agent is still writing the file.
     fs::write(
@@ -638,11 +638,11 @@ fn a_half_written_body_reads_as_a_problem_and_recovers_when_it_is_finished() {
     let during = fx.store.snapshot(&fx.project).unwrap();
     assert_eq!(during.tasks.len(), 1);
     assert!(!during.problems.is_empty());
-    let input = board_core::file_store::history::parse_task(
+    let input = board_core::business::store::history::parse_task(
         VALID_BODY,
-        board_core::file_store::history::ParseMode::NewInput,
+        board_core::business::store::history::ParseMode::NewInput,
     );
-    let finished = board_core::file_store::history::compose_task(
+    let finished = board_core::business::store::history::compose_task(
         VALID_BODY,
         &input.body,
         Some(&input.acceptance),

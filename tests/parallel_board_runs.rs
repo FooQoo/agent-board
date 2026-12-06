@@ -1,11 +1,11 @@
 //! Several cards of one agent run side by side: every board run has its own connection, only a
 //! new run of the same card replaces it, and a session connection keeps its one-per-agent rule.
 
-use board_core::file_store::session_secret::load_secret;
+use board_core::business::store::session_secret::load_secret;
 use std::sync::Mutex;
 
 use board_core::domain::{Actor, Assignee, Column, NewTask, ProjectId, ResultKind, RunState};
-use board_core::file_store::{Connected, FileStore, ResultInput, RunScope, enter_session_writes};
+use board_core::business::store::{Connected, FileStore, ResultInput, RunScope, enter_session_writes};
 use chrono::{DateTime, Duration, TimeZone, Utc};
 
 static SESSION_ENV_LOCK: Mutex<()> = Mutex::new(());
@@ -36,7 +36,7 @@ fn fx() -> Fx {
         .register_agent(
             &project,
             "Coder",
-            board_core::file_store::AgentRoles::NONE,
+            board_core::business::store::AgentRoles::NONE,
             Some("claude-code"),
             t0(),
         )

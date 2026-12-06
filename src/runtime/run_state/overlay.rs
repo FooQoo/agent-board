@@ -13,8 +13,8 @@ use crate::domain::{
     CardFacts, Policy, ProjectId, RunFacts, RunReason, RunStateInfo, derive_run_state,
 };
 use crate::error::CliError;
-use crate::file_store::FileStore;
-use crate::file_store::model::TaskView;
+use crate::business::store::FileStore;
+use crate::business::store::model::TaskView;
 
 /// How long a running card may record nothing before it counts as stalled.
 const DEFAULT_STALL_MINUTES: i64 = 30;
@@ -162,7 +162,7 @@ pub fn is_board_managed(
     project: &ProjectId,
     task_id: i64,
 ) -> Result<bool, CliError> {
-    let task = crate::file_store::reader::read_task_strict(shared, project, task_id)?;
+    let task = crate::business::store::reader::read_task_strict(shared, project, task_id)?;
     let database = crate::mode::data_dir_of(shared).join(crate::brand::DB_FILE);
     let Some(connection) = open_read_only_checked(&database)? else {
         return Ok(false);

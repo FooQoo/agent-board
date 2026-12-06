@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
-use board_core::file_store::FileStore;
+use board_core::business::store::FileStore;
 use chrono::Utc;
 use common::{Running, multipart};
 use serde_json::Value;
@@ -71,7 +71,7 @@ impl Board {
             .register_agent(
                 &project,
                 "Coder",
-                board_core::file_store::AgentRoles::NONE,
+                board_core::business::store::AgentRoles::NONE,
                 tool,
                 Utc::now(),
             )
@@ -275,7 +275,7 @@ fn a_note_is_refused_without_a_tool_and_starts_a_new_session_for_another_tool() 
             .register_agent(
                 &board.project,
                 name,
-                board_core::file_store::AgentRoles::NONE,
+                board_core::business::store::AgentRoles::NONE,
                 tool,
                 Utc::now(),
             )
@@ -358,7 +358,7 @@ fn a_note_resume_refuses_missing_execution_role_and_deleted_agent_with_clear_rea
         .register_agent(
             project,
             "Planner",
-            board_core::file_store::AgentRoles {
+            board_core::business::store::AgentRoles {
                 planning: true,
                 execution: false,
             },
@@ -385,7 +385,7 @@ fn a_note_resume_refuses_missing_execution_role_and_deleted_agent_with_clear_rea
             project,
             &planner.id,
             None,
-            Some(board_core::file_store::AgentRoles::BOTH),
+            Some(board_core::business::store::AgentRoles::BOTH),
             None,
             None,
         )
@@ -408,7 +408,7 @@ fn a_note_resume_refuses_missing_execution_role_and_deleted_agent_with_clear_rea
             project,
             &planner.id,
             None,
-            Some(board_core::file_store::AgentRoles {
+            Some(board_core::business::store::AgentRoles {
                 planning: true,
                 execution: false,
             }),

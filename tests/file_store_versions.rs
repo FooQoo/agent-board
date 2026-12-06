@@ -5,9 +5,9 @@ use std::fs;
 use std::path::PathBuf;
 
 use board_core::domain::{Actor, Assignee, NewTask, ProjectId};
-use board_core::file_store::model::{NewEpic, TaskView};
-use board_core::file_store::validate::EpicId;
-use board_core::file_store::{FileStore, VersionChoice};
+use board_core::business::store::model::{NewEpic, TaskView};
+use board_core::business::store::validate::EpicId;
+use board_core::business::store::{FileStore, VersionChoice};
 use chrono::{DateTime, TimeZone, Utc};
 use serde_json::Value;
 

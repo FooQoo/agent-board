@@ -6,11 +6,11 @@ mod common;
 
 use board_core::domain::{Actor, Assignee, Column, NewTask, ProjectId};
 use board_core::error::CliError;
-use board_core::file_store::message::messages;
-use board_core::file_store::model::NewEpic;
-use board_core::file_store::qa::AnswerVia;
-use board_core::file_store::validate::EpicId;
-use board_core::file_store::{AnswerItem, AskInput, AskQuestion, FileStore, SendRequestInput};
+use board_core::business::store::message::messages;
+use board_core::business::store::model::NewEpic;
+use board_core::business::store::qa::AnswerVia;
+use board_core::business::store::validate::EpicId;
+use board_core::business::store::{AnswerItem, AskInput, AskQuestion, FileStore, SendRequestInput};
 use chrono::{DateTime, TimeZone, Utc};
 use common::{Running, demo_project, json_error, json_ok, run_cli};
 use serde_json::json;
@@ -93,7 +93,7 @@ impl Fx {
                 AskInput {
                     held: false,
                     urgent: None,
-                    kind: board_core::file_store::qa::QuestionKind::Decision,
+                    kind: board_core::business::store::qa::QuestionKind::Decision,
                     actor: Actor::Ai,
                     questions: vec![AskQuestion {
                         body: body.into(),

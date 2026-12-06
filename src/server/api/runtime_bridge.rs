@@ -10,7 +10,7 @@ use axum::response::{IntoResponse, Response};
 
 use super::parse_task_id;
 use crate::domain::ProjectId;
-use crate::file_store::FileStore;
+use crate::business::store::FileStore;
 use crate::runtime::{RuntimeError, WorkId};
 use crate::server::AppState;
 use crate::server::response::{
@@ -123,7 +123,7 @@ pub(crate) fn board_run_json(
 /// [`FileStore::board_of`]), so the project's files are not read again.
 pub(crate) fn board_run_json_in(
     state: &AppState,
-    board: &crate::file_store::reader::ProjectSnapshot,
+    board: &crate::business::store::reader::ProjectSnapshot,
     task_id: i64,
 ) -> Result<serde_json::Value, RuntimeError> {
     let mut body = board_run_body(state, &board.project.id, task_id)?;

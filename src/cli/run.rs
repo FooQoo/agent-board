@@ -133,7 +133,7 @@ pub fn execute(args: &[OsString], env: &mut Env) -> i32 {
             &mut stdin,
             &env.shared_dir,
             cli.project(),
-            crate::progress::Include {
+            crate::business::progress::Include {
                 awaiting_answer: args.progress.include_awaiting_answer,
                 done: args.progress.include_done,
             },

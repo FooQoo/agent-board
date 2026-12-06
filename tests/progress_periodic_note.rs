@@ -3,8 +3,8 @@
 //! now is nudged. Time is injected through the `fetched_at` of the progress table, never slept.
 
 use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState};
-use board_core::file_store::{AgentScope, FileStore};
-use board_core::progress::{self, Include};
+use board_core::business::store::{AgentScope, FileStore};
+use board_core::business::progress::{self, Include};
 use chrono::{DateTime, Duration, TimeZone, Utc};
 
 fn t0() -> DateTime<Utc> {
@@ -53,7 +53,7 @@ fn fx() -> Fx {
         .register_agent(
             &project,
             "Other",
-            board_core::file_store::AgentRoles::NONE,
+            board_core::business::store::AgentRoles::NONE,
             None,
             t0(),
         )

@@ -19,8 +19,8 @@ use std::time::Duration;
 mod server_thread;
 
 use board_core::error::CliError;
-use board_core::file_store::FileStore;
-use board_core::file_store::watch::WatchMode;
+use board_core::business::store::FileStore;
+use board_core::business::store::watch::WatchMode;
 use board_core::server::{ServeConfig, run_until_in};
 use chrono::Utc;
 use serde_json::Value;
@@ -164,7 +164,7 @@ pub fn demo_project(home: &Path) {
         ],
     );
     assert_eq!(code, 0, "{err}");
-    let store = board_core::file_store::FileStore::open(&home.join("shared"));
+    let store = board_core::business::store::FileStore::open(&home.join("shared"));
     let project = store.project_by_name("Demo").unwrap().id;
     store
         .move_work_task_for_user(
@@ -447,7 +447,7 @@ pub fn set_acceptance(
     store: &FileStore,
     project: &board_core::domain::ProjectId,
     id: i64,
-    items: &[board_core::file_store::frontmatter::AcceptanceItem],
+    items: &[board_core::business::store::frontmatter::AcceptanceItem],
     now: chrono::DateTime<Utc>,
 ) {
     let body = store.task(project, id).unwrap().body;

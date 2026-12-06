@@ -4,8 +4,8 @@
 use std::sync::mpsc;
 
 use board_core::domain::{Actor, Assignee, NewTask, ProjectId};
-use board_core::file_store::FileStore;
-use board_core::file_store::watch::WatchMode;
+use board_core::business::store::FileStore;
+use board_core::business::store::watch::WatchMode;
 use board_core::server::{self, ServeConfig};
 use chrono::{TimeZone, Utc};
 use serde_json::{Value, json};
@@ -149,7 +149,7 @@ fn run_now_uses_the_tool_of_the_tasks_agent_and_refuses_without_one() {
         .register_agent(
             project,
             "Plain",
-            board_core::file_store::AgentRoles::NONE,
+            board_core::business::store::AgentRoles::NONE,
             None,
             now(),
         )
@@ -158,7 +158,7 @@ fn run_now_uses_the_tool_of_the_tasks_agent_and_refuses_without_one() {
         .register_agent(
             project,
             "Coder",
-            board_core::file_store::AgentRoles::NONE,
+            board_core::business::store::AgentRoles::NONE,
             Some("claude-code"),
             now(),
         )
@@ -217,8 +217,8 @@ fn run_now_distinguishes_missing_execution_role_archived_agent_and_person() {
     let board = Board::start();
     let store = &board.store;
     let project = &board.project;
-    let roles_none = board_core::file_store::AgentRoles::NONE;
-    let roles_exec = board_core::file_store::AgentRoles {
+    let roles_none = board_core::business::store::AgentRoles::NONE;
+    let roles_exec = board_core::business::store::AgentRoles {
         planning: false,
         execution: true,
     };
@@ -228,7 +228,7 @@ fn run_now_distinguishes_missing_execution_role_archived_agent_and_person() {
         .register_agent(
             project,
             "Planner",
-            board_core::file_store::AgentRoles {
+            board_core::business::store::AgentRoles {
                 planning: true,
                 execution: false,
             },
@@ -320,7 +320,7 @@ fn run_now_accepts_a_card_whose_deleted_agent_was_replaced() {
         .register_agent(
             project,
             "Temp",
-            board_core::file_store::AgentRoles::NONE,
+            board_core::business::store::AgentRoles::NONE,
             Some("claude-code"),
             now(),
         )
@@ -337,7 +337,7 @@ fn run_now_accepts_a_card_whose_deleted_agent_was_replaced() {
         .register_agent(
             project,
             "Executor",
-            board_core::file_store::AgentRoles {
+            board_core::business::store::AgentRoles {
                 planning: false,
                 execution: true,
             },
@@ -362,7 +362,7 @@ fn sending_to_todo_queues_no_work_even_when_the_agent_has_a_tool() {
         .register_agent(
             project,
             "Coder",
-            board_core::file_store::AgentRoles::NONE,
+            board_core::business::store::AgentRoles::NONE,
             Some("codex"),
             now(),
         )
@@ -408,7 +408,7 @@ impl Board {
             .register_agent(
                 &self.project,
                 title,
-                board_core::file_store::AgentRoles::NONE,
+                board_core::business::store::AgentRoles::NONE,
                 Some("claude-code"),
                 now(),
             )

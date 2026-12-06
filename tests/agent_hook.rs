@@ -132,7 +132,7 @@ fn task_body(text: &str) -> String {
 
 fn board_with_descriptions(descriptions: &[String]) -> (tempfile::TempDir, std::path::PathBuf) {
     use board_core::domain::{Actor, Assignee, NewTask};
-    use board_core::file_store::FileStore;
+    use board_core::business::store::FileStore;
     let home = tempdir().unwrap();
     let db_path = home.path().join("shared");
     let store = FileStore::open(&db_path);
@@ -485,7 +485,7 @@ fn hook_reports_a_missing_nearest_project_and_never_uses_the_parent_bind() {
     create_project(home.path(), &root, "Alpha");
     create_project(home.path(), &nested, "Beta");
     std::fs::create_dir_all(nested.join("deeper")).unwrap();
-    let store = board_core::file_store::FileStore::open(&home.path().join("shared"));
+    let store = board_core::business::store::FileStore::open(&home.path().join("shared"));
     let beta = store
         .project_by_name(&board_core::domain::validate_project_name("Beta").unwrap())
         .unwrap();

@@ -211,7 +211,7 @@ fn the_hook_passes_the_flags_through() {
         &mut Cursor::new(input),
         &b.home.path().join("shared"),
         Some("Demo"),
-        board_core::progress::Include {
+        board_core::business::progress::Include {
             awaiting_answer: true,
             done: 1,
         },

@@ -16,11 +16,11 @@ pub(super) fn release_stale_runs(state: &Arc<AppState>) {
             tick.tick().await;
             let shared = shared.clone();
             let _ = tokio::task::spawn_blocking(move || {
-                let store = crate::file_store::FileStore::open(&shared);
+                let store = crate::business::store::FileStore::open(&shared);
                 let now = crate::clock::Clock::now(&crate::clock::SystemClock);
                 // Read the folder names, not the catalog: one defective project.json must not
                 // stop the cleanup of the others.
-                let names = std::fs::read_dir(crate::file_store::layout::projects_dir(&shared))
+                let names = std::fs::read_dir(crate::business::store::layout::projects_dir(&shared))
                     .into_iter()
                     .flatten()
                     .flatten()

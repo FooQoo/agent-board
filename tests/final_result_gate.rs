@@ -5,8 +5,8 @@
 
 use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, ResultKind};
 use board_core::error::CliError;
-use board_core::file_store::qa::{AnswerVia, QuestionStatus};
-use board_core::file_store::{AnswerItem, FileStore, ResultInput};
+use board_core::business::store::qa::{AnswerVia, QuestionStatus};
+use board_core::business::store::{AnswerItem, FileStore, ResultInput};
 use chrono::{DateTime, TimeZone, Utc};
 
 const TWO_CONDITIONS: &str = "---\nacceptance:\n  - id: AC-1\n    text: First\n    done: false\n  - id: AC-2\n    text: Second\n    done: false\n---\n\nBody\n";

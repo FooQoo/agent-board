@@ -10,8 +10,8 @@ use super::messages::{AnswersInput, conflict_response};
 use super::response::{json_response, runtime_error_response};
 use super::store::{parse_project_id, refresh_index, with_request_files};
 use crate::error::CliError;
-use crate::file_store::qa::AnswerVia;
-use crate::file_store::{AnswerItem, RequestImage};
+use crate::business::store::qa::AnswerVia;
+use crate::business::store::{AnswerItem, RequestImage};
 
 /// `POST …/messages/answers/multipart`: the same answers with images. The body has one
 /// `metadata` part (the JSON of `POST …/messages/answers`) and image parts named

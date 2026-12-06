@@ -7,7 +7,7 @@ use std::collections::HashSet;
 use std::path::Path;
 
 use crate::error::CliError;
-use crate::file_store::history_language::HistoryLanguage;
+use crate::business::store::history_language::HistoryLanguage;
 
 /// The longest part of an offending line shown in the error.
 const SHOWN_CHARS: usize = 80;

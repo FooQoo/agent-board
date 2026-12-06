@@ -10,8 +10,8 @@
 use clap::CommandFactory;
 
 use crate::cli::args::Cli;
-use crate::progress::nudge::{self, RULES};
-use crate::progress::{ProgressAnswer, ProgressRequest};
+use crate::business::progress::nudge::{self, RULES};
+use crate::business::progress::{ProgressAnswer, ProgressRequest};
 
 /// What watches a command or a field.
 pub enum Cover {
@@ -213,7 +213,7 @@ fn field_names() -> Vec<String> {
         image_paths: Vec::new(),
     });
     table.reminders = nudge::state_reminders(&table, at, false);
-    table.epics_to_close.push(crate::progress::EpicToClose {
+    table.epics_to_close.push(crate::business::progress::EpicToClose {
         id: "E".into(),
         name: "E".into(),
         document_path: "p".into(),

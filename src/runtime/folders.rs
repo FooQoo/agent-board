@@ -11,8 +11,8 @@ use rusqlite::Connection;
 use super::run_state::open_read_only;
 use crate::domain::{ProjectId, ProjectMeta};
 use crate::error::CliError;
-use crate::file_store::FileStore;
-use crate::file_store::bindings::{Binding, ResolvedBinding};
+use crate::business::store::FileStore;
+use crate::business::store::bindings::{Binding, ResolvedBinding};
 
 /// The binding that governs `start`, a card's worktree counted as a folder of its project
 /// (`FileStore::resolve_binding_among`).

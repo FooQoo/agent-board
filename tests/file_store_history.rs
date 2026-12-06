@@ -1,4 +1,4 @@
-use board_core::file_store::{
+use board_core::business::store::{
     history::{ParseMode, compose_task, parse_task},
     model::{HistoryRecord, TaskFile, TaskMetadata},
 };

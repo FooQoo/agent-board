@@ -288,7 +288,7 @@ fn a_start_that_fails_leaves_no_active_provider_and_names_the_failure() {
 fn home() -> tempfile::TempDir {
     use board_core::domain::{Actor, Assignee, NewTask};
     let home = tempfile::tempdir().unwrap();
-    let files = board_core::file_store::FileStore::open(&home.path().join("shared"));
+    let files = board_core::business::store::FileStore::open(&home.path().join("shared"));
     let id = files
         .create_project("monitor", chrono::Utc::now())
         .unwrap()

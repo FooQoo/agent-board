@@ -2,7 +2,7 @@
 //! refers to, for any assignee, lane, and run state, and never changes the stored run state.
 
 use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState};
-use board_core::file_store::FileStore;
+use board_core::business::store::FileStore;
 use chrono::{TimeZone, Utc};
 use std::cell::OnceCell;
 
@@ -100,7 +100,7 @@ impl Fx {
         );
     }
 
-    fn view(&self, id: i64) -> board_core::file_store::model::TaskView {
+    fn view(&self, id: i64) -> board_core::business::store::model::TaskView {
         self.store.task(&self.project, id).unwrap()
     }
 }
@@ -167,9 +167,9 @@ fn a_waiting_task_is_never_a_next_task() {
     let free = fx.task(Assignee::Ai);
     let table = |fx: &Fx| {
         let snapshot = fx.store.board(&fx.project).unwrap();
-        board_core::progress::build(&snapshot, &fx.root.path().join("shared"), now())
+        board_core::business::progress::build(&snapshot, &fx.root.path().join("shared"), now())
     };
-    let ids = |table: &board_core::progress::Progress| -> Vec<i64> {
+    let ids = |table: &board_core::business::progress::Progress| -> Vec<i64> {
         table.next_tasks.iter().map(|t| t.id).collect()
     };
     assert!(ids(&table(&fx)).contains(&waiting));
@@ -395,7 +395,7 @@ fn next_tasks_carry_the_run_state_and_list_a_stalled_task_first() {
     let shared = fx.root.path().join("shared");
     let table = |minutes: i64| {
         let snapshot = fx.store.board(&fx.project).unwrap();
-        board_core::progress::build(
+        board_core::business::progress::build(
             &snapshot,
             &shared,
             now() + chrono::Duration::minutes(minutes),
@@ -403,7 +403,7 @@ fn next_tasks_carry_the_run_state_and_list_a_stalled_task_first() {
     };
 
     let fresh = table(5);
-    let why = |t: &board_core::progress::Progress, id: i64| {
+    let why = |t: &board_core::business::progress::Progress, id: i64| {
         t.next_tasks
             .iter()
             .find(|n| n.id == id)
@@ -412,17 +412,17 @@ fn next_tasks_carry_the_run_state_and_list_a_stalled_task_first() {
     assert_eq!(why(&fresh, running), None);
     assert_eq!(
         why(&fresh, idle_doing),
-        Some((board_core::progress::NextReason::Resume, RunState::Idle))
+        Some((board_core::business::progress::NextReason::Resume, RunState::Idle))
     );
     assert_eq!(
         why(&fresh, todo),
-        Some((board_core::progress::NextReason::NextInEpic, RunState::Idle))
+        Some((board_core::business::progress::NextReason::NextInEpic, RunState::Idle))
     );
 
     let stale = table(45);
     let first = &stale.next_tasks[0];
     assert_eq!(first.id, running);
-    assert_eq!(first.why, board_core::progress::NextReason::Stalled);
+    assert_eq!(first.why, board_core::business::progress::NextReason::Stalled);
     assert_eq!(first.agent_status, RunState::Running);
     let json = serde_json::to_value(first).unwrap();
     assert_eq!(json["why"], "stalled");

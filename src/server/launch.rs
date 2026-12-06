@@ -14,10 +14,10 @@ use super::monitor_connection::{config::ConfigStore, lifecycle::MonitorConnectio
 use super::{AppState, MonitorOptions, MonitorReady, api, assets, bind, change_feed, instance};
 use super::{STALE_TEMPORARY_AGE, notification_settings, preferences};
 use crate::clock::format_utc;
-use crate::docs::DocsLocale;
+use crate::business::docs::DocsLocale;
 use crate::error::CliError;
-use crate::file_store::index::ProjectIndex;
-use crate::file_store::watch::{DocsSink, Watch, WatchMode};
+use crate::business::store::index::ProjectIndex;
+use crate::business::store::watch::{DocsSink, Watch, WatchMode};
 use crate::lifecycle::LifecycleGuard;
 use crate::paths::{self, ServeInfo, ServeMode};
 
@@ -88,11 +88,11 @@ pub(crate) fn run<F: Future<Output = ()>>(
         Some(_) => LifecycleGuard::acquire_waiting(&data_dir, AUTO_LIFECYCLE_WAIT, running)?,
     };
     let shared = data_dir.join("shared");
-    crate::file_store::io::remove_stale_temporaries(&shared, STALE_TEMPORARY_AGE);
-    crate::file_store::FileStore::open(&shared).seed_unseeded_projects(crate::clock::now());
+    crate::business::store::io::remove_stale_temporaries(&shared, STALE_TEMPORARY_AGE);
+    crate::business::store::FileStore::open(&shared).seed_unseeded_projects(crate::clock::now());
     let locale =
         DocsLocale::from_locale(&preferences::PreferencesStore::new(&data_dir).load().locale);
-    crate::file_store::FileStore::open(&shared).ensure_docs_dirs(locale);
+    crate::business::store::FileStore::open(&shared).ensure_docs_dirs(locale);
     let (listener, notice) = match launch.auto {
         None => (bind::bind_exact(launch.port)?, None),
         Some(_) => bind::bind_preferring(launch.port)?,

@@ -8,8 +8,8 @@ use std::time::Duration;
 use crate::agent::wait_engine::{Evaluation, WaitReader, WaitResult, wait_until};
 use crate::domain::ProjectId;
 use crate::error::CliError;
-use crate::file_store::qa::{Message, MessageState, Question, read_message};
-use crate::file_store::reader;
+use crate::business::store::qa::{Message, MessageState, Question, read_message};
+use crate::business::store::reader;
 
 /// How a wait for questions ended. Each carries the questions as they were last read.
 pub enum MessageWaitEnd {

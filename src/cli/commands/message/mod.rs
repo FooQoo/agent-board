@@ -22,7 +22,7 @@ use crate::cli::args::{Cli, MessageArgs, MessageCommand};
 use crate::cli::run::{fail, write_text};
 use crate::cli::{Context, Env, output};
 use crate::error::CliError;
-use crate::file_store::qa::ReplyView;
+use crate::business::store::qa::ReplyView;
 
 /// What a finished subcommand prints, and whether it changed the board.
 pub(super) struct Printed {
