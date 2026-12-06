@@ -6,10 +6,10 @@ use std::io::Cursor;
 use std::sync::Mutex;
 
 use board_core::agent::hook;
+use board_core::business::store::model::NewEpic;
+use board_core::business::store::validate::EpicId;
+use board_core::business::store::{AgentRoles, FileStore, RunScope};
 use board_core::domain::{Actor, Assignee, NewTask, ProjectId};
-use board_core::file_store::model::NewEpic;
-use board_core::file_store::validate::EpicId;
-use board_core::file_store::{AgentRoles, FileStore, RunScope};
 use chrono::Utc;
 
 /// The connection secret is a process-wide environment variable.
@@ -238,7 +238,7 @@ fn a_planning_run_keeps_the_whole_table() {
 
 #[test]
 fn requests_to_other_cards_are_left_out_of_a_card_runs_table() {
-    use board_core::file_store::SendRequestInput;
+    use board_core::business::decisions::SendRequestInput;
     let fx = fx();
     let own = fx.card("ownwork", None);
     let other = fx.card("otherwork", None);

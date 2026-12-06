@@ -4,11 +4,11 @@ use std::io::{BufRead, IsTerminal, Write};
 
 use serde_json::json;
 
+use crate::business::store::validate::EpicId;
+use crate::business::store::{EpicAssignReport, EpicAssignState};
 use crate::cli::args::EpicAssignArgs;
 use crate::cli::{Context, Outcome};
 use crate::error::CliError;
-use crate::file_store::validate::EpicId;
-use crate::file_store::{EpicAssignReport, EpicAssignState};
 use crate::interact::confirm;
 
 pub fn run(ctx: &mut Context, args: &EpicAssignArgs) -> Result<Outcome, CliError> {
@@ -100,7 +100,7 @@ fn human(report: &EpicAssignReport) -> String {
     if report.tasks.is_empty() {
         text.push_str("  The epic has no cards.\n");
     }
-    let name = |agent: &Option<crate::file_store::AgentRef>| {
+    let name = |agent: &Option<crate::business::store::AgentRef>| {
         agent
             .as_ref()
             .map_or_else(|| "(none)".to_string(), |a| a.name.clone())

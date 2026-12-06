@@ -6,10 +6,11 @@ mod common;
 
 use std::path::PathBuf;
 
+use board_core::business::decisions::record::{AnswerVia, NOTICE_OK, QuestionKind};
+use board_core::business::decisions::{AnswerItem, AskInput, AskQuestion};
+use board_core::business::store::FileStore;
+use board_core::business::store::model::Choice;
 use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
-use board_core::file_store::model::Choice;
-use board_core::file_store::qa::{AnswerVia, NOTICE_OK, QuestionKind};
-use board_core::file_store::{AnswerItem, AskInput, AskQuestion, FileStore};
 use chrono::{Duration, Utc};
 use common::{Running, connect_default_agent, demo_project, json_ok, run_cli_with_connection};
 use serde_json::json;

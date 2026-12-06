@@ -8,8 +8,7 @@
 | --- | --- |
 | `main.rs` | `cli::run()`を呼ぶ。 |
 | `cli` | 引数、コマンド、出力の整形、エラーの表示。 |
-| `file_store` | 共有領域のデータ形式と読み書き全般。<br>パス、保存、検証、操作、索引、監視。カードはファイルにあるとおりに読み、実行状態は`runtime`のカードの見え方の関数が重ねる。`session_secret.rs`は、セッションが接続の秘密値を見つける場所と、orchestratorのチャットが自分の秘密値を置く場所を持つ。 |
-| `docs` | プロジェクトのドキュメント。パスの規則（`paths`）、共通の型（`model`）、ツリー・ファイル・画像の読み込み（`reader`）、ファイルの内容の`revision`の計算（`revision`）、新しい`docs/`に置くREADME（`templates`）。 |
+| `business` | 事業の層。カードと、人やエージェントがカードに対して行うこと。`store/`は共有領域のデータ形式と読み書き全般で、ほかのモジュールは仕事の部分ごとの操作と規則を持つ（`tasks/`・`epics/`・`decisions/`・`results/`・`completion/`・`versions/`・`docs/`・`progress/`）。[`business`の中](#inside-business)を参照。 |
 | `domain` | 作業モデルの型（レーン、稼働状態、担当、下書き、成果、プロジェクト、バージョン）、入力の上限、稼働状態の規則（`run_state.rs`）、カードの操作の規則（`rules/`：移動、送付、稼働状態の報告、Doneのカードにエージェントが変えられること、Agent Boardが走らせているカードかどうかの判定）。<br>I/Oなし。 |
 | `foundation` | どの層にも属さない部品。Agent Boardが自分で書く文の言語と保存した言語（`lang.rs`）、保存した表示の設定（`preferences/`）、アプリ自身のファイルを本人だけが読める形で書く補助（`storage.rs`）、ファイルのロック（`lock.rs`：`write.lock`・`lifecycle.lock`・`autostart.lock`）、プロセスをIDを再利用した後のプロセスと区別する処理（`process.rs`）、ローカルのサーバーとそこへつなぐコマンドが共有するもの（`local_server.rs`）、文字列の補助（`text/`：本文のトップレベルのMarkdownブロック、平文のタイトル、成果のタイトル）。 |
 | `runtime` | 作業を実行するエンジン。`agboard.db`の`RuntimeStore`（`mod.rs`）と1つだけのスキーマ（`schema.sql`）、作業をいつ、どのエージェントで、いくつ同時に動かすかを決めるスケジューラ（`scheduler/`：待ち行列、エージェントごとのセッション上限、作業フォルダーの予約、実行の確保、再試行）、スケジューラが確保した実行を動かす実行の層（`execution/`：ワーカーの`CliProviderAdapter`、プロバイダーのプロセス、`acp/`のACPクライアント、ライブの経路、試行のログ、`claude_policy/`のセッションの方針、`worker/orphan.rs`による取り残されたプロセスの回収。[スケジューラーと実行の層](../concepts/agents.md#scheduler-and-execution)を参照）、実行が持つものと、その割り当てと解放の1か所（`resources/`：セッションの枠、作業フォルダーの予約、接続、カードのworktree）、自前のACPエージェント（`acp_agent/`。内部用の引数`acp codex`と`acp claude`で起動）、プロバイダーに依存しない実行ログ（`runlog/`）、カードやエピックの実行のgit worktree（`worktree/`）、導き出した実行状態と、それを読み手が見るカードに重ねるカードの見え方の関数（`run_state/`と`run_state/view.rs`）、フォルダが属するプロジェクト（カードのworktreeを含む。`folders.rs`）、セッションに見せる進行表の文脈（`board_context.rs`）と、Hookのないプロバイダーにメッセージごとに添える文（`turn_context.rs`）、Agent Boardの実行とエピックの実行（`board_runs.rs`、`epic_runs.rs`、`run_owner.rs`）、自動の復帰の台帳（`recovery.rs`）。 |
@@ -21,7 +20,6 @@
 | `brand`<br>`brand_file` | `brand.toml`にある製品の名前を定数にしたもの。 |
 | `skills` | `agboard skills`が表示する`agboard`スキルの文章。 |
 | `autostart` | コマンドが必要とするときに共有のサーバーを起動する。確認、`autostart.lock`、切り離した`serve --auto`の子プロセス（`spawn`）、`autostart.paused`の目印。 |
-| `progress` | `agboard progress`とHookが共有する進行表を組み立てる。エージェントが忘れがちなことのリマインダー（`nudge/`：規則と、それを動かす進行表とStopフックの読み手）も持つ。 |
 | `interact` | 人による確認（端末の判定、y/N入力）、通知のクライアント、カンバンのページをブラウザーで開く処理（`browser`：カンバンのアドレス、開かない場合の判定、OSごとに開くプログラム）。 |
 | `setup` | Agent Boardプラグインを導入・更新し、データ領域へのエージェントのアクセスを準備する。 |
 | `paths`<br>`lifecycle`<br>`clock`<br>`error` | データ領域の解決、`serve`のロック、UTCの時刻、`CliError`（コード・終了コード・message・reason）。 |
@@ -34,7 +32,7 @@
 ```mermaid
 flowchart LR
   E["入口<br>server, cli, agent"] --> S["システム<br>runtime, mode, providers"]
-  E --> B["事業<br>file_store, docs,<br>content_language, progress"]
+  E --> B["事業<br>business,<br>content_language"]
   S --> B
   B --> D["domain"]
   D --> F["土台"]
@@ -44,26 +42,42 @@ flowchart LR
 | --- | --- |
 | 入口 | `server`・`cli`・`agent`と、その補助の`setup`・`autostart`・`interact`・`skills` |
 | システム | `runtime`・`mode`・`providers` |
-| 事業 | `file_store`・`docs`・`content_language`・`progress` |
+| 事業 | `business`・`content_language` |
 | ドメイン | `domain` |
 | 土台 | `foundation`・`brand`・`brand_file`・`clock`・`error`・`lifecycle`・`paths`・`plugin_hash` |
 
-事業の層はシステムの層を使いません。カードの実行状態は`agboard.db`から導くので、`file_store`はカードをファイルにあるとおりに読み（`FileStore::task`・`board`・`board_of`・`all_snapshots`）、`runtime::run_state::view`のカードの見え方の関数が、導いた実行状態を重ねます。カードを表示する処理と、カードの実行状態で動く処理は、すべてカードの見え方の関数で読みます。サーバー、`agboard ls`・`show`・`snapshot`・`progress`、HookとStopのHook、スケジューラーです。システムの層は事業の層を読み、その操作を呼びます。`runtime`がカードを変えるのは`file_store`の操作を通すときだけで、カンバンのカードを`agboard.db`の作業に変えるのは`server/runs/`の実行の操作です。
+事業の層はシステムの層を使いません。カードの実行状態は`agboard.db`から導くので、`business::store`はカードをファイルにあるとおりに読み（`FileStore::task`・`board`・`board_of`・`all_snapshots`）、`runtime::run_state::view`のカードの見え方の関数が、導いた実行状態を重ねます。カードを表示する処理と、カードの実行状態で動く処理は、すべてカードの見え方の関数で読みます。サーバー、`agboard ls`・`show`・`snapshot`・`progress`、HookとStopのHook、スケジューラーです。システムの層は事業の層を読み、その操作を呼びます。`runtime`がカードを変えるのは`business`の操作を通すときだけで、カンバンのカードを`agboard.db`の作業に変えるのは`server/runs/`の実行の操作です。
 
-入口だけが知っていることは、入口が下へ渡します。コマンドラインは、セッションが書くときの秘密値を見つける関数を書き込みの保護に渡し（`file_store::enter_session_writes`）、サーバーは、チャットがAgent Boardの作業を動かしていないかの確認をorchestratorの承認に渡します（`runtime::runs_board_work`）。セッションに見せる進行表の文脈と、Hookのないプロバイダーにターンごとに添える文は`runtime`で組み立てる（`board_context.rs`・`turn_context.rs`）ので、`agent`のHookとサーバーの最初の指示は、互いに依存せずに同じものを使います。
+入口だけが知っていることは、入口が下へ渡します。コマンドラインは、セッションが書くときの秘密値を見つける関数を書き込みの保護に渡し（`business::store::enter_session_writes`）、サーバーは、チャットがAgent Boardの作業を動かしていないかの確認をorchestratorの承認に渡します（`runtime::runs_board_work`）。セッションに見せる進行表の文脈と、Hookのないプロバイダーにターンごとに添える文は`runtime`で組み立てる（`board_context.rs`・`turn_context.rs`）ので、`agent`のHookとサーバーの最初の指示は、互いに依存せずに同じものを使います。
 
 入口どうしは互いを使いません。例外は次のとおりで、テストにも書いてあります。
 
 - `cli`は`server`と`agent`を使います。コマンドラインがサーバーを起動し（`serve`）、Hookと質問の待機を動かすためです。
 - `autostart`は`server`を使います。`cli`と`agent`のためにローカルのサーバーを起動し、サーバーの`instance`と`idle`の設定を読むためです。
 
-事業の層からシステムの層へ向かう辺が1つ残っています。エージェントの登録（`agents.json`）がまだ`file_store::ops::assignment`にあり、エージェントのツールを`providers.json`と照らし合わせるので、`file_store`が`providers`を使います。登録がシステムの層へ移るときになくなります。
+事業の層からシステムの層へ向かう辺が1つ残っています。エージェントの登録（`agents.json`）がまだ`business::store::ops::assignment`にあり、エージェントのツールを`providers.json`と照らし合わせるので、`business`が`providers`を使います。登録がシステムの層へ移るときになくなります。
 
-同じ層の中では、`docs`はパスと読み込みのエラーに`file_store`の`layout`と`io`を使い、`file_store`が`docs`から使うのは、新しい`docs/`のREADMEを選ぶための`DocsLocale`だけです。`interact::browser`は、`agboard`のコマンドラインで動いているかどうかを`autostart`に尋ね、`server`は、Docsの経路でOSごとに開くプログラムを選ぶのに`interact::browser`を使います。`cli`に依存するモジュールはありません。全コマンドを確かめるリマインダーの対応表は、`cli`の中のテスト（`src/cli/nudge_coverage.rs`）です。
+同じ層の中では、`business::docs`はパスと読み込みのエラーに`business::store`の`layout`と`io`を使い、`business::store`が`business::docs`から使うのは、新しい`docs/`のREADMEを選ぶための`DocsLocale`だけです。`interact::browser`は、`agboard`のコマンドラインで動いているかどうかを`autostart`に尋ね、`server`は、Docsの経路でOSごとに開くプログラムを選ぶのに`interact::browser`を使います。`cli`に依存するモジュールはありません。全コマンドを確かめるリマインダーの対応表は、`cli`の中のテスト（`src/cli/nudge_coverage.rs`）です。
 
-`domain`はI/Oを行わず、使うのは土台だけです。`error`はレーンと稼働状態を文字列で持つので、`domain`に依存しません。`file_store::ops`と入口は`domain::rules`の規則を呼び、読み込み・ロック・保存だけを受け持ちます。
+`domain`はI/Oを行わず、使うのは土台だけです。`error`はレーンと稼働状態を文字列で持つので、`domain`に依存しません。`business`の操作と入口は`domain::rules`の規則を呼び、読み込み・ロック・保存だけを受け持ちます。
 
-`file_store`のうち、よく触る部分は次のとおりです。
+### `business`の中 {#inside-business}
+
+事業の層は、カードと、人やエージェントがカードに対して行うことを持ちます。モジュールは仕事の部分ごとに1つです。操作はどれも`FileStore`（`business/store/mod.rs`）のメソッドなので、入口は、操作がどのモジュールにあっても同じ型を呼びます。
+
+| モジュール | 責務 |
+| --- | --- |
+| `store/` | 共有領域のデータ形式と読み書き全般。パス、保存、検証、索引、監視。カードはファイルにあるとおりに読み、実行状態は`runtime`のカードの見え方の関数が重ねる。`ops/`は、操作が共有するもの（プロジェクトのロック、`save.rs`のタスクの組の保存、`history_event.rs`の履歴の項目、`text.rs`の本文の書き込み）と、まだ自分の層へ移っていない操作を持つ。エージェントの登録と接続（`assignment/`）、稼働状態（`run_state.rs`）、画像（`attachment.rs`）、初回のガイドを見たかどうか（`onboarding/`）。`session_secret.rs`は、セッションが接続の秘密値を見つける場所と、orchestratorのチャットが自分の秘密値を置く場所を持つ。 |
+| `tasks/` | カードの作成・編集・アーカイブ・戻し・削除と、エージェントが加える履歴（`mod.rs`）。レーンの間の移動（`move_card.rs`）。人によるバックログのタスクの未着手への送信。1件かエピック全体（`send.rs`）、選んだ一部（`send_group.rs`）を一回の保存で行い、CLIのバックログのタスクへの`mv <id> todo`も同じコードに行き着く。AIのカードがバックログを出る前や開始の前に必要なもの（`ready.rs`）。シンプルな依頼のAPIによる一括の作成（`request_create.rs`）。 |
+| `epics/` | エピックの作成・編集・削除と、タスクが属するエピック（`membership.rs`）。 |
+| `decisions/` | メッセージ。質問、回答、お知らせ、承認、依頼の送信と受け付け、取り下げ、質問とタスクの紐付け、読み出し。`record/`はメッセージのファイルそのもので、質問と依頼のモデル（`model.rs`）、`QA.md`の読み書き（`codec.rs`）、ファイルが満たす規則（`check.rs`）、メッセージの置き場所と読み方（`store.rs`）、タスクに導く状態（`derive.rs`）、質問の種類（`kind.rs`）、呼び出し側が受け取るビュー（`view.rs`）を持つ。`message.rs`は質問と依頼の共通の形（`Message`、`MessageSource`トレイト、`Question`・`Request`の2つの型）と、Summaryの`messages`の一覧。 |
+| `results/` | 成果の登録（`result.rs`・`result_record.rs`）、人による完了条件のチェック（`acceptance.rs`）、エージェントがDoneへ移す前に通る完了条件の検査（`acceptance_check.rs`）、完了条件が満たされるまで最終の成果を止める関門（`final_gate.rs`・`final_gate_answer.rs`）。 |
+| `completion/` | AIのカードの自動のDone。最終の成果が登録され、予定した成果がすべて届き、完了条件がすべてチェックされたとき。 |
+| `versions/` | プロジェクトのリリースバージョンと一覧にあるバージョン、タスクまたはエピックの全タスクのリリース予定のバージョン（`mod.rs`・`names.rs`・`plan.rs`）。`releases.rs`は`docs/release/*.md`からバージョンを一覧にし、バージョンの空ファイルを作る。`release_notes.rs`はリリース作業のカードを起票し、`release_doc.rs`と`release_text.rs`はリリースの文書を生成する。`TASK.md`の`plannedVersion`キーの読み書きは`store/frontmatter/planned.rs`。 |
+| `docs/` | プロジェクトのドキュメント。パスの規則（`paths`）、共通の型（`model`）、ツリー・ファイル・画像の読み込み（`reader`）、ファイルの内容の`revision`の計算（`revision`）、新しい`docs/`に置くREADME（`templates`）。 |
+| `progress/` | `agboard progress`とHookが共有する進行表を組み立てる。エージェントが忘れがちなことのリマインダー（`nudge/`：規則と、それを動かす進行表とStopフックの読み手）も持つ。 |
+
+`business/store`のうち、よく触る部分は次のとおりです。
 
 | モジュール | 責務 |
 | --- | --- |
@@ -71,12 +85,9 @@ flowchart LR
 | `layout` | 検証済みのIDだけから所有パスを組み立てる。<br>文字列を直接パスにしない。 |
 | `frontmatter`<br>`history`<br>`validate` | 本文とfrontmatterの分割、完了条件と履歴の解析、未知のキーを保ったファイルの検証。 |
 | `transaction` | `task.json`と`TASK.md`の組を、永続ジャーナルで保存・復旧する。複数のファイルをまとめて保存するバッチのジャーナル（`batch.rs`）も持つ。 |
-| `message.rs` | 質問と依頼の共通の形（`Message`、`MessageSource`トレイト、`Question`・`Request`の2つの型）と、Summaryの`messages`の一覧。 |
-| `qa/` | メッセージ。質問と依頼のモデル（`model.rs`）、`QA.md`の読み書き（`codec.rs`）、ファイルが満たす規則（`check.rs`）、メッセージの置き場所と読み方（`store.rs`）、タスクに導く状態（`derive.rs`）、呼び出し側が受け取るビュー（`view.rs`）。 |
 | `reader` | JSONとMarkdownから、スナップショットと`problems`を組み立てる。 |
 | `projection` | 解析済みのスナップショットから作るプロジェクトのSummaryと、2つの投影の間の変更の組。タスクとエピックごとのversionを持つ。 |
 | `detail_version` | タスクのDetailの2つの節と、エピックの文書のversion。解析した内容のハッシュ。Detailのストリームそのものは`server/detail.rs`が作る。 |
-| `ops/` | タスク・稼働状態・メッセージ（`qa/`: 質問・回答・依頼の送信・受け付け・取り下げ・参照・読み出し）・人による完了条件のチェック・エピック・画像・自動完了の操作・`send.rs`（人によるバックログのタスクの未着手への送信。1件、エピック全体、選んだ一部を一回の保存で。CLIのバックログのタスクへの`mv <id> todo`も同じコードに行き着きます）・`version.rs`（プロジェクトのリリースバージョンと一覧にあるバージョン、タスクまたはエピックの全タスクのリリース予定のバージョン）。`file_store/releases.rs`は`docs/release/*.md`からバージョンを一覧にし、バージョンの空ファイルを作ります。`frontmatter/planned.rs`は`TASK.md`の`plannedVersion`キーを読み書きします。 |
 | `io` | renameによる置き換え保存。ロックは`foundation/lock.rs`にある。 |
 | `project`・`bindings` | プロジェクトの一覧と、フォルダの紐付け。 |
 | `index`・`watch` | `serve`内のメモリ上の索引と、OSイベントの監視。 |
@@ -126,11 +137,11 @@ flowchart LR
 ### プラグインのsetupとupdate
 
 - `src/setup/`: `mod.rs`（エージェントとオプション）、`prepare.rs`（読み取りだけの計画）、`execute.rs`（計画の実行）、`report.rs`（テキストとJSONの結果、終了コード）。`plan.rs`・`codex.rs`・`claude.rs`が設定の変更を求め、`apply.rs`と`apply/files.rs`がバックアップを取りながら書き込みます。`env.rs`はパスを解決し、`agent_cli.rs`はエージェントのコマンドを実行し、`plugin.rs`はマーケットプレイスからプラグインを導入し、`trust.rs`は`codex app-server`を通してCodexのhookを信頼します。
-- `src/cli/commands/epic_assign.rs`と`src/file_store/ops/assignment/epic_assign.rs`: `agboard epic assign`です。コマンドはターミナルがなければ何も書く前に`confirmation_required`で断り、ストアのドライランで一覧を作り、確認を求めてから`FileStore::assign_epic_agent`を呼びます。これは`assign_task_agent`と同じ処理でカードを1枚ずつ（1回の保存と1件の履歴で）渡し、全カードを交代、すでに担当、スキップのどれかで報告します。
-- `src/cli/commands/version.rs`と`src/cli/args/version.rs`: `agboard version ls|add|release`と、ほかのコマンドと共有するバージョンのオプション。`add`・`edit`・`epic plan`の`PlanArgs`（`--planned-version`、`--release-version`、`--unplanned`）と、`ls`・`progress`の`VersionFilterArgs`（`--version`、`--release-version`、`--unplanned`）です。保存の操作は`src/file_store/ops/version.rs`にあり、`progress::build_filtered`は着手可能かどうかを決めたあとで絞り込みを適用します。
-- `src/file_store/release_doc.rs`（`release_doc/render.rs`を含む）と`src/file_store/ops/release_doc.rs`：バージョンのリリースドキュメント（`agboard release doc`、`POST …/release-doc`）。前者は副作用のない部分で、タスクを予定・検証済み・受入条件なしで完了・残作業・別のバージョンへ移したものに分け（別のバージョンへ移したものは、どちらの言語でも書かれる予定のバージョンの履歴から読む）、`agboard:generated`マーカーの間のブロックを書き、ファイルにはめ込みます。後者はプロジェクトのロックを持ち、アーカイブ済みを含むスナップショットを読み、変更されていないことを確かめてからファイルを原子的に保存します。`src/cli/commands/release.rs`、`src/cli/args/release.rs`、`src/server/api/versions.rs`が入口です。
+- `src/cli/commands/epic_assign.rs`と`src/business/store/ops/assignment/epic_assign.rs`: `agboard epic assign`です。コマンドはターミナルがなければ何も書く前に`confirmation_required`で断り、ストアのドライランで一覧を作り、確認を求めてから`FileStore::assign_epic_agent`を呼びます。これは`assign_task_agent`と同じ処理でカードを1枚ずつ（1回の保存と1件の履歴で）渡し、全カードを交代、すでに担当、スキップのどれかで報告します。
+- `src/cli/commands/version.rs`と`src/cli/args/version.rs`: `agboard version ls|add|release`と、ほかのコマンドと共有するバージョンのオプション。`add`・`edit`・`epic plan`の`PlanArgs`（`--planned-version`、`--release-version`、`--unplanned`）と、`ls`・`progress`の`VersionFilterArgs`（`--version`、`--release-version`、`--unplanned`）です。保存の操作は`src/business/versions/mod.rs`にあり、`progress::build_filtered`は着手可能かどうかを決めたあとで絞り込みを適用します。
+- `src/business/versions/release_text.rs`（`release_text/render.rs`を含む）と`src/business/versions/release_doc.rs`：バージョンのリリースドキュメント（`agboard release doc`、`POST …/release-doc`）。前者は副作用のない部分で、タスクを予定・検証済み・受入条件なしで完了・残作業・別のバージョンへ移したものに分け（別のバージョンへ移したものは、どちらの言語でも書かれる予定のバージョンの履歴から読む）、`agboard:generated`マーカーの間のブロックを書き、ファイルにはめ込みます。後者はプロジェクトのロックを持ち、アーカイブ済みを含むスナップショットを読み、変更されていないことを確かめてからファイルを原子的に保存します。`src/cli/commands/release.rs`、`src/cli/args/release.rs`、`src/server/api/versions.rs`が入口です。
 - `src/cli/commands/setup.rs`: `agboard setup`と`agboard update`のオプション、エージェントの選択、確認の質問。`setup_remote.rs`は`agboard setup remote`と、`setup`の任意のリモートアクセスの手順、`remote.rs`は`agboard show remote`です。`src/cli/run/remote.rs`は、プロジェクトの保存領域が要らないときに、この二つを実行します。`src/server/monitor_connection/settings.rs`は、保存するngrok設定の、共有された検証と保存です。
-- `src/progress/nudge/`: エージェントが忘れやすいことのリマインダー。`mod.rs`にルールの登録簿の型と2つの実行方法（進行表向けの`state_reminders`、Stopフック向けの`turn_end_reminders`）、`rules.rs`に`RULES`の一覧、`turn.rs`にClaude CodeとCodexのトランスクリプトの読み取り、`cases.rs`に全ルールのテストケースがあります。全コマンドと進行表のフィールドをルールに対応付ける表は`src/cli/nudge_coverage.rs`です。Stopフック本体は`src/agent/stop/`です。[忘れごとのルール](../concepts/agents.md#nudge-rules)を参照してください。
+- `src/business/progress/nudge/`: エージェントが忘れやすいことのリマインダー。`mod.rs`にルールの登録簿の型と2つの実行方法（進行表向けの`state_reminders`、Stopフック向けの`turn_end_reminders`）、`rules.rs`に`RULES`の一覧、`turn.rs`にClaude CodeとCodexのトランスクリプトの読み取り、`cases.rs`に全ルールのテストケースがあります。全コマンドと進行表のフィールドをルールに対応付ける表は`src/cli/nudge_coverage.rs`です。Stopフック本体は`src/agent/stop/`です。[忘れごとのルール](../concepts/agents.md#nudge-rules)を参照してください。
 - `src/skills/`: `agboard skills`が出力する`agboard`スキルの本文（`main.md`、`topics/`）。
 - `src/plugin_hash.rs`、`src/setup/auto_update.rs`、`src/setup/auto_update/`: プラグインの内容のハッシュ（`build.rs`が計算）と、Hookの自動更新、そのロックと記録。`tests/plugin_auto_update.rs`と`tests/skills_command.rs`がテストします。
 - `tests/setup.rs`と`tests/setup_plugin.rs`: 偽のエージェントのコマンド（`tests/support/fake_agents.rs`）を相手にしたsetupとupdateのテスト。`tests/plugin_layout.rs`は、マーケットプレイスとプラグインのファイルと、そのバージョンを確かめます。
@@ -144,18 +155,18 @@ flowchart LR
 
 ### プロジェクトのドキュメント
 
-- `src/docs/`: パス、読み込み、READMEの文面（`templates/README.en.md`・`templates/README.ja.md`）。
+- `src/business/docs/`: パス、読み込み、READMEの文面（`templates/README.en.md`・`templates/README.ja.md`）。
 - `src/server/api/docs/`: サーバーのルーターにある4つのルート。
-- `src/server/push_delivery/`: カンバンの変更のWeb Push配信（`events.rs`: 変更の前後でタスクが示す内容を比較し、タスクごとに通知を1件に選ぶ、`message.rs`: 文面とリンク、`webpush.rs`: RFC 8291の暗号化とRFC 8292の署名、`transport.rs`: `PushTransport`トレイトと`reqwest`による実装、`ledger.rs`: `.internal/push-ledger.json`、`deliver.rs`: 送信と再試行、`runtime.rs`: 変更フィードを追うタスク、`summary.rs`・`summary/run.rs`: 定期サマリーのスケジュールと通知）。サマリー自体は`src/file_store/notify.rs`が保存し（`notify/stock.rs`が書き込みのたびに新しい10件を残して残りを削除済みにする）、`src/server/api/summaries.rs`が提供します。[Web Pushの配信](../concepts/notifications.md#web-pushの配信)を参照。
-- `src/file_store/project.rs`: 新しいプロジェクトと一緒に`docs/`を作る処理（`create_project_with_docs`）と、起動時に補う処理（`ensure_docs_dirs`）。
+- `src/server/push_delivery/`: カンバンの変更のWeb Push配信（`events.rs`: 変更の前後でタスクが示す内容を比較し、タスクごとに通知を1件に選ぶ、`message.rs`: 文面とリンク、`webpush.rs`: RFC 8291の暗号化とRFC 8292の署名、`transport.rs`: `PushTransport`トレイトと`reqwest`による実装、`ledger.rs`: `.internal/push-ledger.json`、`deliver.rs`: 送信と再試行、`runtime.rs`: 変更フィードを追うタスク、`summary.rs`・`summary/run.rs`: 定期サマリーのスケジュールと通知）。サマリー自体は`src/business/store/notify.rs`が保存し（`notify/stock.rs`が書き込みのたびに新しい10件を残して残りを削除済みにする）、`src/server/api/summaries.rs`が提供します。[Web Pushの配信](../concepts/notifications.md#web-pushの配信)を参照。
+- `src/business/store/project.rs`: 新しいプロジェクトと一緒に`docs/`を作る処理（`create_project_with_docs`）と、起動時に補う処理（`ensure_docs_dirs`）。
 - `web/src/features/docs/`: リクエスト（`api/docsApi.ts`）、ツリー・選んだファイル・ディスクの変化への追従（`model/`）、ダイアログ（`ui/DocsDialogContainer.tsx`。外枠とファイル一覧は`ui/shell/`、本文の欄・フロントマター・ファイルの表示・MDXの枠は`ui/document/`）。
 - `web/src/shared/markdown/frontmatter.ts`と`resolveRelativeImage.ts`: ダイアログが使う、フロントマターの分離と相対パスの画像の解決。
 - `tests/docs_*.rs`: ルート、読み込み、README、サンドボックス、ngrokの入口のRustの試験。
 
 ### エージェントと接続
 
-- `src/file_store/ops/assignment/`: 登録と接続（`model.rs`: 記録とビュー、`store.rs`: 読み書きと`verify_locked`、`registry.rs`: 登録・改名・削除、`board_connect.rs`: Agent Boardが開く接続、`revoke.rs`: 接続の終わり方、`connect.rs`: 接続の読み取りと稼働中の見回り、`assign.rs`: タスクをエージェントに渡す、`roles.rs`: 役割に応じたエージェントを選ぶ唯一の規則、`planning_agent.rs`: リクエストを計画するエージェント）。`src/file_store/ops/run_state.rs`は実行状態を設定し、プロジェクトにエージェントがあるときは接続を通します。
-- `src/file_store/session_secret.rs`はセッションの秘密値を環境変数から読み、`src/agent/connection_store.rs`はセッションが書くときの秘密値を見つけ、`src/server/stale_runs.rs`は活動のない接続を見回り、`src/server/api/agents.rs`はルート、`src/cli/commands/agent.rs`は`agent ls`です。 `src/server/epic_run/`はエピックを1つのセッションで実行します（`facts.rs`が事実を集めて実行が進む理由・止まる理由を判断し、`brief.rs`が最初の指示を書き、`branch.rs`がブランチについてgitとプルリクエストが示すことを読み、`collect.rs`と`progress.rs`がどこまで進んだかを集め、`summary.rs`が実行のサマリーを返し、`api.rs`がルートを提供します）。そのキーは`src/runtime/epic_runs.rs`が保存します。
+- `src/business/store/ops/assignment/`: 登録と接続（`model.rs`: 記録とビュー、`store.rs`: 読み書きと`verify_locked`、`registry.rs`: 登録・改名・削除、`board_connect.rs`: Agent Boardが開く接続、`revoke.rs`: 接続の終わり方、`connect.rs`: 接続の読み取りと稼働中の見回り、`assign.rs`: タスクをエージェントに渡す、`roles.rs`: 役割に応じたエージェントを選ぶ唯一の規則、`planning_agent.rs`: リクエストを計画するエージェント）。`src/business/store/ops/run_state.rs`は実行状態を設定し、プロジェクトにエージェントがあるときは接続を通します。
+- `src/business/store/session_secret.rs`はセッションの秘密値を環境変数から読み、`src/agent/connection_store.rs`はセッションが書くときの秘密値を見つけ、`src/server/stale_runs.rs`は活動のない接続を見回り、`src/server/api/agents.rs`はルート、`src/cli/commands/agent.rs`は`agent ls`です。 `src/server/epic_run/`はエピックを1つのセッションで実行します（`facts.rs`が事実を集めて実行が進む理由・止まる理由を判断し、`brief.rs`が最初の指示を書き、`branch.rs`がブランチについてgitとプルリクエストが示すことを読み、`collect.rs`と`progress.rs`がどこまで進んだかを集め、`summary.rs`が実行のサマリーを返し、`api.rs`がルートを提供します）。そのキーは`src/runtime/epic_runs.rs`が保存します。
 
 ### 実行・復帰・orchestrator
 
@@ -167,13 +178,13 @@ flowchart LR
 - `src/runtime/execution/worker/orphan.rs`は再起動後にプロバイダーのプロセスを見つけ直し、`src/foundation/process.rs`はプロセスを、IDを再利用した後のプロセスと区別します。`src/runtime/resources/`は、実行が持つものを割り当てて解放します（`slot.rs`、`reservation.rs`、`connection.rs`、`worktree.rs`。[実行が持つもの](../concepts/agents.md#run-resources)を参照）。
 - `src/runtime/execution/acp/`はすべての起動のACPクライアントです（自前のエージェントは`own.rs`、`providers.json`のプロバイダーは`external.rs`、`tests/fixtures/acp`を再生するスイートは`parity/`）。`src/runtime/acp_agent/`は自前のエージェントで、内部用の引数`acp codex`と`acp claude`で起動します。
 - `src/runtime/runlog/`はプロバイダーの出力をプロバイダーに依存しないログに変換します（`acp.rs`、`claude.rs`、`codex.rs`。人が入力したノートは`notes.rs`）。`src/runtime/card_runs.rs`と`run_log_source.rs`は実行の出力ファイルを列挙し、`src/server/api/run_log.rs`（と`run_log/`）が、カードの全履歴・リクエスト・エピックのログをストリームします。完了したカードでも同じです。
-- `src/file_store/ops/assignment/orchestrator.rs`、`orchestrator_approve.rs`、`orchestrator_end.rs`、`src/server/api/orchestrators.rs`と`orchestrator_scope.rs`、`src/agent/orchestrator_identity/`、`src/cli/commands/orchestrate/`：orchestratorの接続。チャットが出す依頼から、承認したチャットに許すことの、既定で拒否する表まで。
-- `src/server/notice_actions.rs`と`src/file_store/qa/kind.rs`：知らせ（答えの要らない質問）と、それに答えたときの動作。
+- `src/business/store/ops/assignment/orchestrator.rs`、`orchestrator_approve.rs`、`orchestrator_end.rs`、`src/server/api/orchestrators.rs`と`orchestrator_scope.rs`、`src/agent/orchestrator_identity/`、`src/cli/commands/orchestrate/`：orchestratorの接続。チャットが出す依頼から、承認したチャットに許すことの、既定で拒否する表まで。
+- `src/server/notice_actions.rs`と`src/business/decisions/record/kind.rs`：知らせ（答えの要らない質問）と、それに答えたときの動作。
 - `web/src/features/messages/ask/`、`web/src/features/tasks/runlog/`、`web/src/features/agent-connection/`、`web/src/features/orchestrators/`：同じ流れのWeb側。依頼画面（対象の選択、ノート、実行の停止、計画のエージェントの選択）、実行ログのダイアログ（`RunLogDialog.tsx`、`EpicRunLog.tsx`、別のエージェントで再開する`RunStartBar.tsx`、ノートを送る`ChatComposer.tsx`）、エージェントの設定（各エージェントの役割・ツール・セッション上限）、orchestratorの承認依頼と有効なチャット。画面そのものは[ユーザーガイド](../../guide/delegate/agents.md)に書いてあります。
 
 ### 初回の案内
 
-- `src/file_store/onboarding_state.rs`: 状態ファイル。案内を見たかどうかだけを記録します。
+- `src/business/store/onboarding_state.rs`: 状態ファイル。案内を見たかどうかだけを記録します。
 - `src/server/api/onboarding.rs`: 案内の2つのルート。
 - `src/server/api/send.rs`と`src/server/api/draft_wire.rs`: 送信の2つのルート（タスクとエピック）と、リクエストの`draft`項目（`"human"`または`null`）の読み取り。
 - `web/src/app/onboarding/`: リクエスト、制御、サンプルカードと質問、サンプルの回答フォーム、層。

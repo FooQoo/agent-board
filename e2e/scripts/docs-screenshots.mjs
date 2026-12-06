@@ -56,7 +56,7 @@ const extra = {
 // The project's docs/ folder with sample files, and the README in the screenshot's language.
 function addDocs(home, id, locale, more) {
   const docs = path.join(home, 'shared/projects', id, 'docs');
-  writeFileSync(path.join(docs, 'README.md'), readFileSync(path.join(repo, `src/docs/templates/README.${locale}.md`)));
+  writeFileSync(path.join(docs, 'README.md'), readFileSync(path.join(repo, `src/business/docs/templates/README.${locale}.md`)));
   for (const [file, content] of Object.entries(more.docsFiles)) {
     mkdirSync(path.dirname(path.join(docs, file)), { recursive: true });
     writeFileSync(path.join(docs, file), content);

@@ -2,10 +2,10 @@
 
 use serde_json::json;
 
+use crate::business::versions::ProjectVersions;
 use crate::cli::args::{VersionAddArgs, VersionArgs, VersionCommand, VersionReleaseArgs};
 use crate::cli::{Context, Outcome};
 use crate::error::CliError;
-use crate::file_store::ProjectVersions;
 
 pub fn run(ctx: &mut Context, args: &VersionArgs) -> Result<Outcome, CliError> {
     match &args.command {

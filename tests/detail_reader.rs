@@ -4,11 +4,11 @@
 use std::io::Cursor;
 use std::path::Path;
 
+use board_core::business::store::FileStore;
+use board_core::business::store::model::{AttachmentOwner, NewEpic};
+use board_core::business::store::validate::EpicId;
 use board_core::domain::{Actor, Assignee, AttachmentInput, NewTask, ProjectId};
 use board_core::error::CliError;
-use board_core::file_store::FileStore;
-use board_core::file_store::model::{AttachmentOwner, NewEpic};
-use board_core::file_store::validate::EpicId;
 use board_core::server::contracts::{
     BlockKind, DetailEvent, DetailResource, ResourceId, Section, StreamValidator,
 };
@@ -76,7 +76,7 @@ impl World {
             .id
     }
 
-    fn snapshot(&self) -> board_core::file_store::reader::ProjectSnapshot {
+    fn snapshot(&self) -> board_core::business::store::reader::ProjectSnapshot {
         self.store.snapshot(&self.project).unwrap()
     }
 
@@ -387,7 +387,7 @@ fn a_block_lists_the_images_it_refers_to_with_their_size() {
 
 #[test]
 fn acceptance_conditions_follow_the_blocks_with_their_full_text() {
-    use board_core::file_store::frontmatter::AcceptanceItem;
+    use board_core::business::store::frontmatter::AcceptanceItem;
     let world = World::new();
     let id = world.task("Body text.\n");
     let items = vec![

@@ -3,9 +3,9 @@
 
 use serde_json::json;
 
+use crate::business::store::layout;
 use crate::cli::{Context, Outcome};
 use crate::error::CliError;
-use crate::file_store::layout;
 
 pub fn run(ctx: &Context) -> Result<Outcome, CliError> {
     let project = ctx.project()?;

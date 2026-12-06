@@ -1,9 +1,9 @@
 //! A connection the board opens for a session it launches: no code, origin `board`, replaces an
 //! earlier connection, and is revoked when the run ends.
 
+use board_core::business::store::{ConnectionView, FileStore};
 use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState};
 use board_core::error::CliError;
-use board_core::file_store::{ConnectionView, FileStore};
 use chrono::{DateTime, TimeZone, Utc};
 
 fn t0() -> DateTime<Utc> {
@@ -31,7 +31,7 @@ fn fx() -> Fx {
         .register_agent(
             &project,
             "Screen",
-            board_core::file_store::AgentRoles::NONE,
+            board_core::business::store::AgentRoles::NONE,
             Some("claude-code"),
             t0(),
         )
@@ -79,7 +79,7 @@ impl Fx {
             .connection
     }
 
-    fn open(&self) -> board_core::file_store::Connected {
+    fn open(&self) -> board_core::business::store::Connected {
         self.store
             .open_board_connection(&self.project, "A-1", "claude-code", "board run", t0())
             .unwrap()

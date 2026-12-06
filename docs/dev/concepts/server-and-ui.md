@@ -116,7 +116,7 @@ JSON and HTML responses are `no-store`. Scripts and stylesheets are named by the
 - Pure display functions (dates, sorting, counts) live in `web/src/features/*/model/` or `web/src/shared/lib/` with Vitest tests; components are tested with Testing Library.
 - shadcn Radix components (Dialog, Button, Badge, Input, Textarea, Label, RadioGroup, DropdownMenu) and the phone screen's bottom sheet (`drawer.tsx`, built on the Radix Dialog) live in `web/src/shared/ui/`, with `cn` in `web/src/shared/lib/classnames/utils.ts` and the `@/* → ./src/*` alias. Dialog focus is left to the library; features handle blocking close while saving, submission, and input retention. UI styles are in `shared/styles/ui.css`; theme and product styles in `shared/styles/theme.css`, `tokens.css`, and `app.css`.
 - No external CDN or fonts are loaded; fonts come from the `--font-sans` and `--font-mono` stacks.
-- Body limits, format validation, draft rules, and errors live once in `domain` and `file_store`, shared by the CLI and the server.
+- Body limits, format validation, draft rules, and errors live once in `domain` and `business`, shared by the CLI and the server.
 
 **Rendering user text.** Text is rendered through React's normal escaping, never `dangerouslySetInnerHTML`. Markdown becomes React elements (react-markdown, remark-gfm, without `rehype-raw`) with raw HTML shown as text. Only `http` and `https` links are active, opening in a new tab. Owned images (`assets/<id>.<ext>`, `attachment:<id>`) resolve to the image API; external images load only from `http`/`https` with `referrerpolicy="no-referrer"` and fall back to "No image". Mermaid renders with `securityLevel: 'strict'`, and only the SVG it generates is inserted.
 

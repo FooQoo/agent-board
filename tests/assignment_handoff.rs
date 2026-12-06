@@ -3,10 +3,10 @@
 //! `nextTasks`, `wait`, and the hook never hand work to a different agent; and sessions of
 //! different tasks waiting at once each receive only their own questions and answers.
 
+use board_core::business::store::session_secret::load_secret;
+use board_core::business::store::{FileStore, enter_session_writes};
 use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState};
 use board_core::error::CliError;
-use board_core::file_store::session_secret::load_secret;
-use board_core::file_store::{FileStore, enter_session_writes};
 use chrono::{DateTime, TimeZone, Utc};
 use serde_json::Value;
 use std::sync::Mutex;
@@ -55,7 +55,7 @@ fn fx() -> Fx {
         .register_agent(
             &fx.project,
             "Other",
-            board_core::file_store::AgentRoles::NONE,
+            board_core::business::store::AgentRoles::NONE,
             None,
             t0(),
         )
@@ -104,7 +104,7 @@ impl Fx {
             .unwrap();
     }
 
-    fn view(&self, id: i64) -> board_core::file_store::model::TaskView {
+    fn view(&self, id: i64) -> board_core::business::store::model::TaskView {
         self.store.task(&self.project, id).unwrap()
     }
 
@@ -253,8 +253,8 @@ fn after_a_b_a_the_first_runs_connection_no_longer_holds_the_run() {
     assert_eq!(fx.view(id).agent_status, RunState::Running);
 }
 
-fn result_input() -> board_core::file_store::ResultInput {
-    board_core::file_store::ResultInput {
+fn result_input() -> board_core::business::results::ResultInput {
+    board_core::business::results::ResultInput {
         kind: board_core::domain::ResultKind::Progress,
         title: Some("part".into()),
         summary: "A part is done.".into(),

@@ -7,10 +7,10 @@ use axum::http::HeaderMap;
 
 use super::AppState;
 use super::guard::header_text;
+use crate::business::store::FileStore;
+use crate::business::store::index::ProjectEntry;
 use crate::domain::ProjectId;
 use crate::error::CliError;
-use crate::file_store::FileStore;
-use crate::file_store::index::ProjectEntry;
 
 /// Run `work` on the shared files on a blocking thread.
 pub(crate) async fn with_files<T: Send + 'static>(
@@ -21,7 +21,7 @@ pub(crate) async fn with_files<T: Send + 'static>(
     // The blocking thread is not the request's task: an orchestrator's request is carried over.
     let orchestrator = super::api::by_orchestrator();
     tokio::task::spawn_blocking(move || {
-        let _mark = crate::file_store::writer::enter(orchestrator);
+        let _mark = crate::business::store::writer::enter(orchestrator);
         work(FileStore::open(&shared))
     })
     .await
@@ -48,7 +48,7 @@ pub(crate) async fn with_request_files<T: Send + 'static>(
 /// an orchestrator made it), for an operation on a blocking thread the caller runs itself.
 pub(crate) struct RequestFiles {
     shared: std::path::PathBuf,
-    language: Option<crate::file_store::history_language::HistoryLanguage>,
+    language: Option<crate::business::store::history_language::HistoryLanguage>,
     orchestrator: bool,
 }
 
@@ -58,14 +58,14 @@ impl RequestFiles {
         Self {
             shared: state.shared.clone(),
             language: header_text(headers, crate::header_name!("language"))
-                .and_then(crate::file_store::history_language::HistoryLanguage::from_setting),
+                .and_then(crate::business::store::history_language::HistoryLanguage::from_setting),
             orchestrator: super::api::by_orchestrator(),
         }
     }
 
     /// Run `work` on the shared files as the request.
     pub(crate) fn run<T>(&self, work: impl FnOnce(FileStore) -> T) -> T {
-        let _mark = crate::file_store::writer::enter(self.orchestrator);
+        let _mark = crate::business::store::writer::enter(self.orchestrator);
         work(FileStore::open(&self.shared).with_history_language(self.language))
     }
 }
@@ -94,15 +94,15 @@ pub(crate) fn parse_project_id(raw: &str) -> Result<ProjectId, CliError> {
 pub(crate) fn indexed_view(
     state: &AppState,
     id: &ProjectId,
-) -> Result<Arc<crate::file_store::reader::ProjectSnapshot>, CliError> {
+) -> Result<Arc<crate::business::store::reader::ProjectSnapshot>, CliError> {
     indexed_view_in(&state.shared, &state.index, id)
 }
 
 pub(crate) fn indexed_view_in(
     shared: &std::path::Path,
-    index: &std::sync::RwLock<crate::file_store::index::ProjectIndex>,
+    index: &std::sync::RwLock<crate::business::store::index::ProjectIndex>,
     id: &ProjectId,
-) -> Result<Arc<crate::file_store::reader::ProjectSnapshot>, CliError> {
+) -> Result<Arc<crate::business::store::reader::ProjectSnapshot>, CliError> {
     indexed_ready_in(shared, index, id, |entry| match entry {
         ProjectEntry::Ready { view, .. } => Some(view.clone()),
         ProjectEntry::Invalid { .. } => None,
@@ -112,9 +112,9 @@ pub(crate) fn indexed_view_in(
 /// The Summary projection of a project, from the index. The files are not read.
 pub(crate) fn indexed_projection_in(
     shared: &std::path::Path,
-    index: &std::sync::RwLock<crate::file_store::index::ProjectIndex>,
+    index: &std::sync::RwLock<crate::business::store::index::ProjectIndex>,
     id: &ProjectId,
-) -> Result<Arc<crate::file_store::projection::Projection>, CliError> {
+) -> Result<Arc<crate::business::store::projection::Projection>, CliError> {
     indexed_ready_in(shared, index, id, |entry| match entry {
         ProjectEntry::Ready { projection, .. } => Some(projection.clone()),
         ProjectEntry::Invalid { .. } => None,
@@ -125,12 +125,12 @@ pub(crate) fn indexed_projection_in(
 /// or defective otherwise.
 fn indexed_ready_in<T>(
     shared: &std::path::Path,
-    index: &std::sync::RwLock<crate::file_store::index::ProjectIndex>,
+    index: &std::sync::RwLock<crate::business::store::index::ProjectIndex>,
     id: &ProjectId,
     pick: impl FnOnce(&ProjectEntry) -> Option<T>,
 ) -> Result<T, CliError> {
     // A folder that is gone is a deleted project, even before the watcher reloads.
-    if !crate::file_store::layout::project_dir(shared, id).is_dir() {
+    if !crate::business::store::layout::project_dir(shared, id).is_dir() {
         return Err(CliError::ProjectNotFound {
             project: id.to_string(),
         });
@@ -183,6 +183,6 @@ fn indexed_ready_in<T>(
 
 /// The bytes of a file the store has already checked the path of.
 pub(crate) fn read_checked(store: &FileStore, path: &std::path::Path) -> Result<Vec<u8>, CliError> {
-    let label = crate::file_store::layout::shared_label(store.shared_dir(), path);
-    crate::file_store::io::read_bytes(path, &label)
+    let label = crate::business::store::layout::shared_label(store.shared_dir(), path);
+    crate::business::store::io::read_bytes(path, &label)
 }

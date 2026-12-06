@@ -9,8 +9,8 @@ use std::sync::{Arc, Mutex, mpsc};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
+use board_core::business::store::watch::WatchMode;
 use board_core::error::CliError;
-use board_core::file_store::watch::WatchMode;
 use board_core::server::monitor_connection::contracts::PublicOrigin;
 use board_core::server::monitor_connection::keychain::{TokenVault, VaultError};
 use board_core::server::monitor_connection::lifecycle::{

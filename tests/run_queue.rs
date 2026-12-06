@@ -8,9 +8,9 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
+use board_core::business::store::FileStore;
+use board_core::business::store::watch::WatchMode;
 use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
-use board_core::file_store::FileStore;
-use board_core::file_store::watch::WatchMode;
 use board_core::server::{self, ServeConfig};
 use chrono::{TimeZone, Utc};
 use serde_json::{Value, json};
@@ -67,7 +67,7 @@ impl Board {
                 .register_agent(
                     &project,
                     name,
-                    board_core::file_store::AgentRoles::NONE,
+                    board_core::business::store::AgentRoles::NONE,
                     Some("claude-code"),
                     now(),
                 )

@@ -1,12 +1,13 @@
 //! A question asked by the planning session of a request is recorded on that request, from the
 //! session's connection; any other question is not.
 
-use board_core::file_store::session_secret::load_secret;
+use board_core::business::store::session_secret::load_secret;
 use std::sync::Mutex;
 
+use board_core::business::decisions::record::{MessageView, QuestionKind};
+use board_core::business::decisions::{AskInput, AskQuestion};
+use board_core::business::store::{FileStore, RunScope, enter_session_writes};
 use board_core::domain::{Actor, ProjectId};
-use board_core::file_store::qa::{MessageView, QuestionKind};
-use board_core::file_store::{AskInput, AskQuestion, FileStore, RunScope, enter_session_writes};
 use chrono::{DateTime, TimeZone, Utc};
 
 static SESSION_ENV_LOCK: Mutex<()> = Mutex::new(());
@@ -29,7 +30,7 @@ fn fx() -> Fx {
         .register_agent(
             &project,
             "Planner",
-            board_core::file_store::AgentRoles::BOTH,
+            board_core::business::store::AgentRoles::BOTH,
             Some("claude-code"),
             t0(),
         )

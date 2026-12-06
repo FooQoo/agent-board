@@ -4,12 +4,12 @@
 use std::fs::{self, OpenOptions};
 use std::io::Write;
 
+use crate::business::store::layout;
+use crate::business::store::model::AttachmentOwner;
 use crate::cli::args::{AttachmentAddArgs, AttachmentCommand, AttachmentGetArgs, AttachmentLsArgs};
 use crate::cli::{Context, Outcome};
 use crate::domain::AttachmentInput;
 use crate::error::{CliError, FileAction};
-use crate::file_store::layout;
-use crate::file_store::model::AttachmentOwner;
 use serde_json::json;
 
 pub fn run(
@@ -98,7 +98,7 @@ fn get(ctx: &mut Context, args: &AttachmentGetArgs) -> Result<Outcome, CliError>
 }
 
 fn random_id() -> Result<String, CliError> {
-    crate::file_store::io::random_hex(16).map_err(|e| CliError::FileError {
+    crate::business::store::io::random_hex(16).map_err(|e| CliError::FileError {
         action: FileAction::Write,
         file: "attachment".into(),
         reason: e.to_string(),

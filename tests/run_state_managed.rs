@@ -3,7 +3,7 @@
 
 mod common;
 
-use board_core::file_store::FileStore;
+use board_core::business::store::FileStore;
 use board_core::runtime::RuntimeStore;
 use common::{connect_default_agent, demo_project, json_ok, run_cli, run_cli_with_connection};
 use rusqlite::Connection;

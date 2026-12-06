@@ -8,9 +8,9 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
+use board_core::business::store::FileStore;
+use board_core::business::store::watch::WatchMode;
 use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState};
-use board_core::file_store::FileStore;
-use board_core::file_store::watch::WatchMode;
 use board_core::runtime::run_state::view;
 use board_core::server::{self, ServeConfig};
 use chrono::{TimeZone, Utc};
@@ -100,7 +100,7 @@ impl Board {
                 .register_agent(
                     &project,
                     name,
-                    board_core::file_store::AgentRoles::NONE,
+                    board_core::business::store::AgentRoles::NONE,
                     Some("claude-code"),
                     now(),
                 )
@@ -232,7 +232,7 @@ impl Board {
         }
     }
 
-    fn connection(&self) -> Option<board_core::file_store::ConnectionView> {
+    fn connection(&self) -> Option<board_core::business::store::ConnectionView> {
         let agent = self.store.task(&self.project, self.own).unwrap().agent_id;
         self.store
             .list_agents(&self.project)

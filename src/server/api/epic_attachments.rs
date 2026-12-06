@@ -8,7 +8,7 @@ use axum::response::Response;
 
 use super::epics::parse_epic_id;
 use super::multipart::{multipart_too_large, parse_multipart};
-use crate::file_store::model::AttachmentOwner;
+use crate::business::store::model::AttachmentOwner;
 use crate::server::AppState;
 use crate::server::response::{
     error_response, file_response, json_response, runtime_error_response,

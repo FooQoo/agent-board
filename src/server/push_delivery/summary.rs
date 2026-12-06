@@ -1,5 +1,5 @@
 //! The periodic summary: every configured interval, the server records the results of each
-//! project's last window in its `notify/` folder (see `file_store::notify`) and, when the summary
+//! project's last window in its `notify/` folder (see `business::store::notify`) and, when the summary
 //! kind is on, tells the phones that a summary arrived.
 //!
 //! Nothing here reads a model: a summary is the list of results the board already holds. The
@@ -13,10 +13,10 @@ use std::time::Duration;
 use chrono::{DateTime, Local, NaiveTime, TimeZone, Timelike, Utc};
 
 use super::message::{Lang, Payload, shorten};
+use crate::business::store::FileStore;
+use crate::business::store::model::TaskView;
+use crate::business::store::notify::Summary;
 use crate::domain::ProjectId;
-use crate::file_store::FileStore;
-use crate::file_store::model::TaskView;
-use crate::file_store::notify::Summary;
 use crate::server::monitor_connection::contracts::PublicOrigin;
 
 /// How often the task checks whether a window is due.

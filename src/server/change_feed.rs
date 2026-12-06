@@ -9,7 +9,7 @@ use std::sync::{Arc, Mutex};
 use tokio::sync::broadcast;
 
 use super::contracts::{Change, ChangeId, ChangeResource, Changed, Facet};
-use crate::file_store::projection::{self, ChangeSet, ChangeSink, ResourceId};
+use crate::business::store::projection::{self, ChangeSet, ChangeSink, ResourceId};
 
 /// How many change events a slow stream may fall behind before it is told to fetch everything.
 const CAPACITY: usize = 256;
@@ -129,7 +129,7 @@ pub(crate) fn resync_data(feed: &ChangeFeed) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::file_store::projection::{Facet as F, Resource, ResourceChange};
+    use crate::business::store::projection::{Facet as F, Resource, ResourceChange};
 
     fn set(task: i64) -> ChangeSet {
         ChangeSet {

@@ -3,12 +3,12 @@
 //! state of the epic's run, derived and never written to the card. The cards the run has not
 //! reached stay in Todo and idle.
 
+use board_core::business::store::model::NewEpic;
+use board_core::business::store::validate::EpicId;
+use board_core::business::store::{Connected, FileStore, RunScope};
 use board_core::domain::{
     Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunReason, RunState, StateSource,
 };
-use board_core::file_store::model::NewEpic;
-use board_core::file_store::validate::EpicId;
-use board_core::file_store::{Connected, FileStore, RunScope};
 use board_core::runtime::RuntimeStore;
 use board_core::runtime::run_state::view;
 use chrono::{DateTime, TimeZone, Utc};
@@ -169,7 +169,7 @@ impl Fx {
         (connected, moved)
     }
 
-    fn card(&self, index: usize) -> board_core::file_store::model::TaskView {
+    fn card(&self, index: usize) -> board_core::business::store::model::TaskView {
         view::task(&self.store, &self.project, self.cards[index]).unwrap()
     }
 

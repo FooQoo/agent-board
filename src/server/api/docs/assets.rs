@@ -8,7 +8,7 @@ use axum::response::{IntoResponse, Response};
 
 use super::tree::{blocking, project_root};
 use super::{PathQuery, failure};
-use crate::docs::{DocsPath, reader};
+use crate::business::docs::{DocsPath, reader};
 use crate::server::AppState;
 
 /// The policy of an SVG response: no script, no loads, and a sandbox.

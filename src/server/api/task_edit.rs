@@ -11,11 +11,12 @@ use serde::{Deserialize, Deserializer};
 
 use super::epics::{whole_or_parts, whole_text};
 use super::{changed_task_response, parse_task_id};
+use crate::business::store::frontmatter::{self, AcceptanceItem, ResultPlan};
+use crate::business::store::validate::{self, EpicId};
+use crate::business::store::{DraftSave, TaskTextParts};
+use crate::business::tasks::{EditTarget, EditText, TaskEdit};
 use crate::domain::{Actor, Draft};
 use crate::error::CliError;
-use crate::file_store::frontmatter::{self, AcceptanceItem, ResultPlan};
-use crate::file_store::validate::{self, EpicId};
-use crate::file_store::{DraftSave, EditTarget, EditText, TaskEdit, TaskTextParts};
 use crate::server::AppState;
 use crate::server::request::StrictJson;
 use crate::server::response::{error_response, runtime_error_response};

@@ -55,7 +55,7 @@ fn a_queued_card_run_waits_for_a_slot_of_the_agent_its_card_has_now() {
         .register_agent(
             &db.project,
             "Codex",
-            crate::file_store::AgentRoles::BOTH,
+            crate::business::store::AgentRoles::BOTH,
             None,
             now,
         )

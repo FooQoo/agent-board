@@ -9,11 +9,11 @@ mod support;
 use std::collections::BTreeSet;
 use std::sync::Mutex;
 
+use board_core::business::store::FileStore;
+use board_core::business::store::frontmatter::AcceptanceItem;
+use board_core::business::store::model::NewEpic;
+use board_core::business::store::validate::EpicId;
 use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
-use board_core::file_store::FileStore;
-use board_core::file_store::frontmatter::AcceptanceItem;
-use board_core::file_store::model::NewEpic;
-use board_core::file_store::validate::EpicId;
 use board_core::server::contracts::Summary;
 use chrono::{TimeZone, Utc};
 use serde_json::Value;

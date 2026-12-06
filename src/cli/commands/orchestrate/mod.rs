@@ -13,12 +13,12 @@ use serde_json::Value;
 
 use super::message::data_dir;
 use crate::agent::orchestrator_identity::Identity;
+use crate::business::decisions::record::{Approval, Question};
 use crate::cli::args::{Cli, OrchestrateArgs, OrchestrateCommand};
 use crate::cli::run::{fail, write_text};
 use crate::cli::{Context, Env, output};
 use crate::domain::ProjectId;
 use crate::error::CliError;
-use crate::file_store::qa::{Approval, Question};
 use crate::foundation::process::Ancestor;
 use crate::runtime::RuntimeStore;
 
@@ -74,7 +74,7 @@ fn notify(ctx: &Context, env: &mut Env) {
 /// refusal of a working folder is no answer either, since the user's own chat runs in the
 /// same folder.
 fn started_by_board(data: &Path, ancestors: &[Ancestor]) -> Result<bool, CliError> {
-    if crate::file_store::session_secret::load_secret().is_some() {
+    if crate::business::store::session_secret::load_secret().is_some() {
         return Ok(true);
     }
     let database = data.join(crate::brand::DB_FILE);

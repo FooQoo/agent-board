@@ -148,7 +148,7 @@ When a question must reach you even in sleep mode, the agent adds `--urgent --re
 agboard --project "My project" decision add 1 \
   --question "Delete or keep the old rows?" --choice "Keep and migrate" \
   --reason "Deleting cannot be undone." --decided-by subagent:reviewer \
-  --basis "src/file_store/ops/task.rs" --basis "Q-12"
+  --basis "src/business/tasks/mod.rs" --basis "Q-12"
 ```
 
 `--decided-by` must look like `subagent:NAME`, and `--basis` is required: give each code path, document, or past question (`Q-<n>`) the decision rests on. The command adds one history entry, `Decided in sleep mode by subagent:reviewer. Question: ... Choice: ... Reason: ... Basis: ...`, so the card's history shows what was decided, by whom, why, and on what grounds. The mode is saved per project and appears as `mode` in `agboard progress --json`.

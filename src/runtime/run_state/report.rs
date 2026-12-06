@@ -2,9 +2,9 @@
 
 use chrono::{DateTime, Utc};
 
+use crate::business::store::{FileStore, Reporter, RunReport};
 use crate::domain::{ChangeContext, ProjectId, RunState};
 use crate::error::CliError;
-use crate::file_store::{FileStore, Reporter, RunReport};
 
 /// Report `state` for card `id`. Under the save lock the store first asks whether the board runs
 /// the card (`is_board_managed`: the card's or its epic's newest run is open). Such a card is left

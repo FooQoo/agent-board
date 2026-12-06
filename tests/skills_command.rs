@@ -132,7 +132,7 @@ fn skills_works_without_a_data_directory() {
 
 #[test]
 fn the_task_template_still_parses_as_new_task_input() {
-    use board_core::file_store::history::{ParseMode, parse_task};
+    use board_core::business::store::history::{ParseMode, parse_task};
     let (_, template, _) = skills(&["task-template"]);
     let block = template
         .split("```markdown\n")

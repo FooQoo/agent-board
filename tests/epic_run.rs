@@ -9,10 +9,10 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::{Duration, Instant};
 
+use board_core::business::store::FileStore;
+use board_core::business::store::model::NewEpic;
+use board_core::business::store::validate::EpicId;
 use board_core::domain::{Actor, Assignee, Column, NewTask, ProjectId};
-use board_core::file_store::FileStore;
-use board_core::file_store::model::NewEpic;
-use board_core::file_store::validate::EpicId;
 use chrono::Utc;
 use common::Running;
 use serde_json::{Value, json};
@@ -113,7 +113,7 @@ impl Board {
             .register_agent(
                 &project,
                 "Coder",
-                board_core::file_store::AgentRoles::NONE,
+                board_core::business::store::AgentRoles::NONE,
                 Some("claude-code"),
                 Utc::now(),
             )
@@ -124,7 +124,7 @@ impl Board {
             .register_agent(
                 &project,
                 "Other",
-                board_core::file_store::AgentRoles::NONE,
+                board_core::business::store::AgentRoles::NONE,
                 Some("claude-code"),
                 Utc::now(),
             )
@@ -135,7 +135,7 @@ impl Board {
             .register_agent(
                 &project,
                 "Runner",
-                board_core::file_store::AgentRoles::BOTH,
+                board_core::business::store::AgentRoles::BOTH,
                 None,
                 Utc::now(),
             )

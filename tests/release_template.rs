@@ -5,10 +5,10 @@
 use std::fs;
 use std::path::PathBuf;
 
+use board_core::business::store::FileStore;
+use board_core::business::store::history_language::HistoryLanguage;
+use board_core::business::versions::releases::STANDARD_TEMPLATE as STANDARD_RELEASE_TEMPLATE;
 use board_core::domain::{Assignee, Column, ProjectId};
-use board_core::file_store::FileStore;
-use board_core::file_store::history_language::HistoryLanguage;
-use board_core::file_store::releases::STANDARD_TEMPLATE as STANDARD_RELEASE_TEMPLATE;
 use chrono::{DateTime, TimeZone, Utc};
 use serde_json::Value;
 
@@ -49,7 +49,7 @@ impl Fixture {
         self.dir().join("docs/release")
     }
 
-    fn tasks(&self) -> Vec<board_core::file_store::model::TaskView> {
+    fn tasks(&self) -> Vec<board_core::business::store::model::TaskView> {
         let ids: Vec<i64> = match fs::read_dir(self.dir().join("tasks")) {
             Ok(entries) => entries
                 .filter_map(Result::ok)

@@ -8,7 +8,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use assert_cmd::Command;
-use board_core::file_store::frontmatter;
+use board_core::business::store::frontmatter;
 use serde_json::{Value, json};
 use tempfile::{TempDir, tempdir};
 
@@ -478,7 +478,7 @@ fn the_human_table_lists_each_epic_and_the_unassigned_tasks() {
 
 #[test]
 fn an_archived_task_is_never_listed() {
-    use board_core::file_store::FileStore;
+    use board_core::business::store::FileStore;
     let home = demo();
     let task = add(home.path(), "to archive", Some("ALPHA"));
     let kept = add(home.path(), "still open", Some("ALPHA"));

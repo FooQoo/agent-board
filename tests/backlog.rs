@@ -9,12 +9,13 @@ mod qa;
 use std::fs;
 use std::path::PathBuf;
 
+use board_core::business::store::model::{AttachmentOwner, NewEpic};
+use board_core::business::store::validate::EpicId;
+use board_core::business::store::{DraftSave, FileStore};
+use board_core::business::tasks::ImageChanges;
 use board_core::domain::{
     Actor, Assignee, AttachmentInput, ChangeContext, Column, Draft, NewTask, ProjectId,
 };
-use board_core::file_store::model::{AttachmentOwner, NewEpic};
-use board_core::file_store::validate::EpicId;
-use board_core::file_store::{DraftSave, FileStore, ImageChanges};
 use chrono::{TimeZone, Utc};
 use serde_json::{Value, json};
 
@@ -114,7 +115,7 @@ impl Fx {
         actor: Actor,
         ack: bool,
     ) -> Result<
-        board_core::domain::Changed<board_core::file_store::model::TaskView>,
+        board_core::domain::Changed<board_core::business::store::model::TaskView>,
         board_core::error::CliError,
     > {
         let ctx = ChangeContext {
@@ -652,7 +653,7 @@ fn the_agent_surfaces_ignore_the_backlog() {
     let plan = f.plan("Plan");
     let ready = f.human_task("Ready");
     let snapshot = f.store.board(&f.project).unwrap();
-    let table = board_core::progress::build(&snapshot, &f.shared, now());
+    let table = board_core::business::progress::build(&snapshot, &f.shared, now());
     let next: Vec<i64> = table.next_tasks.iter().map(|t| t.id).collect();
     assert_eq!(
         next,
@@ -669,7 +670,7 @@ fn the_agent_surfaces_ignore_the_backlog() {
     // After the send it is a candidate like any Todo card.
     f.send(plan, Actor::Human, false).unwrap();
     let snapshot = f.store.board(&f.project).unwrap();
-    let table = board_core::progress::build(&snapshot, &f.shared, now());
+    let table = board_core::business::progress::build(&snapshot, &f.shared, now());
     let next: Vec<i64> = table.next_tasks.iter().map(|t| t.id).collect();
     assert!(next.contains(&plan));
 }
@@ -686,7 +687,7 @@ fn an_epic_waits_for_a_plan_that_is_still_in_the_backlog() {
         .update_epic(
             &f.project,
             &epic,
-            board_core::file_store::model::EpicUpdate {
+            board_core::business::store::model::EpicUpdate {
                 document: Some("---\nwaves:\n- 1\n- 2\n---\n\n## 目的\n\nx\n".to_string()),
                 ..Default::default()
             },
@@ -694,7 +695,7 @@ fn an_epic_waits_for_a_plan_that_is_still_in_the_backlog() {
         )
         .unwrap();
     let snapshot = f.store.board(&f.project).unwrap();
-    let table = board_core::progress::build(&snapshot, &f.shared, now());
+    let table = board_core::business::progress::build(&snapshot, &f.shared, now());
     assert!(
         table.next_tasks.iter().all(|t| t.id != second),
         "wave 2 waits while wave 1 is in the Backlog"

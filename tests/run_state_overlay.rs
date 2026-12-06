@@ -1,8 +1,8 @@
 //! The run state a reader gets for a card: derived from the scheduler's database when the board
 //! runs the card, the stored value otherwise.
 
+use board_core::business::store::FileStore;
 use board_core::domain::{Actor, Assignee, NewTask, ProjectId, RunReason, RunState, StateSource};
-use board_core::file_store::FileStore;
 use board_core::runtime::RuntimeStore;
 use board_core::runtime::run_state::view;
 use chrono::{TimeZone, Utc};

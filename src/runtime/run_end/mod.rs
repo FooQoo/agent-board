@@ -30,7 +30,7 @@ pub use fate::{card_fate, fate_of_read, run_end_of};
 pub(crate) use finish::{EndTime, stamp_end};
 pub use purge::RunOwnerRows;
 
-use crate::file_store::FileStore;
+use crate::business::store::FileStore;
 use crate::foundation::process::STOP_GRACE;
 use crate::runtime::execution::stop_run;
 use crate::runtime::{RunOwner, RuntimeError, RuntimeHost, WorkId, is_run_key};

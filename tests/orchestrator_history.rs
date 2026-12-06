@@ -3,10 +3,10 @@
 
 mod common;
 
+use board_core::business::decisions::record::{Approval, ApprovalKind};
+use board_core::business::store::history::{ParseMode, compose_task, parse_task};
+use board_core::business::store::{ApprovedVia, FileStore};
 use board_core::domain::ProjectId;
-use board_core::file_store::history::{ParseMode, compose_task, parse_task};
-use board_core::file_store::qa::{Approval, ApprovalKind};
-use board_core::file_store::{ApprovedVia, FileStore};
 use board_core::foundation::process::fingerprint_of;
 use chrono::Utc;
 use common::{Running, demo_project, run_cli_with_connection};
@@ -14,7 +14,7 @@ use sha2::{Digest, Sha256};
 
 /// The check of approval that a chat runs no work of the board, read from the store's data area.
 fn board_work(
-    store: &board_core::file_store::FileStore,
+    store: &board_core::business::store::FileStore,
 ) -> impl Fn(&[(u32, String)]) -> Result<bool, board_core::error::CliError> {
     let shared = store.shared_dir().to_path_buf();
     move |processes| board_core::runtime::runs_board_work(&shared, processes)

@@ -8,8 +8,8 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 
+use board_core::business::store::{ApprovedVia, FileStore};
 use board_core::domain::ProjectId;
-use board_core::file_store::{ApprovedVia, FileStore};
 use chrono::Utc;
 use common::{Running, connect_default_agent, demo_project, run_cli};
 
@@ -32,7 +32,7 @@ done < "$LINES"
 
 /// The check of approval that a chat runs no work of the board, read from the store's data area.
 fn board_work(
-    store: &board_core::file_store::FileStore,
+    store: &board_core::business::store::FileStore,
 ) -> impl Fn(&[(u32, String)]) -> Result<bool, board_core::error::CliError> {
     let shared = store.shared_dir().to_path_buf();
     move |processes| board_core::runtime::runs_board_work(&shared, processes)
@@ -97,7 +97,7 @@ fn store_of(home: &Path) -> (FileStore, ProjectId) {
 /// An orchestrator whose chat is this very test process, so the sweep that ends the connections
 /// of gone chats leaves it alone. Returns its secret.
 fn approved_live(home: &Path) -> String {
-    use board_core::file_store::qa::{Approval, ApprovalKind};
+    use board_core::business::decisions::record::{Approval, ApprovalKind};
     use board_core::foundation::process::fingerprint_of;
     use sha2::{Digest, Sha256};
     let secret = "orch_0123456789abcdef0123456789abcdef0123456789abcdef";

@@ -9,10 +9,11 @@ use connected_demo::ConnectedDemo;
 
 use std::path::{Path, PathBuf};
 
+use board_core::business::results::ResultInput;
+use board_core::business::store::FileStore;
+use board_core::business::store::model::AttachmentOwner;
 use board_core::domain::{Actor, Assignee, AttachmentInput, NewTask, ResultKind, TaskResult};
 use board_core::error::CliError;
-use board_core::file_store::model::AttachmentOwner;
-use board_core::file_store::{FileStore, ResultInput};
 use chrono::{TimeZone, Utc};
 use serde_json::Value;
 

@@ -1,11 +1,11 @@
 //! The order of an epic's cards: its waves, with the cards no wave names after them, one each, in
 //! board order. A card may run once every card of the waves before its own is done.
 
+use crate::business::store::FileStore;
+pub(crate) use crate::business::store::model::ordered_waves;
+use crate::business::store::reader::ProjectSnapshot;
 use crate::domain::{Column, ProjectId};
 use crate::error::CliError;
-use crate::file_store::FileStore;
-pub(crate) use crate::file_store::model::ordered_waves;
-use crate::file_store::reader::ProjectSnapshot;
 
 /// The first card, in order, of a wave before `task`'s own that is not done; `None` when `task`
 /// is in no wave, is in the first wave, or every earlier card is done.

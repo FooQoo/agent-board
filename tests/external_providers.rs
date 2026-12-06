@@ -4,7 +4,7 @@
 
 mod common;
 
-use board_core::file_store::FileStore;
+use board_core::business::store::FileStore;
 use chrono::Utc;
 use common::Running;
 
@@ -26,7 +26,7 @@ fn an_agent_may_use_a_registered_external_provider_as_its_tool() {
         store.register_agent(
             &project,
             tool,
-            board_core::file_store::AgentRoles::NONE,
+            board_core::business::store::AgentRoles::NONE,
             Some(tool),
             Utc::now(),
         )
@@ -63,7 +63,7 @@ fn a_broken_registry_does_not_stop_the_built_in_tools() {
                 .register_agent(
                     &project,
                     &name,
-                    board_core::file_store::AgentRoles::NONE,
+                    board_core::business::store::AgentRoles::NONE,
                     Some("codex"),
                     Utc::now()
                 )
@@ -78,7 +78,7 @@ fn a_broken_registry_does_not_stop_the_built_in_tools() {
             .register_agent(
                 &project,
                 "Reserved",
-                board_core::file_store::AgentRoles::NONE,
+                board_core::business::store::AgentRoles::NONE,
                 Some("external:codex"),
                 Utc::now()
             )

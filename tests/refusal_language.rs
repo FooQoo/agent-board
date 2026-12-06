@@ -3,7 +3,7 @@
 
 mod common;
 
-use board_core::file_store::FileStore;
+use board_core::business::store::FileStore;
 use common::{Running, demo_project};
 use serde_json::json;
 

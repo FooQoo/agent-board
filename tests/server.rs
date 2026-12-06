@@ -133,10 +133,10 @@ use std::sync::mpsc;
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
+use board_core::business::store::FileStore;
+use board_core::business::store::watch::WatchMode;
 use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState};
 use board_core::error::CliError;
-use board_core::file_store::FileStore;
-use board_core::file_store::watch::WatchMode;
 use board_core::server::{ServeConfig, run_until_in};
 use chrono::{DateTime, TimeZone, Utc};
 
@@ -794,8 +794,8 @@ fn archive_api_lists_newest_archived_first_with_ties_by_higher_id() {
 
 #[test]
 fn archive_api_resolves_the_epics_of_archived_tasks_in_the_same_response() {
-    use board_core::file_store::model::NewEpic;
-    use board_core::file_store::validate::EpicId;
+    use board_core::business::store::model::NewEpic;
+    use board_core::business::store::validate::EpicId;
     let home = board_home();
     let project = main_id(home.path());
     let store = store_in(home.path());
@@ -1847,15 +1847,15 @@ fn a_task_md_with_a_missing_heading_is_reported_in_problems_until_it_is_fixed() 
     assert_eq!(detail_lines::document(&detail.body), "Some details\n");
     assert_eq!(std::fs::read_to_string(&md).unwrap(), defective);
 
-    let parsed = board_core::file_store::history::parse_task(
+    let parsed = board_core::business::store::history::parse_task(
         &original,
-        board_core::file_store::history::ParseMode::Stored,
+        board_core::business::store::history::ParseMode::Stored,
     );
-    let input = board_core::file_store::history::parse_task(
+    let input = board_core::business::store::history::parse_task(
         BODY,
-        board_core::file_store::history::ParseMode::NewInput,
+        board_core::business::store::history::ParseMode::NewInput,
     );
-    let fixed = board_core::file_store::history::compose_task(
+    let fixed = board_core::business::store::history::compose_task(
         BODY,
         &input.body,
         Some(&input.acceptance),
@@ -1869,7 +1869,7 @@ fn a_task_md_with_a_missing_heading_is_reported_in_problems_until_it_is_fixed() 
 
 #[test]
 fn the_summary_lists_each_epic_and_its_detail_has_the_document() {
-    use board_core::file_store::model::NewEpic;
+    use board_core::business::store::model::NewEpic;
     let home = board_home();
     let project = main_id(home.path());
     store_in(home.path())
@@ -1923,7 +1923,7 @@ fn the_summary_lists_each_epic_and_its_detail_has_the_document() {
     assert_eq!(detail.status, 200, "{}", detail.body);
     assert_eq!(
         detail_lines::document(&detail.body),
-        board_core::file_store::validate::document_template()
+        board_core::business::store::validate::document_template()
     );
     let attachments = detail_lines::lines(&detail.body)
         .into_iter()
@@ -2007,13 +2007,13 @@ fn archive_done_refuses_empty_and_repeated_lists_and_changed_targets_and_resends
     assert!(body["tasks"][0]["archivedAt"].is_string());
 }
 
-fn two_choices() -> Vec<board_core::file_store::model::Choice> {
+fn two_choices() -> Vec<board_core::business::store::model::Choice> {
     vec![
-        board_core::file_store::model::Choice {
+        board_core::business::store::model::Choice {
             id: "a".into(),
             label: "Plan A".into(),
         },
-        board_core::file_store::model::Choice {
+        board_core::business::store::model::Choice {
             id: "b".into(),
             label: "Plan B".into(),
         },
@@ -2053,8 +2053,8 @@ fn a_write_with_a_token_from_an_earlier_server_asks_for_a_reload() {
 
 #[test]
 fn the_summary_counts_each_epic_tasks_by_lane_with_archived_counted_once() {
-    use board_core::file_store::model::NewEpic;
-    use board_core::file_store::validate::EpicId;
+    use board_core::business::store::model::NewEpic;
+    use board_core::business::store::validate::EpicId;
     let home = board_home();
     let project = main_id(home.path());
     let store = store_in(home.path());
@@ -2249,8 +2249,8 @@ fn archive_api_cursor_survives_an_archive_and_a_restore_between_pages() {
 
 #[test]
 fn archive_api_returns_only_the_epics_of_the_rows_on_the_page() {
-    use board_core::file_store::model::NewEpic;
-    use board_core::file_store::validate::EpicId;
+    use board_core::business::store::model::NewEpic;
+    use board_core::business::store::validate::EpicId;
     let home = board_home();
     let project = main_id(home.path());
     let store = store_in(home.path());

@@ -111,7 +111,7 @@ pub(crate) async fn epic_run_log(
         Ok(id) => id,
         Err(error) => return runtime_error_response(&error),
     };
-    let epic = match crate::file_store::validate::EpicId::normalize(&raw_epic) {
+    let epic = match crate::business::store::validate::EpicId::normalize(&raw_epic) {
         Ok(epic) => epic,
         Err(error) => return runtime_error_response(&error),
     };

@@ -11,10 +11,10 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::{Duration, Instant};
 
+use board_core::business::store::model::NewEpic;
+use board_core::business::store::validate::EpicId;
+use board_core::business::store::{AgentRoles, FileStore};
 use board_core::domain::{Actor, Assignee, NewTask, ProjectId};
-use board_core::file_store::model::NewEpic;
-use board_core::file_store::validate::EpicId;
-use board_core::file_store::{AgentRoles, FileStore};
 use chrono::Utc;
 use common::Running;
 use serde_json::{Value, json};
@@ -199,7 +199,7 @@ impl Board {
     }
 
     /// Waits until the board raised its question for the epic, and returns the question.
-    fn wait_for_question(&self) -> board_core::file_store::qa::QuestionView {
+    fn wait_for_question(&self) -> board_core::business::decisions::record::QuestionView {
         self.wait_for("the board to raise its question", |b| {
             b.store.question(&b.project, "Q-1").is_ok()
         });

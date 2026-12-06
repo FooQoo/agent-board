@@ -20,10 +20,10 @@ use std::sync::mpsc;
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
+use board_core::business::store::FileStore;
+use board_core::business::store::watch::WatchMode;
 use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState};
 use board_core::error::CliError;
-use board_core::file_store::FileStore;
-use board_core::file_store::watch::WatchMode;
 use board_core::server::{ServeConfig, run_until_in};
 use chrono::{DateTime, TimeZone, Utc};
 use serde_json::{Value, json};
@@ -52,7 +52,7 @@ fn record_final(store: &FileStore, project: &ProjectId, id: i64) {
         .add_result(
             project,
             id,
-            board_core::file_store::ResultInput {
+            board_core::business::results::ResultInput {
                 kind: board_core::domain::ResultKind::Final,
                 title: None,
                 summary: "The work is finished.".into(),
@@ -84,15 +84,15 @@ fn body_of(count: usize) -> String {
 
 fn replace_task_body_preserving_history(path: &Path, description: &str) {
     let current = std::fs::read_to_string(path).unwrap();
-    let stored = board_core::file_store::history::parse_task(
+    let stored = board_core::business::store::history::parse_task(
         &current,
-        board_core::file_store::history::ParseMode::Stored,
+        board_core::business::store::history::ParseMode::Stored,
     );
-    let input = board_core::file_store::history::parse_task(
+    let input = board_core::business::store::history::parse_task(
         description,
-        board_core::file_store::history::ParseMode::NewInput,
+        board_core::business::store::history::ParseMode::NewInput,
     );
-    let next = board_core::file_store::history::compose_task(
+    let next = board_core::business::store::history::compose_task(
         description,
         &input.body,
         Some(&input.acceptance),
@@ -1091,7 +1091,7 @@ fn a_busy_database_is_503() {
     let server = Running::start(home.path());
     let project_dir = home.path().join("shared/projects").join(a.as_str());
     let _held = board_core::foundation::lock::WriteLock::acquire(
-        &board_core::file_store::layout::write_lock(&project_dir),
+        &board_core::business::store::layout::write_lock(&project_dir),
     )
     .unwrap();
     let reply = server.write(
@@ -1727,13 +1727,13 @@ fn the_page_carries_a_content_security_policy_and_no_referrer() {
     }
 }
 
-fn two_choices() -> Vec<board_core::file_store::model::Choice> {
+fn two_choices() -> Vec<board_core::business::store::model::Choice> {
     vec![
-        board_core::file_store::model::Choice {
+        board_core::business::store::model::Choice {
             id: "a".into(),
             label: "Plan A".into(),
         },
-        board_core::file_store::model::Choice {
+        board_core::business::store::model::Choice {
             id: "b".into(),
             label: "Plan B".into(),
         },

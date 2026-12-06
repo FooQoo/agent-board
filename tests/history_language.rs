@@ -2,8 +2,8 @@ mod common;
 #[path = "support/qa.rs"]
 mod qa;
 
+use board_core::business::store::{FileStore, history_language::HistoryLanguage};
 use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, RunState};
-use board_core::file_store::{FileStore, history_language::HistoryLanguage};
 use chrono::Utc;
 
 fn new_task(body: &str) -> NewTask {
@@ -133,8 +133,8 @@ fn japanese_body_localizes_generated_operations_and_preserves_authored_reasons()
         discarded.history.last().unwrap().reason,
         "下書きの変更を破棄しました。"
     );
-    use board_core::file_store::model::NewEpic;
-    use board_core::file_store::validate::EpicId;
+    use board_core::business::store::model::NewEpic;
+    use board_core::business::store::validate::EpicId;
     store
         .create_epic(
             &project,

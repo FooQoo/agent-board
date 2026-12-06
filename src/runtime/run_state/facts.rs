@@ -6,9 +6,9 @@ use std::path::Path;
 use rusqlite::{Connection, OpenFlags};
 use serde::Serialize;
 
+use crate::business::store::FileStore;
 use crate::domain::{ProjectId, RunFacts};
 use crate::error::CliError;
-use crate::file_store::FileStore;
 
 /// A card: its project and number.
 pub type CardKey = (String, i64);
@@ -165,7 +165,7 @@ pub fn run_of_card<'a>(
     facts: &'a HashMap<CardKey, RunFacts>,
     epics: &HashMap<EpicKey, i64>,
     project: &str,
-    task: &crate::file_store::model::TaskView,
+    task: &crate::business::store::model::TaskView,
 ) -> Option<&'a RunFacts> {
     let own = facts.get(&(project.to_owned(), task.id));
     let epic = task

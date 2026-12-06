@@ -1,6 +1,6 @@
 use super::*;
-use crate::file_store::FileStore;
-use crate::progress::nudge::test_support::{Scenario, call, progress_with};
+use crate::business::progress::nudge::test_support::{Scenario, call, progress_with};
+use crate::business::store::FileStore;
 
 fn decide_for(scenario: &Scenario) -> Option<String> {
     decide(&scenario.facts(), RULES)
@@ -70,7 +70,7 @@ fn an_active_stop_hook_never_blocks() {
     assert!(run(&input(true), &shared, &project, None).is_none());
 }
 
-fn ja(mut progress: crate::progress::Progress) -> crate::progress::Progress {
+fn ja(mut progress: crate::business::progress::Progress) -> crate::business::progress::Progress {
     progress.locale = Some("ja".into());
     progress
 }
@@ -109,7 +109,7 @@ fn commands_stay_verbatim_in_every_japanese_rule_text() {
     assert!(r.contains("`agboard message wait <Q-id>`"));
     let edited = Scenario::turn(
         "終わりました。",
-        vec![crate::progress::nudge::test_support::write_call(
+        vec![crate::business::progress::nudge::test_support::write_call(
             "/work/src/a.rs",
         )],
         Some(ja(progress_with(false, &[]))),

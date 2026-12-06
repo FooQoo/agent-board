@@ -8,10 +8,11 @@ use axum::response::Response;
 
 use super::multipart::parse_multipart;
 use super::parse_task_id;
+use crate::business::store::DraftSave;
+use crate::business::store::model::AttachmentOwner;
+use crate::business::store::model::SimpleRequestInput;
+use crate::business::tasks::ImageChanges;
 use crate::domain::{Actor, Changed, NewTask, validate_attachment};
-use crate::file_store::model::AttachmentOwner;
-use crate::file_store::model::SimpleRequestInput;
-use crate::file_store::{DraftSave, ImageChanges};
 use crate::server::AppState;
 use crate::server::response::{error_response, json_response, runtime_error_response};
 use crate::server::store::{parse_project_id, refresh_index, with_request_files};
@@ -233,7 +234,7 @@ pub(super) async fn create_task_multipart(
         let now = crate::clock::now();
         let task = store.create_task_with(
             &project_id,
-            crate::file_store::TaskCreate {
+            crate::business::tasks::TaskCreate {
                 task: NewTask {
                     title,
                     description,

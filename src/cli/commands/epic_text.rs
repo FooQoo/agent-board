@@ -1,10 +1,10 @@
 //! Helpers of `epic`: the language check of an agent's text and the parsing of list options.
 
+use crate::business::store::validate::EpicId;
 use crate::cli::Context;
 use crate::cli::args::{EpicAddArgs, EpicEditArgs};
 use crate::domain::Actor;
 use crate::error::CliError;
-use crate::file_store::validate::EpicId;
 
 pub(super) fn check_add(ctx: &Context, args: &EpicAddArgs) -> Result<(), CliError> {
     if args.actor.actor() == Actor::Ai {

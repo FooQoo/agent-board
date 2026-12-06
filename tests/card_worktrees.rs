@@ -9,8 +9,8 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::{Duration, Instant};
 
+use board_core::business::store::FileStore;
 use board_core::domain::{Actor, Assignee, NewTask, ProjectId};
-use board_core::file_store::FileStore;
 use board_core::runtime::worktree::State;
 use board_core::runtime::{RuntimeStore, folders};
 use chrono::Utc;
@@ -87,7 +87,7 @@ impl Board {
             .register_agent(
                 &project,
                 "Coder",
-                board_core::file_store::AgentRoles::NONE,
+                board_core::business::store::AgentRoles::NONE,
                 Some("claude-code"),
                 Utc::now(),
             )
@@ -246,7 +246,8 @@ fn two_cards_of_a_git_project_run_in_their_own_worktrees_at_once() {
         String::from_utf8_lossy(&listed.stderr)
     );
     let (_, workspace) =
-        board_core::file_store::bindings::resolve_project(&board.store, &board.project).unwrap();
+        board_core::business::store::bindings::resolve_project(&board.store, &board.project)
+            .unwrap();
     assert_eq!(workspace, board.repo);
     board.release(1);
     board.release(2);

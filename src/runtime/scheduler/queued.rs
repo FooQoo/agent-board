@@ -5,8 +5,8 @@ use std::path::Path;
 use std::str::FromStr;
 
 use super::{Provider, RuntimeRunner, SchedulerStore};
+use crate::business::store::FileStore;
 use crate::domain::ProjectId;
-use crate::file_store::FileStore;
 use crate::runtime::run_end::fate_of_read;
 use crate::runtime::worktree::CardFate;
 use crate::runtime::{WorkId, is_run_key};
@@ -126,7 +126,7 @@ mod tests {
     use std::fs;
     use std::path::PathBuf;
 
-    use crate::file_store::AgentRoles;
+    use crate::business::store::AgentRoles;
     use crate::runtime::scheduler::AgentLimit;
 
     use super::*;

@@ -15,7 +15,7 @@ const PREFS: &str =
 fn board() -> (TempDir, std::path::PathBuf) {
     let home = tempdir().unwrap();
     let shared = home.path().join("shared");
-    board_core::file_store::FileStore::open(&shared)
+    board_core::business::store::FileStore::open(&shared)
         .create_project("Agent Board", chrono::Utc::now())
         .unwrap();
     (home, shared)

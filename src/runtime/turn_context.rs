@@ -55,7 +55,7 @@ impl BoardTurn {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::file_store::FileStore;
+    use crate::business::store::FileStore;
 
     fn turn(shared: &std::path::Path, project: &str, task_id: Option<i64>) -> BoardTurn {
         BoardTurn {

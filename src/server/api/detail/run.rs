@@ -6,11 +6,11 @@
 //! not from the files: reading them takes the project's lock and parses every task, which kept a
 //! large project's preview waiting for a second.
 
+use crate::business::store::FileStore;
+use crate::business::store::model::TaskView;
+use crate::business::store::reader::ProjectSnapshot;
+use crate::business::store::validate::EpicId;
 use crate::domain::{Assignee, Column};
-use crate::file_store::FileStore;
-use crate::file_store::model::TaskView;
-use crate::file_store::reader::ProjectSnapshot;
-use crate::file_store::validate::EpicId;
 use crate::server::AppState;
 use crate::server::contracts::detail::DetailEvent;
 

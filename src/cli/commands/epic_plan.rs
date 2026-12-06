@@ -2,12 +2,12 @@
 
 use serde_json::json;
 
+use crate::business::store::validate::EpicId;
+use crate::business::versions::EpicVersionScope;
 use crate::cli::args::EpicPlanArgs;
 use crate::cli::{Context, Outcome};
 use crate::domain::Actor;
 use crate::error::CliError;
-use crate::file_store::EpicVersionScope;
-use crate::file_store::validate::EpicId;
 
 /// Plan every card of an epic for one version. The command always acts as an agent: it skips
 /// archived cards, cards a person is drafting, and Done cards, which shipped.

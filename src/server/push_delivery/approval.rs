@@ -11,8 +11,8 @@ use std::time::Duration;
 
 use super::deliver::Dispatcher;
 use super::message::{Lang, Payload};
+use crate::business::store::FileStore;
 use crate::domain::ProjectId;
-use crate::file_store::FileStore;
 use crate::server::AppState;
 use crate::server::monitor_connection::contracts::PublicOrigin;
 
@@ -86,12 +86,13 @@ pub(in crate::server::push_delivery) fn start(weak: Weak<AppState>, dispatcher: 
             let now = (dispatcher.now)();
             let found = tokio::task::spawn_blocking(move || {
                 let store = FileStore::open(&shared);
-                let projects = std::fs::read_dir(crate::file_store::layout::projects_dir(&shared))
-                    .into_iter()
-                    .flatten()
-                    .flatten()
-                    .filter_map(|e| e.file_name().into_string().ok())
-                    .filter_map(|name| name.parse::<ProjectId>().ok());
+                let projects =
+                    std::fs::read_dir(crate::business::store::layout::projects_dir(&shared))
+                        .into_iter()
+                        .flatten()
+                        .flatten()
+                        .filter_map(|e| e.file_name().into_string().ok())
+                        .filter_map(|name| name.parse::<ProjectId>().ok());
                 projects
                     .flat_map(|id| {
                         let name = id.to_string();
@@ -115,7 +116,7 @@ pub(in crate::server::push_delivery) fn start(weak: Weak<AppState>, dispatcher: 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::file_store::qa::{Approval, ApprovalKind};
+    use crate::business::decisions::record::{Approval, ApprovalKind};
 
     const PROJECT: &str = "0123456789abcdef0123456789abcdef";
 

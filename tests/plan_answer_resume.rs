@@ -9,7 +9,7 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-use board_core::file_store::FileStore;
+use board_core::business::store::FileStore;
 use common::{Running, demo_project, json_ok};
 use serde_json::{Value, json};
 

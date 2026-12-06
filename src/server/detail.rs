@@ -7,15 +7,15 @@ use std::path::{Path, PathBuf};
 
 mod refs;
 
+pub use crate::business::store::detail_version::{epic_version, task_versions};
+use crate::business::store::frontmatter::AcceptanceItem;
+use crate::business::store::model::HistoryRecord;
+use crate::business::store::reader::ProjectSnapshot;
+use crate::business::store::validate::EpicId;
+use crate::business::store::{image_size, layout};
 use crate::clock::format_utc;
 use crate::domain::Attachment;
 use crate::error::CliError;
-pub use crate::file_store::detail_version::{epic_version, task_versions};
-use crate::file_store::frontmatter::AcceptanceItem;
-use crate::file_store::model::HistoryRecord;
-use crate::file_store::reader::ProjectSnapshot;
-use crate::file_store::validate::EpicId;
-use crate::file_store::{image_size, layout};
 use crate::foundation::text::markdown_blocks::{self, BlockKind as SplitKind};
 use crate::server::contracts::Version;
 use crate::server::contracts::detail::{

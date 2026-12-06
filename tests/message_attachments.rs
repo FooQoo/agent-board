@@ -4,7 +4,8 @@
 
 mod common;
 
-use board_core::file_store::{FileStore, RequestImage, SendRequestInput};
+use board_core::business::decisions::{RequestImage, SendRequestInput};
+use board_core::business::store::FileStore;
 use chrono::{TimeZone, Utc};
 use common::{Running, png};
 

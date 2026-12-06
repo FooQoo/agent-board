@@ -70,7 +70,7 @@ fn only_the_save_entry_reaches_the_journals() {
             "save_batch_locked(",
             "save_batch_reporting(",
         ],
-        &["file_store/transaction", "file_store/ops/save"],
+        &["business/store/transaction", "business/store/ops/save"],
     );
     assert!(found.is_empty(), "call the save entry instead: {found:?}");
 }
@@ -79,35 +79,48 @@ fn only_the_save_entry_reaches_the_journals() {
 fn operations_write_files_only_where_the_table_allows() {
     // The task pair, task folders, agents.json, and connections.json have their own entries;
     // these files write only the files named beside them.
-    let found = offenders(
-        "file_store/ops",
-        &[
-            "write_atomic(",
-            "write_json(",
-            "fs::write(",
-            "fs::rename(",
-            "remove_dir_all(",
-        ],
-        &[
-            "file_store/ops/save/",
-            // project.json
-            "file_store/ops/mod.rs",
-            // agents.json and connections.json
-            "file_store/ops/assignment/store.rs",
-            // EPIC.md, epic.json, and epic folders
-            "file_store/ops/epic.rs",
-            "file_store/ops/epic/",
-            // task images
-            "file_store/ops/attachment.rs",
-            // message folders and their images
-            "file_store/ops/qa/send.rs",
-            "file_store/ops/qa/ask.rs",
-            "file_store/ops/qa/answer_images.rs",
-            "file_store/ops/qa/migrate.rs",
-            // the release notes document
-            "file_store/ops/release_doc.rs",
-        ],
-    );
+    let found: Vec<_> = [
+        "business/store/ops",
+        "business/tasks",
+        "business/epics",
+        "business/decisions",
+        "business/results",
+        "business/completion",
+        "business/versions",
+    ]
+    .into_iter()
+    .flat_map(|dir| {
+        offenders(
+            dir,
+            &[
+                "write_atomic(",
+                "write_json(",
+                "fs::write(",
+                "fs::rename(",
+                "remove_dir_all(",
+            ],
+            &[
+                // the message files themselves, read and written by their own store
+                "business/decisions/record/",
+                "business/store/ops/save/",
+                // project.json
+                "business/store/ops/mod.rs",
+                // agents.json and connections.json
+                "business/store/ops/assignment/store.rs",
+                // EPIC.md, epic.json, and epic folders
+                "business/epics/",
+                // task images
+                "business/store/ops/attachment.rs",
+                // message folders and their images
+                "business/decisions/send.rs",
+                "business/decisions/ask.rs",
+                "business/decisions/answer_images.rs",
+                // the release notes document
+                "business/versions/release_doc.rs",
+            ],
+        )
+    })
+    .collect();
     assert!(found.is_empty(), "use the save entry for these: {found:?}");
 }
 

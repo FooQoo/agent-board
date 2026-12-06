@@ -1,4 +1,4 @@
-//! The periodic summaries of a project: list and dismiss (see `file_store::notify`). The write
+//! The periodic summaries of a project: list and dismiss (see `business::store::notify`). The write
 //! guard in `api` checks the change first. The files change on disk, and the watcher announces it
 //! as a change of the project's messages, so no reload is queued here.
 

@@ -7,7 +7,7 @@ use serde::Serialize;
 use sha2::{Digest, Sha256};
 
 use super::{RuntimeError, RuntimeStore, WorkId};
-use crate::file_store::io::sync_dir;
+use crate::business::store::io::sync_dir;
 
 const STAGING_PREFIX: &str = ".stage-";
 

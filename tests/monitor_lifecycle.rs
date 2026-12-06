@@ -19,7 +19,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
-use board_core::file_store::FileStore;
+use board_core::business::store::FileStore;
 use serde_json::{Value, json};
 use support::home;
 

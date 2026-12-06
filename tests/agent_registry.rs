@@ -3,11 +3,11 @@
 //! takes an agent over, and a running task returns to waiting when its connection ends or goes
 //! quiet.
 
-use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState};
-use board_core::error::CliError;
-use board_core::file_store::{
+use board_core::business::store::{
     AgentRoles, ConnectionRole, FileStore, NewOrchestrator, STALE_RUN_SECONDS,
 };
+use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState};
+use board_core::error::CliError;
 use chrono::{DateTime, Duration, TimeZone, Utc};
 
 #[path = "support/qa.rs"]
@@ -707,7 +707,8 @@ fn an_answer_does_not_resume_a_card_on_a_stale_connection() {
     let secret = fx.connect("A-1", t0()).unwrap();
     let id = fx.paused_on_an_answered_question(&secret);
     // The connection shows no activity for longer than the stale limit.
-    let late = t0() + chrono::Duration::seconds(board_core::file_store::STALE_RUN_SECONDS + 60);
+    let late =
+        t0() + chrono::Duration::seconds(board_core::business::store::STALE_RUN_SECONDS + 60);
     fx.store
         .accept_message(&fx.project, "Q-1", Actor::Ai, late)
         .unwrap();
@@ -764,7 +765,7 @@ fn a_task_resolves_to_the_tool_of_its_agent() {
 
 // A running AI task whose history went quiet for 60 minutes returns to waiting (idle run).
 
-const IDLE: i64 = board_core::file_store::IDLE_RUN_MINUTES;
+const IDLE: i64 = board_core::business::store::IDLE_RUN_MINUTES;
 
 impl Fx {
     fn running_task(&self) -> (i64, String) {
@@ -1097,7 +1098,7 @@ fn agents_json(fx: &Fx) -> std::path::PathBuf {
 
 #[test]
 fn the_first_live_agent_with_a_role_takes_it_and_nothing_is_stored() {
-    use board_core::file_store::AgentRole;
+    use board_core::business::store::AgentRole;
     let fx = fx();
     let none = fx
         .store
@@ -1116,7 +1117,7 @@ fn the_first_live_agent_with_a_role_takes_it_and_nothing_is_stored() {
         picked(&fx),
         (Some(planner.id.clone()), Some(both.id.clone()))
     );
-    let file = || -> board_core::file_store::AgentsFile {
+    let file = || -> board_core::business::store::AgentsFile {
         serde_json::from_str(&std::fs::read_to_string(agents_json(&fx)).unwrap()).unwrap()
     };
     assert_eq!(
@@ -1151,7 +1152,7 @@ fn the_first_live_agent_with_a_role_takes_it_and_nothing_is_stored() {
 
 #[test]
 fn any_role_can_be_taken_from_any_agent_and_any_agent_can_be_deleted() {
-    use board_core::file_store::AgentRole;
+    use board_core::business::store::AgentRole;
     let fx = fx();
     let first = fx
         .store
@@ -1202,7 +1203,7 @@ fn any_role_can_be_taken_from_any_agent_and_any_agent_can_be_deleted() {
         .archive_agent(&fx.project, &other.id, t0())
         .unwrap();
     assert_eq!(picked(&fx), (None, None));
-    let file: board_core::file_store::AgentsFile =
+    let file: board_core::business::store::AgentsFile =
         serde_json::from_str(&std::fs::read_to_string(agents_json(&fx)).unwrap()).unwrap();
     assert!(matches!(
         file.agent_for_role(AgentRole::Planning, None),
@@ -1222,14 +1223,14 @@ fn a_card_without_an_agent_runs_with_the_first_execution_agent_and_an_assigned_c
         .register_agent(&fx.project, "Runner", EXECUTION, None, t0())
         .unwrap();
     // A card file that names no agent.
-    let dir = board_core::file_store::layout::task_dir(
+    let dir = board_core::business::store::layout::task_dir(
         &fx._root
             .path()
             .join("shared/projects")
             .join(fx.project.as_str()),
         loose,
     );
-    let path = board_core::file_store::layout::task_json(&dir);
+    let path = board_core::business::store::layout::task_json(&dir);
     let mut task: serde_json::Value =
         serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
     task.as_object_mut().unwrap().remove("agentId");
@@ -1276,7 +1277,7 @@ fn a_card_without_an_agent_runs_with_the_first_execution_agent_and_an_assigned_c
 
 #[test]
 fn a_project_without_an_agent_with_the_planning_role_has_no_planner() {
-    use board_core::file_store::PlanningAgent;
+    use board_core::business::store::PlanningAgent;
     let fx = fx();
     fx.store
         .register_agent(&fx.project, "Runner", EXECUTION, Some("codex"), t0())

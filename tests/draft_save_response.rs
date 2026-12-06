@@ -1,7 +1,7 @@
 //! A draft save answers with the TASK.md text it committed, finalization event included.
 
+use board_core::business::store::{DraftSave, FileStore};
 use board_core::domain::{Actor, Assignee, Draft, NewTask};
-use board_core::file_store::{DraftSave, FileStore};
 use chrono::{TimeZone, Utc};
 
 fn now() -> chrono::DateTime<Utc> {

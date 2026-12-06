@@ -2,10 +2,11 @@
 //! session, three open in a project, expiry after ten minutes, a refusal stored withdrawn, and
 //! that no answer path of the store approves.
 
+use board_core::business::decisions::AnswerItem;
+use board_core::business::decisions::record::{AnswerVia, Approval, ApprovalKind, MessageState};
+use board_core::business::store::FileStore;
 use board_core::domain::{Actor, ProjectId};
 use board_core::error::CliError;
-use board_core::file_store::qa::{AnswerVia, Approval, ApprovalKind, MessageState};
-use board_core::file_store::{AnswerItem, FileStore};
 use chrono::{DateTime, Duration, TimeZone, Utc};
 use tempfile::{TempDir, tempdir};
 

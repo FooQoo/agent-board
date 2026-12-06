@@ -10,8 +10,8 @@ use serde::{Deserialize, Deserializer};
 
 use super::epics::parse_epic_id;
 use super::parse_task_id;
+use crate::business::versions::{EpicVersionScope, VersionChoice};
 use crate::error::CliError;
-use crate::file_store::{EpicVersionScope, VersionChoice};
 use crate::server::AppState;
 use crate::server::request::StrictJson;
 use crate::server::response::{cli_error_with, json_response, runtime_error_response};

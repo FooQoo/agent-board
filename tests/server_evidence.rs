@@ -5,8 +5,8 @@ mod common;
 
 use std::path::Path;
 
+use board_core::business::store::FileStore;
 use board_core::domain::ProjectId;
-use board_core::file_store::FileStore;
 use common::{Running, demo_project, json_error, json_ok, multipart, png, run_cli};
 use serde_json::{Value, json};
 

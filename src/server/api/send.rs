@@ -13,9 +13,9 @@ use serde::Deserialize;
 
 use super::epics::parse_epic_id;
 use super::parse_task_id;
+use crate::business::tasks::GroupSent;
 use crate::domain::{Actor, ChangeContext, Changed};
 use crate::error::CliError;
-use crate::file_store::GroupSent;
 use crate::server::AppState;
 use crate::server::request::StrictJson;
 use crate::server::response::{json_response, runtime_error_response};

@@ -9,8 +9,8 @@ mod qa;
 
 use std::path::PathBuf;
 
+use board_core::business::store::FileStore;
 use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState};
-use board_core::file_store::FileStore;
 use chrono::{TimeZone, Utc};
 
 fn now() -> chrono::DateTime<Utc> {
@@ -65,14 +65,14 @@ impl Fx {
 
     fn next(&self) -> Vec<i64> {
         let snapshot = self.store.board(&self.project).unwrap();
-        let table = board_core::progress::build(&snapshot, &self.shared, now());
+        let table = board_core::business::progress::build(&snapshot, &self.shared, now());
         table.next_tasks.iter().map(|t| t.id).collect()
     }
 
     fn start_reminders(&self) -> Vec<Option<i64>> {
         let snapshot = self.store.board(&self.project).unwrap();
-        let table = board_core::progress::build(&snapshot, &self.shared, now());
-        board_core::progress::nudge::state_reminders(&table, now(), false)
+        let table = board_core::business::progress::build(&snapshot, &self.shared, now());
+        board_core::business::progress::nudge::state_reminders(&table, now(), false)
             .into_iter()
             .filter(|r| r.rule == "next-task")
             .map(|r| r.task_id)

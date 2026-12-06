@@ -78,7 +78,7 @@ pub fn spawn_sweeps(
                 let runner = RuntimeRunner::new(&rt.store, &rt.scheduler, ad.as_ref());
                 match runner.reconcile() {
                     Ok(report) => rt.end_stopped_runs(
-                        &crate::file_store::FileStore::open(&shared),
+                        &crate::business::store::FileStore::open(&shared),
                         &report.stopped,
                     ),
                     Err(error) => eprintln!("scheduler: reconcile failed: {error}"),

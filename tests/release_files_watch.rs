@@ -6,11 +6,11 @@ use std::path::PathBuf;
 use std::sync::{Arc, RwLock};
 use std::time::Duration;
 
+use board_core::business::store::FileStore;
+use board_core::business::store::index::{ProjectEntry, ProjectIndex};
+use board_core::business::store::projection::ChangeSet;
+use board_core::business::store::watch::Watch;
 use board_core::domain::{Actor, Assignee, NewTask, ProjectId};
-use board_core::file_store::FileStore;
-use board_core::file_store::index::{ProjectEntry, ProjectIndex};
-use board_core::file_store::projection::ChangeSet;
-use board_core::file_store::watch::Watch;
 use chrono::{TimeZone, Utc};
 use tokio::sync::broadcast;
 

@@ -9,8 +9,8 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
+use board_core::business::store::FileStore;
 use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
-use board_core::file_store::FileStore;
 use chrono::Utc;
 use common::Running;
 use serde_json::Value;
@@ -73,7 +73,7 @@ impl Board {
             .register_agent(
                 &project,
                 "Coder",
-                board_core::file_store::AgentRoles::NONE,
+                board_core::business::store::AgentRoles::NONE,
                 Some("claude-code"),
                 Utc::now(),
             )

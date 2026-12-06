@@ -6,13 +6,13 @@ use serde_json::{Value, json};
 
 use super::multipart::Multipart;
 use super::{Printed, answer_text, data_dir, ensure_serving, finish};
+use crate::business::decisions::RequestImage;
+use crate::business::decisions::record::QuestionStatus;
 use crate::cli::args::{AnswerViaArg, MessageAnswerArgs, read_reason};
 use crate::cli::commands::local_http::{self, LocalRequest};
 use crate::cli::run::write_text;
 use crate::cli::{Context, Env, errors, output};
 use crate::error::CliError;
-use crate::file_store::RequestImage;
-use crate::file_store::qa::QuestionStatus;
 
 /// How long the board may take to save the answers and run what follows them.
 const CALL_TIMEOUT: Duration = Duration::from_secs(90);

@@ -1,5 +1,5 @@
 //! The project a folder works on, worktrees included. A folder a person bound is in
-//! `bindings.json` (`file_store::bindings`); a card's git worktree belongs to the card's project
+//! `bindings.json` (`business::store::bindings`); a card's git worktree belongs to the card's project
 //! for as long as its row in `agboard.db` says the worktree exists, so the hook and the
 //! `agboard` command find the project from inside it. Nothing about a worktree is stored twice:
 //! when a worktree is removed, however that happens, it stops resolving.
@@ -9,10 +9,10 @@ use std::path::Path;
 use rusqlite::Connection;
 
 use super::run_state::open_read_only;
+use crate::business::store::FileStore;
+use crate::business::store::bindings::{Binding, ResolvedBinding};
 use crate::domain::{ProjectId, ProjectMeta};
 use crate::error::CliError;
-use crate::file_store::FileStore;
-use crate::file_store::bindings::{Binding, ResolvedBinding};
 
 /// The binding that governs `start`, a card's worktree counted as a folder of its project
 /// (`FileStore::resolve_binding_among`).

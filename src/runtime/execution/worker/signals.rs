@@ -2,7 +2,7 @@
 //! a person asked to stop it.
 
 use super::CliProviderAdapter;
-use crate::file_store::FileStore;
+use crate::business::store::FileStore;
 use crate::runtime::scheduler::Claim;
 use crate::runtime::turn_context::BoardTurn;
 use crate::runtime::{BoardRunLink, SessionPhase, is_run_key};

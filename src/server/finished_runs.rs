@@ -9,7 +9,7 @@
 use std::time::Duration;
 
 use super::AppState;
-use crate::file_store::FileStore;
+use crate::business::store::FileStore;
 use crate::runtime::run_end::{Ended, card_fate, run_end_of};
 use crate::runtime::worktree::CardFate;
 
@@ -137,8 +137,8 @@ fn purge_deleted_owners(state: &AppState) {
         } else {
             // Only a card missing from a project that is there: a shared area that cannot be
             // read for a moment (an unmounted drive) must not look like every card deleted.
-            let dir = crate::file_store::layout::project_dir(&state.shared, &id);
-            dir.is_dir() && !crate::file_store::layout::task_dir(&dir, task).exists()
+            let dir = crate::business::store::layout::project_dir(&state.shared, &id);
+            dir.is_dir() && !crate::business::store::layout::task_dir(&dir, task).exists()
         };
         if !deleted {
             continue;

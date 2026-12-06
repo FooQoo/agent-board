@@ -8,7 +8,7 @@ pub(crate) use super::hook_output::output;
 
 use super::hook_state::{self, SessionState};
 use crate::runtime::board_context::{Context, Failure, error_context, progress_context};
-use crate::{domain::ProjectId, progress::Include};
+use crate::{business::progress::Include, domain::ProjectId};
 
 /// Run the hook for an explicitly named project, or infer it from the nearest
 /// registered ancestor of the `cwd` supplied in the hook input. When the input

@@ -6,9 +6,9 @@ use std::sync::{Arc, Weak};
 use chrono::{DateTime, Utc};
 
 use super::{CHECK_EVERY, Schedule, record_from_files};
+use crate::business::store::FileStore;
+use crate::business::store::notify::Summary;
 use crate::domain::ProjectId;
-use crate::file_store::FileStore;
-use crate::file_store::notify::Summary;
 use crate::server::AppState;
 use crate::server::push_delivery::deliver::Dispatcher;
 

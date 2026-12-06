@@ -1,10 +1,10 @@
 //! An AI card needs an acceptance condition before it leaves the Backlog or starts, and gets a
 //! default final result plan when it has none. A person's card needs neither.
 
+use board_core::business::store::FileStore;
+use board_core::business::store::model::NewEpic;
 use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
 use board_core::error::CliError;
-use board_core::file_store::FileStore;
-use board_core::file_store::model::NewEpic;
 use chrono::{TimeZone, Utc};
 
 const WITH_CONDITION: &str =

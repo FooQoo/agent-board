@@ -5,10 +5,10 @@
 
 mod common;
 
+use board_core::business::store::model::NewEpic;
+use board_core::business::store::validate::EpicId;
+use board_core::business::store::{AgentRoles, FileStore};
 use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
-use board_core::file_store::model::NewEpic;
-use board_core::file_store::validate::EpicId;
-use board_core::file_store::{AgentRoles, FileStore};
 use board_core::server::contracts::{DetailEvent, StreamValidator};
 use chrono::Utc;
 use common::Running;

@@ -149,7 +149,7 @@ agboard --project "My project" mode auto                                  # 手�
 agboard --project "My project" decision add 1 \
   --question "古い行を削除するか残すか" --choice "残して移行する" \
   --reason "削除は元に戻せないため" --decided-by subagent:reviewer \
-  --basis "src/file_store/ops/task.rs" --basis "Q-12"
+  --basis "src/business/tasks/mod.rs" --basis "Q-12"
 ```
 
 `--decided-by`は`subagent:NAME`の形で指定し、`--basis`は必須です。判断の根拠にしたコードのパス、ドキュメント、過去の質問（`Q-<n>`）をそれぞれ書きます。履歴に1件、`スリープモード中にsubagent:reviewerが判断しました。質問: ... 選んだ案: ... 理由: ... 根拠: ...`が追加され、カードの履歴で、何を・誰が・なぜ・何を根拠に決めたかを確認できます。モードはプロジェクトごとに保存され、`agboard progress --json`の`mode`に出ます。

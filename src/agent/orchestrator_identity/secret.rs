@@ -4,8 +4,10 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use super::{Identity, SECRET_PREFIX, new_secret};
+use crate::business::store::session_secret::{
+    SECRETS_DIR, fingerprint_tag, orchestrator_secret_path,
+};
 use crate::error::{CliError, FileAction};
-use crate::file_store::session_secret::{SECRETS_DIR, fingerprint_tag, orchestrator_secret_path};
 use crate::foundation::process::{self, Inspected};
 
 fn secret_path(data_dir: &Path, identity: &Identity) -> PathBuf {
