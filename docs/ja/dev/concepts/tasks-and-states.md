@@ -147,7 +147,7 @@ Summary と`agboard`のタスクには`runState`（`state`、`reason`、名前�
 
 ## 並び順と日時
 
-- PCのカンバンとCLIでは、未着手と進行中はpositionの昇順、Doneはpositionの降順です。モバイルのDone一覧は`taskStatusChangedAt`の新しい順です。完了順を履歴から推測しません。APIの`tasks`はID順で、画面が表示用に並べ替えます。エピックはEPIC-ID順です。
+- PCのカンバン、スマホ画面、CLIのどれでも、バックログ・未着手・進行中はpositionの昇順、Doneはpositionの降順です。移動したカードは移動先のレーンの末尾に置くので、最後にDoneになったカードが一番上に来ます。web画面では、この規則とレーンの順を`web/src/shared/api/lanes.ts`の1か所に置いています。完了順を履歴から推測しません。APIの`tasks`はID順で、画面が表示用に並べ替えます。エピックはEPIC-ID順です。
 - 保存とJSONの日時は、厳密に`YYYY-MM-DDTHH:MM:SSZ`の形のUTC文字列です。時差表記（`+00:00`も）と小数秒は拒否します。表示は`MM/DD HH:mm`で、CLIは実行環境、画面はブラウザのローカル時刻を使います。
 
 ## Agent Boardの仕事の状態

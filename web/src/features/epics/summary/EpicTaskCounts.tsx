@@ -1,8 +1,9 @@
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/shared/ui/badge';
 import type { EpicTaskCounts as Counts } from '../../../shared/api/contracts';
+import { LANES } from '../../../shared/api/lanes';
 
-const GROUPS = ['backlog', 'todo', 'doing', 'done', 'archived'] as const;
+const GROUPS = [...LANES, 'archived'] as const;
 
 /**
  * The four counts of an epic, in lane order, each with its name. A count is never shown as zero when

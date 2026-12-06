@@ -148,7 +148,7 @@ A project lists versions as files and can name one of them as its release versio
 
 ## Ordering and time
 
-- On the desktop board and in the CLI, Todo and Doing sort by ascending position and Done by descending position. The mobile Done list sorts by `taskStatusChangedAt`, newest first. Completion order is never inferred from history. API `tasks` come in ID order; the UI sorts them for display. Epics sort by EPIC-ID.
+- On the desktop board, on the phone, and in the CLI, the Backlog, Todo, and Doing sort by ascending position and Done by descending position, so the card that reached Done last is on top (a move puts a card at the end of its new lane). The web UI keeps these rules in one place, `web/src/shared/api/lanes.ts`, with the lane order. Completion order is never inferred from history. API `tasks` come in ID order; the UI sorts them for display. Epics sort by EPIC-ID.
 - Stored and JSON times are UTC strings in exactly `YYYY-MM-DDTHH:MM:SSZ`; offsets (even `+00:00`) and fractional seconds are rejected. The CLI displays local time of the machine, the UI that of the browser, as `MM/DD HH:mm`.
 
 ## Agent Board work state

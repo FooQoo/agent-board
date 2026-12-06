@@ -58,7 +58,7 @@ export function SwipeableCard({
     return {
       id: target,
       target,
-      label: t('monitor.lanes.moveTask', { id: taskId, lane: t(`monitor.status.${target}`) }),
+      label: t('monitor.lanes.moveTask', { id: taskId, lane: t(`column.${target}`) }),
       icon: <Icon aria-hidden="true" />,
       onClick: () => onMove(target),
     };

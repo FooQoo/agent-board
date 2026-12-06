@@ -1,4 +1,5 @@
 import type { Board, Epic, EpicTaskCounts, Task } from '../../shared/api/contracts.ts';
+import { waitingForByTask } from './waitingFor.ts';
 import type {
   DetailEvent,
   DetailSection,
@@ -41,6 +42,7 @@ export function questionOf(task: Task): SummaryQuestion | null {
 }
 
 export function summaryOfBoard(board: Board): Summary {
+  const waiting = waitingForByTask(board.tasks, board.epics);
   const summary: Summary = {
     project: {
       id: board.project.id,
@@ -71,10 +73,14 @@ export function summaryOfBoard(board: Board): Summary {
         pendingRequestId: task.pendingRequestId,
         pendingReason: task.pendingReason,
         pendingChoices: task.pendingChoices,
+        // The sample data keeps no results: an Idle Todo card has not been started.
+        canReturnToBacklog: task.taskStatus === 'todo' && task.agentStatus === 'idle',
         taskStatusChangedAt: task.taskStatusChangedAt,
         agentStatusChangedAt: task.agentStatusChangedAt,
         detailVersions: { document: documentVersion(task), history: historyVersion(task) },
       };
+      const blocker = waiting.get(task.id);
+      if (blocker !== undefined) entry.waitingFor = blocker;
       const asked = questionOf(task);
       if (asked) {
         entry.questionIds = [asked.id];

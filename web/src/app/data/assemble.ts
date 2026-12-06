@@ -6,15 +6,14 @@ import type {
   Task,
   TaskSummary,
 } from '../../shared/api/contracts';
-import type {
-  Message,
-  Summary,
-  SummaryEpic,
-  SummaryProject,
-  SummaryTask,
+import {
+  type Message,
+  type Summary,
+  type SummaryEpic,
+  type SummaryProject,
+  toTaskSummary,
 } from '../../shared/data/api';
 import type { DocumentData } from '../../shared/data/core';
-import { waitingForByTask } from '../../features/epics/model/waitingFor';
 
 /**
  * What the app builds from the data layer. The list shows `TaskSummary` cards made from the
@@ -41,37 +40,6 @@ const refOf = (epic: SummaryEpic): EpicRef => ({
   color: epic.color,
 });
 
-/** A card from the Summary's task; the epic is resolved against the Summary's epics. */
-export function toTaskSummary(task: SummaryTask, epics: readonly SummaryEpic[]): TaskSummary {
-  const epic = task.epicId === null ? undefined : epics.find((item) => item.id === task.epicId);
-  const card: TaskSummary = {
-    id: task.id,
-    title: task.title,
-    assignee: task.assignee,
-    assignedAgent: task.assignedAgent,
-    taskStatus: task.taskStatus,
-    taskStatusChangedAt: task.taskStatusChangedAt,
-    position: task.position,
-    agentStatus: task.agentStatus,
-    runState: task.runState,
-    awaitingAnswer: task.awaitingAnswer,
-    agentStatusChangedAt: task.agentStatusChangedAt,
-    pendingReason: task.pendingReason,
-    pendingRequestId: task.pendingRequestId,
-    pendingChoices: task.pendingChoices,
-    openQuestionIds: task.openQuestionIds ?? [],
-    epic: epic ? refOf(epic) : null,
-    updatedAt: task.updatedAt,
-    createdAt: task.createdAt,
-    draft: task.draft,
-    externalEdit: task.externalEdit,
-    acceptance: { done: task.acceptance.done, total: task.acceptance.total },
-    acceptanceError: task.acceptanceError,
-    plannedVersion: task.plannedVersion,
-  };
-  return card;
-}
-
 /** An epic as the epic screens take it, with no document yet. */
 export function toEpic(epic: SummaryEpic): Epic {
   return {
@@ -90,15 +58,10 @@ export function toEpic(epic: SummaryEpic): Epic {
 export function toBoardView(summary: Summary): BoardView {
   const counts: Record<string, EpicTaskCounts> = {};
   for (const epic of summary.epics) counts[epic.id] = { ...epic.progress };
-  const cards = summary.tasks.map((task) => toTaskSummary(task, summary.epics));
-  const waiting = waitingForByTask(cards, summary.epics);
   return {
     project: summary.project,
     version: summary.version,
-    tasks: cards.map((card) => {
-      const blocker = waiting.get(card.id);
-      return blocker === undefined ? card : { ...card, waitingFor: blocker };
-    }),
+    tasks: summary.tasks.map((task) => toTaskSummary(task, summary.epics)),
     epics: summary.epics.map(toEpic),
     epicTaskCounts: counts,
     problems: summary.problems,

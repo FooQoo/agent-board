@@ -72,6 +72,7 @@ fn matches_etag(headers: &HeaderMap, etag: &str) -> bool {
 /// archived tasks are not in it. A card the board runs shows its derived state as its
 /// `agentStatus`, by the rule every reader applies (`domain::shown_state`).
 pub(crate) fn summary_of(projection: &Projection, states: &ProjectStates) -> Summary {
+    let blockers = super::epic_order::order_blockers(projection);
     Summary {
         project: SummaryProject {
             id: projection.project_id.clone(),
@@ -119,6 +120,13 @@ pub(crate) fn summary_of(projection: &Projection, states: &ProjectStates) -> Sum
                         .collect(),
                     question_ids: f.question_ids.clone(),
                     open_question_ids: f.open_question_ids.clone(),
+                    waiting_for: blockers.get(&f.id).copied(),
+                    // The same rule the move applies, on the same stored values.
+                    can_return_to_backlog: crate::domain::can_return_to_backlog(
+                        f.task_status,
+                        f.agent_status,
+                        f.has_results,
+                    ),
                     task_status_changed_at: f.task_status_changed_at.clone(),
                     agent_status_changed_at: crate::domain::shown_since(derived).map_or_else(
                         || f.agent_status_changed_at.clone(),

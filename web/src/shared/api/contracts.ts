@@ -201,9 +201,14 @@ export interface TaskSummary {
   plannedVersion?: string | null;
   /**
    * The unfinished card of the epic's order that keeps this Todo card from running yet; absent
-   * when nothing does. Derived from the Summary, never stored.
+   * when nothing does. The server judges it and sends it in the Summary; never stored.
    */
   waitingFor?: number;
+  /**
+   * A person may take the card back to the Backlog: a Todo card nobody has started. The server
+   * judges it and sends it in the Summary; a card without it offers no way back.
+   */
+  canReturnToBacklog?: boolean;
 }
 
 export interface Task {

@@ -1,4 +1,10 @@
-import type { AssignedAgent, Assignee, ColumnName, RunState } from '../../../shared/api/contracts';
+import type {
+  AssignedAgent,
+  Assignee,
+  ColumnName,
+  RunState,
+  RunStateInfo,
+} from '../../../shared/api/contracts';
 
 /** What the card picker needs of a task. A `TaskSummary` fits. */
 export interface PickerTask {
@@ -10,8 +16,9 @@ export interface PickerTask {
   assignedAgent?: AssignedAgent;
   /** Who the card is for; a card with no agent is named by it, as the board names it. */
   assignee?: Assignee;
-  /** Read only for a Doing card. */
   agentStatus?: RunState;
+  /** Why the card is in its run state; a queued Todo card shows it, as on the board. */
+  runState?: RunStateInfo;
   /** The card waits on an open question; it shows over the run state. */
   awaitingAnswer?: boolean;
   /** The open questions the card waits on (`Q-<n>`). */
@@ -19,8 +26,9 @@ export interface PickerTask {
 }
 
 /**
- * The state a card shows in the picker: its lane for Backlog, Todo and Done, and for a Doing card
- * only the agent status (never the lane).
+ * What a request to the card does depends on this state: a card that waits for an answer takes it as
+ * the answer, in any lane, as the server routes it; a Doing card follows its run state; any other card
+ * keeps it in its lane. The picker shows the card's state as the board does, with `cardStatusOf`.
  */
 export type CardState =
   | 'backlog'
@@ -32,20 +40,13 @@ export type CardState =
   | 'idle';
 
 export function cardStateOf(task: PickerTask): CardState {
-  if (task.taskStatus !== 'doing') return task.taskStatus;
   if (task.awaitingAnswer) return 'awaitingAnswer';
+  if (task.taskStatus !== 'doing') return task.taskStatus;
   return task.agentStatus ?? 'idle';
 }
 
 /** A Done card is listed but cannot take a request. */
 export const isPickable = (task: PickerTask): boolean => task.taskStatus !== 'done';
-
-/** The dictionary key of a state: the lane name or the run state. */
-export function stateKey(state: CardState): string {
-  return state === 'backlog' || state === 'todo' || state === 'done'
-    ? `column.${state}`
-    : `runState.${state}`;
-}
 
 /** The open question a request would answer: the one with the lowest number, as the server picks it. */
 export function firstOpenQuestionId(task: PickerTask): string | null {
@@ -54,7 +55,11 @@ export function firstOpenQuestionId(task: PickerTask): string | null {
   return ids[0] ?? null;
 }
 
-const LANE_ORDER: Record<ColumnName, number> = {
+/**
+ * The picker's own order of the lanes, on purpose not the board's (`LANES`): the work a request
+ * most likely concerns comes first.
+ */
+const PICKER_LANE_ORDER: Record<ColumnName, number> = {
   doing: 0,
   todo: 1,
   backlog: 2,
@@ -65,7 +70,7 @@ const LANE_ORDER: Record<ColumnName, number> = {
 export function orderPickerTasks(tasks: readonly PickerTask[]): PickerTask[] {
   return [...tasks].sort(
     (a, b) =>
-      LANE_ORDER[a.taskStatus] - LANE_ORDER[b.taskStatus] ||
+      PICKER_LANE_ORDER[a.taskStatus] - PICKER_LANE_ORDER[b.taskStatus] ||
       (b.taskStatusChangedAt ?? '').localeCompare(a.taskStatusChangedAt ?? '') ||
       b.id - a.id,
   );

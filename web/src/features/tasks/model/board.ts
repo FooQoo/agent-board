@@ -1,16 +1,13 @@
 import type { ColumnName, TaskSummary } from '../../../shared/api/contracts';
+import { groupByLane } from '../../../shared/api/lanes';
 
-/**
- * Groups cards by column in display order: Todo and Doing oldest first, Done newest first.
- */
+/** Groups cards by lane, each lane in the board's order (`compareInLane`). */
 export function groupTasks<T extends TaskSummary>(tasks: T[]): Record<ColumnName, T[]> {
-  const groups: Record<ColumnName, T[]> = { backlog: [], todo: [], doing: [], done: [] };
-  groups.backlog.sort((a, b) => a.position - b.position);
-  for (const task of tasks) groups[task.taskStatus].push(task);
-  groups.todo.sort((a, b) => a.position - b.position);
-  groups.doing.sort((a, b) => a.position - b.position);
-  groups.done.sort((a, b) => b.position - a.position);
-  return groups;
+  return groupByLane(
+    tasks,
+    (task) => task.taskStatus,
+    (task) => task,
+  );
 }
 
 export function findTask<T extends { id: number }>(tasks: T[], id: number | null): T | null {

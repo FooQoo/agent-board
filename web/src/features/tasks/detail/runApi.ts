@@ -6,6 +6,11 @@ export interface AgentLimit {
   limit: number;
 }
 
+/** Whether a board run is on: waiting for its session (`queued`) or in one (`running`). */
+export function isRunActive(state: string | undefined): state is 'queued' | 'running' {
+  return state === 'queued' || state === 'running';
+}
+
 export interface BoardRun {
   agentLimit?: AgentLimit;
   state: 'none' | 'queued' | 'running' | 'ended';

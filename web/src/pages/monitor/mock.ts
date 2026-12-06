@@ -95,6 +95,7 @@ function fixtureTask(id: number, status: ColumnName, long: boolean): FixtureTask
             { id: 'b', label: 'Use a separate view' },
           ]
         : [],
+      canReturnToBacklog: status === 'todo' && agentStatus === 'idle',
       taskStatusChangedAt: at,
       agentStatusChangedAt: at,
       detailVersions: { document: `d${id}`, history: `h${id}` },

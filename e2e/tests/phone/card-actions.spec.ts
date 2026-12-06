@@ -90,13 +90,13 @@ test('a held Todo card nobody started swipes right to the Backlog', async ({ pag
   await expect(laneTab(page, 'Backlog 1')).toBeVisible();
 });
 
-test('a started Todo card is refused its way back to the Backlog, with the reason', async ({ page, phone }) => {
+// The Summary says which Todo cards can go back (`canReturnToBacklog`), so a started one is not offered the move.
+test('a started Todo card offers no way back to the Backlog', async ({ page, phone }) => {
   const ids = await phone.seed([{ title: 'Return started', lane: 'todo' }]);
   phone.cli(['result', 'add', String(ids['Return started']), '--summary=Work began.', '--actor', 'ai']);
   await phone.open(page, 'Todo');
   await holdAndSwipe(page, swipeCard(page, 'Return started'), 1);
-  await tile(page, /^Move #\d+ to Backlog$/).tap();
-  await expect(notice(page, 'Only a Todo card that has not been started can go back to the Backlog.')).toBeVisible();
+  await expect(tile(page, /^Move #\d+ to Backlog$/)).toHaveCount(0);
   expect(phone.show(ids['Return started']).taskStatus).toBe('todo');
 });
 

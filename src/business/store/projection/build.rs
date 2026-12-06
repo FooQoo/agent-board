@@ -52,6 +52,7 @@ fn task_fields(task: &TaskView, agents: &BTreeMap<&str, &str>) -> TaskSummaryFie
         pending_choices: task.pending_choices.clone(),
         question_ids: task.question_ids.clone(),
         open_question_ids: task.open_question_ids.clone(),
+        has_results: !task.results.is_empty(),
         task_status_changed_at: crate::clock::format_utc(task.task_status_changed_at),
         agent_status_changed_at: crate::clock::format_utc(task.agent_status_changed_at),
         onboarding_sample: task

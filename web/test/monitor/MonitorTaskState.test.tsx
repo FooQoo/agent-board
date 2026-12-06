@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { selectLocale } from '../../src/shared/i18n';
 import { MonitorTask } from '../../src/pages/monitor/components/MonitorTask';
-import { stateLabel } from '../../src/features/tasks/model/format';
+import { cardStatusOf } from '../../src/shared/api/cardStatus';
 import type { MonitorTask as MonitorTaskModel } from '../../src/pages/monitor/contracts';
 import { PROJECT_A, makeTask } from '../fixtures';
 
@@ -35,7 +35,14 @@ describe('phone card state label', () => {
           });
           const { container } = renderCard(task);
           const shown = container.querySelector('.status-label')?.textContent ?? null;
-          expect(shown).toBe(stateLabel(task));
+          const status = cardStatusOf(task);
+          const expected = {
+            'runState.idle': 'Idle',
+            'runState.awaitingAnswer': 'Awaiting answer',
+          };
+          expect(shown).toBe(
+            status.shows === 'lane' ? null : expected[status.labelKey as keyof typeof expected],
+          );
         });
       }
     }

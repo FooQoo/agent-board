@@ -144,10 +144,14 @@ fn check_summary(body: &str, project: &ProjectId) -> Summary {
             "pendingChoices",
             "questionIds",
             "openQuestionIds",
+            "canReturnToBacklog",
             "taskStatusChangedAt",
             "agentStatusChangedAt",
             "detailVersions",
         ]);
+        if task.get("waitingFor").is_some() {
+            expected.insert("waitingFor".to_string());
+        }
         if task["assignee"] == "ai" {
             expected.insert("assignedAgent".to_string());
             let agent = &task["assignedAgent"];
@@ -434,4 +438,52 @@ fn summary_pc_keeps_the_epic_order_and_the_condition_read_error() {
     let task = &summary.tasks[0];
     assert!(task.acceptance_error);
     assert_eq!(task.created_at, "2026-10-10T01:02:00Z");
+}
+
+#[test]
+fn summary_pc_says_which_todo_card_waits_and_which_can_go_back_to_the_backlog() {
+    let _serial = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+    let (home, project) = home();
+    let shared = home.path().join("shared");
+    let store = FileStore::open(&shared);
+    let alpha = EpicId::normalize("ALPHA").unwrap();
+    for title in ["Third", "Fourth"] {
+        store
+            .create_task(
+                &project,
+                NewTask {
+                    title: title.into(),
+                    description: format!(
+                        "---\nacceptance:\n  - id: AC-1\n    text: Check it\n    done: false\n---\n{}",
+                        common::BODY
+                    ),
+                    assignee: Assignee::Ai,
+                    actor: Actor::Human,
+                    draft: None,
+                },
+                at(7),
+            )
+            .unwrap();
+    }
+    for id in [3, 4] {
+        store
+            .set_task_epic(&project, id, Some(&alpha), Actor::Human, at(8))
+            .unwrap();
+    }
+    // Task 1 (Doing) comes first, task 3 next; task 4 is in no wave, so it follows on its own.
+    store
+        .set_epic_waves(&project, &alpha, &[vec![1], vec![3]], false, at(9))
+        .unwrap();
+    let server = common::Running::start(home.path());
+    let reply = server.get(&format!("/api/projects/{project}/summary"));
+    assert_eq!(reply.status, 200, "{}", reply.body);
+    let summary = check_summary(&reply.body, &project);
+    let task = |id: i64| summary.tasks.iter().find(|t| t.id == id).unwrap();
+    assert_eq!(task(1).waiting_for, None);
+    assert_eq!(task(3).waiting_for, Some(1));
+    assert_eq!(task(4).waiting_for, Some(1));
+    // Only a Todo card nobody has started can go back.
+    assert!(!task(1).can_return_to_backlog);
+    assert!(task(3).can_return_to_backlog);
+    assert!(task(4).can_return_to_backlog);
 }

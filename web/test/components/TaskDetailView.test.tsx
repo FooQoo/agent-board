@@ -48,7 +48,6 @@ describe('TaskDetailView', () => {
         onTabChange={vi.fn()}
         onClose={onClose}
         ownerName={PROJECT_A.name}
-        statusLabels="monitor"
         attachmentUrl={() => '/api/attachment'}
       />,
     );
@@ -76,7 +75,6 @@ describe('TaskDetailView', () => {
         epicDocument={document}
         onTabChange={vi.fn()}
         onClose={vi.fn()}
-        statusLabels="monitor"
       />,
     );
     expect(screen.getByText('完了')).toBeTruthy();

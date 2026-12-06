@@ -1,6 +1,5 @@
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shared/ui/button';
-import { columnLabel } from '../../../features/tasks/model/format';
 import type { ColumnName } from '../../../shared/api/contracts';
 import { ArchiveIcon, ListChecksIcon, XIcon } from 'lucide-react';
 import '../../../shared/styles/backlog.css';
@@ -21,7 +20,7 @@ export function LaneHeader({
   const { t } = useTranslation();
   return (
     <header className="lane-header">
-      <h2 className="lane-header__name">{columnLabel(column, t)}</h2>
+      <h2 className="lane-header__name">{t(`column.${column}`)}</h2>
       <span className="lane-header__count">{count}</span>
       {column === 'backlog' && onToggleSelect && (
         <Button

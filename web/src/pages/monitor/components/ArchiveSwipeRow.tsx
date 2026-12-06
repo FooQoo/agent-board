@@ -108,7 +108,7 @@ export const ArchiveSwipeRow = memo(function ArchiveSwipeRow({
         <MonitorTask item={item} section={task.taskStatus} />
       </SwipeRow>
       <p className="archive-row__meta">
-        <span>{t('archive.returnsTo', { lane: t(`monitor.status.${task.taskStatus}`) })}</span>
+        <span>{t('archive.returnsTo', { lane: t(`column.${task.taskStatus}`) })}</span>
         <time dateTime={task.archivedAt ?? undefined}>
           {t('archive.archivedOn', {
             date: task.archivedAt ? formatDateTime(task.archivedAt) : '—',

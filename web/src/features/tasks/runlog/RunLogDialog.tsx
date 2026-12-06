@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { Agent } from '../../../shared/api/agents';
 import { Surface } from '../../../shared/ui/surface/Surface';
 import { ChatComposer, type ComposerMode } from './ChatComposer';
+import { isRunActive } from '../detail/runApi';
 import { RunLogView } from './RunLogView';
 import { RunStartBar } from './RunStartBar';
 import { isAgentWorking } from './conversationModel';
@@ -121,7 +122,7 @@ export function RunLogDialog({
 }) {
   const { t } = useTranslation();
   const state = stateText(log, status, t);
-  const active = run?.state === 'queued' || run?.state === 'running';
+  const active = isRunActive(run?.state);
   const mode: ComposerMode = log.live ? 'live' : 'queue';
   const reason = !log.loaded || run === null ? t('runLog.noteConnecting') : null;
   const composer = onSendNote && (

@@ -1,12 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import {
-  bodyOf,
-  epicForEditor,
-  taskForEditor,
-  toBoardView,
-  toTaskSummary,
-} from '../../src/app/data/assemble';
+import { bodyOf, epicForEditor, taskForEditor, toBoardView } from '../../src/app/data/assemble';
+import { toTaskSummary } from '../../src/shared/data/api';
 import { summaryOfBoard } from '../../src/app/development/boardWire';
 import type { Summary, SummaryEpic, SummaryTask } from '../../src/shared/data/api';
 import type { DocumentData } from '../../src/shared/data/core';

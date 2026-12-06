@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { RunStateInfo } from '../../../shared/api/contracts';
-import { clockText, hasRunReason, runReasonText } from './runReason';
+import { hasRunReason } from '../../../shared/api/cardStatus';
+import { clockText, runReasonText } from './runReason';
 
 const info = (patch: Partial<RunStateInfo>): RunStateInfo => ({
   state: 'paused',

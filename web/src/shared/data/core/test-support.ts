@@ -82,6 +82,7 @@ export function summaryOf(
       pendingRequestId: null,
       pendingReason: null,
       pendingChoices: [],
+      canReturnToBacklog: true,
       taskStatusChangedAt: '2026-01-01T00:00:00Z',
       agentStatusChangedAt: '2026-01-01T00:00:00Z',
       detailVersions: { document: t.document, history: t.history },

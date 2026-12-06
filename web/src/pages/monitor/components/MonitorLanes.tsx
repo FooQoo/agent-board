@@ -13,7 +13,8 @@ import {
   REFRESHING_HEIGHT,
   usePullToRefresh,
 } from '@/shared/lib/gesture/usePullToRefresh';
-import { LANES, type RevealSide } from '../model/lanes';
+import { LANES } from '../../../shared/api/lanes';
+import type { RevealSide } from '../model/lanes';
 import type { MonitorSection } from './MonitorSectionHeader';
 import { BulkArchiveTile } from './BulkArchiveTile';
 import { SelectModeTile } from './SelectModeTile';
@@ -234,7 +235,7 @@ export function MonitorLanes({
                           setRevealed(null);
                           onMove(item, target);
                         }}
-                        canReturn={item.task.agentStatus === 'idle'}
+                        canReturn={item.task.canReturnToBacklog ?? false}
                         inactive={name !== lane}
                         revealed={revealed?.id === item.task.id ? revealed.side : null}
                         armed={armed === item.task.id}

@@ -9,7 +9,7 @@ import { Drawer } from '../../../shared/ui/drawer';
 import { noDrawerPull } from '../../../shared/ui/drawer-gesture';
 import { AssigneeLabel } from '../../../features/tasks/assignee/AssigneeLabel';
 import { EpicLabel } from '../../../features/epics/label/EpicLabel';
-import { stateLabel } from '../../../features/tasks/model/format';
+import { cardStatusOf } from '../../../shared/api/cardStatus';
 import { StatusLabel } from '../../../features/tasks/status/StatusLabel';
 import { MonitorDrawerPanels } from './MonitorDrawerPanels';
 import type { Problem, ProjectId } from '../../../shared/api/contracts';
@@ -122,17 +122,7 @@ export function MonitorDetailDrawer({
       label={
         // Under the title: one state, then the assigned agent and the run button, or a person's icon.
         <div className="monitor-detail-drawer__meta">
-          {stateLabel(task) !== null ? (
-            <StatusLabel
-              kind="agent"
-              status={task.agentStatus}
-              awaitingAnswer={task.awaitingAnswer}
-              runState={task.runState}
-              monitor
-            />
-          ) : (
-            <StatusLabel kind="card" status={task.taskStatus} monitor />
-          )}
+          <StatusLabel status={cardStatusOf(task)} />
           {task.assignee === 'human' ? (
             <AssigneeLabel assignee="human" />
           ) : (

@@ -127,7 +127,15 @@ describe('copies of product values', () => {
   it('makeMonitorTask copies the task, so the monitor row cannot change the source', () => {
     const task = makeTask({ id: 9, title: 'Original' });
     const row = makeMonitorTask(task, PROJECT);
-    expect(row).toEqual({ projectId: PROJECT.id, projectName: PROJECT.name, task });
+    // Like the Summary, the row says whether the card can go back to the Backlog.
+    expect(row).toEqual({
+      projectId: PROJECT.id,
+      projectName: PROJECT.name,
+      task: {
+        ...task,
+        canReturnToBacklog: task.taskStatus === 'todo' && task.agentStatus === 'idle',
+      },
+    });
     row.task.title = 'Changed in the row';
     expect(task.title).toBe('Original');
   });

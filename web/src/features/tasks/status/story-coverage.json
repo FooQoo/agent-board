@@ -22,7 +22,7 @@
             {
               "id": "task-status-statuslabel--card-done",
               "states": ["card done"],
-              "interaction": false
+              "interaction": true
             },
             {
               "id": "task-status-statuslabel--agent-idle",
@@ -42,7 +42,7 @@
             {
               "id": "task-status-statuslabel--agent-awaiting-answer",
               "states": ["agent awaiting answer"],
-              "interaction": false
+              "interaction": true
             },
             {
               "id": "task-status-statuslabel--agent-idle-slot-wait",
@@ -67,21 +67,6 @@
             {
               "id": "task-status-statuslabel--agent-running-stalled",
               "states": ["agent running", "run reason"],
-              "interaction": false
-            },
-            {
-              "id": "task-status-statuslabel--monitor-running",
-              "states": ["monitor wording"],
-              "interaction": false
-            },
-            {
-              "id": "task-status-statuslabel--monitor-awaiting-answer",
-              "states": ["monitor wording", "agent awaiting answer"],
-              "interaction": false
-            },
-            {
-              "id": "task-status-statuslabel--monitor-done-lane",
-              "states": ["monitor wording", "card done"],
               "interaction": false
             }
           ]
