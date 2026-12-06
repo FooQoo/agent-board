@@ -316,3 +316,62 @@ fn a_deleted_epic_leaves_its_run_to_no_one() {
     let args = std::fs::read_to_string(board.out.join("args-2.txt")).unwrap();
     assert!(!args.contains("--resume"), "a new session: {args}");
 }
+
+#[test]
+fn an_epic_deleted_from_the_command_line_leaves_its_run_to_no_one() {
+    let board = Board::start("3600");
+    board.run();
+    board.wait_for("the run to end", |b| b.view()["state"] == "stopped");
+    assert_eq!(board.view()["hasRun"], true);
+    for card in &board.cards {
+        board
+            .store
+            .set_task_epic(&board.project, *card, None, Actor::Human, Utc::now())
+            .unwrap();
+    }
+    // `agboard epic rm`, confirmed at a terminal: the server is not asked.
+    let ctx = board_core::cli::Context {
+        files: FileStore::open(board.store.shared_dir()),
+        target: board_core::cli::Target::Existing(board.store.project_by_name("Alpha").unwrap()),
+        clock: Box::new(board_core::clock::SystemClock),
+        json: false,
+        interactive: true,
+    };
+    let args = board_core::cli::args::EpicIdArgs { id: "RUN".into() };
+    let mut yes = std::io::Cursor::new(b"y\n".to_vec());
+    board_core::cli::commands::epic::rm_with_io(&ctx, &args, &mut yes, &mut Vec::new()).unwrap();
+
+    // The epic created again with the same ID starts clean, as after a delete on the screen.
+    new_epic(&board.store, &board.project);
+    let view = board.view();
+    assert_eq!(view["hasRun"], false, "{view}");
+    assert_eq!(board.summary()["state"], "none");
+}
+
+#[test]
+fn an_epic_left_with_no_card_of_the_run_ends_its_run() {
+    let board = Board::start("3600");
+    board.run();
+    board.wait_for("the run to end", |b| b.view()["state"] == "stopped");
+    // The session ended with the card undone: the run is open, waiting to be resumed.
+    let open = |b: &Board| {
+        let db = rusqlite::Connection::open(b._home.path().join("agboard.db")).unwrap();
+        db.query_row(
+            "SELECT COUNT(*) FROM work_items WHERE lane NOT IN ('done', 'canceled')",
+            [],
+            |row| row.get::<_, i64>(0),
+        )
+        .unwrap()
+    };
+    assert_eq!(open(&board), 1);
+    // Every card leaves the epic's run (a started card cannot go back to the Backlog).
+    for card in &board.cards {
+        board
+            .store
+            .set_task_epic(&board.project, *card, None, Actor::Human, Utc::now())
+            .unwrap();
+    }
+    board.wait_for("the run to end", |b| open(b) == 0);
+    // Its worktree is still there, so its record, log, and state are kept.
+    assert_eq!(board.view()["hasRun"], true);
+}

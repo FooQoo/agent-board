@@ -80,8 +80,12 @@ pub fn spawn_runtime_worker(
             let _ = tokio::task::spawn_blocking(move || {
                 let providers = available_providers(&shared);
                 let runner = RuntimeRunner::new(&rt.store, &rt.scheduler, ad.as_ref());
-                if let Err(error) = runner.reconcile() {
-                    eprintln!("scheduler: reconcile failed: {error}");
+                match runner.reconcile() {
+                    Ok(report) => rt.end_stopped_runs(
+                        &crate::file_store::FileStore::open(&shared),
+                        &report.stopped,
+                    ),
+                    Err(error) => eprintln!("scheduler: reconcile failed: {error}"),
                 }
                 refresh_waiting(&rt.scheduler, &shared);
                 let now = now_secs();

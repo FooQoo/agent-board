@@ -64,6 +64,11 @@ pub struct ReconcileReport {
     pub marked_unknown: usize,
     /// Workspace reservations of planning runs that no dispatch holds any more.
     pub released_planning: usize,
+    /// The work items whose stop was asked for and that no dispatch holds any more: a stopped
+    /// process that left (this server's child or an orphan of the last one), or a reservation
+    /// that never started. Each still has to be ended through `RuntimeHost::end_run`, which
+    /// the worker does at once (see `runtime::run_end`).
+    pub stopped: Vec<crate::runtime::WorkId>,
 }
 
 /// Coordinates atomic claims, provider launches, and crash/event-loss recovery.
@@ -186,6 +191,11 @@ impl<'a> RuntimeRunner<'a> {
             if !entry.started {
                 self.scheduler.release_unstarted(&entry.claim)?;
                 report.released_unstarted += 1;
+                // A stop asked for before the start (or before a restart) is not undone by
+                // putting the run back in the queue: it ends instead.
+                if self.store.board_run_stop_requested(entry.claim.work_id)? {
+                    report.stopped.push(entry.claim.work_id);
+                }
                 continue;
             }
             match self
@@ -206,6 +216,9 @@ impl<'a> RuntimeRunner<'a> {
                         self.scheduler.record_native_id(&entry.claim, native_id)?;
                     }
                     self.scheduler.confirm_stopped(&entry.claim, outcome)?;
+                    if outcome == StoppedOutcome::Canceled {
+                        report.stopped.push(entry.claim.work_id);
+                    }
                     if outcome == StoppedOutcome::PlanReady
                         && let Some(bytes) = plan_bytes
                     {

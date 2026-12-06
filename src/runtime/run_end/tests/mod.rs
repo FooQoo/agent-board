@@ -2,6 +2,9 @@
 
 mod close;
 mod connections;
+mod epic;
+mod purge;
+mod restart;
 
 use std::sync::Arc;
 

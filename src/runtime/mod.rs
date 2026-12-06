@@ -34,7 +34,7 @@ pub use board_run_requests::{BoardRunLink, EndedPlanRun, RequestPlanRun};
 pub use board_runs::{BoardRunState, RunSession};
 pub use contracts::*;
 pub use documents::DocumentHash;
-pub use epic_runs::{EpicRunRow, is_run_key};
+pub use epic_runs::{EpicRunRow, is_run_key, release_deleted_epic_run};
 pub use host::RuntimeHost;
 pub use model::*;
 pub use recovery::RecoveryRow;

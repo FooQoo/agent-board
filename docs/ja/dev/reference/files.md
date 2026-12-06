@@ -363,10 +363,14 @@ createdAt: 2026-11-14T03:00:00Z
 | `scheduler_work` | 実行を待つもの。`work_id`、`provider`（`codex`、`claude_code`、または`external:<id>`）、`agent_id`（カードのない実行、つまりエピックの実行と依頼の計画のエージェントと、復帰のための引き継ぎのようにカードの担当とは別のエージェントで動くカードの実行のエージェント。カードの担当で動くカードの実行では`NULL`で、始まるときにカードから担当を読む）、`planning_authorized`、`waiting_reason`、`retry_at`、`retry_count`。 |
 | `scheduler_dispatches`、`scheduler_workspaces`、`scheduler_waiting`、`scheduler_provider_wait` | 子プロセスを起動する前のセッション枠とワークスペースの確保と、その実行が動くエージェント（`scheduler_dispatches.agent_id`。確保のときに決まり、エージェントごとのセッション上限はこれを数え、保存したセッションがどのエージェントのものかもこれでわかる）、プロセスIDとフィンガープリント、答えを待つセッション、レート制限のあとにプロバイダーを再び試せる時刻。セッションの全体の上限はなく、上限は各エージェントの`maxSessions`です。 |
 | `board_runs` | 作業項目と、Agent Boardがそれを何のために始めたかの結び付け、およびその終わり方。1行はカード（`task_id`）か、計画の実行ではリクエスト（`request_id`）のどちらか一方だけを指します。エピックの実行では`task_id`は負の数です（`epic_runs`のキー）。ほかに、`brief`（計画の実行の最初の指示）、`baseline`（実行を結び付けたときにAgent Boardが持っていたもの）、`linked_at`、`started_at`、`state_changed_at`、`ended_at`、`exit_code`、`denied_tools`、`stopped_at`、`resume_failed_at`、`resume_fallback`、実装まで進めるリクエストの`implement`、`follow_up_at`、`follow_up`、`follow_up_task`を持ちます。1つのリクエストが、順に複数の実行を持つことがあります。 |
-| `epic_runs` | エピックの実行。`project_id`、`epic_id`、`run_key`（一度だけ割り当て、再利用しない負の数）、`updated_at`。エージェントの列はありません。エージェントは各カードの項目です。 |
+| `epic_runs` | エピックの実行。`project_id`、`epic_id`、`run_key`（一度だけ割り当て、再利用しない負の数）、`updated_at`。エージェントの列はありません。エージェントは各カードの項目です。行は、エピックの`board_recovery`の行と一緒に、エピックを削除したとき（画面からでもコマンドラインからでも。そうでなければ次の稼働状態の掃引で）と、エピックが完了したか実行の対象のカードがなくなり、キーを使うもの（開いた作業項目とworktree）がなくなったときに消えます。そのあとのエピックの実行は新しいキーを使います。 |
 | `board_recovery` | 自動の復帰の台帳。所有者（`card:<id>`か`request:<id>`）と止まり方ごとの`attempts`、`first_at`、`last_at`、`progress`、`left_agents`、復帰を諦めたときに起票した質問の`question_id`。 |
 | `board_worktrees`、`board_worktree_settings`、`board_worktree_projects` | カードやエピックの実行ごとのgit worktree（`mode`、`state`、`branch`、`base_sha`、セットアップコマンドの終了コードとログ）、worktreeの上限（`max_worktrees`。`NULL`は上限なし）、プロジェクトごとのセットアップコマンド・タイムアウト・シードするパス。 |
 | `work_documents`、`plan_revisions`、`execution_contracts` | 作業項目の文書・計画版・実行契約。保存した計画版と実行契約は、更新も削除もできません。 |
+
+終わった実行の行は、カードがあるあいだ（Done やアーカイブを含みます）、その実行の履歴として残ります。`work_items`、`sessions`、`attempts`、`scheduler_dispatches`（`released`）、`board_runs`、`board_worktrees`の`removed`の行です。実行ログ、実行状態、実行のまとめはこれらから読みます。実行が終わるときに返すのは、待機中か枠を持つ実行だけが使う行です。作業フォルダーの予約、`scheduler_waiting`の行、削除した持ち主の`board_recovery`の行です。
+
+削除した持ち主の行は、その番号を使うもの（開いた作業項目とworktree）がなくなると消えます。稼働状態の掃引が、`board_runs`、`sessions`、`attempts`、`scheduler_dispatches`、`scheduler_work`、`scheduler_workspaces`、`scheduler_waiting`、`board_worktrees`、`board_recovery`の行を消します（`src/runtime/run_end/purge.rs`の`purge_owner_rows`）。削除した持ち主とは、プロジェクトのフォルダーはあるのにフォルダーがなくなったカードと、記録（`epic_runs`）を手放したエピックの実行です。後者はもう誰も読めません。残るものは3つです。閉じた作業項目は、文書、計画版、実行契約とともに残ります。保存した実行契約は削除できないからです。エピックの実行のgit worktreeの行は、削除済みか作られなかったときに残ります。そのキーと、キーから名付けたブランチを、ほかのエピックに渡さないためです。また、フォルダーごとなくなったプロジェクトの行も残ります。共有領域が一時的に読めないときに、すべてのカードが削除されたように見えないためです。
 
 カードの実行状態は列ではなく、これらの行から導きます。Agent Boardが実行するカードでは、`task.json`の`agentStatus`は読みません（[導出される実行状態](../concepts/tasks-and-states.md#導き出した稼働状態)を参照）。トリガーが、スケジューラ自身の書き込みから`board_runs.started_at`と`state_changed_at`を最新に保ちます。
 

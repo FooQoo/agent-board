@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use super::AppState;
 use crate::file_store::FileStore;
-use crate::runtime::run_end::{Ended, RunEnd, card_fate, run_finished};
+use crate::runtime::run_end::{Ended, card_fate, run_end_of};
 use crate::runtime::worktree::CardFate;
 
 /// How long the sweep waits for the worker to see a stopped process leave.
@@ -30,14 +30,8 @@ pub(super) fn release_finished_runs(state: &AppState) -> bool {
     let files = FileStore::open(&state.shared);
     let mut released = false;
     for work in open {
-        let fate = card_fate(&files, &runtime.store, &work.project_id, work.task_id);
-        if !run_finished(&runtime.store, &work.project_id, work.task_id, fate) {
+        let Some(end) = run_end_of(&files, &runtime.store, &work.project_id, work.task_id) else {
             continue;
-        }
-        let end = if fate == CardFate::Gone {
-            RunEnd::Deleted
-        } else {
-            RunEnd::Finished
         };
         let what = format!(
             "work {} of card #{} of project {}",
@@ -59,6 +53,8 @@ pub(super) fn release_finished_runs(state: &AppState) -> bool {
             Err(error) => eprintln!("run states: finishing {what} failed: {error}"),
         }
     }
+    released |= release_epic_records(state, &files);
+    purge_deleted_owners(state);
     match runtime.scheduler.tidy_stale_rows() {
         Ok(0) => {}
         Ok(count) => {
@@ -72,4 +68,96 @@ pub(super) fn release_finished_runs(state: &AppState) -> bool {
         runtime.wake_worker();
     }
     released
+}
+
+/// Let go of the record of each epic's run (`epic_runs`) that has ended for good: at once for
+/// an epic that was deleted, from the screen or from the command line, and for an epic that is
+/// done (or has no card of the run left) once nothing goes by its key any more, its worktree
+/// included. Until then the run's log and state stay visible, and a run started again reuses
+/// the key. A record that goes leaves the rest of the run's rows as its history (see
+/// `docs/dev/reference/files.md`). Returns whether a record went.
+fn release_epic_records(state: &AppState, files: &FileStore) -> bool {
+    let store = &state.runtime.store;
+    let rows = match store.all_epic_runs() {
+        Ok(rows) => rows,
+        Err(error) => {
+            eprintln!("run states: listing the runs of epics failed: {error}");
+            return false;
+        }
+    };
+    let mut released = false;
+    for (project, row) in rows {
+        let over = match card_fate(files, store, &project, row.run_key) {
+            CardFate::Gone => true,
+            CardFate::Done | CardFate::Archived => {
+                matches!(store.run_key_in_use(&project, row.run_key), Ok(false))
+            }
+            CardFate::Active => false,
+        };
+        if !over {
+            continue;
+        }
+        match store.release_epic_run(&project, &row.epic_id) {
+            Ok(()) => {
+                released = true;
+                eprintln!(
+                    "run states: let go of the run of epic {} of project {project}",
+                    row.epic_id
+                );
+            }
+            Err(error) => eprintln!(
+                "run states: letting go of the run of epic {} failed: {error}",
+                row.epic_id
+            ),
+        }
+    }
+    released
+}
+
+/// Forget the rows of the runs of each deleted card, and of each epic run whose record was let
+/// go of, once nothing goes by its number any more (see `runtime::run_end::purge`). A card is
+/// deleted when its folder is gone, the rule of `card_fate`, so a card that cannot be read for a
+/// moment keeps its rows. The rows of a card that is done or archived stay as its history.
+fn purge_deleted_owners(state: &AppState) {
+    let store = &state.runtime.store;
+    let owners = match store.owners_with_rows() {
+        Ok(owners) => owners,
+        Err(error) => {
+            eprintln!("run states: listing the owners of runs failed: {error}");
+            return;
+        }
+    };
+    for owner in owners {
+        let (project, task) = (owner.project_id.as_str(), owner.task_id);
+        let Ok(id) = project.parse::<crate::domain::ProjectId>() else {
+            continue;
+        };
+        let deleted = if crate::runtime::is_run_key(task) {
+            matches!(store.epic_of_run_key(project, task), Ok(None))
+        } else {
+            // Only a card missing from a project that is there: a shared area that cannot be
+            // read for a moment (an unmounted drive) must not look like every card deleted.
+            let dir = crate::file_store::layout::project_dir(&state.shared, &id);
+            dir.is_dir() && !crate::file_store::layout::task_dir(&dir, task).exists()
+        };
+        if !deleted {
+            continue;
+        }
+        match store.purge_owner_rows(project, task) {
+            Ok(true) => eprintln!(
+                "run states: forgot the runs of {} of project {project}, which was deleted",
+                if task < 0 {
+                    "an epic".to_owned()
+                } else {
+                    format!("card #{task}")
+                }
+            ),
+            Ok(false) => {}
+            Err(error) => {
+                eprintln!(
+                    "run states: forgetting the runs of {task} of project {project} failed: {error}"
+                )
+            }
+        }
+    }
 }

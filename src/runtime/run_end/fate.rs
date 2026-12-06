@@ -8,6 +8,7 @@
 
 use std::path::Path;
 
+use super::RunEnd;
 use crate::domain::{Assignee, Column, ProjectId};
 use crate::error::CliError;
 use crate::file_store::FileStore;
@@ -21,22 +22,62 @@ use crate::runtime::{RuntimeStore, is_run_key};
 /// What the board says about the owner of a run: a card, or the epic whose run goes by the
 /// negative key `task`.
 pub fn card_fate(files: &FileStore, store: &RuntimeStore, project: &str, task: i64) -> CardFate {
+    owner_fate(files, store, project, task).0
+}
+
+/// How the run of a card or an epic is to end now, from what the board says about its owner:
+/// `None` while it goes on. A card that is done or archived, and an epic whose cards of the run
+/// are all done or archived, or that has none left, end it as finished; a deleted one as
+/// deleted. The run of an epic that is done ends only once its worktree holds nothing the agent
+/// has still to commit or push (see [`run_settled`]). An epic left with no card of the run ends
+/// it at once: no card is left to save that work, and the worktree sweep keeps a worktree that
+/// holds unsaved work.
+pub fn run_end_of(
+    files: &FileStore,
+    store: &RuntimeStore,
+    project: &str,
+    task: i64,
+) -> Option<RunEnd> {
+    match owner_fate(files, store, project, task) {
+        (CardFate::Active, _) => None,
+        (CardFate::Gone, _) => Some(RunEnd::Deleted),
+        (CardFate::Done, Settle::Wait) if !run_settled(store, project, task) => None,
+        (CardFate::Done | CardFate::Archived, _) => Some(RunEnd::Finished),
+    }
+}
+
+/// Whether the end of a run that is done waits for its worktree to settle.
+#[derive(Clone, Copy)]
+enum Settle {
+    Wait,
+    No,
+}
+
+fn owner_fate(
+    files: &FileStore,
+    store: &RuntimeStore,
+    project: &str,
+    task: i64,
+) -> (CardFate, Settle) {
     let Ok(id) = project.parse::<ProjectId>() else {
-        return CardFate::Active;
+        return (CardFate::Active, Settle::No);
     };
     if is_run_key(task) {
         return match store.epic_of_run_key(project, task) {
             Ok(Some(epic)) => match crate::runtime::run_state::view::board(files, &id) {
                 Ok(view) => epic_fate(files.shared_dir(), &id, &view, &epic),
-                Err(_) => CardFate::Active,
+                Err(_) => (CardFate::Active, Settle::No),
             },
             // A released key (see `release_epic_run`) belongs to a deleted epic.
-            Ok(None) => CardFate::Gone,
-            Err(_) => CardFate::Active,
+            Ok(None) => (CardFate::Gone, Settle::No),
+            Err(_) => (CardFate::Active, Settle::No),
         };
     }
     let read = crate::runtime::run_state::view::task(files, &id, task);
-    fate_of_read(files.shared_dir(), &id, task, &read)
+    (
+        fate_of_read(files.shared_dir(), &id, task, &read),
+        Settle::No,
+    )
 }
 
 /// The fate of card `task` from a read of it the caller has already made.
@@ -59,34 +100,31 @@ pub fn fate_of_read(
     }
 }
 
-/// Whether the run of a card or an epic in `fate` is to end. The run of an epic that is done
-/// ends only once its worktree holds nothing the agent has still to commit or push.
-pub fn run_finished(store: &RuntimeStore, project: &str, task: i64, fate: CardFate) -> bool {
-    match fate {
-        CardFate::Active => false,
-        CardFate::Done if is_run_key(task) => run_settled(store, project, task),
-        CardFate::Done | CardFate::Archived | CardFate::Gone => true,
-    }
-}
-
 /// The fate of `epic` in `view`, a read of its project. An epic missing from the read is gone
 /// only when its folder is, so an epic whose file cannot be parsed is never taken for a deleted
-/// one. It is done when it has cards of the run and each of them is done or archived; with no
-/// such card yet it is active.
-fn epic_fate(shared: &Path, project: &ProjectId, view: &ProjectSnapshot, epic: &str) -> CardFate {
+/// one. It is done when each of its cards of the run is done or archived, and the end of its
+/// run then waits for the worktree to settle. With no card of the run left (each one moved back
+/// to the Backlog, made a draft, given to a person, moved to another epic, or deleted) it is
+/// done too, and its run ends at once: only an epic that ran has a key, so its run had cards.
+fn epic_fate(
+    shared: &Path,
+    project: &ProjectId,
+    view: &ProjectSnapshot,
+    epic: &str,
+) -> (CardFate, Settle) {
     if !view
         .epics
         .iter()
         .any(|candidate| candidate.id.as_str() == epic)
     {
         let Ok(id) = EpicId::normalize(epic) else {
-            return CardFate::Active;
+            return (CardFate::Active, Settle::No);
         };
         let dir = layout::epic_dir(&layout::project_dir(shared, project), &id);
         return if dir.exists() {
-            CardFate::Active
+            (CardFate::Active, Settle::No)
         } else {
-            CardFate::Gone
+            (CardFate::Gone, Settle::No)
         };
     }
     // Only the cards the run does count: a person's card, a draft, or a card still in the Backlog
@@ -102,12 +140,12 @@ fn epic_fate(shared: &Path, project: &ProjectId, view: &ProjectSnapshot, epic: &
         })
         .peekable();
     if cards.peek().is_none() {
-        return CardFate::Active;
+        return (CardFate::Done, Settle::No);
     }
     if cards.all(|task| task.archived_at.is_some() || task.task_status == Column::Done) {
-        CardFate::Done
+        (CardFate::Done, Settle::Wait)
     } else {
-        CardFate::Active
+        (CardFate::Active, Settle::No)
     }
 }
 

@@ -99,10 +99,33 @@ impl RuntimeStore {
         })
     }
 
-    /// Lets go of the key of a deleted epic and of what the recovery counted for it. The key is
-    /// never given again (a new key is below every key a run or a worktree still holds), so an
-    /// epic created later with the same ID starts clean; what the old key left in `board_runs`
-    /// and `board_worktrees` has no epic any more and is finished by the sweeps that follow.
+    /// Every stored epic run, each with its project.
+    pub fn all_epic_runs(&self) -> Result<Vec<(String, EpicRunRow)>, RuntimeError> {
+        self.read(|conn| {
+            let mut statement =
+                conn.prepare("SELECT project_id, epic_id, run_key, updated_at FROM epic_runs")?;
+            let rows = statement
+                .query_map([], |row| {
+                    Ok((
+                        row.get(0)?,
+                        EpicRunRow {
+                            epic_id: row.get(1)?,
+                            run_key: row.get(2)?,
+                            updated_at: row.get(3)?,
+                        },
+                    ))
+                })?
+                .collect::<rusqlite::Result<Vec<_>>>()?;
+            Ok(rows)
+        })
+    }
+
+    /// Lets go of the key of an epic and of what the recovery counted for it. The key is not
+    /// given to another epic while anything of it is left (a new key is below every key a run
+    /// or a worktree still holds, and the removed worktree of an epic's run keeps its row, so
+    /// its branch name is never made again; see `run_end::purge`), so an epic created later with
+    /// the same ID starts clean; what the old key left in `board_runs` and `board_worktrees` has
+    /// no epic any more and is finished by the sweeps that follow.
     pub fn release_epic_run(&self, project: &str, epic: &str) -> Result<(), RuntimeError> {
         self.write(|tx| {
             let key: Option<i64> = tx
@@ -126,6 +149,35 @@ impl RuntimeStore {
             Ok(())
         })
     }
+}
+
+/// Let go of the run of an epic deleted from the command line, as the screen does with the
+/// server's own store: through [`RuntimeStore::release_epic_run`]. The database is only checked
+/// to be this board's at this build's version, never made or tidied ([`RuntimeStore::open`]
+/// tidies the server's document files), so this is safe while a server runs. A board that never
+/// opened its database has no run to let go of; a failure is left to the run-state sweep, which
+/// lets go of the run of a deleted epic too.
+pub fn release_deleted_epic_run(
+    shared: &std::path::Path,
+    project: &str,
+    epic: &str,
+) -> Result<(), RuntimeError> {
+    let database = crate::mode::data_dir_of(shared).join(crate::brand::DB_FILE);
+    if !database.is_file() {
+        return Ok(());
+    }
+    let store = RuntimeStore { database };
+    let connection = store.connect()?;
+    let application_id: i64 =
+        connection.pragma_query_value(None, "application_id", |r| r.get(0))?;
+    let version: i64 = connection.pragma_query_value(None, "user_version", |r| r.get(0))?;
+    if application_id != super::APPLICATION_ID {
+        return Err(RuntimeError::ForeignDatabase);
+    }
+    if version != super::SCHEMA_VERSION {
+        return Err(RuntimeError::UnsupportedSchema(version));
+    }
+    store.release_epic_run(project, epic)
 }
 
 #[cfg(test)]
@@ -167,5 +219,50 @@ mod tests {
         assert_eq!(store.epic_of_run_key("p", first).unwrap(), None);
         assert!(store.recovery_rows("p", &owner).unwrap().is_empty());
         store.release_epic_run("p", "NOPE").unwrap();
+    }
+
+    #[test]
+    fn a_key_is_in_use_while_its_work_is_open_or_its_worktree_is_there() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = RuntimeStore::open(&dir.path().join(crate::brand::DB_FILE)).unwrap();
+        let key = store.epic_run_key("p", "E", 1).unwrap();
+        assert!(!store.run_key_in_use("p", key).unwrap());
+        let ws = dir.path().join("ws");
+        std::fs::create_dir(&ws).unwrap();
+        let work = store
+            .create_work(crate::runtime::NewWork {
+                project_id: "p",
+                workspace: &ws,
+                kind: crate::runtime::WorkKind::Task,
+                parent_epic_id: None,
+                title: "Epic",
+                rank: 1,
+            })
+            .unwrap()
+            .id;
+        store.link_board_run(work, "p", key).unwrap();
+        assert!(store.run_key_in_use("p", key).unwrap());
+        let conn = rusqlite::Connection::open(dir.path().join(crate::brand::DB_FILE)).unwrap();
+        conn.execute(
+            "UPDATE work_items SET lane = 'done', phase = 'completed'",
+            [],
+        )
+        .unwrap();
+        assert!(!store.run_key_in_use("p", key).unwrap());
+        let worktree = |state: &str| {
+            conn.execute("DELETE FROM board_worktrees", []).unwrap();
+            conn.execute(
+                "INSERT INTO board_worktrees (project_id, task_id, path, branch, base_ref,
+                        base_sha, repo_root, mode, state, reason)
+                 VALUES ('p', ?1, '/wt', 'b', 'main', 'abc', '/repo', 'worktree', ?2, '')",
+                params![key, state],
+            )
+            .unwrap();
+        };
+        worktree("retained");
+        assert!(store.run_key_in_use("p", key).unwrap());
+        worktree("removed");
+        assert!(!store.run_key_in_use("p", key).unwrap());
+        assert_eq!(store.all_epic_runs().unwrap().len(), 1);
     }
 }

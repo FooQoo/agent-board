@@ -192,11 +192,19 @@ pub(super) async fn delete_epic(
     {
         Ok(()) => {
             // The epic's run goes with it: a new epic with the same ID starts with no saved
-            // session, log, or worktree of this one.
-            let _ = state
+            // session, log, or worktree of this one. The run-state sweep lets go of it too, the
+            // same way for an epic deleted from the command line (see `finished_runs`), so a
+            // failure here is only logged.
+            if let Err(error) = state
                 .runtime
                 .store
-                .release_epic_run(project.as_str(), epic.as_str());
+                .release_epic_run(project.as_str(), epic.as_str())
+            {
+                eprintln!(
+                    "run states: letting go of the run of epic {} failed: {error}",
+                    epic.as_str()
+                );
+            }
             refresh_index(&state);
             StatusCode::NO_CONTENT.into_response()
         }
