@@ -12,12 +12,12 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 
-use self::resume::{Continued, ResumeError, continue_plan, stop_active};
+use self::resume::{Continued, ResumeError, continue_plan};
 use crate::domain::ProjectId;
-use crate::runtime::run_end::{Ended, RunEnd};
 use crate::runtime::{RunOwner, WorkId};
 use crate::server::AppState;
 use crate::server::response::{refused, runtime_error, runtime_error_response, server_failed};
+use crate::server::runs::stop::stop_owner_run;
 use crate::server::store::parse_project_id;
 
 /// The routes of a request's planning run.
@@ -164,42 +164,6 @@ pub(super) async fn resume_request_run(
         Ok(Err(ResumeError::Cli(error))) => runtime_error_response(&error),
         Ok(Err(ResumeError::Runtime(error))) => runtime_error(error),
         Err(error) => server_failed(error),
-    }
-}
-
-/// Stops the active run of an owner: a run that waits to start is canceled, a live one is
-/// interrupted and its end is read as a stop, and one that is not going changes nothing. Whether
-/// a run was stopped; the error is the reason it could not be.
-pub(crate) fn stop_owner_run(
-    state: &AppState,
-    project: &ProjectId,
-    owner: &RunOwner,
-) -> Result<bool, String> {
-    let run = state
-        .runtime
-        .store
-        .board_run_state_of(project.as_str(), owner)
-        .map_err(|e| e.to_string())?;
-    match (run.state, run.work_id) {
-        ("queued", Some(work)) => {
-            let files = crate::file_store::FileStore::open(&state.shared);
-            match state
-                .runtime
-                .end_run(&files, WorkId(work), RunEnd::Stopped)
-                .map_err(|e| e.to_string())?
-            {
-                Ended::Released => Ok(true),
-                _ => Err("The run is still starting; stop it again in a moment.".to_owned()),
-            }
-        }
-        ("running", _) => {
-            if stop_active(state, project, owner) {
-                Ok(true)
-            } else {
-                Err("The run did not leave after it was interrupted; stop it again.".to_owned())
-            }
-        }
-        _ => Ok(false),
     }
 }
 

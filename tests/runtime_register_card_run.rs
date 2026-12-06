@@ -1,0 +1,57 @@
+//! The run of a card is registered in one transaction: the work item, its provider, the
+//! authorized first message, the saved session it resumes, and the link to the card. A failure in
+//! a later step leaves no work item without its card.
+
+use board_core::runtime::scheduler::Provider;
+use board_core::runtime::{CardRunRecord, NewWork, RuntimeStore, WorkKind};
+
+fn record<'a>(
+    workspace: &'a std::path::Path,
+    resume: Option<(&'a str, &'a str)>,
+) -> CardRunRecord<'a> {
+    CardRunRecord {
+        work: NewWork {
+            project_id: "demo",
+            workspace,
+            kind: WorkKind::Task,
+            parent_epic_id: None,
+            title: "Work",
+            rank: 1,
+        },
+        task_id: 7,
+        provider: Provider::ClaudeCode,
+        kept_agent: None,
+        brief: b"Do the work.",
+        authorized_by: "human",
+        now: 1_700_000_000,
+        resume,
+    }
+}
+
+#[test]
+fn a_registered_run_is_linked_to_its_card_and_resumes_the_saved_session() {
+    let root = tempfile::tempdir().unwrap();
+    let store = RuntimeStore::open(&root.path().join("agboard.db")).unwrap();
+    let work = store
+        .register_card_run(&record(root.path(), Some(("claude_code", "native-1"))))
+        .unwrap();
+    assert_eq!(
+        store.board_run_of(work).unwrap(),
+        Some(("demo".to_owned(), 7))
+    );
+    assert!(store.current_contract(work).unwrap().is_some());
+    let sessions = store.sessions(work).unwrap();
+    assert_eq!(sessions.len(), 1);
+    assert_eq!(sessions[0].native_id.as_deref(), Some("native-1"));
+}
+
+#[test]
+fn a_failed_registration_leaves_no_work_item_behind() {
+    let root = tempfile::tempdir().unwrap();
+    let store = RuntimeStore::open(&root.path().join("agboard.db")).unwrap();
+    // The saved session has no id, so the step after the work item and its contract fails.
+    let failed = store.register_card_run(&record(root.path(), Some(("claude_code", " "))));
+    assert!(failed.is_err());
+    assert!(store.project_work("demo").unwrap().is_empty());
+    assert_eq!(store.board_run_state("demo", 7).unwrap().state, "none");
+}

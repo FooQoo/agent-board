@@ -4,7 +4,7 @@ Start here. This page gives you the mental model: what Agent Board is for, what 
 
 ## Names
 
-**Agent Board** is the product, and `agboard` is its command. Inside the code, the engine that runs work lives in `src/runtime/` (the SQLite database `agboard.db`, `RuntimeStore`, the scheduler, and the workspace leases), and `runtime_bridge` connects the web server to it. When a page says "the runtime" or "runtime work", it means that part, not the whole product.
+**Agent Board** is the product, and `agboard` is its command. Inside the code, the engine that runs work lives in `src/runtime/` (the SQLite database `agboard.db`, `RuntimeStore`, the scheduler, and the workspace leases), and the run operations in `src/server/runs/` connect the web server to it. When a page says "the runtime" or "runtime work", it means that part, not the whole product.
 
 ## The agent's runtime and the project around it
 

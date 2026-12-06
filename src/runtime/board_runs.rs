@@ -72,15 +72,23 @@ impl RuntimeStore {
         project_id: &str,
         task_id: i64,
     ) -> Result<(), RuntimeError> {
-        self.write(|tx| {
-            tx.execute(
-                "INSERT INTO board_runs (work_id, project_id, task_id) VALUES (?1, ?2, ?3)",
-                params![work_id.0, project_id, task_id],
-            )?;
-            // The card's worktree is in use from the moment a run is linked to the card.
-            super::resources::worktree::allocate(tx, project_id, task_id)?;
-            Ok(())
-        })
+        self.write(|tx| Self::link_board_run_in(tx, work_id, project_id, task_id))
+    }
+
+    /// [`RuntimeStore::link_board_run`] inside a transaction the caller holds.
+    pub(crate) fn link_board_run_in(
+        tx: &rusqlite::Transaction<'_>,
+        work_id: WorkId,
+        project_id: &str,
+        task_id: i64,
+    ) -> Result<(), RuntimeError> {
+        tx.execute(
+            "INSERT INTO board_runs (work_id, project_id, task_id) VALUES (?1, ?2, ?3)",
+            params![work_id.0, project_id, task_id],
+        )?;
+        // The card's worktree is in use from the moment a run is linked to the card.
+        super::resources::worktree::allocate(tx, project_id, task_id)?;
+        Ok(())
     }
 
     /// The project and board task a work item was started from, if it was started from one.

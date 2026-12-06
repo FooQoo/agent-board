@@ -3,7 +3,7 @@
 //! turn. The progress table of the card is not repeated here: the session-start hook of the
 //! plugin already adds it to this session.
 
-use super::run_publish::Publish;
+use super::publish::Publish;
 
 /// The brief for `task_id`: its title and description, `handoff` (what the card's earlier
 /// runs did, when a new session cannot resume theirs), every note waiting in the card's inbox
@@ -80,11 +80,11 @@ fn rules(task_id: i64, project: &str, finish: Finish) -> String {
     match finish {
         Finish::Merge => {
             rules.push_str(&pull_request_intro());
-            rules.push_str(&super::run_publish::publish_rules(task_id, project));
+            rules.push_str(&super::publish::publish_rules(task_id, project));
         }
         Finish::PullRequest => {
             rules.push_str(&pull_request_intro());
-            rules.push_str(&super::run_publish::pull_request_rules(task_id, project));
+            rules.push_str(&super::publish::pull_request_rules(task_id, project));
         }
         Finish::Local => {}
     }
@@ -154,7 +154,7 @@ pub(super) fn continue_brief(
 }
 
 /// The message typed into a running session: the notes the user sent to its card, oldest first.
-pub(super) fn live_brief(task_id: i64, notes: &[String]) -> String {
+pub(crate) fn live_brief(task_id: i64, notes: &[String]) -> String {
     let mut message = format!(
         "The user just sent {} for board task #{task_id}. Follow {} as you continue. {} listed \
          under `requests` in your progress table; acknowledge each with \
@@ -180,7 +180,7 @@ pub(super) fn live_brief(task_id: i64, notes: &[String]) -> String {
 /// With `implement`, a request that needs only one small card is registered as that one card
 /// in Todo, which the board starts itself; a larger plan still stops at the Backlog and the
 /// session says why in its last message.
-pub(super) fn plan_brief(project: &str, request_id: &str, text: &str, implement: bool) -> String {
+pub(crate) fn plan_brief(project: &str, request_id: &str, text: &str, implement: bool) -> String {
     let brief = plan_brief_backlog(project, request_id, text);
     if !implement {
         return brief;

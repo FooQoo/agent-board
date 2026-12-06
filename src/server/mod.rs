@@ -41,6 +41,7 @@ mod request;
 mod response;
 mod run_state_cache;
 mod run_state_sweep;
+pub(crate) mod runs;
 mod stale_runs;
 mod store;
 mod summary_response;

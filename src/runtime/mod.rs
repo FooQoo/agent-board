@@ -5,6 +5,7 @@ pub mod board_context;
 mod board_process;
 mod board_resume;
 mod board_run_implement;
+mod board_run_register;
 mod board_run_requests;
 mod board_run_stop;
 mod board_runs;
@@ -30,6 +31,7 @@ pub mod worktree;
 pub use board_process::runs_board_work;
 pub use board_resume::SavedSession;
 pub use board_run_implement::PendingImplementation;
+pub use board_run_register::CardRunRecord;
 pub use board_run_requests::{BoardRunLink, EndedPlanRun, RequestPlanRun};
 pub use board_runs::{BoardRunState, RunSession};
 pub use contracts::*;
@@ -118,6 +120,14 @@ impl RuntimeStore {
 
     /// Registers an epic, a standalone task, or an epic's child task.
     pub fn create_work(&self, input: NewWork<'_>) -> Result<WorkItem, RuntimeError> {
+        self.write(|tx| Self::create_work_in(tx, &input))
+    }
+
+    /// [`RuntimeStore::create_work`] inside a transaction the caller holds.
+    pub(crate) fn create_work_in(
+        tx: &Transaction<'_>,
+        input: &NewWork<'_>,
+    ) -> Result<WorkItem, RuntimeError> {
         let workspace = input.workspace.canonicalize()?;
         let workspace =
             workspace
@@ -134,32 +144,30 @@ impl RuntimeStore {
         if input.kind == WorkKind::Epic && input.parent_epic_id.is_some() {
             return Err(RuntimeError::InvalidInput("an epic cannot have a parent"));
         }
-        self.write(|tx| {
-            if let Some(parent_id) = input.parent_epic_id {
-                let parent = fetch_work(tx, parent_id)?;
-                if parent.kind != WorkKind::Epic
-                    || parent.project_id != input.project_id
-                    || parent.workspace != Path::new(workspace)
-                {
-                    return Err(RuntimeError::InvalidInput(
-                        "parent must be an epic in the same project and workspace",
-                    ));
-                }
+        if let Some(parent_id) = input.parent_epic_id {
+            let parent = fetch_work(tx, parent_id)?;
+            if parent.kind != WorkKind::Epic
+                || parent.project_id != input.project_id
+                || parent.workspace != Path::new(workspace)
+            {
+                return Err(RuntimeError::InvalidInput(
+                    "parent must be an epic in the same project and workspace",
+                ));
             }
-            tx.execute(
-                "INSERT INTO work_items (project_id, workspace, kind, parent_epic_id, title, rank)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
-                params![
-                    input.project_id,
-                    workspace,
-                    input.kind,
-                    input.parent_epic_id.map(|id| id.0),
-                    input.title,
-                    input.rank,
-                ],
-            )?;
-            fetch_work(tx, WorkId(tx.last_insert_rowid()))
-        })
+        }
+        tx.execute(
+            "INSERT INTO work_items (project_id, workspace, kind, parent_epic_id, title, rank)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            params![
+                input.project_id,
+                workspace,
+                input.kind,
+                input.parent_epic_id.map(|id| id.0),
+                input.title,
+                input.rank,
+            ],
+        )?;
+        fetch_work(tx, WorkId(tx.last_insert_rowid()))
     }
 
     pub fn work(&self, id: WorkId) -> Result<WorkItem, RuntimeError> {
