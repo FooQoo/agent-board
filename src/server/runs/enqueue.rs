@@ -159,6 +159,7 @@ pub(crate) fn enqueue_prepared(
         authorized_by: "human",
         now: now_secs(),
         resume,
+        forced: run.forced,
     })?;
     if let Some(earlier) = fallback {
         let _ = state.runtime.store.set_resume_fallback(work, &earlier);

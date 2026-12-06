@@ -14,7 +14,7 @@ Every failure the server answers, and every failure the CLI prints with `--json`
 {"error": {"code": "task_not_found", "message": "task #42 not found.", "reason": "No task has ID 42. Run \"agboard ls\" to see the tasks."}}
 ```
 
-The three fields are always there and always strings. A few answers add fields of their own next to `error`, never inside it: `currentStatus` with `task_status_changed`, `currentPlannedVersion` with `planned_version_changed`, `questionAnswered`, `questionWithdrawn`, and `questions` with `question_answered` and `question_withdrawn`, and `blockedBy` with `blocked_by_order`. A page shows the `reason`.
+The three fields are always there and always strings. A few answers add fields of their own next to `error`, never inside it: `currentStatus` with `task_status_changed`, `currentPlannedVersion` with `planned_version_changed`, `questionAnswered`, `questionWithdrawn`, and `questions` with `question_answered` and `question_withdrawn`, and `blockedBy` with `blocked_by_order`, and `epicId` with `epic_run_required`. A page shows the `reason`.
 
 One builder makes the body: `CliError::body` (`src/error/body.rs`) for the CLI, and `src/server/response.rs` on top of it for the server. The server takes the HTTP status from the error with `status_of`, so the same error gets the same status on every route. A failure of the run store (`RuntimeError`) becomes a `CliError` through one conversion (`src/system/store/cli_error.rs`) before it is answered.
 
@@ -102,6 +102,7 @@ These come from the routes that start, stop, and read runs (a card's, an epic's,
 | --- | --- | --- | --- |
 | `conflict` | The board refused a start, a stop, or a change in the current state: the card is already running, a run did not leave after it was interrupted, a worktree holds unsaved work, and so on. | 1 | 409 |
 | `blocked_by_order` | A card run was started before the cards that come first in its epic. The body adds `blockedBy`, the number of the card it waits for. | n/a | 409 |
+| `epic_run_required` | An orchestrator started a card of a planned epic alone; its cards run in the epic's run. The body adds `epicId`. `orchestrate run --force` runs the card alone when the user explicitly asked for it. | n/a | 409 |
 | `invalid_request` | The run store refused the request as malformed, or `Last-Event-ID` is not an event number. | 1 | 400 |
 | `not_found` | The run store has no such record, such as an epic that has not run or a run that does not belong to the card. | 1 | 404 |
 | `internal_error` | The server failed inside while handling the request. | 1 | 500 |

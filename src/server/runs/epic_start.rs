@@ -279,6 +279,7 @@ pub(crate) fn start(
             agent_id: &agent_id,
             brief: Some(&build),
             note: resume.as_ref(),
+            forced: false,
         },
         &choice,
     )?;

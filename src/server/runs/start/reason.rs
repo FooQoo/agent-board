@@ -34,6 +34,9 @@ impl StartError {
                 Refusal::Lane => {
                     "このカードは未着手か進行中にないため、実行できません。".to_owned()
                 }
+                Refusal::EpicRun(epic) => format!(
+                    "このカードは計画エピック {epic} に属し、エピックの実行でまとめて進めます。エピックを実行してください。"
+                ),
                 Refusal::Busy | Refusal::Workspace => reason.clone(),
             },
             (StartError::Cli(error), _) => error.to_string(),

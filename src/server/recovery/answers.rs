@@ -13,7 +13,7 @@ use crate::domain::ProjectId;
 use crate::foundation::lang::Lang;
 use crate::server::AppState;
 use crate::server::runs::start::options::release_waiting_run;
-use crate::server::runs::start::{Order, StartOptions, start_card_run_with};
+use crate::server::runs::start::{Alone, Order, StartOptions, start_card_run_with};
 use crate::system::{runs::RunOwner, store::WorkId};
 
 /// Runs the action of each answered question that the board raised for a run.
@@ -84,6 +84,7 @@ fn resume(state: &AppState, project: &ProjectId, task_id: i64, agent: Option<&st
         order: Order::Ignore,
         agent,
         recovery: None,
+        alone: Alone::Unchecked,
     };
     let Err(error) = start_card_run_with(state, project, task_id, &options) else {
         return;

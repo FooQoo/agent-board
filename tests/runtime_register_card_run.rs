@@ -27,6 +27,7 @@ fn record<'a>(
         authorized_by: "human",
         now: 1_700_000_000,
         resume,
+        forced: false,
     }
 }
 
@@ -56,4 +57,25 @@ fn a_failed_registration_leaves_no_work_item_behind() {
     assert!(failed.is_err());
     assert!(store.project_work("demo").unwrap().is_empty());
     assert_eq!(store.board_run_state("demo", 7).unwrap().state, "none");
+}
+
+#[test]
+fn a_forced_run_marks_the_runs_that_continue_it() {
+    let root = tempfile::tempdir().unwrap();
+    let store = RuntimeStore::open(&root.path().join("agboard.db")).unwrap();
+    assert!(!store.card_run_forced("demo", 7).unwrap());
+    store.register_card_run(&record(root.path(), None)).unwrap();
+    assert!(!store.card_run_forced("demo", 7).unwrap());
+    store
+        .register_card_run(&CardRunRecord {
+            forced: true,
+            ..record(root.path(), None)
+        })
+        .unwrap();
+    assert!(store.card_run_forced("demo", 7).unwrap());
+    // A later run of the card, registered without the mark, continues the forced one.
+    store.register_card_run(&record(root.path(), None)).unwrap();
+    assert!(store.card_run_forced("demo", 7).unwrap());
+    // Another card is not touched.
+    assert!(!store.card_run_forced("demo", 8).unwrap());
 }

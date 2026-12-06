@@ -12,7 +12,7 @@ use crate::domain::RunReason;
 use crate::server::AppState;
 use crate::server::runs::agent::{provider_for_tool, resolve_card_agent};
 use crate::server::runs::resume_note::{Recovery, Stop};
-use crate::server::runs::start::{Order, StartOptions, start_card_run_with};
+use crate::server::runs::start::{Alone, Order, StartOptions, start_card_run_with};
 use crate::system::scheduler::Provider;
 use crate::system::{recovery::RecoveryRow, runs::RunOwner};
 
@@ -87,6 +87,7 @@ impl Step<'_> {
                     order: Order::Ignore,
                     agent,
                     recovery: Some(recovery),
+                    alone: Alone::Unchecked,
                 };
                 start_card_run_with(self.state, project, self.card.task.id, &options)
                     .map(|_| ())

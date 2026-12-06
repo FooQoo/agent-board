@@ -163,6 +163,7 @@ agboard --project "My project" orchestrate request
 agboard --project "My project" orchestrate status
 agboard --project "My project" orchestrate run 12
 agboard --project "My project" orchestrate run 12 --agent A-2
+agboard --project "My project" orchestrate run 12 --force
 agboard --project "My project" orchestrate stop 12
 agboard --project "My project" orchestrate assign 12 A-2
 agboard --project "My project" orchestrate assign 12 --none
@@ -173,6 +174,10 @@ agboard --project "My project" orchestrate end
 `orchestrate request` asks you for approval and waits: the request reaches **Messages** as an urgent question that only you can approve or deny, and it lasts 10 minutes. It ends with `approved` (exit 0), `timeout` or `expired` (exit 5), `withdrawn` (exit 6), or `denied` (exit 7); `--no-wait` files the request and returns at once. A session the board started is refused with `orchestrator_refused`. `orchestrate status` shows which chat this is and where its request stands, and `orchestrate end` withdraws the request and ends the connection.
 
 Once approved, `run` (the Run button; with `--agent`, another agent takes the card over), `stop`, `rm`, `assign`, and `send` work with the same checks as the board. Settings, notifications, remote access, sleep mode, agent registration, and answers are never available to an orchestrator.
+
+The cards of a planned epic run together in the epic's run, so `orchestrate run` does not start one of them alone. It is refused with `epic_run_required`, names the epic, and nothing is queued; start the epic's run instead. The epics `BUG` and `ENHANCEMENT` only sort cards, so their cards, and cards outside an epic, run as before.
+
+`orchestrate run <id> --force` is the exception: it runs that one card alone. The `orchestrate` skill uses it only when you have explicitly asked for that card to run alone, not on a general approval or a general instruction to get on with the work. The card's history records the exception. A run started this way can be resumed later with `orchestrate run <id>` alone. The other checks still apply: a card already running, or a card whose epic is running, is refused either way.
 
 ## Register an external agent tool {#provider}
 

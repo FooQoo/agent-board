@@ -209,6 +209,11 @@ CREATE TABLE board_runs (
     -- runs, which the new session the retry opens starts with. Empty for a run that does not
     -- resume.
     resume_fallback TEXT NOT NULL DEFAULT '',
+    -- 1 for the run of a card of a planned epic that a person explicitly had started alone,
+    -- outside the epic's run (`orchestrate run --force`), and for every later run of the card
+    -- that continues it (a resume, a note, or a recovery). The exception belongs to the runs,
+    -- never to the card.
+    forced INTEGER NOT NULL DEFAULT 0 CHECK (forced IN (0, 1)),
     CHECK ((task_id IS NULL) <> (request_id IS NULL))
 ) STRICT;
 CREATE INDEX board_runs_by_task ON board_runs (project_id, task_id, work_id);
