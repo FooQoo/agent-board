@@ -5,7 +5,6 @@
 //! run created.
 
 use std::sync::Arc;
-use std::sync::Mutex;
 
 use axum::Json;
 use axum::extract::{Path as AxumPath, State};
@@ -26,9 +25,6 @@ use crate::server::runs::blockers::{RunBlock, run_blocker};
 use crate::server::runs::brief::plan_brief;
 use crate::server::runs::now_secs;
 use crate::server::store::{parse_project_id, refresh_index, with_files};
-
-/// Serializes the checks and the start of planning runs, like "Run now" does for cards.
-static PLAN_START_LOCK: Mutex<()> = Mutex::new(());
 
 /// The agent that plans a request (the chosen one, or the first with the planning role) and the
 /// provider of its tool. The error is
@@ -140,7 +136,9 @@ pub(crate) fn start_request_plan(
     let files = FileStore::open(&state.shared);
     let (name, workspace) = resolve_project(&files, project)
         .map_err(|error| Box::new(runtime_error_response(&error)))?;
-    let _guard = PLAN_START_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let _guard = crate::server::runs::RUN_START_LOCK
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
     match state
         .runtime
         .store
