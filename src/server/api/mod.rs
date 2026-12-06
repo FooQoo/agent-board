@@ -4,7 +4,7 @@ mod agent_change;
 mod agents;
 mod archive;
 mod archive_page;
-mod cli_scope;
+pub(in crate::server) mod cli_scope;
 mod detail;
 mod docs;
 mod draft_wire;

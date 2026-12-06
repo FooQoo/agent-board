@@ -18,6 +18,7 @@ fn run(home: &std::path::Path, args: &[&str]) -> Value {
 
 /// A project with one AI task and one question asked for it, answered by a person.
 fn answered(home: &std::path::Path) -> String {
+    let _server = common::Running::start(home);
     let (code, _, err) = run_cli(home, &["project", "create", "Demo"]);
     assert_eq!(code, 0, "{err}");
     let task = run(

@@ -352,9 +352,8 @@ fn the_cli_and_the_api_name_the_unanswered_questions_and_the_summary_lists_messa
         .map(|x| (x["type"].as_str().unwrap(), x["id"].as_str().unwrap()))
         .collect();
     assert_eq!(kinds, [("question", "Q-1")]);
-    server.stop();
 
-    // Answer it, and the person sends the task without a warning.
+    // Answer it (through the running board), and the person sends the task without a warning.
     let (code, _, err) = run_cli(
         home.path(),
         &[
@@ -373,6 +372,7 @@ fn the_cli_and_the_api_name_the_unanswered_questions_and_the_summary_lists_messa
         ],
     );
     assert_eq!(code, 0, "{err}");
+    server.stop();
     let started = json_ok(
         home.path(),
         &[

@@ -171,7 +171,7 @@ The other `message` commands print one JSON object with `--json`:
 
 | Command | Output |
 | --- | --- |
-| `message answer` | `{questions}`: the recorded questions. When a question already has a reply, the error output adds `questions` with the recorded reply. |
+| `message answer` | `{questions}`: the recorded questions, as the board's answer route returns them. A missing server is `board_unavailable`. When a question already has a reply, the error output adds `questions` with the recorded reply. |
 | `message ls` | `{messages}`: questions and requests together. |
 | `message show` | `{question}` or `{request}`. |
 | `message send` | `{request}`. A request with `--task` carries `targetTaskId` and `delivery` (`state`, `way`, `deliveredAt`, `acknowledgedAt`); without a target both are `null`. |

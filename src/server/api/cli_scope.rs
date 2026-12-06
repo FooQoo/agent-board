@@ -3,7 +3,8 @@
 //! The command has no page token. The write guard lets its request through only when the
 //! `X-Agboard-Cli` header carries the secret of this server (see `server::cli_secret`) and the
 //! (method, route) pair is in [`ALLOWED`]. The request route then accepts only a request that
-//! starts planning: no target card, no stop.
+//! starts planning: no target card, no stop. The answers route lets the command name the answer
+//! channel (`via`), which the board's pages cannot.
 
 use axum::http::Method;
 
@@ -16,6 +17,9 @@ pub(crate) const REFUSAL: &str = "This route is not available to the agboard com
 const ALLOWED: &[(&str, &str)] = &[
     // `message send --plan`.
     ("POST", "/api/projects/{}/messages/requests"),
+    // `message answer`: the board's answer route, so the follow-up steps run. Only the command
+    // may name the answer channel (`via`).
+    ("POST", "/api/projects/{}/messages/answers/multipart"),
 ];
 
 /// Whether the command may use this method and path.
@@ -45,7 +49,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn only_sending_a_request_is_allowed() {
+    fn only_sending_a_request_and_answering_are_allowed() {
+        assert!(allowed(
+            &Method::POST,
+            "/api/projects/abc/messages/answers/multipart"
+        ));
+        assert!(!allowed(
+            &Method::POST,
+            "/api/projects/abc/messages/answers"
+        ));
         assert!(allowed(
             &Method::POST,
             "/api/projects/abc/messages/requests"

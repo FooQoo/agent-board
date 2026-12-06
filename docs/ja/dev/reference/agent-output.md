@@ -169,7 +169,7 @@
 
 | コマンド | 出力 |
 | --- | --- |
-| `message answer` | `{questions}`: 記録した質問。すでに回答済みの質問があれば、エラーの出力に記録済みの回答を含む`questions`を加えます。 |
+| `message answer` | `{questions}`: 記録した質問（カンバンの回答ルートが返すもの）。サーバーがなければ`board_unavailable`。すでに回答済みの質問があれば、エラーの出力に記録済みの回答を含む`questions`を加えます。 |
 | `message ls` | `{messages}`: 質問と依頼をまとめたもの。 |
 | `message show` | `{question}`または`{request}`。 |
 | `message send` | `{request}`。`--task`を付けた依頼は`targetTaskId`と`delivery`（`state`・`way`・`deliveredAt`・`acknowledgedAt`）を持ち、対象がなければどちらも`null`。 |

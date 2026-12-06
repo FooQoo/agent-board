@@ -26,7 +26,7 @@
 
 通知の選択肢は必ず`ok`（「了解」。先頭で、おすすめ）で、`redo`と`stop`は任意です。エージェントが`ok`を省くと、Agent Boardが足します。ほかの選択肢のidは受け付けません。通知は`--task`でカードに結び付けられます。カードの`questions`に加わり、履歴に記録されますが、`QaIndex::is_waiting`と`open_among`は通知を飛ばします。そのためタスクの`awaitingAnswer`は立たず、`openQuestionIds`にも入らず、Runningのタスクも止まらず、`send`の警告にも出ません。SummaryのQuestions（未回答の数）にも入りません。共通の`messages`には`notice: true`として残るので、カンバンは判断とは別に表示し、答えなくても作業が進むことを示します。通知に回答すると、受け取るエージェントがいないため、`reply.acceptedAt`もそのときに記録します。
 
-回答が記録されたあと、サーバーが回答の動作を実行します（`src/server/notice_actions.rs`）。「了解」は通知を閉じるだけです。「やり直して」は、通知が結び付いている各カードに「The person asked you to redo what you decided: <通知のタイトル>」というノートを出します。「止めて」は、停止ボタンと同じ呼び出しで各カードの実行を止めます。カードのない通知は閉じるだけで、動作が拒否されても通知は閉じたままです。`message answer`による回答は選択を記録するだけで、動作は実行しません。誰も回答しない通知は、7日後にAgent Boardが取り下げます（`FileStore::close_expired_notices`。サーバーの1分ごとの掃除から呼ばれます）。
+回答が記録されたあと、サーバーが回答の動作を実行します（`src/server/notice_actions.rs`）。「了解」は通知を閉じるだけです。「やり直して」は、通知が結び付いている各カードに「The person asked you to redo what you decided: <通知のタイトル>」というノートを出します。「止めて」は、停止ボタンと同じ呼び出しで各カードの実行を止めます。カードのない通知は閉じるだけで、動作が拒否されても通知は閉じたままです。`message answer`による回答も同じ動作を実行します。コマンドは動いているカンバンの回答ルート（`src/cli/commands/message/answer.rs`）を通して保存するので、保留中の最終結果を人が止めたカードの停止、通知の動作、自動復旧が出した質問への回答の処理も、同じようにそこで動きます。誰も回答しない通知は、7日後にAgent Boardが取り下げます（`FileStore::close_expired_notices`。サーバーの1分ごとの掃除から呼ばれます）。
 
 ### 人の判断待ち
 
