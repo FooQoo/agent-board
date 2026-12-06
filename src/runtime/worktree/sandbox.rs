@@ -5,7 +5,7 @@
 //! objects, refs, and reflogs live in the main repository's git directory. The sandbox makes any
 //! `.git` below a writable root read-only, so the whole git directory cannot be added as a root
 //! (it stays read-only); its subfolders can. Claude Code's own sandbox takes the whole common git
-//! directory (see `scheduler::claude_policy`).
+//! directory (see `execution::claude_policy`).
 
 use std::path::{Path, PathBuf};
 

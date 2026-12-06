@@ -6,7 +6,8 @@
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
-use board_core::runtime::scheduler::{CliProviderAdapter, Provider, RuntimeRunner, SchedulerStore};
+use board_core::runtime::execution::CliProviderAdapter;
+use board_core::runtime::scheduler::{Provider, RuntimeRunner, SchedulerStore};
 use board_core::runtime::{NewWork, RuntimeStore, WorkKind};
 
 #[test]

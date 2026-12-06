@@ -1,52 +1,36 @@
-//! Transactional scheduler for authorized work in local workspaces.
+//! The scheduler decides when work runs, with which agent, and how many runs go at once: the
+//! queue of authorized work, the session slots of each agent, the workspace each run reserves,
+//! the order of the claims, and the time of a retry. It records the decisions in `agboard.db`
+//! and never starts a process itself: a claim is handed to a [`ProviderAdapter`], and the
+//! adapter of the server (`runtime::execution::CliProviderAdapter`) starts the session,
+//! connects to it over ACP, and writes its log. The scheduler's tests run with a fake adapter.
 
-mod acp;
 mod capacity;
-mod card_notes;
 mod claim;
-pub mod claude_policy;
-mod codex_network;
-pub(super) mod driver;
 mod finished;
 #[cfg(test)]
 mod finished_tests;
-mod idle;
 mod lifecycle;
-mod live;
-mod output;
-pub mod providers;
 mod queued;
-mod record;
-#[cfg(test)]
-mod record_harness;
 mod reservations;
+#[cfg(test)]
+mod resume_tests;
 pub mod runner;
-mod stop;
-mod subagents;
 mod sweep;
 mod transitions;
 #[cfg(test)]
 mod wait_tests;
-pub mod worker;
 mod workspace;
 
 pub use capacity::{AgentLimit, Hold};
-pub use card_notes::CardNotes;
 pub use finished::OpenCardWork;
 pub use lifecycle::{InFlight, ProcessIdentity};
-pub use live::{LiveError, LiveHub};
-pub use output::output_path;
-pub use providers::ProviderCommand;
-pub use record::hide_secrets;
 pub use runner::{
     AdapterError, LaunchHandle, LaunchRequest, ProbeState, ProviderAdapter, ReconcileReport,
     RuntimeRunner,
 };
-pub use stop::stop_run;
-pub use subagents::SUBAGENTS_MARKER;
-pub use sweep::spawn_runtime_worker;
+pub use sweep::spawn_sweeps;
 pub use transitions::StoppedOutcome;
-pub use worker::CliProviderAdapter;
 
 use std::path::PathBuf;
 
@@ -54,6 +38,13 @@ use rusqlite::{OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 
 use super::{AttemptId, RuntimeError, RuntimeStore, SessionId, SessionPhase, WorkId};
+
+/// The time now, in seconds since the epoch.
+pub(crate) fn now_secs() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| i64::try_from(d.as_secs()).unwrap_or(i64::MAX))
+}
 
 /// The name of a registered external provider. The scheduler string `external:<id>` is kept
 /// for the life of the process (a registry holds a handful of ids, so the memory is bounded)

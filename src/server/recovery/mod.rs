@@ -177,7 +177,7 @@ pub(super) fn recover(state: &Arc<AppState>, stopped: &[Stopped]) {
     let now = chrono::Utc::now().timestamp();
     let boot = *BOOT.get_or_init(|| now);
     let data_dir = crate::mode::data_dir_of(&state.shared);
-    let on = crate::runtime::scheduler::claude_policy::user_policy_in(&data_dir).auto_recovery;
+    let on = crate::runtime::execution::claude_policy::user_policy_in(&data_dir).auto_recovery;
     if !policy::enabled(on) || stopped.is_empty() {
         return;
     }

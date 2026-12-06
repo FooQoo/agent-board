@@ -4,8 +4,7 @@ use std::time::Duration;
 use tokio::sync::watch;
 
 use super::queued::{dispatch_queued, refresh_waiting};
-use super::worker::{CliProviderAdapter, now_secs};
-use super::{ExternalId, Provider, RuntimeRunner, SchedulerStore};
+use super::{ExternalId, Provider, ProviderAdapter, RuntimeRunner, SchedulerStore, now_secs};
 use crate::runtime::{RuntimeHost, WorkId};
 
 impl SchedulerStore {
@@ -60,18 +59,15 @@ fn available_providers(shared: &std::path::Path) -> Vec<Provider> {
     providers
 }
 
-/// Runs the background Agent Board scheduler loop inside `agboard serve`, reconciling in-flight
-/// attempts and dispatching the work items a person started as separate CLI sessions.
-pub fn spawn_runtime_worker(
+/// Runs the background Agent Board scheduler loop inside `agboard serve`: each round reconciles
+/// the in-flight attempts with `adapter`, then claims the work that may start now (a person's
+/// start, a due retry, the queue) and hands each claim to `adapter` to start.
+pub fn spawn_sweeps(
     runtime: Arc<RuntimeHost>,
     shared: std::path::PathBuf,
-    log_dir: std::path::PathBuf,
+    adapter: Arc<dyn ProviderAdapter + Send + Sync>,
     mut shutdown: watch::Receiver<bool>,
 ) -> tokio::task::JoinHandle<()> {
-    let adapter = Arc::new(
-        CliProviderAdapter::with_board(runtime.store.clone(), &shared, &log_dir)
-            .with_live(runtime.live.clone()),
-    );
     tokio::spawn(async move {
         loop {
             let rt = runtime.clone();

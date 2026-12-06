@@ -32,7 +32,7 @@ pub use purge::RunOwnerRows;
 
 use crate::file_store::FileStore;
 use crate::foundation::process::STOP_GRACE;
-use crate::runtime::scheduler::stop_run;
+use crate::runtime::execution::stop_run;
 use crate::runtime::{RunOwner, RuntimeError, RuntimeHost, WorkId, is_run_key};
 
 /// Why a run ends.

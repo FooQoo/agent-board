@@ -10,9 +10,9 @@ use tokio::sync::mpsc::Sender;
 
 use crate::foundation::lang::Lang;
 use crate::runtime::RuntimeStore;
+use crate::runtime::execution::output_path;
 use crate::runtime::run_log_source::LogAttempt;
 use crate::runtime::runlog::{LogEvent, LogKind, LogProvider, LogStatus, LogTail, notes_path};
-use crate::runtime::scheduler::output_path;
 
 /// The newest events a snapshot carries; older ones are counted in `omittedBefore`.
 pub(super) const SNAPSHOT_LIMIT: usize = 300;
