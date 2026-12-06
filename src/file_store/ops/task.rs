@@ -19,6 +19,7 @@ mod result_text;
 mod saved;
 
 pub use create_with::TaskCreate;
+pub use delete::DeleteScope;
 pub use edit::{EditTarget, EditText, TaskEdit};
 pub use edit_images::ImageChanges;
 pub use result::{MAX_RESULTS, RecordedResult, ResultInput};

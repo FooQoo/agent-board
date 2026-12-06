@@ -9,6 +9,7 @@
 
 mod facts;
 mod overlay;
+mod report;
 mod request;
 pub mod view;
 
@@ -20,6 +21,7 @@ pub use overlay::{
     STALL_MINUTES_VAR, apply, apply_states, card_facts, derive, derive_cards, is_board_managed,
     overlay_tasks, stall_secs,
 };
+pub use report::report;
 pub use request::request_run_state;
 
 #[cfg(test)]

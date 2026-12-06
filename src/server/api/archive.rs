@@ -8,9 +8,10 @@ use axum::response::{IntoResponse, Response};
 use serde::Deserialize;
 
 use super::{changed_task_response, parse_task_id};
+use crate::file_store::DeleteScope;
 use crate::server::AppState;
 use crate::server::request::StrictJson;
-use crate::server::response::{error_response, json_response, runtime_error_response};
+use crate::server::response::{json_response, runtime_error_response};
 use crate::server::store::{parse_project_id, refresh_index, with_files, with_request_files};
 
 pub(super) async fn delete_task(
@@ -21,16 +22,12 @@ pub(super) async fn delete_task(
         Ok(id) => id,
         Err(error) => return runtime_error_response(&error),
     };
-    let Ok(id) = raw_id.parse::<i64>() else {
-        return error_response(
-            StatusCode::NOT_FOUND,
-            "task_not_found",
-            format!("task {raw_id} not found."),
-            "Task IDs are positive whole numbers.",
-        );
+    let id = match parse_task_id(&raw_id) {
+        Ok(id) => id,
+        Err(response) => return *response,
     };
     match with_files(&state, move |store| {
-        store.delete_archived_task(&project_id, id)
+        store.delete_task(&project_id, id, DeleteScope::Archived)
     })
     .await
     {

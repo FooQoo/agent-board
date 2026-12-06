@@ -1,5 +1,6 @@
 use crate::cli::args::RmArgs;
 use crate::cli::{Context, Outcome};
+use crate::file_store::DeleteScope;
 use crate::{error::CliError, interact::confirm};
 use serde_json::json;
 use std::io::{BufRead, Write};
@@ -38,7 +39,9 @@ pub fn run_with_io(
             json: json!({"cancelled": true}),
         });
     }
-    ctx.files.delete_task(project_id, args.id)?;
+    // A person confirmed above, so any task may go.
+    ctx.files
+        .delete_task(project_id, args.id, DeleteScope::Confirmed)?;
     Ok(Outcome {
         changed: true,
         human: format!("Deleted #{}.\n", args.id),

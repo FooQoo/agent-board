@@ -85,3 +85,43 @@ fn a_board_saved_in_japanese_shows_the_reason_in_japanese() {
     assert_eq!(program.json()["error"]["reason"], "Task ID is invalid.");
     server.stop();
 }
+
+/// Every task route reads the ID the same way: zero and negative numbers are not tasks.
+#[test]
+fn zero_and_negative_task_ids_are_not_found_on_every_route() {
+    let home = tempfile::tempdir().unwrap();
+    demo_project(home.path());
+    let project = project_id(home.path());
+    let server = Running::start(home.path());
+    for raw in ["0", "-1"] {
+        let base = format!("/api/projects/{project}/tasks/{raw}");
+        let replies = [
+            server.write("DELETE", &base, None),
+            server.write(
+                "POST",
+                &format!("{base}/move"),
+                Some(r#"{"taskStatus":"todo"}"#),
+            ),
+            server.write(
+                "POST",
+                &format!("{base}/reorder"),
+                Some(r#"{"beforeId":null}"#),
+            ),
+            server.write(
+                "POST",
+                &format!("{base}/agent-status"),
+                Some(r#"{"agentStatus":"running"}"#),
+            ),
+            server.write(
+                "PUT",
+                &format!("{base}/acceptance/AC-1"),
+                Some(r#"{"done":true}"#),
+            ),
+        ];
+        for reply in replies {
+            assert_eq!(reply.status, 404, "{raw}: {}", reply.body);
+            assert_eq!(reply.json()["error"]["code"], "task_not_found", "{raw}");
+        }
+    }
+    server.stop();
+}

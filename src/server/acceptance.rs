@@ -9,7 +9,8 @@ use axum::response::Response;
 use serde::Deserialize;
 
 use super::AppState;
-use super::response::{error_response, json_response, runtime_error_response};
+use super::api::parse_task_id;
+use super::response::{json_response, runtime_error_response};
 use super::store::{parse_project_id, refresh_index, with_request_files};
 
 #[derive(Deserialize)]
@@ -30,13 +31,9 @@ pub(crate) async fn set_project_task_acceptance(
         Ok(id) => id,
         Err(error) => return runtime_error_response(&error),
     };
-    let Ok(id) = raw_id.parse::<i64>() else {
-        return error_response(
-            StatusCode::NOT_FOUND,
-            "task_not_found",
-            "task not found.",
-            "Task ID is invalid.",
-        );
+    let id = match parse_task_id(&raw_id) {
+        Ok(id) => id,
+        Err(response) => return *response,
     };
     let result = with_request_files(&state, &headers, move |store| {
         store.set_acceptance_done(&project_id, id, &condition, input.done, crate::clock::now())
