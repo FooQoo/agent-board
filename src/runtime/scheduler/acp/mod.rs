@@ -23,6 +23,7 @@ mod failure;
 mod limit;
 mod open;
 mod own;
+mod permissions;
 mod policy;
 mod said;
 mod session;
@@ -38,10 +39,7 @@ use std::thread::JoinHandle;
 
 use serde_json::Value;
 
-use crate::foundation::lang::Lang;
-
 use self::channel::AcpDialect;
-use super::claude_policy;
 use super::driver::{Attach, LiveDriver};
 use super::idle::{Process, close_when_idle};
 use super::live::LiveInput;
@@ -51,6 +49,7 @@ use super::runner::LaunchRequest;
 use super::{Provider, SessionPhase};
 
 pub(super) use external::{driver as external_driver, refusal as external_refusal};
+pub(super) use permissions::Permissions;
 
 pub(super) static CLAUDE: AcpDriver = AcpDriver {
     provider: Provider::ClaudeCode,
@@ -63,62 +62,6 @@ pub(super) struct AcpDriver {
     pub(super) provider: Provider,
 }
 
-/// Why an external provider's session is held to the allow-list.
-const NO_BOARD_SANDBOX: &str = "the agent does not run in a sandbox of the board's";
-
-/// Which rules of the permission table judge a session's commands.
-#[derive(Debug, PartialEq, Eq)]
-enum Table {
-    /// Inside the OS sandbox: everything the deny list does not match.
-    Sandboxed,
-    /// Outside it, for the reason given: single commands of the allow-list and read-only ones.
-    AllowList(String),
-    /// A planning session: the board's commands and read-only looks.
-    Planning,
-}
-
-impl Table {
-    /// The line of the run log that says which rules decide, and why, in `lang`. A sandbox
-    /// probe's reason names programs and their errors, so it keeps its text.
-    fn note(&self, lang: Lang) -> String {
-        if lang == Lang::Ja {
-            return match self {
-                Self::Sandboxed => "権限: セッションは OS のサンドボックスの中で動くため、\
-                    拒否のルールに当たらないコマンドはすべて許可されます。"
-                    .to_owned(),
-                Self::AllowList(reason) => {
-                    let reason = if reason == NO_BOARD_SANDBOX {
-                        "エージェントはボードが用意したサンドボックスでは動きません"
-                    } else {
-                        reason.as_str()
-                    };
-                    format!(
-                        "権限: セッションは OS のサンドボックスなしで動くため({reason})、\
-                     許可リストにある単独のコマンドと読み取り専用のコマンドだけが許可されます。\
-                     コマンドのつなぎ、パイプ、ループ、置換は拒否されます。"
-                    )
-                }
-                Self::Planning => "権限: 計画のセッションは、ボードのコマンド、読み取り専用の \
-                    git コマンド、読み取り専用のコマンドだけを実行でき、ファイルは編集しません。"
-                    .to_owned(),
-            };
-        }
-        match self {
-            Self::Sandboxed => "Permissions: the session runs inside the OS sandbox, so every \
-                command is allowed unless a deny rule matches it."
-                .to_owned(),
-            Self::AllowList(reason) => format!(
-                "Permissions: the session runs without the OS sandbox ({reason}), so only \
-                 single commands of the allow-list and read-only commands are allowed; chains, \
-                 pipes, loops and substitutions are denied."
-            ),
-            Self::Planning => "Permissions: a planning session may run only the board's \
-                commands, read-only git commands and read-only commands, and edits no files."
-                .to_owned(),
-        }
-    }
-}
-
 impl AcpDriver {
     /// The adapter to start: the board's own binary (`agboard` by name when it cannot be found,
     /// which then fails to start with the name in the error).
@@ -127,24 +70,6 @@ impl AcpDriver {
             || crate::brand::COMMAND.to_owned(),
             |path| path.to_string_lossy().into_owned(),
         )
-    }
-
-    /// Which rules judge the session: the sandboxed ones when it runs inside an OS sandbox of
-    /// the board's own making (our Codex agent in `workspace-write`, or our Claude agent when
-    /// Claude Code's sandbox is available, the same check its launch makes). Any other adapter
-    /// and a Claude run that fell back are held to the allow-list, with the reason.
-    fn table(&self, request: &LaunchRequest) -> Table {
-        if request.claim.phase != SessionPhase::Execution {
-            return Table::Planning;
-        }
-        match self.provider {
-            Provider::Codex => Table::Sandboxed,
-            Provider::ClaudeCode => match claude_policy::launch_for(&request.claim.workspace) {
-                claude_policy::Launch::Sandboxed { .. } => Table::Sandboxed,
-                claude_policy::Launch::Fallback { reason, .. } => Table::AllowList(reason),
-            },
-            Provider::External(_) => Table::AllowList(NO_BOARD_SANDBOX.to_owned()),
-        }
     }
 
     /// The permission mode the session runs in. Claude's adapter takes it with
@@ -171,10 +96,10 @@ impl LiveDriver for AcpDriver {
         }
     }
 
-    fn env(&self, request: &LaunchRequest) -> Vec<(String, String)> {
+    fn env(&self, request: &LaunchRequest, permissions: &Permissions) -> Vec<(String, String)> {
         match self.provider {
-            // The agent chooses the sandbox itself, from the mode and the workspace.
-            Provider::Codex | Provider::ClaudeCode => own::env(request),
+            // The agent starts its CLI with the flags of the board's permissions.
+            Provider::Codex | Provider::ClaudeCode => own::env(request, permissions),
             Provider::External(_) => external::env(self.provider),
         }
     }
@@ -191,6 +116,7 @@ impl LiveDriver for AcpDriver {
             log,
             board,
             lang,
+            permissions,
         } = attach;
         let (commands, receiver) = tokio::sync::mpsc::unbounded_channel();
         let input = LiveInput::new(child.stdin.take()?, Arc::new(AcpDialect { commands }));
@@ -199,13 +125,11 @@ impl LiveDriver for AcpDriver {
         hub.register(request.claim.work_id.0, input.clone());
         let process = Process::of(child.id());
         let (resume, queue_notes) = external::attach_settings(self.provider, log, lang);
-        let table = self.table(request);
-        transport::notice(log, "info", &table.note(lang));
+        transport::notice(log, "info", &permissions.table.note(lang));
         let session = client::Session {
             workspace: request.claim.workspace.clone(),
             native_id: request.claim.native_id.clone(),
-            phase: request.claim.phase,
-            sandboxed: table == Table::Sandboxed,
+            permissions: permissions.clone(),
             mode: self.mode(request.claim.phase),
             prompt: prompt.to_owned(),
             new_session_prompt: new_session_prompt.map(str::to_owned),

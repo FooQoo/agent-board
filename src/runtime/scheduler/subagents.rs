@@ -3,7 +3,7 @@
 //! them on by default (`multi_agent`), and a user's global skills use them to work in parallel,
 //! which makes the usage and the behavior of an ordinary card unpredictable.
 
-use super::claude_policy;
+use super::claude_policy::UserPolicy;
 use super::runner::LaunchRequest;
 
 /// The first line of the brief of a session that does an epic's cards with subagents. A Codex
@@ -22,11 +22,8 @@ const CODEX_SUBAGENTS_OFF: [&str; 2] = [
 /// The `-c` flag pairs that set Codex's subagents for a session: on for an epic's parent
 /// session, off otherwise, unless `"codexSubagents": true` in the policy file leaves them to
 /// Codex's own setting.
-pub(super) fn codex_flags(request: &LaunchRequest) -> Vec<String> {
-    flags_for(
-        request.wants_subagents(),
-        claude_policy::current_user_policy().codex_subagents,
-    )
+pub(super) fn codex_flags(request: &LaunchRequest, policy: &UserPolicy) -> Vec<String> {
+    flags_for(request.wants_subagents(), policy.codex_subagents)
 }
 
 fn flags_for(epic_parent: bool, policy_allows: bool) -> Vec<String> {

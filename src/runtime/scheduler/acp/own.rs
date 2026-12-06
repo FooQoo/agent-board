@@ -10,9 +10,10 @@
 
 use std::path::PathBuf;
 
-use crate::runtime::acp_agent::CODEX_FLAGS;
+use super::Permissions;
+use crate::runtime::acp_agent::{CLAUDE_LAUNCH, CODEX_FLAGS};
 use crate::runtime::scheduler::runner::LaunchRequest;
-use crate::runtime::scheduler::{Provider, SessionPhase, codex_network, subagents};
+use crate::runtime::scheduler::{Provider, SessionPhase};
 
 /// The binary to start as the agent: the path in `AGBOARD_ACP_SELF` (for tests and for a binary
 /// that was moved), else the running binary. `None` when it cannot be found.
@@ -35,20 +36,32 @@ pub(super) fn args(provider: Provider) -> Vec<String> {
 }
 
 /// The mode the agent starts in: a planning session is read-only. Both agents read it
-/// (`INITIAL_AGENT_MODE`), so the first turn already runs in the right mode. A Codex agent
-/// also gets the flags the ACP client cannot pass: the network, when the policy opens it for an
-/// execution session, and the subagent setting.
-pub(super) fn env(request: &LaunchRequest) -> Vec<(String, String)> {
+/// (`INITIAL_AGENT_MODE`), so the first turn already runs in the right mode. Each agent also
+/// gets the flags of `permissions` the ACP client cannot pass, so it starts its CLI under the
+/// same reading of the policy as the board judges its requests by: a Claude agent the flags of
+/// its execution session (the sandbox settings, or the fallback's allow-list), a Codex agent
+/// the network, when the policy opens it for an execution session, and the subagent setting.
+pub(super) fn env(request: &LaunchRequest, permissions: &Permissions) -> Vec<(String, String)> {
     let phase = request.claim.phase;
     let mode = match phase {
         SessionPhase::Planning => "read-only",
         SessionPhase::Execution => "workspace-write",
     };
     let mut env = vec![("INITIAL_AGENT_MODE".to_owned(), mode.to_owned())];
-    if request.claim.provider == Provider::Codex {
-        let mut flags = codex_network::exec_flags(phase);
-        flags.extend(subagents::codex_flags(request));
-        env.push((CODEX_FLAGS.to_owned(), serde_json::json!(flags).to_string()));
+    match request.claim.provider {
+        Provider::Codex => {
+            let flags = permissions.codex_flags(request);
+            env.push((CODEX_FLAGS.to_owned(), serde_json::json!(flags).to_string()));
+        }
+        Provider::ClaudeCode => {
+            if let Some(args) = permissions.claude_args() {
+                env.push((
+                    CLAUDE_LAUNCH.to_owned(),
+                    serde_json::json!(args).to_string(),
+                ));
+            }
+        }
+        Provider::External(_) => {}
     }
     env
 }

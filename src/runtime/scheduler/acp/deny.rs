@@ -1,5 +1,6 @@
-//! The deny list of the board's policy, applied to a shell command. Inside the sandbox it is
-//! the only check: everything it does not match is allowed.
+//! The deny list of the board's policy, applied to a shell command: the one match of the deny
+//! rules, inside the sandbox and outside it. Inside the sandbox it is the only check: everything
+//! it does not match is allowed. Outside it a command must also be one listed command.
 
 use super::split::split;
 use crate::runtime::scheduler::claude_policy::{UserPolicy, bash_rule_matches, deny_rules};

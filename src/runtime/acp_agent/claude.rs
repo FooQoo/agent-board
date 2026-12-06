@@ -8,7 +8,9 @@
 //! session that runs in the OS sandbox (`scheduler::claude_policy`) is not asked about the
 //! commands the sandbox contains. A planning session starts in `plan` mode, an execution
 //! session in `acceptEdits` with the sandbox settings of the board's policy; a session that
-//! started in `plan` cannot leave it, because it has no sandbox settings.
+//! started in `plan` cannot leave it, because it has no sandbox settings. The board decides
+//! those settings once for the launch, from the same reading of the policy file it judges the
+//! session's requests by, and passes them in `LAUNCH_VARIABLE`.
 //!
 //! The session id of a new session is chosen here (`--session-id`), because the CLI says
 //! its own only once the first message is in. A resumed session keeps its id.
@@ -31,6 +33,20 @@ use super::bridge::Launch;
 use super::server::{Adapter, Prepared};
 use super::translate::{Ask, Event, Failure, Open, Step, Translator, TurnEnd, known_mode};
 use crate::runtime::scheduler::claude_policy;
+
+/// The variable that carries the flags the board decided for an execution session's start, a
+/// JSON array of strings: `--settings` with the sandbox settings, or the fallback's
+/// `--allowedTools` and settings (`claude_policy::Launch::args`). An agent started without it
+/// (not by the board) reads the policy file itself.
+pub(crate) const LAUNCH_VARIABLE: &str = crate::env_name!("ACP_CLAUDE_LAUNCH");
+
+/// The flags of an execution session's start: the board's in `value` (the variable's content),
+/// else the policy's own for `cwd`.
+fn launch_args(value: Option<&str>, cwd: &std::path::Path) -> Vec<String> {
+    value
+        .and_then(|text| serde_json::from_str(text).ok())
+        .unwrap_or_else(|| claude_policy::launch_for(cwd).args())
+}
 
 pub static ADAPTER: Adapter = Adapter {
     name: "agboard-acp-claude",
@@ -77,7 +93,8 @@ fn prepare(open: &Open) -> Result<Prepared, String> {
     });
     if open.mode == "acceptEdits" {
         // Before `--permission-mode`: `--allowedTools` (the fallback) is variadic.
-        args.extend(claude_policy::launch_for(&open.cwd).args());
+        let board = std::env::var(LAUNCH_VARIABLE).ok();
+        args.extend(launch_args(board.as_deref(), &open.cwd));
     }
     args.extend(["--permission-mode".to_owned(), open.mode.clone()]);
     let launch = Launch {

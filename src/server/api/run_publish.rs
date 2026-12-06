@@ -5,6 +5,7 @@ use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
 use crate::runtime::scheduler::Provider;
+use crate::runtime::scheduler::claude_policy::user_policy_in;
 
 /// How far a session takes its work once it is committed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -31,10 +32,7 @@ impl Publish {
 /// `runtime::scheduler::codex_network`), when the workspace has no `origin` remote on github.com,
 /// or when `gh` is not on `PATH`.
 pub(crate) fn publish_mode(data_dir: &Path, workspace: &Path, provider: Provider) -> Publish {
-    let allowed = policy_allows(data_dir)
-        && (provider != Provider::Codex || codex_publish_allowed(data_dir))
-        && gh_on_path()
-        && origin_is_github(workspace);
+    let allowed = policy_allows(data_dir, provider) && gh_on_path() && origin_is_github(workspace);
     match (allowed, provider) {
         (false, _) => Publish::Off,
         (true, Provider::Codex) => Publish::PullRequest,
@@ -42,28 +40,13 @@ pub(crate) fn publish_mode(data_dir: &Path, workspace: &Path, provider: Provider
     }
 }
 
-/// `"codexPublish": false` in the policy file turns it off; anything else, or no file, leaves
-/// it on.
-fn codex_publish_allowed(data_dir: &Path) -> bool {
-    std::fs::read(data_dir.join("agent-policy.json"))
-        .ok()
-        .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok())
-        .and_then(|value| {
-            value
-                .get("codexPublish")
-                .and_then(serde_json::Value::as_bool)
-        })
-        .unwrap_or(true)
-}
-
-/// The policy file is optional and read tolerantly: a missing, unreadable, or malformed file,
-/// or one without a boolean `publish`, leaves publishing on.
-fn policy_allows(data_dir: &Path) -> bool {
-    std::fs::read(data_dir.join("agent-policy.json"))
-        .ok()
-        .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok())
-        .and_then(|value| value.get("publish").and_then(serde_json::Value::as_bool))
-        .unwrap_or(true)
+/// Whether the policy file lets a session of `provider` publish: `"publish"`, and for Codex
+/// `"codexPublish"` too. The file is read the way a launch reads it
+/// (`claude_policy::user_policy_in`), so a missing, unreadable, or malformed file, or a switch
+/// that is not a boolean, leaves publishing on.
+fn policy_allows(data_dir: &Path, provider: Provider) -> bool {
+    let user = user_policy_in(data_dir);
+    user.publish && (provider != Provider::Codex || user.codex_publish)
 }
 
 fn gh_on_path() -> bool {
@@ -207,22 +190,23 @@ mod tests {
     #[test]
     fn the_policy_file_can_turn_publishing_off_and_is_read_tolerantly() {
         let dir = tempfile::tempdir().unwrap();
-        assert!(policy_allows(dir.path()));
+        assert!(policy_allows(dir.path(), Provider::ClaudeCode));
         let file = dir.path().join("agent-policy.json");
         std::fs::write(&file, r#"{"publish": false}"#).unwrap();
-        assert!(!policy_allows(dir.path()));
+        assert!(!policy_allows(dir.path(), Provider::ClaudeCode));
+        assert!(!policy_allows(dir.path(), Provider::Codex));
         std::fs::write(&file, r#"{"publish": true}"#).unwrap();
-        assert!(policy_allows(dir.path()));
+        assert!(policy_allows(dir.path(), Provider::ClaudeCode));
         for odd in ["not json", "{}", r#"{"publish": "no"}"#] {
             std::fs::write(&file, odd).unwrap();
-            assert!(policy_allows(dir.path()), "{odd}");
+            assert!(policy_allows(dir.path(), Provider::ClaudeCode), "{odd}");
         }
     }
 
     #[test]
     fn a_codex_session_publishes_unless_the_policy_file_opts_out() {
         let dir = tempfile::tempdir().unwrap();
-        assert!(codex_publish_allowed(dir.path()));
+        assert!(policy_allows(dir.path(), Provider::Codex));
         let file = dir.path().join("agent-policy.json");
         for (text, want) in [
             (r#"{"codexPublish": true}"#, true),
@@ -232,7 +216,9 @@ mod tests {
             ("{}", true),
         ] {
             std::fs::write(&file, text).unwrap();
-            assert_eq!(codex_publish_allowed(dir.path()), want, "{text}");
+            assert_eq!(policy_allows(dir.path(), Provider::Codex), want, "{text}");
+            // The Codex switch leaves a Claude session as it is.
+            assert!(policy_allows(dir.path(), Provider::ClaudeCode), "{text}");
         }
     }
 
