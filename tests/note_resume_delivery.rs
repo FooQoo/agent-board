@@ -476,3 +476,89 @@ fn the_notes_of_a_card_name_their_images_and_the_message_route_serves_them() {
         .get(&board.url(&format!("messages/{id}/attachments/shot.png")));
     assert_eq!(image.status, 200);
 }
+
+impl Board {
+    /// Puts the card in the planned epic `PLAN`, whose run does its cards.
+    fn join_planned_epic(&self) {
+        use board_core::business::store::model::NewEpic;
+        use board_core::business::store::validate::EpicId;
+        self.store
+            .create_epic(
+                &self.project,
+                NewEpic {
+                    id: "PLAN".into(),
+                    name: "Plan".into(),
+                    color: None,
+                    draft: None,
+                    document: None,
+                },
+                Utc::now(),
+            )
+            .unwrap();
+        self.store
+            .set_task_epic(
+                &self.project,
+                self.card,
+                Some(&EpicId::normalize("PLAN").unwrap()),
+                Actor::Human,
+                Utc::now(),
+            )
+            .unwrap();
+    }
+
+    fn run_with(&self, body: &str) -> (u16, Value) {
+        let reply = self.server.write(
+            "POST",
+            &self.url(&format!("tasks/{}/run", self.card)),
+            Some(body),
+        );
+        (
+            reply.status,
+            serde_json::from_str(&reply.body).unwrap_or(Value::Null),
+        )
+    }
+}
+
+#[test]
+fn a_note_starts_no_run_of_a_planned_epics_card_alone_and_waits() {
+    let board = Board::start(true);
+    assert_eq!(board.run_now(), 202);
+    board.wait_for("the first run to end", |b| {
+        b.run_state()["state"] == "ended"
+    });
+    // The card joins a planned epic: its saved session is not resumed by a note any more.
+    board.join_planned_epic();
+    assert_eq!(board.run_state()["forced"], false);
+    let (status, body) = board.send("Use the new API.");
+    assert_eq!(status, 201, "{body}");
+    assert!(body.get("resumedWorkId").is_none(), "{body}");
+    assert_eq!(body["request"]["delivery"]["state"], "pending");
+    std::thread::sleep(Duration::from_secs(1));
+    assert!(board.args(2).is_empty(), "no second run starts");
+    // Nor does the board page's start.
+    let (status, body) = board.run_with("{}");
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["error"]["code"], "epic_run_required", "{body}");
+}
+
+#[test]
+fn a_note_continues_a_run_a_person_had_started_alone_with_force() {
+    let board = Board::start(true);
+    board.join_planned_epic();
+    let (status, body) = board.run_with(r#"{"force":true}"#);
+    assert_eq!(status, 202, "{body}");
+    board.wait_for("the forced run to end", |b| {
+        b.run_state()["state"] == "ended"
+    });
+    assert_eq!(board.run_state()["forced"], true);
+    let (status, body) = board.send("Use the new API.");
+    assert_eq!(status, 201, "{body}");
+    assert!(body["resumedWorkId"].as_i64().is_some(), "{body}");
+    assert_eq!(body["request"]["delivery"]["way"], "resume");
+    std::fs::write(board.out.join("go"), "").unwrap();
+    board.wait_for("the resumed run to end", |b| {
+        b.run_state()["state"] == "ended"
+    });
+    // The continued run keeps the exception.
+    assert_eq!(board.run_state()["forced"], true);
+}

@@ -48,7 +48,8 @@ impl RuntimeStore {
             }
             // A run that continues a forced run keeps its exception: read before the new row,
             // which would otherwise be the card's latest run.
-            let continues = Self::card_run_forced_in(tx, run.work.project_id, run.task_id)?;
+            // The start that registers the run has checked that it continues the forced run.
+            let continues = Self::card_run_forced_in(tx, run.work.project_id, run.task_id, None)?;
             Self::link_board_run_in(tx, item.id, run.work.project_id, run.task_id)?;
             if run.forced || continues {
                 tx.execute(
@@ -62,22 +63,37 @@ impl RuntimeStore {
 
     /// Whether the latest run of the card was started alone by a person's explicit instruction,
     /// or continues such a run (`board_runs.forced`): its next run continues it. A card with no
-    /// run of its own, or whose latest run was not forced, answers `false`.
-    pub fn card_run_forced(&self, project_id: &str, task_id: i64) -> Result<bool, RuntimeError> {
-        self.read(|conn| Self::card_run_forced_in(conn, project_id, task_id))
+    /// run of its own, or whose latest run was not forced, answers `false`. With `epic`, a run of
+    /// that epic registered after the card's latest run took the card over: the forced run ended
+    /// there, and the answer is `false`.
+    pub fn card_run_forced(
+        &self,
+        project_id: &str,
+        task_id: i64,
+        epic: Option<&str>,
+    ) -> Result<bool, RuntimeError> {
+        self.read(|conn| Self::card_run_forced_in(conn, project_id, task_id, epic))
     }
 
     fn card_run_forced_in(
         conn: &rusqlite::Connection,
         project_id: &str,
         task_id: i64,
+        epic: Option<&str>,
     ) -> Result<bool, RuntimeError> {
         use rusqlite::OptionalExtension;
+        // A run of the epic after the card's latest run is after every earlier run of the card
+        // too, so then no row is left.
         let forced: Option<i64> = conn
             .query_row(
-                "SELECT forced FROM board_runs WHERE project_id = ?1 AND task_id = ?2
-                 ORDER BY work_id DESC LIMIT 1",
-                rusqlite::params![project_id, task_id],
+                "SELECT b.forced FROM board_runs b
+                 WHERE b.project_id = ?1 AND b.task_id = ?2
+                   AND NOT EXISTS (
+                       SELECT 1 FROM epic_runs r
+                       JOIN board_runs e ON e.project_id = r.project_id AND e.task_id = r.run_key
+                       WHERE r.project_id = ?1 AND r.epic_id = ?3 AND e.work_id > b.work_id)
+                 ORDER BY b.work_id DESC LIMIT 1",
+                rusqlite::params![project_id, task_id, epic],
                 |row| row.get(0),
             )
             .optional()?;

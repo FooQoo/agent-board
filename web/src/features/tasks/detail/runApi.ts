@@ -15,6 +15,11 @@ export interface BoardRun {
   agentLimit?: AgentLimit;
   state: 'none' | 'queued' | 'running' | 'ended';
   workId: number | null;
+  /**
+   * The card belongs to a planned epic and its latest run was one a person explicitly had started
+   * alone (`orchestrate run --force`): its own log continues that run, not the epic's.
+   */
+  forced?: boolean;
   endedAt: number | null;
   exitCode: number | null;
   deniedTools: string[];

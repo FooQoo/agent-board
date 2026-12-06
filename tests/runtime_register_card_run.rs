@@ -63,19 +63,46 @@ fn a_failed_registration_leaves_no_work_item_behind() {
 fn a_forced_run_marks_the_runs_that_continue_it() {
     let root = tempfile::tempdir().unwrap();
     let store = RuntimeStore::open(&root.path().join("agboard.db")).unwrap();
-    assert!(!store.card_run_forced("demo", 7).unwrap());
+    assert!(!store.card_run_forced("demo", 7, None).unwrap());
     store.register_card_run(&record(root.path(), None)).unwrap();
-    assert!(!store.card_run_forced("demo", 7).unwrap());
+    assert!(!store.card_run_forced("demo", 7, None).unwrap());
     store
         .register_card_run(&CardRunRecord {
             forced: true,
             ..record(root.path(), None)
         })
         .unwrap();
-    assert!(store.card_run_forced("demo", 7).unwrap());
+    assert!(store.card_run_forced("demo", 7, None).unwrap());
     // A later run of the card, registered without the mark, continues the forced one.
     store.register_card_run(&record(root.path(), None)).unwrap();
-    assert!(store.card_run_forced("demo", 7).unwrap());
+    assert!(store.card_run_forced("demo", 7, None).unwrap());
     // Another card is not touched.
-    assert!(!store.card_run_forced("demo", 8).unwrap());
+    assert!(!store.card_run_forced("demo", 8, None).unwrap());
+}
+
+#[test]
+fn a_run_of_the_epic_after_the_forced_run_ends_the_exception() {
+    let root = tempfile::tempdir().unwrap();
+    let store = RuntimeStore::open(&root.path().join("agboard.db")).unwrap();
+    store
+        .register_card_run(&CardRunRecord {
+            forced: true,
+            ..record(root.path(), None)
+        })
+        .unwrap();
+    // Before the epic has a run, the forced run continues.
+    assert!(store.card_run_forced("demo", 7, Some("SHIP")).unwrap());
+    let key = store.epic_run_key("demo", "SHIP", 1_700_000_000).unwrap();
+    // A key alone is not a run: the forced run still continues.
+    assert!(store.card_run_forced("demo", 7, Some("SHIP")).unwrap());
+    store
+        .register_card_run(&CardRunRecord {
+            task_id: key,
+            ..record(root.path(), None)
+        })
+        .unwrap();
+    // The epic's run took the card over; another epic's run would not.
+    assert!(!store.card_run_forced("demo", 7, Some("SHIP")).unwrap());
+    assert!(store.card_run_forced("demo", 7, Some("OTHER")).unwrap());
+    assert!(store.card_run_forced("demo", 7, None).unwrap());
 }

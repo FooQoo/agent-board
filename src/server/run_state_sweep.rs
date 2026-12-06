@@ -65,7 +65,7 @@ pub(super) fn refresh_run_states(state: &Arc<AppState>) {
             let cards = derive_cards(&facts, &epics, project.as_str(), &view.tasks, now);
             for task in &view.tasks {
                 if let Some(info) = cards.get(&task.id)
-                    && super::recovery::wants(task, info)
+                    && super::recovery::wants(state, project, task, info)
                 {
                     stopped.push(super::recovery::Stopped::card(
                         project.clone(),

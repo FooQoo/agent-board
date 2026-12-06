@@ -46,7 +46,11 @@ const epicRun = (run: Record<string, unknown>) => ({
   ...run,
 });
 
-function stubEpic(run: Record<string, unknown>, started?: Record<string, unknown>) {
+function stubEpic(
+  run: Record<string, unknown>,
+  started?: Record<string, unknown>,
+  cardRun: Record<string, unknown> = {},
+) {
   const fetcher = vi.fn(async (url: string, init?: RequestInit) => {
     const path = String(url);
     if (path.endsWith('/epics/E-1/run')) {
@@ -73,6 +77,7 @@ function stubEpic(run: Record<string, unknown>, started?: Record<string, unknown
         endedAt: null,
         exitCode: null,
         deniedTools: [],
+        ...cardRun,
       });
     }
     return Response.json({ agents: [agent('A-2', 'claude-code')] });
@@ -212,6 +217,26 @@ describe('RunTaskButton on a card of an epic', () => {
       const logs = fetcher.mock.calls.map((c) => String(c[0])).filter((u) => u.includes('/log'));
       expect(logs.some((u) => u.includes('/epics/E-1/run/log'))).toBe(true);
       expect(logs.some((u) => /\/tasks\/\d+\/run\/log/.test(u))).toBe(false);
+      unmount();
+    }
+  });
+
+  it("opens the card's own log, not Run epic, when a person had the card run alone", async () => {
+    for (const run of [{}, { state: 'stopped', hasRun: true }]) {
+      const fetcher = stubEpic(run, undefined, {
+        state: 'ended',
+        workId: 5,
+        exitCode: 1,
+        savedSession: true,
+        forced: true,
+      });
+      const { unmount } = render(<RunTaskButton projectId="p1" task={epicTask} />);
+      fireEvent.click(await screen.findByRole('button', { name: 'Execution log' }));
+      expect(screen.queryByRole('button', { name: 'Run epic' })).toBeNull();
+      expect(await screen.findByRole('heading', { name: 'Run log' })).toBeTruthy();
+      const logs = fetcher.mock.calls.map((c) => String(c[0])).filter((u) => u.includes('/log'));
+      expect(logs.some((u) => u.includes('/tasks/7/run/log'))).toBe(true);
+      expect(logs.some((u) => u.includes('/epics/E-1/run/log'))).toBe(false);
       unmount();
     }
   });
