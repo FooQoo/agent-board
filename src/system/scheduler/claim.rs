@@ -151,7 +151,10 @@ impl SchedulerStore {
 
 fn reservations(tx: &Transaction<'_>) -> Result<Vec<Reservation>, RuntimeError> {
     let mut statement = tx.prepare(&format!(
-        "SELECT r.work_id, r.path, r.fingerprint, {} FROM scheduler_workspaces r",
+        "SELECT r.work_id, r.path, r.fingerprint, {},
+                EXISTS (SELECT 1 FROM scheduler_dispatches d
+                        WHERE d.work_id = r.work_id AND d.state != 'released')
+         FROM scheduler_workspaces r",
         PLANNING_ONLY.replace("{w}", "r.work_id")
     ))?;
     let rows = statement.query_map([], |row| {
@@ -160,26 +163,38 @@ fn reservations(tx: &Transaction<'_>) -> Result<Vec<Reservation>, RuntimeError> 
             row.get::<_, String>(1)?,
             row.get::<_, String>(2)?,
             row.get::<_, bool>(3)?,
+            row.get::<_, bool>(4)?,
         ))
     })?;
-    rows.map(|row| {
-        let (work_id, path, expected, planning_only) = row?;
-        // If a reserved directory moved or was replaced, a child may still
-        // write through its old cwd. Hold all new claims until reconciled.
-        let identity = WorkspaceIdentity::resolve(Path::new(&path))
-            .map_err(|_| RuntimeError::Conflict("workspace reservation could not be reconciled"))?;
-        if identity.fingerprint() != expected {
-            return Err(RuntimeError::Conflict(
-                "workspace reservation identity changed",
-            ));
-        }
-        Ok(Reservation {
+    let mut reservations = Vec::new();
+    for row in rows {
+        let (work_id, path, expected, planning_only, held) = row?;
+        // If a reserved directory moved or was replaced, a child may still write through its
+        // old cwd, so a reservation held by a dispatch holds all new claims until reconciled.
+        // A reservation no dispatch holds has no child to write through it (a run that waits
+        // for input or a retry): it holds nothing, and its own run resolves its folder again
+        // when it is claimed.
+        let identity = match WorkspaceIdentity::resolve(Path::new(&path)) {
+            Ok(identity) if identity.fingerprint() == expected => identity,
+            Ok(_) if held => {
+                return Err(RuntimeError::Conflict(
+                    "workspace reservation identity changed",
+                ));
+            }
+            Err(_) if held => {
+                return Err(RuntimeError::Conflict(
+                    "workspace reservation could not be reconciled",
+                ));
+            }
+            Ok(_) | Err(_) => continue,
+        };
+        reservations.push(Reservation {
             work_id,
             planning_only,
             identity,
-        })
-    })
-    .collect()
+        });
+    }
+    Ok(reservations)
 }
 
 fn reserve(
