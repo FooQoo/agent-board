@@ -14,6 +14,50 @@ use crate::error::CliError;
 
 use crate::business::store::ops::{reason_or_default, save_project, stamp};
 
+/// The `TASK.md` text of the release-work card of `name`: its acceptance conditions and its
+/// planned final result in the frontmatter, and a body that says how the card is used. A version
+/// name holds no line break; a quote in it is doubled inside the single-quoted YAML strings.
+fn release_work_description(language: HistoryLanguage, name: &str) -> String {
+    let quoted = name.replace('\'', "''");
+    let english = format!(
+        "---\n\
+         acceptance:\n\
+         - id: AC-1\n  \
+           text: 'The release notes in `docs/release/{quoted}.md` are written from the template `docs/release/TEMPLATE.md`.'\n  \
+           done: false\n\
+         - id: AC-2\n  \
+           text: 'The release is published, and it is confirmed that it reached users.'\n  \
+           done: false\n\
+         resultPlans:\n\
+         - content: 'A report of the published release, with a link to it'\n  \
+           condition: 'When the release is published and confirmed to have reached users'\n  \
+           final: true\n\
+         ---\n\n\
+         Do the release work for {name}.\n\n\
+         This card is a plan: start the work only after a person sends it to Todo.\n\
+         When this card is Done and {name} is the release version, the release version moves to the next listed version.\n"
+    );
+    let japanese = format!(
+        "---\n\
+         acceptance:\n\
+         - id: AC-1\n  \
+           text: '`docs/release/{quoted}.md` のリリースノートが、テンプレート `docs/release/TEMPLATE.md` をもとに書かれている。'\n  \
+           done: false\n\
+         - id: AC-2\n  \
+           text: 'リリースが公開され、利用者に届いたことが確かめられている。'\n  \
+           done: false\n\
+         resultPlans:\n\
+         - content: '公開したリリースの報告と、そのリリースへのリンク'\n  \
+           condition: 'リリースを公開し、利用者に届いたことを確かめたとき'\n  \
+           final: true\n\
+         ---\n\n\
+         {name} のリリース作業をする。\n\n\
+         このカードは計画です。人が Todo に送ってから着手してください。\n\
+         このカードが Done になり、{name} がリリース版のときは、リリース版が次に登録された版へ進みます。\n"
+    );
+    language.text(&english, &japanese).to_owned()
+}
+
 impl FileStore {
     /// Issue the Backlog release-work card of `name`, unless a card carrying
     /// that version as its `releaseNotesVersion` exists (archived ones count). Returns whether a
@@ -45,16 +89,7 @@ impl FileStore {
                 &format!("{name} をリリースする"),
             )
             .to_owned();
-        let description = language
-            .text(
-                &format!(
-                    "Do the release work for {name}.\n\n- [ ] Write the release notes in `docs/release/{name}.md` from the template `docs/release/TEMPLATE.md`.\n- [ ] Do the release work: publish the release and confirm that it reached users.\n\nThis card is a plan: start the work only after a person sends it to Todo.\nWhen this card is Done and {name} is the release version, the release version moves to the next listed version.\n"
-                ),
-                &format!(
-                    "{name} のリリース作業をする。\n\n- [ ] `docs/release/{name}.md` のリリースノートを、テンプレート `docs/release/TEMPLATE.md` をもとに書く。\n- [ ] リリース作業をする。リリースを公開し、利用者に届いたことを確かめる。\n\nこのカードは計画です。人が Todo に送ってから着手してください。\nこのカードが Done になり、{name} がリリース版のときは、リリース版が次に登録された版へ進みます。\n"
-                ),
-            )
-            .to_owned();
+        let description = release_work_description(language, name);
         self.create_task_locked(
             project_dir,
             project,
