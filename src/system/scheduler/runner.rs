@@ -72,6 +72,9 @@ pub struct ReconcileReport {
     /// that never started. Each still has to be ended through `RuntimeHost::end_run`, which
     /// the worker does at once (see `system::cleanup`).
     pub stopped: Vec<crate::system::store::WorkId>,
+    /// The dispatches whose reconciliation failed this pass. Each is logged and tried again on
+    /// the next pass; the other dispatches are still reconciled.
+    pub failed: usize,
 }
 
 /// Coordinates atomic claims, provider launches, and crash/event-loss recovery.
@@ -191,56 +194,74 @@ impl<'a> RuntimeRunner<'a> {
     pub fn reconcile(&self) -> Result<ReconcileReport, RuntimeError> {
         let mut report = ReconcileReport::default();
         for entry in self.scheduler.in_flight()? {
-            if !entry.started {
-                self.scheduler.release_unstarted(&entry.claim)?;
-                report.released_unstarted += 1;
-                // A stop asked for before the start (or before a restart) is not undone by
-                // putting the run back in the queue: it ends instead.
-                if self.store.board_run_stop_requested(entry.claim.work_id)? {
-                    report.stopped.push(entry.claim.work_id);
-                }
-                continue;
-            }
-            match self
-                .adapter
-                .probe_session(&entry.claim, entry.process.as_ref())
-            {
-                ProbeState::Running { process, native_id } => {
-                    self.scheduler
-                        .record_process(&entry.claim, &process, native_id.as_deref())?;
-                    report.still_running += 1;
-                }
-                ProbeState::Stopped {
-                    outcome,
-                    plan_bytes,
-                    native_id,
-                } => {
-                    if let Some(native_id) = native_id.as_deref() {
-                        self.scheduler.record_native_id(&entry.claim, native_id)?;
-                    }
-                    self.scheduler.confirm_stopped(&entry.claim, outcome)?;
-                    if outcome == StoppedOutcome::Canceled {
-                        report.stopped.push(entry.claim.work_id);
-                    }
-                    if outcome == StoppedOutcome::PlanReady
-                        && let Some(bytes) = plan_bytes
-                    {
-                        self.store.record_plan_revision(
-                            entry.claim.work_id,
-                            "captured plan revision",
-                            &bytes,
-                        )?;
-                    }
-                    report.confirmed_stopped += 1;
-                }
-                ProbeState::Unknown => {
-                    self.scheduler.mark_unknown(&entry.claim)?;
-                    report.marked_unknown += 1;
-                }
+            // One dispatch that cannot be reconciled now does not hold up the others, nor the
+            // stops the report carries: it is logged and tried again on the next pass.
+            if let Err(error) = self.reconcile_one(&entry, &mut report) {
+                eprintln!(
+                    "scheduler: work {} could not be reconciled: {error}",
+                    entry.claim.work_id.0
+                );
+                report.failed += 1;
             }
         }
         report.released_planning = self.scheduler.release_idle_planning()?;
         Ok(report)
+    }
+
+    /// Reconciles one in-flight dispatch (see [`Self::reconcile`]).
+    fn reconcile_one(
+        &self,
+        entry: &crate::system::scheduler::InFlight,
+        report: &mut ReconcileReport,
+    ) -> Result<(), RuntimeError> {
+        if !entry.started {
+            self.scheduler.release_unstarted(&entry.claim)?;
+            report.released_unstarted += 1;
+            // A stop asked for before the start (or before a restart) is not undone by
+            // putting the run back in the queue: it ends instead.
+            if self.store.board_run_stop_requested(entry.claim.work_id)? {
+                report.stopped.push(entry.claim.work_id);
+            }
+            return Ok(());
+        }
+        match self
+            .adapter
+            .probe_session(&entry.claim, entry.process.as_ref())
+        {
+            ProbeState::Running { process, native_id } => {
+                self.scheduler
+                    .record_process(&entry.claim, &process, native_id.as_deref())?;
+                report.still_running += 1;
+            }
+            ProbeState::Stopped {
+                outcome,
+                plan_bytes,
+                native_id,
+            } => {
+                if let Some(native_id) = native_id.as_deref() {
+                    self.scheduler.record_native_id(&entry.claim, native_id)?;
+                }
+                self.scheduler.confirm_stopped(&entry.claim, outcome)?;
+                if outcome == StoppedOutcome::Canceled {
+                    report.stopped.push(entry.claim.work_id);
+                }
+                if outcome == StoppedOutcome::PlanReady
+                    && let Some(bytes) = plan_bytes
+                {
+                    self.store.record_plan_revision(
+                        entry.claim.work_id,
+                        "captured plan revision",
+                        &bytes,
+                    )?;
+                }
+                report.confirmed_stopped += 1;
+            }
+            ProbeState::Unknown => {
+                self.scheduler.mark_unknown(&entry.claim)?;
+                report.marked_unknown += 1;
+            }
+        }
+        Ok(())
     }
 }
 
@@ -314,6 +335,54 @@ mod tests {
             .unwrap()
             .id;
         (root, store, scheduler, work)
+    }
+
+    #[test]
+    fn a_dispatch_that_cannot_be_reconciled_does_not_hold_up_the_others() {
+        let (root, store, scheduler, first) = setup();
+        let other_ws = root.path().join("ws2");
+        fs::create_dir(&other_ws).unwrap();
+        let second = store
+            .create_work(NewWork {
+                project_id: "demo",
+                workspace: &other_ws,
+                kind: WorkKind::Task,
+                parent_epic_id: None,
+                title: "Second",
+                rank: 2,
+            })
+            .unwrap()
+            .id;
+        let adapter = FakeAdapter::new();
+        let runner = RuntimeRunner::new(&store, &scheduler, &adapter);
+        let mut claims = Vec::new();
+        for work in [first, second] {
+            scheduler
+                .configure_work(work, Provider::ClaudeCode, false)
+                .unwrap();
+            store
+                .authorize_direct_execution(work, b"Brief", "human", 10)
+                .unwrap();
+            claims.push(
+                runner
+                    .dispatch_work_now(work, 11, &[Provider::ClaudeCode])
+                    .unwrap()
+                    .unwrap(),
+            );
+        }
+        // The first reports an end its execution session cannot have; the second is unknown.
+        adapter.probes.borrow_mut().insert(
+            claims[0].attempt_id.0,
+            ProbeState::Stopped {
+                outcome: StoppedOutcome::PlanReady,
+                plan_bytes: None,
+                native_id: None,
+            },
+        );
+
+        let report = runner.reconcile().unwrap();
+        assert_eq!(report.failed, 1);
+        assert_eq!(report.marked_unknown, 1);
     }
 
     #[test]
