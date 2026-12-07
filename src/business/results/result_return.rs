@@ -91,6 +91,13 @@ pub struct ReturnedResult {
     pub task: TaskView,
 }
 
+/// What the return saved, or found saved, before the card is read again.
+struct Receipt {
+    result: TaskResult,
+    created: bool,
+    report_only: Vec<ReportOnly>,
+}
+
 impl FileStore {
     /// Return the outcome of work done off the board to card `id` of `project`. A card that is
     /// Done, a draft, or archived takes no new return; a retry of one already recorded is
@@ -134,8 +141,21 @@ impl FileStore {
                 return Err(invalid("key", "This key was used for a different result."));
             }
             let result = existing.clone();
+            // Asking for the receipt needs no write permission; completing the card does, as for
+            // the first send, so a session that may not write the card only reads the answer.
+            let may_complete = crate::business::store::ops::assignment::ensure_session_may_write(
+                shared,
+                &project_dir,
+                &task,
+            )
+            .is_ok();
             drop(lock);
-            return self.answer(project, id, result, false, Vec::new(), now);
+            let receipt = Receipt {
+                result,
+                created: false,
+                report_only: Vec::new(),
+            };
+            return self.answer(project, id, receipt, may_complete, now);
         }
 
         if task.archived_at.is_some() {
@@ -175,27 +195,30 @@ impl FileStore {
             Source::Agent,
         )?;
         drop(lock);
-        self.answer(
-            project,
-            id,
-            recorded.result,
-            recorded.created,
+        let receipt = Receipt {
+            result: recorded.result,
+            created: recorded.created,
             report_only,
-            now,
-        )
+        };
+        self.answer(project, id, receipt, true, now)
     }
 
-    /// Run the automatic Done of the card after a final result, then read it again.
+    /// Run the automatic Done of the card after a final result, when the session may write the
+    /// card, then read it again.
     fn answer(
         &self,
         project: &ProjectId,
         id: i64,
-        result: TaskResult,
-        created: bool,
-        report_only: Vec<ReportOnly>,
+        receipt: Receipt,
+        may_complete: bool,
         now: DateTime<Utc>,
     ) -> Result<ReturnedResult, CliError> {
-        if result.kind == ResultKind::Final {
+        let Receipt {
+            result,
+            created,
+            report_only,
+        } = receipt;
+        if result.kind == ResultKind::Final && may_complete {
             // The result is saved whatever happens here: a card that cannot be completed now is
             // left to the serve, and the answer says it is not Done.
             let _ = self.auto_complete_task(project, id, now);
