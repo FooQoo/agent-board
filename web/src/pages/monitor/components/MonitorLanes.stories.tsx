@@ -5,8 +5,8 @@ import {
   SAMPLE_PROJECT,
   sampleMessages,
   sampleMessagesApi,
-} from '../../../features/tasks/messages/messageSamples';
-import { firstQuestionOfTask } from '../../../features/tasks/messages/model/messages';
+} from '../../../features/messages/center/messageSamples';
+import { firstQuestionOfTask } from '../../../features/messages/center/model/messages';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import type { ColumnName } from '../../../shared/api/contracts';

@@ -3,7 +3,7 @@
   "owner": "U2",
   "files": [
     {
-      "file": "features/tasks/answer/DecisionQuestion.tsx",
+      "file": "features/messages/answer/DecisionQuestion.tsx",
       "exports": [
         {
           "name": "DecisionQuestion",
@@ -23,7 +23,7 @@
       ]
     },
     {
-      "file": "features/tasks/answer/DecisionAnswerFields.tsx",
+      "file": "features/messages/answer/DecisionAnswerFields.tsx",
       "exports": [
         {
           "name": "DecisionAnswerFields",
@@ -53,7 +53,7 @@
       ]
     },
     {
-      "file": "features/tasks/answer/DecisionAnswerPanel.tsx",
+      "file": "features/messages/answer/DecisionAnswerPanel.tsx",
       "exports": [
         {
           "name": "DecisionAnswerPanel",
@@ -88,7 +88,7 @@
       ]
     },
     {
-      "file": "features/tasks/answer/DecisionAnswerButton.tsx",
+      "file": "features/messages/answer/DecisionAnswerButton.tsx",
       "exports": [
         {
           "name": "DecisionAnswerButton",

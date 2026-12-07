@@ -7,9 +7,9 @@ import {
   sampleMessages,
   sampleMessagesApi,
   sampleSummaries,
-} from '../features/tasks/messages/messageSamples';
-import { firstQuestionOfTask } from '../features/tasks/messages/model/messages';
-import { useMessagesPanel } from '../features/tasks/messages/useMessagesPanel';
+} from '../features/messages/center/messageSamples';
+import { firstQuestionOfTask } from '../features/messages/center/model/messages';
+import { useMessagesPanel } from '../features/messages/center/useMessagesPanel';
 import type { Message } from '../shared/data/api/contracts';
 import { initSession } from './model/projectSession';
 import type { AppControllerModel, AppView } from './contracts';

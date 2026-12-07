@@ -1,6 +1,6 @@
 import { preloadable } from '../../shared/lib/lazy/preloadable';
 import { preloadDocumentBlocks } from '../../features/tasks/detail/BodyDocumentView';
-import { preloadDecisionQuestion } from '../../features/tasks/answer/DecisionQuestion';
+import { preloadDecisionQuestion } from '../../features/messages/answer/DecisionQuestion';
 import { preloadDetailSection } from '../../features/tasks/detail/DetailSection';
 
 /**

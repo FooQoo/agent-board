@@ -7,7 +7,7 @@ import type {
   AnswerItem,
   MessageDetail,
   MessagesApi,
-} from '../../src/features/tasks/messages/model/messages';
+} from '../../src/features/messages/center/model/messages';
 import type { Message } from '../../src/shared/data/api/contracts';
 import type {
   MonitorTask,

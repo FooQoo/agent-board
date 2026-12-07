@@ -8,7 +8,7 @@ import { DEFAULT_NOTIFICATION_SETTINGS } from '../../src/features/notification-s
 import { NotificationDialogView } from '../../src/features/notification-settings/ui/NotificationDialogView';
 import { OnboardingWelcome } from '../../src/features/onboarding/ui/OnboardingWelcome';
 import { PushPromptDialogView } from '../../src/features/push-notifications/ui/PushPromptDialogView';
-import { SummaryList } from '../../src/features/tasks/messages/SummaryList';
+import { SummaryList } from '../../src/features/messages/center/SummaryList';
 import { Header } from '../../src/shared/ui/app-header/Header';
 import {
   FEATURE_STAGES_URL,

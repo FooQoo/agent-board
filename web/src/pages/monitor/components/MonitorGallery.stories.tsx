@@ -8,7 +8,7 @@ import {
   SAMPLE_PROJECT,
   sampleMessages,
   sampleMessagesApi,
-} from '../../../features/tasks/messages/messageSamples';
+} from '../../../features/messages/center/messageSamples';
 import { MonitorView } from '../View';
 import type { MonitorViewProps } from '../contracts';
 import { withMonitorFixtureData } from '../fixture-provider';

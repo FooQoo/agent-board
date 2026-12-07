@@ -1,7 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { DecisionAnswerButton } from '../../src/features/tasks/answer/DecisionAnswerButton';
+import { DecisionAnswerButton } from '../../src/features/messages/answer/DecisionAnswerButton';
 import { TaskCard } from '../../src/features/tasks/card/TaskCard';
 import type { TaskSummary } from '../../src/shared/api/contracts';
 import { i18n } from '../../src/shared/i18n';

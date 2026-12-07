@@ -1,6 +1,6 @@
 import '../../shared/i18n/onboarding-strings';
 import { useTranslation } from 'react-i18next';
-import { DecisionAnswerButton } from '../../features/tasks/answer/DecisionAnswerButton';
+import { DecisionAnswerButton } from '../../features/messages/answer/DecisionAnswerButton';
 import { TaskCardView } from '../../features/tasks/card/TaskCard';
 import { EpicLabel } from '../../features/epics/label/EpicLabel';
 import type { EpicRef, TaskSummary } from '../../shared/api/contracts';

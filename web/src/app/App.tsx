@@ -13,7 +13,7 @@ import { guideLayer } from './onboarding/lazyGuide';
 import { NotificationDialogHost } from './notificationSlot';
 import { isProjectId } from './model/projectSession';
 import { RunLogHost } from '../features/runs/RunLogHost';
-import { useAwaitingAnswer } from '../features/tasks/messages/useAwaitingAnswer';
+import { useAwaitingAnswer } from '../features/messages/center/useAwaitingAnswer';
 import { SendConfirm } from '../features/backlog/SendConfirm';
 
 /** The phone layout loads when the window is first narrow, so the PC board's first load stays as it was. */

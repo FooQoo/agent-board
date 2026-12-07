@@ -1,8 +1,8 @@
 import type { CSSProperties } from 'react';
 import { modeIndicatorSlot } from './modeSlot';
-import { MessageCenter } from '../features/tasks/messages/MessageCenter';
-import { messagesApi as productMessagesApi } from '../features/tasks/messages/api';
-import type { MessagesApi } from '../features/tasks/messages/model/messages';
+import { MessageCenter } from '../features/messages/center/MessageCenter';
+import { messagesApi as productMessagesApi } from '../features/messages/center/api';
+import type { MessagesApi } from '../features/messages/center/model/messages';
 import { Header } from '../shared/ui/app-header/Header';
 import { ProjectSwitcher } from '../features/projects/switcher/ProjectSwitcher';
 import { boardSettingsSlot } from './boardSettingsSlot';
@@ -14,7 +14,7 @@ import { EpicDetailPanel, EpicDetailPlaceholder } from '../pages/epics/ui/EpicDe
 import { DetailPanel } from '../features/tasks/detail/DetailPanel';
 import { RunLogHost } from '../features/runs/RunLogHost';
 import { renderRunTaskButton } from '../features/runs/renderRunTaskButton';
-import { useAwaitingAnswer } from '../features/tasks/messages/useAwaitingAnswer';
+import { useAwaitingAnswer } from '../features/messages/center/useAwaitingAnswer';
 import { useEmptyDetailHidden } from './useEmptyDetailHidden';
 import { ResizeHandle } from '../shared/ui/resize-handle/ResizeHandle';
 import { StatusBar } from '../shared/ui/status-bar/StatusBar';

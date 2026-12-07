@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AskAiSheet } from '../../src/features/messages/ask/AskAi';
 import { SettingsDialog } from '../../src/features/settings/ui/SettingsDialog';
-import type { MessageDetail, MessagesApi } from '../../src/features/tasks/messages/model/messages';
+import type { MessageDetail, MessagesApi } from '../../src/features/messages/center/model/messages';
 import { MonitorView } from '../../src/pages/monitor/View';
 import { createMonitorFixture, createMonitorFixtureProps } from '../../src/pages/monitor/mock';
 import { createMonitorFixtureAdapter } from '../../src/pages/monitor/mock-adapter';

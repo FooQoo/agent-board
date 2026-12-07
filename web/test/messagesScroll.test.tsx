@@ -1,11 +1,11 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MessagesSurface } from '../src/features/tasks/messages/MessagesSurface';
+import { MessagesSurface } from '../src/features/messages/center/MessagesSurface';
 import {
   SAMPLE_PROJECT,
   sampleMessages,
   sampleMessagesApi,
-} from '../src/features/tasks/messages/messageSamples';
+} from '../src/features/messages/center/messageSamples';
 import { selectLocale } from '../src/shared/i18n';
 
 beforeEach(() => selectLocale('en'));

@@ -3,7 +3,7 @@
   "owner": "U472",
   "files": [
     {
-      "file": "features/tasks/messages/MessageBand.tsx",
+      "file": "features/messages/center/MessageBand.tsx",
       "exports": [
         {
           "name": "MessageBand",
@@ -48,7 +48,7 @@
       ]
     },
     {
-      "file": "features/tasks/messages/MessageCenter.tsx",
+      "file": "features/messages/center/MessageCenter.tsx",
       "exports": [
         {
           "name": "MessageCenter",
@@ -384,7 +384,7 @@
       ]
     },
     {
-      "file": "features/tasks/messages/MessagesSurface.tsx",
+      "file": "features/messages/center/MessagesSurface.tsx",
       "exports": [
         {
           "name": "MessagesSurface",
@@ -394,7 +394,7 @@
       ]
     },
     {
-      "file": "features/tasks/messages/MessageDetailParts.tsx",
+      "file": "features/messages/center/MessageDetailParts.tsx",
       "exports": [
         {
           "name": "BackButton",
@@ -434,7 +434,7 @@
       ]
     },
     {
-      "file": "features/tasks/messages/MessageRows.tsx",
+      "file": "features/messages/center/MessageRows.tsx",
       "exports": [
         {
           "name": "MessageList",
@@ -444,7 +444,7 @@
       ]
     },
     {
-      "file": "features/tasks/messages/MessageRowList.tsx",
+      "file": "features/messages/center/MessageRowList.tsx",
       "exports": [
         {
           "name": "Rows",
@@ -454,7 +454,7 @@
       ]
     },
     {
-      "file": "features/tasks/messages/SwipeTrash.tsx",
+      "file": "features/messages/center/SwipeTrash.tsx",
       "exports": [
         {
           "name": "SwipeTrash",
@@ -464,7 +464,7 @@
       ]
     },
     {
-      "file": "features/tasks/messages/SummaryList.tsx",
+      "file": "features/messages/center/SummaryList.tsx",
       "exports": [
         {
           "name": "SummaryList",
@@ -474,7 +474,7 @@
       ]
     },
     {
-      "file": "features/tasks/messages/PlanBadge.tsx",
+      "file": "features/messages/center/PlanBadge.tsx",
       "exports": [
         {
           "name": "PlanBadge",
@@ -504,7 +504,7 @@
       ]
     },
     {
-      "file": "features/tasks/messages/PlanOutcome.tsx",
+      "file": "features/messages/center/PlanOutcome.tsx",
       "exports": [
         {
           "name": "PlanOutcome",

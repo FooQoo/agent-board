@@ -2,13 +2,13 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Header } from '../../../shared/ui/app-header/Header';
 import { sheetSettingsSlot } from '../../../features/settings/ui/settingsSlot';
 import { RunLogHost } from '../../../features/runs/RunLogHost';
-import { useAwaitingAnswer } from '../../../features/tasks/messages/useAwaitingAnswer';
-import { MessagesSurface } from '../../../features/tasks/messages/MessagesSurface';
+import { useAwaitingAnswer } from '../../../features/messages/center/useAwaitingAnswer';
+import { MessagesSurface } from '../../../features/messages/center/MessagesSurface';
 import {
   countMessages,
   firstQuestionOfTask,
-} from '../../../features/tasks/messages/model/messages';
-import { useMessagesPanel } from '../../../features/tasks/messages/useMessagesPanel';
+} from '../../../features/messages/center/model/messages';
+import { useMessagesPanel } from '../../../features/messages/center/useMessagesPanel';
 import type { ColumnName } from '../../../shared/api/contracts';
 import type { MonitorTask, MonitorViewProps } from '../contracts';
 import { LaneTabs } from './LaneTabs';

@@ -7,7 +7,7 @@ import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ProjectId } from '../../shared/api/contracts';
 import { TaskCard } from '../../features/tasks/card/TaskCard';
-import { DecisionAnswerButton } from '../../features/tasks/answer/DecisionAnswerButton';
+import { DecisionAnswerButton } from '../../features/messages/answer/DecisionAnswerButton';
 import type { PhoneGuideLink } from '../../features/onboarding/model/phoneGuideLink';
 import { MonitorTask } from '../../pages/monitor/components/MonitorTask';
 import '../../pages/monitor/monitor-screen.css';
