@@ -144,7 +144,8 @@ export function RunTaskButton({
   // A card that waits for its turn still opens its log, where it can run out of order.
   const waiting = !done && task.waitingFor !== undefined;
   const active = !done && isRunActive(run.state);
-  const state = !done && isRunActive(run.state) ? run.state : null;
+  // A card of a never-run epic that the board runs alone (`mv <id> todo --force`) keeps its own log.
+  const ownLog = alone || (active && epicId !== null && epicRun !== null && !epicRun.hasRun);
   // A card outside an epic that never ran starts at once; one whose run was not read, or that has
   // a log, a session to resume, or a turn to wait for, opens its log instead.
   const runNow =
@@ -176,18 +177,17 @@ export function RunTaskButton({
   };
   // The log of a card of an epic is the epic's: the run belongs to the epic. Only while the epic's
   // run could not be read (or on a done card whose own run exists without an epic run) does the
-  // card open its own log, and so does a card a person explicitly had run alone.
+  // card open its own log, and so does a card run alone while its run is queued or running.
   const epicLog = done
     ? hasEpicLog
       ? epicId
       : undefined
-    : epicId !== null && !alone && epicRun !== null
+    : epicId !== null && !ownLog && epicRun !== null
       ? epicId
       : undefined;
-
   // Any card of an epic that never ran starts the whole epic: the one way to start an epic's run.
   const runEpic =
-    !done && epicId !== null && !alone && epicRun !== null && isCardOfIdleEpic(epicRun, task.id);
+    !done && epicId !== null && !ownLog && epicRun !== null && isCardOfIdleEpic(epicRun, task.id);
   const blocked = runEpic && cannotStart(epicRun);
   const note = done
     ? null
@@ -259,7 +259,7 @@ export function RunTaskButton({
           variant="outline"
           // The one label in every state, so the button never jumps; the log below starts the run.
           className={className}
-          data-run-state={state ?? undefined}
+          data-run-state={active ? run.state : undefined}
           title={
             waiting
               ? `${t('order.waiting')}: ${t('order.after', { id: task.waitingFor })}`

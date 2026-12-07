@@ -24,6 +24,7 @@ mod e2e;
 mod items;
 #[cfg(test)]
 mod tests;
+mod usage;
 
 use std::collections::HashMap;
 
@@ -131,6 +132,7 @@ struct Claude {
     /// The input of each permission request that waits, by the id of the request.
     asks: HashMap<String, Value>,
     next_id: u64,
+    usage: usage::Usage,
 }
 
 impl Claude {
@@ -188,6 +190,9 @@ impl Translator for Claude {
         match line["type"].as_str() {
             Some("assistant" | "user") => {
                 self.unauthenticated |= line["error"] == "authentication_failed";
+                if line["type"] == "assistant" {
+                    self.usage.assistant(line);
+                }
                 step.events = items::message_updates(line)
                     .into_iter()
                     .map(Event::Update)
@@ -211,7 +216,10 @@ impl Translator for Claude {
                     self.reset = info["resetsAt"].as_i64().filter(|t| *t > 0);
                 }
             }
-            Some("result") => step.events.push(Event::TurnEnd(self.end(line))),
+            Some("result") => {
+                step.events.extend(self.usage.result(line));
+                step.events.push(Event::TurnEnd(self.end(line)));
+            }
             _ => {}
         }
         step

@@ -32,6 +32,7 @@ mod split;
 mod steer;
 mod told;
 mod transport;
+mod usage;
 mod verdict;
 
 use std::sync::Arc;

@@ -99,7 +99,7 @@ flowchart LR
 | モジュール | 責務 |
 | --- | --- |
 | `store/` | `agboard.db`の`RuntimeStore`（`mod.rs`）と1つだけのスキーマ（`schema.sql`）、保存する記録（`model.rs`・`contracts.rs`）、文書のハッシュ（`documents.rs`）、サーバーが共有する入口（`host.rs`の`RuntimeHost`）、失敗の`CliError`への変換（`cli_error.rs`）。データベースに書くのはシステムの層だけで、ほかのモジュールが書くと`tests/write_boundaries.rs`が失敗する。 |
-| `runs/` | 実行の記録とその操作。カードのAgent Boardの実行（`board_runs.rs`・`board_run_register.rs`・`board_run_stop.rs`・`board_resume.rs`）、依頼の計画の実行（`board_run_requests.rs`・`board_run_implement.rs`）、エピックの実行（`epic_runs.rs`）、実行の持ち主（`run_owner.rs`）、カードのすべての実行と出力ファイル（`card_runs.rs`）、チャットがAgent Boardの作業を動かしているかの確認（`board_process.rs`）、セッションに見せる進行表の文脈（`board_context.rs`）、Hookのないプロバイダーにメッセージごとに添える文（`turn_context.rs`）、導き出した実行状態と、それを読み手が見るカードに重ねるカードの見え方の関数（`state/`と`state/view.rs`）。 |
+| `runs/` | 実行の記録とその操作。カードのAgent Boardの実行（`board_runs.rs`・`board_run_register.rs`・`board_run_stop.rs`・`board_resume.rs`）、依頼の計画の実行（`board_run_requests.rs`・`board_run_implement.rs`）、エピックの実行（`epic_runs.rs`）、実行の持ち主（`run_owner.rs`）、カードのすべての実行と出力ファイル（`card_runs.rs`）、チャットがAgent Boardの作業を動かしているかの確認（`board_process.rs`）、セッションに見せる進行表の文脈（`board_context.rs`）、Hookのないプロバイダーにメッセージごとに添える文（`turn_context.rs`）、試行ごとに報告された使用量（`usage.rs`。`attempt_usage`への保存は`usage/store.rs`）、導き出した実行状態と、それを読み手が見るカードに重ねるカードの見え方の関数（`state/`と`state/view.rs`）。 |
 | `scheduler/` | 作業をいつ、どのエージェントで、いくつ同時に動かすか。待ち行列、エージェントごとのセッション上限、作業フォルダーの予約、実行の確保、再試行。[スケジューラーと実行の層](../concepts/agents.md#scheduler-and-execution)を参照。 |
 | `execution/` | スケジューラーが確保した実行を動かす。ワーカーの`CliProviderAdapter`、プロバイダーのプロセス、`acp/`のACPクライアント、ライブの経路、試行のログ、`worker/orphan.rs`による取り残されたプロセスの回収。 |
 | `resources/` | 実行が持つものと、その割り当てと解放の1か所。セッションの枠、作業フォルダーの予約、接続、カードのworktree（[実行が持つもの](../concepts/agents.md#run-resources)を参照）。 |

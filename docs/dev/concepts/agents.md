@@ -344,6 +344,10 @@ flowchart LR
 - **Live notes.** A note typed into a running turn goes through the provider's steering extension (`steer.rs`); the delivery methods are in [Notes sent to a card](#notes-to-a-card).
 - **Permissions.** The client answers `session/request_permission` from the table described above (`policy.rs`).
 - **Log.** The client appends the raw JSON-RPC of both directions to the attempt's log, which the run log normalizes (see [The run log stream](#run-log-stream)).
+- **Usage.** The client adds up what each attempt used (`execution/acp/usage.rs`): the tokens of each turn from the `usage` of the `session/prompt` reply (or the error's `data.usage` for a turn that failed), and the session's cost from the last `usage_update`. While a turn runs, a `usage_update` can carry what the turn has used so far in `_meta.board.turnUsage`, which counts until the turn's own usage replaces it. The worker keeps the result in `attempt_usage` whenever it changed, at most once per scheduler pass and once more when the attempt ends (`runs::usage`). An attempt that reported nothing has no row, which is not an error.
+  - Our Claude agent takes a turn's tokens from how much the process totals in `modelUsage` grew (subagents and every model included), and sends `total_cost_usd` as the cost in USD.
+  - Our Codex agent adds up how much each thread's totals in `thread/tokenUsage/updated` grew during the turn, the subagents' threads included. It ignores what a resumed thread had before this session's first turn, and reports no cost.
+  - An external provider counts with what it sends in ACP, and with nothing when it sends nothing. The board records a cost only as the provider reported it, and never estimates one.
 
 ### The run log stream {#run-log-stream}
 

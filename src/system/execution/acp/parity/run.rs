@@ -33,6 +33,8 @@ pub(super) struct Outcome {
     pub turns_ended: usize,
     pub session: Option<String>,
     pub rate_limited: bool,
+    /// The usage the board heard for the attempt.
+    pub usage: Option<crate::system::runs::usage::RunUsage>,
     /// The raw conversation of the adapter run, to show when a difference is found.
     pub raw: Vec<String>,
 }
@@ -205,5 +207,6 @@ pub(super) async fn adapter(
     outcome.turns_ended = observed.turns_ended();
     outcome.session = observed.native_id();
     outcome.rate_limited = observed.rate_limit_until.lock().unwrap().is_some();
+    outcome.usage = observed.usage.lock().unwrap().current();
     outcome
 }
