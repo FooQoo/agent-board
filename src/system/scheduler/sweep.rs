@@ -14,15 +14,14 @@ impl SchedulerStore {
         &self,
         now: i64,
     ) -> Result<Vec<WorkId>, crate::system::store::RuntimeError> {
-        self.store.read(|connection| {
-            let mut statement = connection.prepare(
-                "SELECT w.id FROM work_items w JOIN scheduler_work sw ON sw.work_id = w.id
-                 WHERE sw.waiting_reason = 'retry_wait' AND sw.retry_at <= ?1
-                   AND w.lane IN ('todo', 'doing') ORDER BY w.rank, w.id",
-            )?;
-            let ids = statement.query_map([now], |row| Ok(WorkId(row.get(0)?)))?;
-            Ok(ids.collect::<Result<Vec<_>, _>>()?)
-        })
+        let sql = format!(
+            "SELECT {} FROM work_items w JOIN scheduler_work sw ON sw.work_id = w.id
+             WHERE sw.waiting_reason = 'retry_wait' AND sw.retry_at <= ?1
+               AND w.lane IN ('todo', 'doing')",
+            super::order::ORDER_COLUMNS
+        );
+        self.store
+            .read(|connection| self.in_board_order(connection, &sql, [now]))
     }
 }
 

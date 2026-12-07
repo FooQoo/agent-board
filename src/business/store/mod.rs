@@ -133,4 +133,9 @@ impl FileStore {
     pub fn task(&self, id: &ProjectId, task_id: i64) -> Result<TaskView, CliError> {
         reader::read_task(&self.shared, id, task_id)
     }
+
+    /// The place of a card in its lane as the board holds it now. Only `task.json` is read.
+    pub fn card_position(&self, id: &ProjectId, task_id: i64) -> Result<i64, CliError> {
+        reader::read_task_metadata_strict(&self.shared, id, task_id).map(|task| task.position)
+    }
 }

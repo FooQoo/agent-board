@@ -172,5 +172,15 @@ stop retains a slot, and an execution paused safely for a question frees its slo
 retaining its workspace lease.
 
 The workspace check also applies to overlapping directories and Git worktrees.
+
+Runs that wait for a free slot, and retries that are due, start in the order of their cards
+on the board at that moment, not in the order they were queued. A run copies its card's place
+into `work_items.rank` when it is queued, and nothing updates that copy, so the sweep reads each
+card's `position` again when it lists the runs to start (`in_board_order` in
+`src/system/scheduler/order.rs`), as it reads the card's agent. A person who reorders the cards
+while their runs wait reorders their starts too. A run without a card of its own (an epic's run
+or a request's planning run), and a run whose card cannot be read, keeps the rank copied when it
+was queued.
+
 See [agent settings](../../guide/delegate/agents#choose-the-tool) for how to set the limit
 and where queued runs show its reason.

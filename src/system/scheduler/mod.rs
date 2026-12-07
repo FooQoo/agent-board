@@ -11,6 +11,7 @@ mod finished;
 #[cfg(test)]
 mod finished_tests;
 mod lifecycle;
+mod order;
 mod queued;
 mod reservations;
 #[cfg(test)]
