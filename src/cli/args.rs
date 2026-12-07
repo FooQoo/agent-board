@@ -17,6 +17,7 @@ mod provider;
 mod registry;
 mod release;
 mod result;
+mod spec;
 mod task;
 mod validate;
 mod version;
@@ -35,6 +36,7 @@ pub use self::provider::*;
 pub use self::registry::*;
 pub use self::release::*;
 pub use self::result::*;
+pub use self::spec::*;
 pub use self::task::*;
 pub use self::validate::*;
 pub use self::version::*;
@@ -135,9 +137,11 @@ pub enum Command {
     Version(VersionArgs),
     /// Generate the release document of a version in docs/release/
     Release(ReleaseArgs),
+    /// Show what a current-spec job would cover, before any code is read
+    Spec(SpecArgs),
 }
 
-pub const SUBCOMMAND_NAMES: [&str; 29] = [
+pub const SUBCOMMAND_NAMES: [&str; 30] = [
     "project",
     "init",
     "add",
@@ -164,6 +168,7 @@ pub const SUBCOMMAND_NAMES: [&str; 29] = [
     "progress",
     "version",
     "release",
+    "spec",
     "setup",
     "update",
     "skills",

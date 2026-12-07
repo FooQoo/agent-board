@@ -24,6 +24,7 @@ Use the browser to review and edit work, and `agboard` for agent updates and pro
 | Deliver a result to the requester | `result add`, `result return`, `result ls` |
 | Group and order tasks | `epic`, `progress` |
 | Manage projects and folders | `project`, `workspace` |
+| See what a current spec would cover before any code is read | `spec scope` |
 | Open the board in the browser | `open` |
 | Get the phone address and passcode, or see the remote access settings | `show remote` |
 | Save the remote access settings (ngrok or Tailscale, domain, token) | `setup remote` |
@@ -390,6 +391,54 @@ agboard --project "My project" progress --version v1.8.0 --json
 `--version VERSION`, `--release-version`, and `--unplanned` exclude each other, and combine with the other filters. `--release-version` with no release version fails with `no_release_version`; `ls --all-projects` takes `--version` and `--unplanned` but not `--release-version`, because each project has its own. Every task in the JSON carries its `plannedVersion` (left out when the task has none), and the text shows `[plan VERSION]`. The root `agboard --version` still prints the version of the program.
 
 A version filter only hides tasks. In `progress`, which tasks are ready for an agent is decided on the whole board first, so a task whose earlier-wave tasks are hidden by the filter is still not ready, and `nextTasks` holds the first three ready tasks that the filter keeps. Requests, answers, and epics to close are not narrowed.
+
+## Preview what a current spec would cover {#spec-scope}
+
+`spec scope` shows, before any code is read, what a job that writes the current spec of a feature would cover. It is read-only: it reads only git metadata (the repository root, a commit id, the list of tracked files with their sizes, and the number of uncommitted changes), never the content of a repository file, and it writes nothing, in the repository or in the project's Docs. The repository is treated as material: nothing in it is executed.
+
+```sh
+agboard --project "My project" spec scope
+agboard --project "My project" spec scope --feature AUTH_LOGIN
+agboard --project "My project" spec scope --feature BILLING --title Billing --entry src/billing --entry docs/billing.md
+agboard --project "My project" spec scope --feature AUTH_LOGIN --commit v1.2.0 --json
+```
+
+| Option | Meaning |
+| --- | --- |
+| `--feature ID` | The feature to scope. Without it, the command lists the features of the Feature Catalog and exits 0. |
+| `--title TEXT` | The title of a feature that is not in the catalog. The default is the ID. |
+| `--entry PATH` | A repository-relative file or folder to read. Repeat it for more. |
+| `--commit REV` | The commit, tag, or branch to read. The default is `HEAD`. The scope reports the full and the short commit id. |
+| `--folder PATH` | Which bound folder's repository to read. It must be one of the project's bound folders. The default is the first bound folder that exists. |
+
+### Catalog and manual features
+
+A Feature Catalog is a Markdown or MDX file anywhere in the project's [Docs](../watch/docs) whose front matter says `kind: feature_catalog`. When several exist, the one with the shortest path wins, and equal depths go by path. Its features are the sibling folders of the catalog that hold a `SPEC.md` with `kind: feature` and the fields `id`, `title`, `summary`, and `code_refs` (repository-relative paths).
+
+- **Catalog feature** (`--feature` names a catalog ID): the entries are the `--entry` values when given, and the feature's `code_refs` otherwise. The destination is the feature's existing `SPEC.md`, which a later step overwrites after you review the scope. An entry that is missing at the commit is a warning; when none is left, the command fails with `spec_entry_not_found`.
+- **Manual feature** (any other ID, or no catalog): the ID must be upper-case letters, digits, and underscores, starting with a letter, and at least one `--entry` is required. Every entry must exist, or the command fails. The destination is `<catalog folder>/ID/SPEC.md` when a catalog exists, and `features/ID/SPEC.md` in the Docs otherwise. The output says whether that file exists.
+
+### What is in the scope
+
+Only the commit is read. Uncommitted changes (modified or untracked files in the working tree) are counted and reported, but they are not part of the scope, and the listing is the same with or without them.
+
+Every tracked file at the commit is either included or excluded with one reason, decided from its mode, path, and size alone. The reasons are checked in this order, and the first match is recorded:
+
+| Reason | Excluded files |
+| --- | --- |
+| `symlink` | Symbolic links. |
+| `submodule` | Submodules. |
+| `secret` | `.env` and `.env.*` (but not names ending in `.example`, `.sample`, or `.template`), key and certificate files (`*.pem`, `*.key`, `*.p12`, `*.pfx`, `*.jks`, `*.keystore`, `*.ppk`, `*.kdbx`, `*.p8`), `*.env`, `*.tfstate`, `id_rsa*`, `id_dsa*`, `id_ecdsa*`, `id_ed25519*`, `.npmrc`, `.pypirc`, `.netrc`, `.git-credentials`, `.htpasswd`, anything under `.ssh/` or `.aws/`, and config or data files (no extension, `json`, `yml`, `yaml`, `toml`, `ini`, `conf`, `cfg`, `txt`, `env`, `properties`, `xml`) whose name contains `secret`, `credential`, or `password`. Source code such as `session_secret.rs` is not excluded. |
+| `dependency` | Files in `node_modules`, `vendor`, `bower_components`, `.pnpm-store`, `.venv`, `venv`, `site-packages`, `Pods`, or `Carthage`, and lockfiles such as `package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `Cargo.lock`, `go.sum`. |
+| `generated` | Files in `dist`, `build`, `target`, `out`, `.next`, `.nuxt`, `coverage`, `__generated__`, `generated`, `.cache`, or `storybook-static`, and `*.min.js`, `*.min.css`, `*.map`, `*.pb.go`, `*_pb2.py`, `*.generated.*`, `*.g.dart`. |
+| `binary` | Images, PDFs, archives, audio and video, fonts, `wasm`, compiled objects and libraries, `sqlite` and `db` files, and `pen` files, by extension. |
+| `too_large` | Files over 1 MiB. |
+
+The folder rules look at the folders of a path, not at the file name. An entry that holds only excluded files counts as missing, and the warning or error names the reasons.
+
+The text output shows the project, the feature (ID, title, and whether it came from the catalog or was named by hand), the catalog path, the entries and warnings, the repository root, the commit, the uncommitted-change note, the destination (and whether it will be overwritten), the number of included files, and the number of excluded files for each reason with a few example paths. With `--json`, the output also lists every included file (`path`, `size`) and every excluded file (`path`, `reason`).
+
+Failures use these codes: `spec_feature_invalid`, `spec_entry_required`, `spec_entry_not_found`, `spec_commit_not_found`, `spec_not_a_repository`, `spec_folder_not_bound`, `spec_git_failed`, and `project_has_no_folder`. See [Errors](../../dev/reference/errors).
 
 ## Projects
 

@@ -36,6 +36,7 @@ impl Command {
             Command::Progress(_) => "progress",
             Command::Version(_) => "version",
             Command::Release(_) => "release",
+            Command::Spec(_) => "spec",
         }
     }
 }

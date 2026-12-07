@@ -154,6 +154,13 @@
 | `keychain_unavailable` | `setup remote --token-stdin`（または`setup`のトークンの質問）がOSのキーチェーンを使えない。同じコマンドのほかのオプションも含めて、何も保存しない。サーバーのAPIも同じコードをHTTP 409で返す。 | 1 | 409 |
 | `browser_open_failed` | `open`が、ブラウザーを開くプログラム（`open`、`xdg-open`、`AGBOARD_BROWSER_OPENER`）を起動できなかった。理由に、手で開くアドレスを示す。ブラウザーを開いてはいけないとき（`AGBOARD_OPEN_BROWSER=0`、SSH、画面がない）はエラーではない。 | 1 | なし |
 | `project_has_no_folder` | プロジェクトに、存在する結び付いたフォルダがないため、カンバンはそこで作業できない。`agboard project bind`で結び付ける。 | 1 | 409 |
+| `spec_feature_invalid` | `spec scope --feature`に指定したIDが、英大文字で始まり英大文字・数字・アンダースコアだけで構成するという形式ではない。何も読まない。 | 2 | なし |
+| `spec_entry_required` | `spec scope`に読む対象がない。機能カタログにない機能を`--entry`なしで指定した、またはカタログの機能に`code_refs`も`--entry`もない。 | 2 | なし |
+| `spec_entry_not_found` | `spec scope`の対象のどれも、コミットに含まれるファイルまたはフォルダとして存在しない（手動の機能は、1つでも存在しなければ失敗する）。理由に、各対象が見つからないのか、除外されたファイルしかないのかを示す。 | 1 | なし |
+| `spec_commit_not_found` | `spec scope --commit`がリポジトリのコミットを指していない、または`-`で始まっている。 | 1 | なし |
+| `spec_not_a_repository` | `spec scope`が読むフォルダがgitリポジトリの中にない。 | 1 | なし |
+| `spec_folder_not_bound` | `spec scope --folder`がプロジェクトに結び付いたフォルダではない、または存在しない。 | 1 | なし |
+| `spec_git_failed` | `spec scope`のgitコマンドが起動できない、または制限時間内に終わらなかった。 | 1 | なし |
 | `cursor_invalid` | cursorの形式が誤っている、または別のプロジェクトのもの。 | 1 | なし |
 | `hook_cwd_unavailable` | Hookの入力の`cwd`が、存在しない、または読めない絶対パス。`AGBOARD_ERROR`として返す。確認できないフォルダを未登録とは扱わない。 | なし（Hookの出力） | なし |
 | `invalid_hook_input` | Hookの入力がJSONでない、大きすぎる、または`cwd`が文字列でない、絶対パスでない。`AGBOARD_ERROR`として返す。 | なし（Hookの出力） | なし |

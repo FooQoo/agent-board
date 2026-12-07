@@ -154,6 +154,13 @@ A refused run that no agent can take answers `no_agent_for_role` (409), the same
 | `keychain_unavailable` | `setup remote --token-stdin` (or the token question of `setup`) cannot use the OS keychain. Nothing is saved, including the other options of the same command. The board's API returns the same code with HTTP 409. | 1 | 409 |
 | `browser_open_failed` | `open` could not start the program that opens the browser (`open`, `xdg-open`, or `AGBOARD_BROWSER_OPENER`). The reason names the address to open by hand. A browser that may not be opened (`AGBOARD_OPEN_BROWSER=0`, SSH, no display) is not an error. | 1 | n/a |
 | `project_has_no_folder` | The project has no bound folder that still exists, so the board cannot work there. Bind one with `agboard project bind`. | 1 | 409 |
+| `spec_feature_invalid` | `spec scope --feature` named an ID that is not upper-case letters, digits, and underscores starting with a letter. Nothing is read. | 2 | n/a |
+| `spec_entry_required` | `spec scope` has nothing to read: a feature outside the Feature Catalog was given without `--entry`, or a catalog feature has no `code_refs` and no `--entry`. | 2 | n/a |
+| `spec_entry_not_found` | None of the entries of `spec scope` exists at the commit as an included file or folder (a manual feature fails on any missing entry). The reason names each entry and says whether it was not found or holds only excluded files. | 1 | n/a |
+| `spec_commit_not_found` | `spec scope --commit` does not name a commit of the repository, or starts with `-`. | 1 | n/a |
+| `spec_not_a_repository` | The folder `spec scope` reads is not inside a git repository. | 1 | n/a |
+| `spec_folder_not_bound` | `spec scope --folder` is not a bound folder of the project, or does not exist. | 1 | n/a |
+| `spec_git_failed` | A git command of `spec scope` could not start or did not finish within its time limit. | 1 | n/a |
 | `cursor_invalid` | The cursor is malformed or belongs to another project. | 1 | n/a |
 | `hook_cwd_unavailable` | The hook's input `cwd` is an absolute path that does not exist or cannot be read. It is reported as `AGBOARD_ERROR`; a folder that cannot be checked is never treated as unbound. | n/a (hook output) | n/a |
 | `invalid_hook_input` | The hook input is not valid JSON, is too large, or has a `cwd` that is not a string or not an absolute path. Reported as `AGBOARD_ERROR`. | n/a (hook output) | n/a |

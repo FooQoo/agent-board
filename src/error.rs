@@ -397,6 +397,36 @@ pub enum CliError {
     ProjectHasNoFolder {
         project: String,
     },
+    /// `spec scope --feature` named a feature id that is not an upper-case identifier.
+    SpecFeatureInvalid {
+        feature: String,
+    },
+    /// `spec scope` has no entry to read: a feature outside the catalog, or one without code references.
+    SpecEntryRequired {
+        feature: String,
+    },
+    /// None of the entries of `spec scope` is a readable file or folder at the commit.
+    SpecEntryNotFound {
+        commit: String,
+        entries: Vec<String>,
+    },
+    /// `spec scope --commit` does not name a commit of the repository.
+    SpecCommitNotFound {
+        commit: String,
+    },
+    /// The bound folder is not inside a git repository.
+    SpecNotARepository {
+        folder: String,
+    },
+    /// `spec scope --folder` is not one of the project's bound folders.
+    SpecFolderNotBound {
+        folder: String,
+        project: String,
+    },
+    /// A git command that `spec scope` runs could not finish.
+    SpecGitFailed {
+        reason: String,
+    },
     /// The server's run store refused the request as malformed; `reason` says why.
     RequestInvalid {
         reason: String,

@@ -187,6 +187,23 @@ impl CliError {
             }
             CliError::BrowserOpenFailed { .. } => "cannot open the browser.".to_string(),
             CliError::ProjectHasNoFolder { .. } => "the project has no bound folder.".to_string(),
+            CliError::SpecFeatureInvalid { feature } => {
+                format!("feature id \"{feature}\" is invalid.")
+            }
+            CliError::SpecEntryRequired { feature } => {
+                format!("feature {feature} has no entry to read.")
+            }
+            CliError::SpecEntryNotFound { commit, .. } => {
+                format!("no entry exists in the scope at commit {commit}.")
+            }
+            CliError::SpecCommitNotFound { commit } => format!("commit \"{commit}\" not found."),
+            CliError::SpecNotARepository { folder } => {
+                format!("{folder} is not inside a git repository.")
+            }
+            CliError::SpecFolderNotBound { folder, .. } => {
+                format!("{folder} is not a bound folder of the project.")
+            }
+            CliError::SpecGitFailed { .. } => "git could not finish.".to_string(),
         }
     }
 }
