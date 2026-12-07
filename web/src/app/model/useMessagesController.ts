@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 import type { Message } from '../../shared/data/api/contracts';
-import { linkKey, type ResultLinkTarget } from '../../features/tasks/results/resultLink';
+import { linkKey, type ResultLinkTarget } from '../../shared/lib/result-link/resultLink';
 import { firstQuestionOfTask } from '../../features/tasks/messages/model/messages';
 import {
   type MessagesPanelController,

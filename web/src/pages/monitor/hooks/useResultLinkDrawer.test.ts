@@ -1,6 +1,6 @@
 import { renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import type { ResultLinkTarget } from '../../../features/tasks/results/resultLink';
+import type { ResultLinkTarget } from '../../../shared/lib/result-link/resultLink';
 import type { MonitorTask } from '../contracts';
 import { useResultLinkDrawer } from './useResultLinkDrawer';
 

@@ -1,4 +1,4 @@
-import { resultLinkQuery, resultsTabLinkQuery } from '../results/resultLink';
+import { resultLinkQuery, resultsTabLinkQuery } from '../../../shared/lib/result-link/resultLink';
 import type { SummaryResult } from './model/messages';
 
 /**

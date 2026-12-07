@@ -10,8 +10,6 @@ import { AssigneeLabel } from '../assignee/AssigneeLabel';
 import { StatusLabel } from '../status/StatusLabel';
 import { WaitingBadge } from '../status/WaitingBadge';
 import { useSortable } from '@dnd-kit/react/sortable';
-import { DecisionAnswerButton } from '../answer/DecisionAnswerButton';
-import type { ProjectId } from '../../../shared/api/contracts';
 import { cardSensors } from '../../../shared/lib/gesture/sortableDrag';
 import { Checkbox } from '@/shared/ui/checkbox';
 import { RowButton } from '@/shared/ui/row-button';
@@ -27,9 +25,11 @@ export interface TaskCardProps {
   renderEpic?: (epic: EpicRef) => ReactNode;
   /** Draws the card's planned-version tag, in a slot of its own below the title. The board supplies it. */
   renderVersion?: (task: TaskModel) => ReactNode;
-  projectId?: ProjectId;
-  /** Opens the answer dialog at the card's first question; the dialog lives above the board. */
-  onAnswer?: (taskId: number) => void;
+  /**
+   * Draws the answer button under a card that waits on a question. The page that composes the board
+   * supplies it (the button opens the answer dialog above the board); without it no button shows.
+   */
+  renderAnswer?: (task: TaskModel) => ReactNode;
   /** The selection mode of the Backlog lane: a circle at the left of the card. */
   selection?: CardSelection;
 }
@@ -225,12 +225,11 @@ export function TaskCard({
   onSelect,
   renderEpic,
   renderVersion,
-  projectId,
-  onAnswer,
+  renderAnswer,
   selection,
 }: TaskCardProps) {
   const pending = cardStatusOf(task).shows === 'awaitingAnswer';
-  const showInlineAnswer = Boolean(projectId && onAnswer && pending && waitsOnQuestion(task));
+  const showInlineAnswer = Boolean(renderAnswer && pending && waitsOnQuestion(task));
   const { ref, isDragging } = useSortable({
     id: `card-${task.id}`,
     index,
@@ -250,11 +249,7 @@ export function TaskCard({
       showPendingReason
       selection={selection}
     >
-      {projectId && onAnswer && showInlineAnswer && (
-        <div className="card__answer">
-          <DecisionAnswerButton taskId={task.id} onClick={() => onAnswer(task.id)} />
-        </div>
-      )}
+      {renderAnswer && showInlineAnswer && <div className="card__answer">{renderAnswer(task)}</div>}
     </TaskCardView>
   );
 }

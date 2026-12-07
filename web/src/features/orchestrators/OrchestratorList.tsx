@@ -2,11 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '../../shared/ui/badge';
 import { Button } from '../../shared/ui/button';
-import {
-  loadOrchestrators,
-  revokeOrchestrator,
-  type Orchestrator,
-} from '../../shared/api/orchestrators';
+import { loadOrchestrators, revokeOrchestrator, type Orchestrator } from './orchestratorApi';
 import './orchestrators.css';
 
 /**

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { ArchiveResponse } from '../../../features/tasks/api/read';
 import { Button } from '@/shared/ui/button';
 import { Surface } from '../../../shared/ui/surface/Surface';
-import { ArchiveListFooter } from '../../../features/tasks/archive/ArchiveListFooter';
+import { ArchiveListFooter } from '../../../shared/ui/list-footer/ArchiveListFooter';
 import { ArchiveVirtualList } from './ArchiveVirtualList';
 import './archive-sheet.css';
 import { Spinner } from '@/shared/ui/spinner/Spinner';

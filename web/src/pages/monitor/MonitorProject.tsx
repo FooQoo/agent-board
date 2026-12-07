@@ -9,7 +9,7 @@ import {
   syncPreferences,
   type PreferencesEndpoint,
 } from '../../shared/preferences';
-import type { ResultLinkTarget } from '../../features/tasks/results/resultLink';
+import type { ResultLinkTarget } from '../../shared/lib/result-link/resultLink';
 import type { MessagesApi } from '../../features/tasks/messages/model/messages';
 import type { PhoneGuideLink } from '../../features/onboarding/model/phoneGuideLink';
 import type {

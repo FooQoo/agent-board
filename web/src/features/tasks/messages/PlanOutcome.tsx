@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import type { MessagePlan } from '@/shared/data/api/contracts';
 import { Button } from '@/shared/ui/button';
-import { historyLinkQuery } from '../results/resultLink';
+import { historyLinkQuery } from '../../../shared/lib/result-link/resultLink';
 import { PlanBadge } from './PlanBadge';
 import { isPlainPrimaryClick, openInPage } from './summaryResultLink';
 import './plan-outcome.css';

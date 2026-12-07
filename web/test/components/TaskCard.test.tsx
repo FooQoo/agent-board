@@ -1,11 +1,18 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { DecisionAnswerButton } from '../../src/features/tasks/answer/DecisionAnswerButton';
 import { TaskCard } from '../../src/features/tasks/card/TaskCard';
+import type { TaskSummary } from '../../src/shared/api/contracts';
 import { i18n } from '../../src/shared/i18n';
 import { fixtureTask, makeTask } from '../fixtures';
 
 const noop = () => {};
+
+/** What the board's lane puts in the card's answer slot. */
+const answerSlot = (onAnswer: (taskId: number) => void) => (task: TaskSummary) => (
+  <DecisionAnswerButton taskId={task.id} onClick={() => onAnswer(task.id)} />
+);
 
 describe('Task', () => {
   it('shows the id, title and the local update time', () => {
@@ -104,8 +111,7 @@ describe('Task', () => {
         task={task}
         selected={false}
         onSelect={onSelect}
-        projectId="project-1"
-        onAnswer={onAnswer}
+        renderAnswer={answerSlot(onAnswer)}
       />,
     );
 
@@ -130,13 +136,7 @@ describe('Task', () => {
       openQuestionIds: ['Q-1', 'Q-2'],
     });
     const card = () => (
-      <TaskCard
-        task={task}
-        selected={false}
-        onSelect={noop}
-        projectId="project-1"
-        onAnswer={noop}
-      />
+      <TaskCard task={task} selected={false} onSelect={noop} renderAnswer={answerSlot(noop)} />
     );
     render(card());
     expect(screen.getByText('Unanswered questions: 2')).toBeTruthy();
@@ -153,7 +153,9 @@ describe('Task', () => {
       pendingRequestId: null,
     });
 
-    render(<TaskCard task={task} selected={false} onSelect={noop} projectId="project-1" />);
+    render(
+      <TaskCard task={task} selected={false} onSelect={noop} renderAnswer={answerSlot(noop)} />,
+    );
 
     expect(screen.getByText('Waiting for the request to be restored.')).toBeTruthy();
     expect(screen.queryByRole('textbox', { name: 'Your answer' })).toBeNull();
