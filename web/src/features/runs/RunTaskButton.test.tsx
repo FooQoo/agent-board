@@ -860,7 +860,7 @@ describe('RunTaskButton fed by the card detail', () => {
   it('uses the epic run of the detail on a card of an epic', () => {
     const fetcher = vi.fn(() => new Promise<Response>(() => {}));
     vi.stubGlobal('fetch', fetcher);
-    const epic = { ...epicRun({}), remainingTaskIds: [7, 8] } as unknown as EpicRun;
+    const epic = { ...epicRun({ hasRun: true }), state: 'running' } as unknown as EpicRun;
     render(
       <RunTaskButton
         projectId="p1"
@@ -868,8 +868,26 @@ describe('RunTaskButton fed by the card detail', () => {
         seed={{ hasTool: true, run: noRun, epicRun: epic }}
       />,
     );
-    expect(screen.getByRole('button', { name: 'Run epic' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Execution log' })).toBeTruthy();
     expect(agentsRead(fetcher)).toBe(false);
+  });
+
+  it('holds Run epic as Loading until the epic run is read, as the detail may be older', async () => {
+    const idle = epicRun({}) as unknown as EpicRun;
+    const seed = { hasTool: true, run: noRun, epicRun: idle };
+    // The epic started after the detail was read: Run epic never shows.
+    stubEpic({ state: 'running', hasRun: true });
+    render(<RunTaskButton projectId="p1" task={epicTask} seed={seed} />);
+    expect(screen.getByRole('button', { name: 'Loading…' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Run epic' })).toBeNull();
+    await screen.findByRole('button', { name: 'Execution log' });
+    expect(screen.queryByRole('button', { name: 'Run epic' })).toBeNull();
+    cleanup();
+    // The epic is still idle: Run epic shows once the read says so.
+    stubEpic({});
+    render(<RunTaskButton projectId="p1" task={epicTask} seed={seed} />);
+    expect(screen.queryByRole('button', { name: 'Run epic' })).toBeNull();
+    expect(await screen.findByRole('button', { name: 'Run epic' })).toBeTruthy();
   });
 
   it('reads the run again in the background and keeps polling a running card that came from the detail', async () => {

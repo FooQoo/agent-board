@@ -103,6 +103,18 @@ export function answerJsonRoutes(routes: Record<string, unknown>): void {
   );
 }
 
+/** Answers each GET path with its JSON body once `gate` settles, as on a slow network. */
+export function answerJsonRoutesAfter(gate: Promise<void>, routes: Record<string, unknown>): void {
+  worker.use(
+    ...Object.entries(routes).map(([path, body]) =>
+      http.get(path, async () => {
+        await gate;
+        return HttpResponse.json(body as never);
+      }),
+    ),
+  );
+}
+
 /** Answers a POST to `path` with `body` and `status`, as a refused or failed request does. */
 export function answerJsonPost(path: string, body: unknown, status = 200): void {
   worker.use(http.post(path, () => HttpResponse.json(body as never, { status })));

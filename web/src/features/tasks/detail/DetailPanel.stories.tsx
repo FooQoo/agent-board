@@ -8,7 +8,11 @@ import {
   SAMPLE_IMAGE_URL,
 } from '../../../../.storybook/support/fixtures';
 import { detailData } from '../../../../.storybook/support/detailData';
-import { answerJsonPost, answerJsonRoutes } from '../../../../.storybook/support/msw';
+import {
+  answerJsonPost,
+  answerJsonRoutes,
+  answerJsonRoutesAfter,
+} from '../../../../.storybook/support/msw';
 import { storyRunButton } from '../../../../.storybook/support/runSlots';
 import { DetailPanel } from './DetailPanel';
 
@@ -575,6 +579,71 @@ export const EpicCardRunEpicPhone: Story = {
     expect(await view.findByRole('button', { name: /エピック実行/ })).toBeEnabled();
     await runStateRead();
   },
+};
+
+/** Lets the held read of the epic's run answer; set by `holdEpicRun`. */
+let releaseEpicRun = () => {};
+
+/** The epic's run answers only when the Story lets it, as on a slow network. */
+function holdEpicRun() {
+  answerRunRequests();
+  const held = new Promise<void>((resolve) => {
+    releaseEpicRun = resolve;
+  });
+  answerJsonRoutesAfter(held, {
+    '/api/projects/:projectId/epics/:epicId/run': {
+      state: 'idle',
+      stop: null,
+      currentTaskId: null,
+      remainingTaskIds: [9, 10],
+      agentId: 'A-2',
+      hasRun: false,
+    },
+  });
+}
+
+const boxOf = (element: Element | null) => {
+  const box = element?.getBoundingClientRect();
+  return { top: box?.top ?? -1, height: box?.height ?? -1, left: box?.left ?? -1 };
+};
+
+/**
+ * While the epic's run is read, Run epic does not show: Loading holds its place. When the read
+ * answers, Run epic takes the same place, and nothing below it moves.
+ */
+export const EpicCardRunEpicLoading: Story = {
+  args: { task: EPIC_CARD },
+  beforeEach: () => holdEpicRun(),
+  play: async ({ canvasElement }) => {
+    const view = within(canvasElement);
+    const loading = await view.findByRole('button', { name: /Loading…|読み込み中…/ });
+    await runStateRead();
+    expect(view.queryByRole('button', { name: /Run epic|エピック実行/ })).toBeNull();
+    const held = boxOf(loading);
+    const tabs = boxOf(canvasElement.querySelector('[role="tablist"]'));
+    releaseEpicRun();
+    const run = await view.findByRole('button', { name: /Run epic|エピック実行/ });
+    const shown = boxOf(run);
+    expect(shown.top).toBeCloseTo(held.top, 0);
+    expect(shown.left).toBeCloseTo(held.left, 0);
+    expect(shown.height).toBeCloseTo(held.height, 0);
+    expect(boxOf(canvasElement.querySelector('[role="tablist"]')).top).toBeCloseTo(tabs.top, 0);
+  },
+};
+
+export const EpicCardRunEpicLoadingJapanese: Story = {
+  ...EpicCardRunEpicLoading,
+  globals: { locale: 'ja', mode: 'dark' },
+};
+
+export const EpicCardRunEpicLoadingPhone: Story = {
+  ...EpicCardRunEpicLoading,
+  globals: { width: 'phone-320', locale: 'ja', mode: 'dark' },
+};
+
+export const EpicCardRunEpicLoadingPhoneEnglish: Story = {
+  ...EpicCardRunEpicLoading,
+  globals: { width: 'phone-320', locale: 'en', mode: 'light' },
 };
 
 /** A later card of the same epic also reads Run epic: any of its cards starts the whole epic. */
