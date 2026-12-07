@@ -164,9 +164,7 @@ pub(crate) fn enqueue_prepared(
     if let Some(earlier) = fallback {
         let _ = state.runtime.store.set_resume_fallback(work, &earlier);
     }
-    for note in &pending {
-        let _ = files.mark_note_delivered(run.project, &note.id, way, crate::clock::now());
-    }
+    super::notes::mark_delivered(&files, run.project, &pending, way);
     // A note that says why a new session starts (an agent switch) is the one history line.
     let explained = run.note.is_some_and(|note| note.replaces_fresh);
     if let (SessionChoice::Fresh(Some(cause)), false) = (choice, explained) {
