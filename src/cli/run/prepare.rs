@@ -67,7 +67,7 @@ fn access(command: &Command) -> Access {
         },
         Command::Result(args) => match args.command {
             ResultCommand::Ls(_) => Access::ReadProject,
-            ResultCommand::Add(_) => Access::ChangeProject,
+            ResultCommand::Add(_) | ResultCommand::Return(_) => Access::ChangeProject,
         },
         Command::Version(args) => match args.command {
             VersionCommand::Ls => Access::ReadProject,

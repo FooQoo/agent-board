@@ -125,6 +125,10 @@ pub const COMMANDS: &[(&str, Cover)] = &[
     ),
     ("result ls", READ_ONLY),
     (
+        "result return",
+        NoRule("a one-off report from a chat outside the board; its answer says what was saved"),
+    ),
+    (
         "release doc",
         NoRule("generates a document from the board; nothing to forget"),
     ),

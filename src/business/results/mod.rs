@@ -8,6 +8,8 @@ mod final_gate;
 mod final_gate_answer;
 mod result;
 mod result_record;
+mod result_return;
 mod result_text;
 
 pub use result::{MAX_RESULTS, RecordedResult, ResultInput};
+pub use result_return::{ReportOnly, ReturnInput, ReturnedResult};

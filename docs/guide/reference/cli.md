@@ -21,7 +21,7 @@ Use the browser to review and edit work, and `agboard` for agent updates and pro
 | Change a task's text | `edit` |
 | Plan tasks for a release | `version`, `edit --planned-version`, `epic plan` |
 | Attach images | `attachment` |
-| Deliver a result to the requester | `result add`, `result ls` |
+| Deliver a result to the requester | `result add`, `result return`, `result ls` |
 | Group and order tasks | `epic`, `progress` |
 | Manage projects and folders | `project`, `workspace` |
 | Open the board in the browser | `open` |
@@ -105,6 +105,27 @@ agboard --project "My project" result ls 1
 When an agent starts or resumes a task, the progress table (`agboard progress`, and what the hook gives the agent) lists the plans of that task that are not delivered yet, as `resultPlans` with each plan's ID, content, and delivery condition (the text output prints an `undelivered RP-n: … - deliver when: …` line under the task). The agent needs no extra command for this. When it reaches a condition it delivers that plan with `result add <id> --plan RP-<n>`, and the next table lists only the plans that remain; it keeps working without waiting for a reply. A task with no plans, or with every plan delivered, shows no `resultPlans`, and results work as before.
 
 Each result gets the next version number of the task (1, 2, and so on). Recording one changes neither the column nor the run state, and adds one history entry. Repeating the same delivery is safe: the command finds the result it already recorded, reports `created: false`, and writes nothing. Without `--key` the delivery is recognized by its content (kind, summary, link, and the image's bytes); give `--key <key>` to name it yourself. Reusing a key for different content fails with `invalid_value`. Without `--title`, the title is the first sentence of the summary, cut to 80 characters (the last one is `…` when it was cut); the title is part of what makes a delivery the same one, so repeating a delivery with another title is a different result unless you pass the same `--key` (which then fails with `invalid_value`). The summary and the link are 1 to 2,000 characters, and a task keeps up to 100 results. An AI cannot record a result on a person's draft, an archived task, or a Done task, except that repeating a result that was already recorded succeeds. `--published VERSION` records a publication: it needs `--link`, cannot be combined with `--final`, validates the version name like `version add`, and starts the summary with a `Published: VERSION` line. It is the one result a Done task takes, even when the task already has a final result, from an AI or a person.
+
+### Return work done off the board {#return-a-result}
+
+When a fix was made in an ordinary agent chat, outside the board, `result return` puts its outcome on an existing task as one result: what was changed (`--summary`), what was actually checked (`--checked`), and where the work is, such as the pull request (`--link`). The result is an ordinary result with the same history entry; the checked text follows the summary on a `Checked:` line (`確認したこと:` on a Japanese board).
+
+```sh
+agboard --project "My project" result return 42 --summary "Fixed the date format" --checked "Unit tests pass" --link https://github.com/example/app/pull/7
+agboard --project "My project" result return 42 --summary "Fixed the date format" --checked "Unit tests pass" --link https://github.com/example/app/pull/7 --final
+```
+
+A return is a report by default: a progress result tied to no planned result, which changes no condition, plan, question, or run state. With `--final` it becomes the task's final result only when the task is ready for it, and the board checks that again under its lock when it saves:
+
+- `--checked` says what was checked.
+- The task is an AI task in Todo or Doing, and its file has no direct edit waiting for review.
+- No run of the task is in progress, and it waits for no answer.
+- Every acceptance condition is met, every other planned result is delivered, and the task has no final result yet.
+
+The final result then goes through the ordinary final-result path and automatic Done. Otherwise the return is still saved, as a report, and the answer says why in `reportOnly`: `not_requested`, `no_evidence`, `not_completable`, `running`, `waiting`, `acceptance_unmet`, `plans_pending`, or `final_recorded`. The JSON answer is `{taskId, title, outcome, result, created, reportOnly, done, taskStatus}`, where `outcome` is `final` or `report` and `done` is `true` only when the task was read again after the return and is Done.
+
+Sending the same return again is safe. Without `--key` it is recognized by its content (summary, checked text, link, and `--final`), and the answer is the result that was recorded, with `created: false`, even when the task has completed since. The same `--key` with a different content fails with `invalid_value`. A task that is Done (`task_is_done`), a draft (`task_is_draft`), or archived (`task_archived`) takes no new return. The task number is looked up in the project of `--project`, so the same number in another project is another task.
+
 ### Finish a task
 
 To finish, save verification in the task body with `edit`, run `agboard --project "My project" acceptance check 1 AC-1` for each verified condition, then record the final result with `agboard --project "My project" result add 1 --final --summary "What was made, in one to three lines"`. A `--final` without `--plan` delivers the task's final plan; the answer lists the planned results still undelivered as `remainingPlans`, and the task completes when none is left. With a condition still unmet, the board holds the final result and asks the person: the command fails with `final_result_held` and names the question to wait for. Do not edit `TASK.md` directly from Doing onward. The server moves eligible AI tasks to Done automatically (the hook and waiting commands start it when needed), once the final result is recorded and every planned result is delivered, so do not run `mv ... done --actor ai`. See the [Markdown file format](./file-format) for the rules. A Done task is read-only for agents; a user can reopen it when more work is needed.

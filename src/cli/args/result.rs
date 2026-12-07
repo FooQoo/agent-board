@@ -21,6 +21,32 @@ pub enum ResultCommand {
     Ls(ResultLsArgs),
     /// Record a result for the requester; the work goes on
     Add(ResultAddArgs),
+    /// Return the outcome of work done off the board to an existing task, as one result
+    #[command(
+        after_help = "A return is a report that changes nothing else, unless --final is given and the task is ready: --checked says what was checked, every acceptance condition is met, every other planned result is delivered, and no run or question is in progress. Then it is the final result and the task completes as usual.\n\nExamples:\n  agboard --project demo result return 42 --summary \"Fixed the date format\" --checked \"Unit tests pass\" --link https://github.com/example/app/pull/7\n  agboard --project demo result return 42 --summary \"Fixed the date format\" --checked \"Unit tests pass\" --link https://github.com/example/app/pull/7 --final --key fix-date-1"
+    )]
+    Return(ResultReturnArgs),
+}
+
+#[derive(Args, Debug)]
+pub struct ResultReturnArgs {
+    /// ID of the task
+    pub task_id: i64,
+    /// What was changed (1 to 2000 characters)
+    #[arg(long, value_name = "TEXT")]
+    pub summary: String,
+    /// What was actually checked; without it the return is a report only
+    #[arg(long, value_name = "TEXT")]
+    pub checked: Option<String>,
+    /// The pull request or another place where the work is
+    #[arg(long, value_name = "URL_OR_PATH")]
+    pub link: Option<String>,
+    /// Ask for the final result; it is recorded only when the task is ready, and a report otherwise
+    #[arg(long = "final")]
+    pub is_final: bool,
+    /// Key that makes a retry safe; by default it is derived from the content
+    #[arg(long, value_name = "KEY")]
+    pub key: Option<String>,
 }
 
 #[derive(Args, Debug)]

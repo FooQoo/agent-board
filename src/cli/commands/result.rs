@@ -3,9 +3,9 @@
 
 use std::fs;
 
-use crate::business::results::ResultInput;
+use crate::business::results::{ResultInput, ReturnInput};
 use crate::business::store::layout;
-use crate::cli::args::{ResultAddArgs, ResultArgs, ResultCommand, ResultLsArgs};
+use crate::cli::args::{ResultAddArgs, ResultArgs, ResultCommand, ResultLsArgs, ResultReturnArgs};
 use crate::cli::{Context, Outcome};
 use crate::domain::{AttachmentInput, ResultKind};
 use crate::error::{CliError, FileAction};
@@ -15,7 +15,75 @@ pub fn run(ctx: &mut Context, args: &ResultArgs) -> Result<Outcome, CliError> {
     match &args.command {
         ResultCommand::Ls(args) => list(ctx, args),
         ResultCommand::Add(args) => add(ctx, args),
+        ResultCommand::Return(args) => give_back(ctx, args),
     }
+}
+
+/// `result return`: one result from work done off the board.
+fn give_back(ctx: &mut Context, args: &ResultReturnArgs) -> Result<Outcome, CliError> {
+    let texts: Vec<&str> = [Some(args.summary.as_str()), args.checked.as_deref()]
+        .into_iter()
+        .flatten()
+        .collect();
+    crate::content_language::ensure(ctx.files.shared_dir(), &texts)?;
+    let returned = ctx.files.return_result(
+        ctx.project_id()?,
+        args.task_id,
+        ReturnInput {
+            summary: args.summary.clone(),
+            checked: args.checked.clone(),
+            link: args.link.clone(),
+            key: args.key.clone(),
+            finish: args.is_final,
+        },
+        &crate::system::runs::state::overlay_tasks,
+        ctx.clock.now(),
+    )?;
+    let result = &returned.result;
+    let id = args.task_id;
+    let title = &returned.task.title;
+    let mut human = if returned.created {
+        format!(
+            "Returned {} result v{} to #{id} {title}.\n",
+            result.kind.as_str(),
+            result.version
+        )
+    } else {
+        format!(
+            "Result v{} was already returned to #{id} {title}; nothing changed.\n",
+            result.version
+        )
+    };
+    if !returned.report_only.is_empty() {
+        let codes: Vec<&str> = returned.report_only.iter().map(|r| r.code()).collect();
+        human.push_str(&format!(
+            "Recorded as a report only: {}.\n",
+            codes.join(", ")
+        ));
+    }
+    human.push_str(if returned.done {
+        "The task is Done.\n"
+    } else {
+        "The task is not Done.\n"
+    });
+    let outcome = match result.kind {
+        ResultKind::Final => "final",
+        ResultKind::Progress => "report",
+    };
+    Ok(Outcome {
+        changed: returned.created,
+        human,
+        json: json!({
+            "taskId": id,
+            "title": title,
+            "outcome": outcome,
+            "result": result,
+            "created": returned.created,
+            "reportOnly": returned.report_only.iter().map(|r| r.code()).collect::<Vec<_>>(),
+            "done": returned.done,
+            "taskStatus": returned.task.task_status,
+        }),
+    })
 }
 
 fn list(ctx: &mut Context, args: &ResultLsArgs) -> Result<Outcome, CliError> {

@@ -41,6 +41,44 @@ impl FileStore {
         let index = QaIndex::load(shared, &project_dir)?;
 
         for id in reader::task_ids(&project_dir)? {
+            changed |= self.auto_complete_locked(project, &project_dir, &index, id, now)?;
+        }
+        Ok(changed)
+    }
+
+    /// [`auto_complete_project`](Self::auto_complete_project) for one task: the run that follows a
+    /// final result the command line recorded, so the card is Done when the command answers,
+    /// without waiting for the serve. Other cards are left to the serve.
+    ///
+    /// Moving the card to Done is the board's rule applied to a result already accepted, not a
+    /// change the calling session makes, so the session write guard does not apply to it.
+    pub(crate) fn auto_complete_task(
+        &self,
+        project: &ProjectId,
+        id: i64,
+        now: DateTime<Utc>,
+    ) -> Result<bool, CliError> {
+        let shared = self.shared_dir();
+        let (project_dir, _lock) = lock_project(shared, project)?;
+        let index = QaIndex::load(shared, &project_dir)?;
+        let _exempt = crate::business::store::ops::assignment::exempt();
+        self.auto_complete_locked(project, &project_dir, &index, id, now)
+    }
+
+    /// Reconcile one task's direct edits and complete it when it is eligible. The caller holds
+    /// the project lock. Returns whether anything was saved.
+    fn auto_complete_locked(
+        &self,
+        project: &ProjectId,
+        project_dir: &std::path::Path,
+        index: &QaIndex,
+        id: i64,
+        now: DateTime<Utc>,
+    ) -> Result<bool, CliError> {
+        let shared = self.shared_dir();
+        let project_dir = project_dir.to_path_buf();
+        let mut changed = false;
+        {
             // Reconcile direct edits before considering automatic completion.
             let dir = crate::business::store::layout::task_dir(&project_dir, id);
             let meta_path = crate::business::store::layout::task_json(&dir);
@@ -48,10 +86,10 @@ impl FileStore {
             let Some(mut metadata) = std::fs::read(&meta_path).ok().and_then(|bytes| {
                 serde_json::from_slice::<crate::business::store::model::TaskMetadata>(&bytes).ok()
             }) else {
-                continue;
+                return Ok(changed);
             };
             let Ok(markdown) = std::fs::read(&md_path) else {
-                continue;
+                return Ok(changed);
             };
             let exact_digest = crate::business::store::ops::save::content_digest(&markdown);
             let mismatched = metadata
@@ -60,7 +98,7 @@ impl FileStore {
                 .is_some_and(|digest| *digest != exact_digest);
             if mismatched {
                 let Ok(task) = reader::read_task_strict(shared, project, id) else {
-                    continue;
+                    return Ok(changed);
                 };
                 crate::business::store::ops::save_task_planning(shared, &project_dir, &task)?;
                 changed = true;
@@ -69,7 +107,7 @@ impl FileStore {
                     crate::business::store::ops::save::acceptance_digest(&markdown)
             {
                 if reader::read_task_strict(shared, project, id).is_err() {
-                    continue;
+                    return Ok(changed);
                 }
                 // Bootstrapping a legacy task only changes task.json. Rewriting TASK.md here
                 // would change its modification time and make an unchanged task look edited.
@@ -84,7 +122,7 @@ impl FileStore {
                 changed = true;
             }
             let Ok(loaded) = reader::read_task_lenient(shared, project, id) else {
-                continue;
+                return Ok(changed);
             };
             let view = loaded.view;
             if view.description.as_bytes() != markdown
@@ -102,16 +140,16 @@ impl FileStore {
                     view.result_plans.iter().map(|view| view.plan.id.as_str()),
                 )
             {
-                continue;
+                return Ok(changed);
             }
 
             // Re-read under the lock rather than relying on a prior snapshot.
             let Ok(mut task) = reader::read_task_strict(shared, project, id) else {
-                continue;
+                return Ok(changed);
             };
             let text = match reader::read_body(shared, project, id) {
                 Ok(text) => text,
-                Err(_) => continue,
+                Err(_) => return Ok(changed),
             };
             let parsed = frontmatter::parse(&text);
             let (plans, plans_defects) = frontmatter::result_plans_of(&text, true);
@@ -128,7 +166,7 @@ impl FileStore {
                 || task.archived_at.is_some()
                 || !matches!(task.task_status, Column::Todo | Column::Doing)
             {
-                continue;
+                return Ok(changed);
             }
 
             let at = stamp(now);
@@ -158,7 +196,7 @@ impl FileStore {
             task.history.push(event);
             match self.save_done_task(project, &project_dir, &mut task, now, Some(&markdown)) {
                 Ok(()) => {}
-                Err(CliError::TaskDocumentChanged { .. }) => continue,
+                Err(CliError::TaskDocumentChanged { .. }) => return Ok(changed),
                 Err(error) => return Err(error),
             }
             changed = true;
