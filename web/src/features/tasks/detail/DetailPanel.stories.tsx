@@ -601,6 +601,48 @@ export const EpicRunningShowsLog: Story = {
   },
 };
 
+/** The epic of a card that never ran, while the card runs alone (sent with `mv --force`). */
+function answerCardRunningAlone() {
+  answerEpicRun({});
+  answerJsonRoutes({
+    '/api/projects/:projectId/tasks/:taskId/run': {
+      state: 'running',
+      workId: 'w1',
+      endedAt: null,
+      exitCode: null,
+      deniedTools: [],
+    },
+  });
+}
+
+/**
+ * A card of an epic that never ran, running alone: the button is the log, not Run epic, and it
+ * opens the card's own log.
+ */
+export const EpicCardRunningAloneShowsLog: Story = {
+  args: { task: { ...EPIC_CARD, taskStatus: 'doing', agentStatus: 'running' } },
+  beforeEach: answerCardRunningAlone,
+  play: async ({ canvasElement }) => {
+    const view = within(canvasElement);
+    const log = await view.findByRole('button', { name: 'Execution log' });
+    await runStateRead();
+    expect(log).toBeEnabled();
+    expect(log).toHaveAttribute('data-run-state', 'running');
+    expect(view.queryByRole('button', { name: 'Run epic' })).toBeNull();
+  },
+};
+
+export const EpicCardRunningAloneShowsLogPhone: Story = {
+  ...EpicCardRunningAloneShowsLog,
+  globals: { width: 'phone-320', locale: 'ja', mode: 'dark' },
+  play: async ({ canvasElement }) => {
+    const view = within(canvasElement);
+    expect(await view.findByRole('button', { name: /実行ログ/ })).toBeEnabled();
+    await runStateRead();
+    expect(view.queryByRole('button', { name: /エピック実行/ })).toBeNull();
+  },
+};
+
 const BUG_CARD = sampleCard({
   id: 9,
   assignee: 'ai',
