@@ -18,6 +18,7 @@ use super::workspace::card_workspace;
 use super::{RUN_START_LOCK, now_secs};
 
 pub(crate) mod alone;
+mod chosen_agent;
 pub(crate) mod options;
 mod reason;
 pub(crate) use options::{Alone, StartOptions};
@@ -251,40 +252,13 @@ pub(crate) fn start_card_run_with(
         RuntimeError::Conflict(REPLACED_RUN_STARTED) => just_started(),
         e => StartError::Runtime(e),
     })?;
-    // The card keeps the agent a person chose for this run, so the next run, and the epic it
-    // belongs to, continue with it. It changes only once the run is registered, so a start that
-    // is refused leaves the card's agent as it was; until then the run keeps the chosen agent of
-    // its own. A card that cannot change its agent now (a card of its epic is running) still runs
-    // with the chosen agent this once. A run the board hands to another agent by itself leaves
-    // the card's agent alone: its one history line says what happened.
-    // The worker may already have started the new run. The start lock keeps every other start
-    // out, so that run is the card's only one, and it runs as the chosen agent: it does not hold
-    // the change up. A running card of the same epic still does.
-    let this_run_aside =
-        |shared: &std::path::Path,
-         project: &ProjectId,
-         views: &mut [crate::business::store::model::TaskView]| {
-            crate::system::runs::state::overlay_tasks(shared, project, views);
-            for view in views.iter_mut().filter(|view| view.id == task_id) {
-                view.run_state = None;
-            }
-        };
+    // The card keeps the agent a person chose for this run (see `chosen_agent`). A run the board
+    // hands to another agent by itself leaves the card's agent alone.
     if options.agent.is_some()
         && options.recovery.is_none()
         && task.agent_id.as_deref() != Some(agent_id.as_str())
-        && files
-            .assign_task_agent(
-                project,
-                task_id,
-                Some(&agent_id),
-                &this_run_aside,
-                crate::clock::now(),
-            )
-            .is_ok()
-        && let Err(error) = state.runtime.store.drop_kept_agent(work)
     {
-        // The run still starts as the chosen agent, which the card now has as well.
-        eprintln!("run start: card #{task_id} keeps its agent for the queued run: {error}");
+        chosen_agent::give_card(state, &files, project, task_id, &agent_id, work);
     }
     if forced && let Some(epic) = task.epic_id.as_deref() {
         files.note_board_history(
