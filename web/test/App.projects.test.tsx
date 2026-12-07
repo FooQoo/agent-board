@@ -310,7 +310,7 @@ describe('which project is shown', () => {
         return jsonResponse({}, 404);
       if (failure) return jsonResponse({ error: { reason: 'failed' } }, 500);
       archives[PROJECT_A.id] = [];
-      return new Response(null, { status: 404 });
+      return jsonResponse({ error: { code: 'task_not_found' } }, 404);
     };
 
     renderApp(urlOf(PROJECT_A.id));

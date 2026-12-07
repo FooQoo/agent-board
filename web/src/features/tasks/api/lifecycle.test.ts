@@ -1,7 +1,8 @@
 import type { TFunction } from 'i18next';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HttpError } from '../../../shared/api/errors';
-import { moveFailureNotice, TaskStatusChangedError } from './lifecycle';
+import type { ProjectId } from '../../../shared/model/types';
+import { deleteTask, moveFailureNotice, TaskStatusChangedError } from './lifecycle';
 
 const t = ((key: string, options?: object) =>
   `${key}${options ? JSON.stringify(options) : ''}`) as unknown as TFunction;
@@ -25,5 +26,28 @@ describe('moveFailureNotice', () => {
 
   it('falls back to the generic notice for anything else', () => {
     expect(moveFailureNotice(new Error('network'), t)).toBe('moveNotice.failed');
+  });
+});
+
+describe('deleteTask', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  function refuseWith(code: string) {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(JSON.stringify({ error: { code } }), { status: 404 })),
+    );
+  }
+
+  const project = 'a'.repeat(32) as ProjectId;
+
+  it('reads a card that is gone as already deleted', async () => {
+    refuseWith('task_not_found');
+    expect(await deleteTask(project, 1)).toBe('not_found');
+  });
+
+  it('does not read a project that is gone as a deleted card', async () => {
+    refuseWith('project_not_found');
+    expect(await deleteTask(project, 1)).toBe('failed');
   });
 });

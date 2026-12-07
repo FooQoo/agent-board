@@ -22,7 +22,8 @@ export async function archiveDone(projectId: ProjectId, ids: readonly number[]) 
 
 /**
  * - `deleted`: the server answered 204.
- * - `not_found`: the card is already gone (404).
+ * - `not_found`: the card is already gone (404 `task_not_found`). A 404 for the project, or one
+ *   without that code, is `failed`: nothing says the card went.
  * - `failed`: anything else, including network errors.
  */
 export type DeleteResult = 'deleted' | 'not_found' | 'failed';
@@ -32,7 +33,9 @@ export async function deleteTask(projectId: ProjectId, id: number): Promise<Dele
     await request(`${projectPath(projectId)}/tasks/${id}`, { method: 'DELETE' });
     return 'deleted';
   } catch (cause) {
-    return cause instanceof HttpError && cause.status === 404 ? 'not_found' : 'failed';
+    return cause instanceof HttpError && cause.status === 404 && cause.code === 'task_not_found'
+      ? 'not_found'
+      : 'failed';
   }
 }
 
