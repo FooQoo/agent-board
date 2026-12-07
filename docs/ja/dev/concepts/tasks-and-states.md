@@ -102,7 +102,7 @@ Summary と`agboard`のタスクには`runState`（`state`、`reason`、名前�
 - エピックは1つのセッションで実行します。実行はカードではなくエピックに属し（`epic_runs`のキー）、worktreeもブランチも1つで、エピックのカードはそのセッションを共有します。エピック自身にはエージェントがありません。エージェントは各カードの項目で、エピックの実行を始めるか変えると、エピックの未完了のAIカードすべてに同じエージェントが付きます（[エピックを実行する](./agents.md#epic-series)を参照）。
 - `waves`は`EPIC.md`のfrontmatterにあるYAMLのリストで、各項目が1つのウェーブです。項目はタスクID（`24`）、またはカンマでつないだタスクID（`26,25`。カンマの後の空白と引用符は許容）です。入れ子のリストは受け付けません。ウェーブをまたぐ重複、正でないID、空の項目、型の誤りはエラーです。保存時は、空のウェーブを取り除きます。所属しなくなったIDは表示から除き、次の保存で取り除き、空になったウェーブも取り除きます。記載のない所属タスクは作成順で後に続きます。ウェーブの変更はDoneのタスクの編集に当たりません。レーン内の`position`は、エピックの作業順序には影響しません。
 - ウェーブは、その前のウェーブのタスクがすべてDoneになってから始まります。`nextTasks`は、同じエピックの前のウェーブに、アーカイブされておらずDoneでないタスクが残っている間、その未着手のタスクを載せません。アーカイブしたタスクは無視し、どのウェーブにも載らないタスクは待たされず、順序を読めないときは何も止めません。止まっているDoingの作業は、これまでどおり`resume`として載ります。
-- 分類用のエピック`BUG`と`ENHANCEMENT`(判定は`src/domain/open_ended_epic.rs`の`is_open_ended_epic`、画面側は`web/src/shared/api/openEndedEpic.ts`の`isOpenEndedEpic`)には順序の制約がありません。`nextTasks`はそのカードを待たせず、カードの実行の開始は`blocked_by_order`で断られず(`src/server/epic_order.rs`の`order_blocker`)、カンバンには順番待ちの印が出ず、カードの詳細にはエピックではなくカード自身の実行とログが出ます([カードから始める](../../guide/watch/epics.md#start-from-a-card)を参照)。保存した`waves`は、進行表の並びと、CLIとサーバーに残るエピックの実行の順序には引き続き使われます。`epicsToClose`にも載りません。
+- 分類用のエピック`BUG`と`ENHANCEMENT`(判定は`src/domain/open_ended_epic.rs`の`is_open_ended_epic`、画面側は`web/src/shared/model/openEndedEpic.ts`の`isOpenEndedEpic`)には順序の制約がありません。`nextTasks`はそのカードを待たせず、カードの実行の開始は`blocked_by_order`で断られず(`src/server/epic_order.rs`の`order_blocker`)、カンバンには順番待ちの印が出ず、カードの詳細にはエピックではなくカード自身の実行とログが出ます([カードから始める](../../guide/watch/epics.md#start-from-a-card)を参照)。保存した`waves`は、進行表の並びと、CLIとサーバーに残るエピックの実行の順序には引き続き使われます。`epicsToClose`にも載りません。
 
 ## 下書き
 
@@ -147,7 +147,7 @@ Summary と`agboard`のタスクには`runState`（`state`、`reason`、名前�
 
 ## 並び順と日時
 
-- PCのカンバン、スマホ画面、CLIのどれでも、バックログ・未着手・進行中はpositionの昇順、Doneはpositionの降順です。移動したカードは移動先のレーンの末尾に置くので、最後にDoneになったカードが一番上に来ます。web画面では、この規則とレーンの順を`web/src/shared/api/lanes.ts`の1か所に置いています。完了順を履歴から推測しません。APIの`tasks`はID順で、画面が表示用に並べ替えます。エピックはEPIC-ID順です。
+- PCのカンバン、スマホ画面、CLIのどれでも、バックログ・未着手・進行中はpositionの昇順、Doneはpositionの降順です。移動したカードは移動先のレーンの末尾に置くので、最後にDoneになったカードが一番上に来ます。web画面では、この規則とレーンの順を`web/src/shared/model/lanes.ts`の1か所に置いています。完了順を履歴から推測しません。APIの`tasks`はID順で、画面が表示用に並べ替えます。エピックはEPIC-ID順です。
 - 保存とJSONの日時は、厳密に`YYYY-MM-DDTHH:MM:SSZ`の形のUTC文字列です。時差表記（`+00:00`も）と小数秒は拒否します。表示は`MM/DD HH:mm`で、CLIは実行環境、画面はブラウザのローカル時刻を使います。
 
 ## Agent Boardの仕事の状態
