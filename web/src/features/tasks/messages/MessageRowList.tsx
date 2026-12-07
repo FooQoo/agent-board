@@ -4,7 +4,10 @@ import { useTranslation } from 'react-i18next';
 import type { Message } from '@/shared/data/api/contracts';
 import { Button } from '@/shared/ui/button';
 import { SpinnerIcon } from '@/shared/ui/spinner/Spinner';
-import { ArchiveListFooter, type ListFooterLabels } from '../archive/ArchiveListFooter';
+import {
+  ArchiveListFooter,
+  type ListFooterLabels,
+} from '../../../shared/ui/list-footer/ArchiveListFooter';
 import { useLoadMoreOnSight } from '@/shared/lib/scroll/useLoadMoreAtEnd';
 import type { MessageKindTab } from './model/messages';
 import { canSetAside } from './model/settled';

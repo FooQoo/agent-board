@@ -6,7 +6,7 @@ import {
   linkKey,
   resultLinkQuery,
   type ResultLinkTarget,
-} from '../../src/features/tasks/results/resultLink';
+} from '../../src/shared/lib/result-link/resultLink';
 
 const project = '0123456789abcdef0123456789abcdef';
 

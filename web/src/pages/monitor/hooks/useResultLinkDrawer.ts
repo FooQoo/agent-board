@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { linkKey, type ResultLinkTarget } from '../../../features/tasks/results/resultLink';
+import { linkKey, type ResultLinkTarget } from '../../../shared/lib/result-link/resultLink';
 import type { Message } from '../../../shared/data/api/contracts';
 import type { MonitorDetailTab, MonitorTask } from '../contracts';
 

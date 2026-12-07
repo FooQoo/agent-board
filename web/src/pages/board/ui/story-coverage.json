@@ -142,6 +142,31 @@
           ]
         }
       ]
+    },
+    {
+      "file": "pages/board/ui/CardAnswerSlot.tsx",
+      "exports": [
+        {
+          "name": "CardAnswerSlot",
+          "stories": [
+            {
+              "id": "task-card-taskcard--pending-selected",
+              "states": ["selected", "frame surrounds the answer button"],
+              "interaction": true
+            },
+            {
+              "id": "task-card-taskcard--pending-with-answer",
+              "states": [
+                "decision request",
+                "answer button only",
+                "no question text",
+                "button height"
+              ],
+              "interaction": true
+            }
+          ]
+        }
+      ]
     }
   ]
 }

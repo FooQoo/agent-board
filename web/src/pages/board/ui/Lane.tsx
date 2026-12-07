@@ -4,6 +4,7 @@ import { useScrollCue } from '../../../shared/lib/scroll/useScrollCue';
 import type { TaskSummary as TaskModel, ColumnName, EpicRef } from '../../../shared/api/contracts';
 import { EpicLabel } from '../../../features/epics/label/EpicLabel';
 import { TaskCard } from '../../../features/tasks/card/TaskCard';
+import { CardAnswerSlot } from './CardAnswerSlot';
 import { LaneHeader } from './LaneHeader';
 import { useDroppable } from '@dnd-kit/react';
 import type { ProjectId } from '../../../shared/api/contracts';
@@ -100,8 +101,11 @@ export function Lane({
       }
       renderEpic={renderEpic}
       renderVersion={renderVersion}
-      projectId={projectId}
-      onAnswer={onAnswer}
+      renderAnswer={
+        projectId && onAnswer
+          ? (card) => <CardAnswerSlot taskId={card.id} onAnswer={onAnswer} />
+          : undefined
+      }
     />
   );
   return (

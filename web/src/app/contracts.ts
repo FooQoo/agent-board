@@ -19,7 +19,7 @@ import type { BoardMessageKind } from '../pages/board/ui/BoardMessage';
 import type { UseProjectsResult } from '../features/projects/model/useProjects';
 import type { MessagesController } from './model/useMessagesController';
 import type { ActionDialogData } from '../features/tasks/model/actionData';
-import type { ResultLinkTarget } from '../features/tasks/results/resultLink';
+import type { ResultLinkTarget } from '../shared/lib/result-link/resultLink';
 import type { ArchivedTask } from '../features/tasks/api/read';
 import type { EpicApi } from '../features/epics/editor/epicApi';
 

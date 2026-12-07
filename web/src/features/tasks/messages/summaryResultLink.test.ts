@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseResultTarget } from '../results/resultLink';
+import { parseResultTarget } from '../../../shared/lib/result-link/resultLink';
 import { isPlainPrimaryClick, openInPage, summaryResultHref } from './summaryResultLink';
 
 const PROJECT = '0f1e2d3c4b5a69788796a5b4c3d2e1f0';

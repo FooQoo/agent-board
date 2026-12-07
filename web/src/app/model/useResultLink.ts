@@ -4,7 +4,7 @@ import {
   linkKey,
   parseResultTarget,
   type ResultLinkTarget,
-} from '../../features/tasks/results/resultLink';
+} from '../../shared/lib/result-link/resultLink';
 import { findTask } from '../../features/tasks/model/board';
 import type { BoardView } from './../data/assemble';
 import type { SessionAction, SessionState } from './projectSession';

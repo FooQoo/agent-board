@@ -2,7 +2,7 @@ import type { ProjectId } from '@/shared/api/contracts';
 import type { Message } from '@/shared/data/api/contracts';
 import { getJson, projectPath, sendForm } from '@/shared/api/http';
 import { postMessageRequest, withdrawMessage } from '@/shared/api/messageRequest';
-import { answerOrchestratorRequest } from '@/shared/api/orchestrators';
+import { answerOrchestratorRequest } from './orchestratorRequestApi';
 import { postTask } from '@/shared/api/write';
 import type { EditorAttachment } from '@/shared/ui/editor/attachmentTypes';
 import { storedImageName } from '@/shared/ui/editor/storedImageName';
