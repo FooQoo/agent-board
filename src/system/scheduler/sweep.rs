@@ -137,7 +137,11 @@ mod tests {
     }
 
     impl ProviderAdapter for Flaky {
-        fn start_session(&self, _: &LaunchRequest) -> Result<LaunchHandle, AdapterError> {
+        fn start_session(
+            &self,
+            _: &LaunchRequest,
+            _: crate::system::scheduler::runner::Spawned<'_>,
+        ) -> Result<LaunchHandle, AdapterError> {
             self.starts.set(self.starts.get() + 1);
             if self.fail.get() {
                 return Err(AdapterError::Failed("connection open failed".into()));

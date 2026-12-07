@@ -11,6 +11,9 @@ impl CliProviderAdapter {
     /// Either way the attempt is retried, and the retry resumes the session whose id the
     /// log file holds.
     ///
+    /// The process is recorded as soon as the child exists, before the handshake (see
+    /// `runner::Spawned`), so a started attempt without one never got as far as a child.
+    ///
     /// An orphan that cannot be stopped keeps its slot (it still holds the workspace) and is
     /// tried again on each pass, but loses its connection at once: the board no longer follows
     /// it, so it must not change cards. It is reported once per attempt, not on every pass.

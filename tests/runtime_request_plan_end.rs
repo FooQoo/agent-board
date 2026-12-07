@@ -18,7 +18,11 @@ struct Stand {
 }
 
 impl ProviderAdapter for Stand {
-    fn start_session(&self, request: &LaunchRequest) -> Result<LaunchHandle, AdapterError> {
+    fn start_session(
+        &self,
+        request: &LaunchRequest,
+        _: board_core::system::scheduler::Spawned<'_>,
+    ) -> Result<LaunchHandle, AdapterError> {
         assert_eq!(request.claim.phase, SessionPhase::Planning);
         Ok(LaunchHandle {
             process: ProcessIdentity {

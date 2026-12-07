@@ -145,7 +145,11 @@ mod tests {
     }
 
     impl ProviderAdapter for Fake {
-        fn start_session(&self, _: &LaunchRequest) -> Result<LaunchHandle, AdapterError> {
+        fn start_session(
+            &self,
+            _: &LaunchRequest,
+            _: crate::system::scheduler::runner::Spawned<'_>,
+        ) -> Result<LaunchHandle, AdapterError> {
             self.starts.set(self.starts.get() + 1);
             Ok(LaunchHandle {
                 process: ProcessIdentity {

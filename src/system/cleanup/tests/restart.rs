@@ -11,7 +11,11 @@ use crate::system::scheduler::{ProcessIdentity, RuntimeRunner, StoppedOutcome};
 struct Restarted;
 
 impl ProviderAdapter for Restarted {
-    fn start_session(&self, _: &LaunchRequest) -> Result<LaunchHandle, AdapterError> {
+    fn start_session(
+        &self,
+        _: &LaunchRequest,
+        _: crate::system::scheduler::runner::Spawned<'_>,
+    ) -> Result<LaunchHandle, AdapterError> {
         Err(AdapterError::Failed("no start in this test".into()))
     }
 

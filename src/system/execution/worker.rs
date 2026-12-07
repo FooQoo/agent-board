@@ -11,12 +11,14 @@ use super::acp::AcpDriver;
 use super::driver::Attach;
 use super::live::LiveHub;
 use super::output::{Observed, error_path, follow_with, output_path, session_id_in};
-use super::runner::{AdapterError, LaunchHandle, LaunchRequest, ProbeState, ProviderAdapter};
+use super::runner::{
+    AdapterError, LaunchHandle, LaunchRequest, ProbeState, ProviderAdapter, Spawned,
+};
 use super::{CardNotes, Claim, ProcessIdentity};
 use crate::business::store::session_secret::SECRET_ENV;
 use crate::foundation::process::{STOP_GRACE, fingerprint_of, is_alive_as, stop_group};
 use crate::system::resources::RunConnections;
-use crate::system::{store::RuntimeStore, store::SessionPhase};
+use crate::system::store::RuntimeStore;
 
 mod command;
 mod denial;
@@ -104,24 +106,17 @@ impl CliProviderAdapter {
 }
 
 impl ProviderAdapter for CliProviderAdapter {
-    fn start_session(&self, request: &LaunchRequest) -> Result<LaunchHandle, AdapterError> {
+    fn start_session(
+        &self,
+        request: &LaunchRequest,
+        spawned: Spawned<'_>,
+    ) -> Result<LaunchHandle, AdapterError> {
         // A start that fails at any step returns an error, and the runner releases the
         // connection allocated for it (see `ProviderAdapter::release_connection`).
         if let Some(reason) = super::acp::external_refusal(request) {
             return Err(AdapterError::Failed(reason));
         }
-        let prompt = match request.claim.phase {
-            SessionPhase::Planning => {
-                "Create a concise implementation plan for this task. Do not modify files."
-                    .to_owned()
-            }
-            SessionPhase::Execution => request
-                .contract_document
-                .as_deref()
-                .map(|bytes| String::from_utf8_lossy(bytes).into_owned())
-                .unwrap_or_else(|| "Execute the approved task.".to_owned()),
-        };
-        let prompt = self.with_resume_fallback(&request.claim, prompt);
+        let prompt = self.with_resume_fallback(&request.claim, command::base_prompt(request));
         let new_session_prompt = self.new_session_prompt(&request.claim, &prompt);
         let attempt = request.claim.attempt_id.0;
         std::fs::create_dir_all(&self.log_dir).map_err(|e| AdapterError::Failed(e.to_string()))?;
@@ -174,6 +169,13 @@ impl ProviderAdapter for CliProviderAdapter {
             pid,
             fingerprint: fingerprint_of(pid),
         };
+        // Recorded before the handshake, which can take seconds, so a restart finds and stops
+        // this child (see `runner::Spawned`). A child that cannot be recorded is stopped now.
+        if let Err(error) = spawned(&process) {
+            stop_group(pid, &process.fingerprint, self.stop_grace);
+            let _ = child.wait();
+            return Err(error);
+        }
         let observed = Observed::default();
         observed.set_native_id(request.claim.native_id.clone());
         let done = Arc::new(AtomicBool::new(false));
