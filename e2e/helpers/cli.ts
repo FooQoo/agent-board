@@ -1,5 +1,5 @@
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
@@ -358,7 +358,11 @@ function taskFilesFor(item: FixtureTask, question?: string): { task: Record<stri
   const description = needsCondition && !item.description.trimStart().startsWith('---')
     ? `${defaultAcceptanceBody}${item.description}`
     : item.description;
-  return { task: taskJson, markdown: taskMarkdown(description, history, question ? [question] : []) };
+  const markdown = taskMarkdown(description, history, question ? [question] : []);
+  // The board writes the digest of TASK.md into task.json on every save; a task.json without one is a task the
+  // board never registered, which is loaded only with a valid acceptance condition. The fixture stands for saved cards.
+  const contentDigest = createHash('sha256').update(markdown, 'utf8').digest('hex');
+  return { task: { ...taskJson, contentDigest }, markdown };
 }
 
 /** `qa/Q-<n>/QA.md` with one open question for a fixture card that awaits an answer: frontmatter, then the Markdown body. */

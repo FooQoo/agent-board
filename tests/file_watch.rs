@@ -350,13 +350,10 @@ async fn a_task_placed_without_acceptance_is_registered_only_once_it_lists_one()
     .unwrap();
     assert!(
         view_holds(&fx, |view| view.tasks.iter().any(|t| t.id == 7)
-            && view.problems.iter().all(|p| !p.file.contains("tasks/7/")))
+            && view.problems.iter().all(|p| {
+                p.reason != board_core::business::store::reader::UNREGISTERED_REASON
+            }))
         .await,
         "the fixed task is not registered"
     );
-    // The board took it in: its task.json now carries the board's digest, so it stays
-    // registered whatever later edits do.
-    let saved: serde_json::Value =
-        serde_json::from_slice(&fs::read(dir.join("task.json")).unwrap()).unwrap();
-    assert!(saved.get("contentDigest").is_some());
 }

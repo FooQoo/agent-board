@@ -52,3 +52,43 @@ fn watcher_reconciliation_bootstraps_an_ordinary_task_once() {
     );
     assert_eq!(std::fs::read(&markdown_path).unwrap(), markdown);
 }
+
+#[test]
+fn a_placed_task_is_registered_once_it_lists_a_valid_condition() {
+    let f = Fixture::new();
+    let source = f.task("Source", Assignee::Ai, OPEN, false);
+    let json_path = f.path(source).parent().unwrap().join("task.json");
+    let mut json: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(json_path).unwrap()).unwrap();
+    let map = json.as_object_mut().unwrap();
+    map.remove("contentDigest");
+    map.remove("acceptanceDigest");
+    map.insert("id".into(), 70.into());
+    let dir = f
+        .path(source)
+        .parent()
+        .unwrap()
+        .parent()
+        .unwrap()
+        .join("70");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("task.json"), serde_json::to_vec(&json).unwrap()).unwrap();
+    std::fs::write(dir.join("TASK.md"), "---\nacceptance: []\n---\n\nNone.\n").unwrap();
+
+    f.store.auto_complete_all(at(2)).unwrap();
+    let board = f.store.board(&f.project).unwrap();
+    assert!(board.tasks.iter().all(|task| task.id != 70));
+    assert!(board.problems.iter().any(|problem| {
+        problem.file.ends_with("tasks/70/TASK.md")
+            && problem.reason == crate::business::store::reader::UNREGISTERED_REASON
+    }));
+
+    // The TASK.md of a task the board wrote: valid conditions and a history.
+    std::fs::copy(f.path(source), dir.join("TASK.md")).unwrap();
+    f.store.auto_complete_all(at(3)).unwrap();
+    let board = f.store.board(&f.project).unwrap();
+    assert!(board.tasks.iter().any(|task| task.id == 70));
+    let saved: crate::business::store::model::TaskMetadata =
+        serde_json::from_slice(&std::fs::read(dir.join("task.json")).unwrap()).unwrap();
+    assert!(saved.content_digest.is_some(), "{:?}", board.problems);
+}
