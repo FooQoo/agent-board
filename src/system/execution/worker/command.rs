@@ -46,7 +46,7 @@ impl CliProviderAdapter {
     /// provider is an external one.
     pub(super) fn launch(&self, request: &LaunchRequest) -> Launch {
         let claim = &request.claim;
-        let brief = self.request_plan_brief(claim);
+        let brief = self.request_plan_prompt(claim);
         let external = claim.provider.external().is_some();
         let live = match (&brief, &self.data_dir) {
             (Some(_), _) if external && self.hub.is_some() => true,

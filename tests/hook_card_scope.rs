@@ -231,15 +231,38 @@ fn an_epic_run_sees_the_cards_of_its_epic_only() {
 }
 
 #[test]
-fn a_planning_run_keeps_the_whole_table() {
+fn a_planning_run_gets_nothing_from_the_hooks() {
     let fx = fx();
-    fx.card("ownwork", None);
+    let own = fx.card("ownwork", None);
     fx.card("otherwork", None);
+    // AI cards wait in Todo: the Stop checklist of a session with no connection asks to pick one up.
+    let checklist = with_secret(None, || fx.event("Stop"));
+    assert!(checklist.is_some_and(|text| text.contains("block")));
     let secret = fx.launch(RunScope::Request {
         request_id: "Q-1".into(),
     });
-    let whole = with_secret(Some(&secret), || table(&fx.event("SessionStart")));
-    assert!(whole.contains("ownwork") && whole.contains("otherwork"));
+    with_secret(Some(&secret), || {
+        assert_eq!(fx.event("SessionStart"), None);
+        fx.retitle(own, "ownwork renamed");
+        assert_eq!(fx.event("PostToolUse"), None);
+        assert_eq!(fx.event("PostToolUseFailure"), None);
+        assert_eq!(fx.event("Stop"), None);
+    });
+    // A session with no connection is still told.
+    let whole = with_secret(None, || table(&fx.event("SessionStart")));
+    assert!(whole.contains("ownwork renamed") && whole.contains("otherwork"));
+}
+
+#[test]
+fn a_card_run_still_gets_its_table_from_the_hooks() {
+    let fx = fx();
+    let own = fx.card("ownwork", None);
+    let secret = fx.launch(RunScope::Card { task_id: own });
+    with_secret(Some(&secret), || {
+        assert!(table(&fx.event("SessionStart")).contains("ownwork"));
+        fx.retitle(own, "ownwork renamed");
+        assert!(table(&fx.event("PostToolUse")).contains("ownwork renamed"));
+    });
 }
 
 #[test]

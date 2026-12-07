@@ -50,6 +50,11 @@ pub(crate) fn run_hook(
             .ok()??
             .project
     };
+    // The planning session the board launched for a request runs without the board's hooks:
+    // its first message carries the progress table, and it is not a card to remind about.
+    if in_planning_session(&store, &meta.id) {
+        return None;
+    }
     run(input, shared, &meta.id, session_id)
 }
 
@@ -138,7 +143,7 @@ pub(crate) fn run(
 /// reason is recorded, so there is nothing to start.
 /// Whether this process belongs to the planning session the board launched for a request: its
 /// connection secret opens a connection of a request's planning run.
-fn in_planning_session(store: &FileStore, project: &ProjectId) -> bool {
+pub(super) fn in_planning_session(store: &FileStore, project: &ProjectId) -> bool {
     let Some(secret) = crate::business::store::session_secret::load_secret() else {
         return false;
     };

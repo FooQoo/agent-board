@@ -119,6 +119,15 @@ fn the_planning_run_of_a_request_can_be_read_steered_stopped_and_resumed() {
     });
 
     // The run is the request's: its state, the saved session, and the agent that ran it.
+    // The session runs without the board's hooks: its first message carries the progress table
+    // once, after the brief.
+    let brief = first_message(&out, 0);
+    assert!(brief.starts_with("# Plan the request"), "{brief}");
+    assert_eq!(brief.matches("AGBOARD_PROGRESS").count(), 1, "{brief}");
+    assert!(
+        brief.find("## What to do") < brief.find("AGBOARD_PROGRESS"),
+        "{brief}"
+    );
     let run = server.get(&run_url).json();
     assert_eq!(run["savedSession"], true, "{run}");
     assert_eq!(run["agentId"], first.id.as_str(), "{run}");
@@ -148,6 +157,10 @@ fn the_planning_run_of_a_request_can_be_read_steered_stopped_and_resumed() {
     let brief = first_message(&out, 1);
     assert!(brief.contains("A note from the person"), "{brief}");
     assert!(brief.contains("Use two cards at most."), "{brief}");
+    assert!(
+        !brief.contains("AGBOARD_PROGRESS"),
+        "a resumed session read the table already: {brief}"
+    );
     wait_for("the resumed plan to end", || {
         server.get(&run_url).json()["state"] == "ended"
     });
@@ -189,6 +202,7 @@ fn the_planning_run_of_a_request_can_be_read_steered_stopped_and_resumed() {
         brief.contains("A new session continues the planning of request"),
         "{brief}"
     );
+    assert_eq!(brief.matches("AGBOARD_PROGRESS").count(), 1, "{brief}");
     wait_for("the third run to end", || {
         server.get(&run_url).json()["state"] == "ended"
     });
