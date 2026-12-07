@@ -1,4 +1,4 @@
-import type { ProjectId } from '../../../shared/api/contracts';
+import type { ProjectId } from '../../../shared/model/types';
 import { ResultsView } from './ResultsView';
 import { useTaskResults } from './useTaskResults';
 

@@ -1,5 +1,5 @@
 // Parser of the `runState` of a Summary task: why a card the board runs is in its run state.
-import type { RunStateInfo } from '../../api/contracts';
+import type { RunStateInfo } from '../../model/types';
 import { bool, exact, nullableStr, oneOf, str } from './guards';
 
 const RUN_STATES = ['idle', 'running', 'paused'] as const;

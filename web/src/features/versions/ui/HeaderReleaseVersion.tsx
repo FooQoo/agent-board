@@ -1,4 +1,4 @@
-import type { ProjectId } from '../../../shared/api/contracts';
+import type { ProjectId } from '../../../shared/model/types';
 import { addVersion, setReleaseVersion } from '../api/versions';
 import { useProjectVersions } from '../model/useProjectVersions';
 import { ReleaseVersionMenu } from './ReleaseVersionMenu';

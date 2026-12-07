@@ -1,5 +1,5 @@
 import type { MouseEvent } from 'react';
-import type { EpicRef } from '../../../shared/api/contracts';
+import type { EpicRef } from '../../../shared/model/types';
 import { EpicBadgeContent, epicBadgeStyle } from './EpicBadge';
 import { RowButton } from '@/shared/ui/row-button';
 

@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { useWrite } from '../../shared/data/react/use-write';
-import type { ProjectId, TaskSummary } from '../../shared/api/contracts';
+import type { ProjectId, TaskSummary } from '../../shared/model/types';
 import { type BacklogTarget, sendTask, withOpenQuestions } from './send';
 
 /** What the screen shows for a single-card move: the same shape as `BacklogSend`, so one layer draws both. */

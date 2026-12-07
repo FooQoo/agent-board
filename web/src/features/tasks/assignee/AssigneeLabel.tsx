@@ -1,6 +1,6 @@
 import { BotIcon, UserRoundIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { Assignee } from '../../../shared/api/contracts';
+import type { Assignee } from '../../../shared/model/types';
 
 /** The assignee as a robot (AI) or person (user) icon; the accessible name carries the meaning. */
 export function AssigneeLabel({ assignee }: { assignee: Assignee }) {

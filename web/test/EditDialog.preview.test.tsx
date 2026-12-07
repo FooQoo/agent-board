@@ -5,7 +5,7 @@ import { makeTask } from '../.storybook/support/fixtures';
 import { EditDialog, type EditDialogProps } from '../src/features/tasks/editor/EditDialog';
 import { selectLocale } from '../src/shared/i18n';
 import { HttpError } from '../src/shared/api/errors';
-import type { Task } from '../src/shared/api/contracts';
+import type { Task } from '../src/shared/model/types';
 import type { ChangeSubscription } from '../src/shared/ui/editor/useFollowLatest';
 
 beforeEach(() => selectLocale('en'));

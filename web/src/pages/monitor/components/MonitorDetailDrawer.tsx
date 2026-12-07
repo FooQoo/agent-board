@@ -9,10 +9,10 @@ import { Drawer } from '../../../shared/ui/drawer';
 import { noDrawerPull } from '../../../shared/ui/drawer-gesture';
 import { AssigneeLabel } from '../../../features/tasks/assignee/AssigneeLabel';
 import { EpicLabel } from '../../../features/epics/label/EpicLabel';
-import { cardStatusOf } from '../../../shared/api/cardStatus';
+import { cardStatusOf } from '../../../shared/model/cardStatus';
 import { StatusLabel } from '../../../features/tasks/status/StatusLabel';
 import { MonitorDrawerPanels } from './MonitorDrawerPanels';
-import type { Problem, ProjectId } from '../../../shared/api/contracts';
+import type { Problem, ProjectId } from '../../../shared/model/types';
 import type { MonitorTask, MonitorDetailTab, MonitorReadResolvers } from '../contracts';
 
 /**

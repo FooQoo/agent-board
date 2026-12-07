@@ -1,6 +1,6 @@
 import { Suspense, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { Problem, ProjectId } from '../../../shared/api/contracts';
+import type { Problem, ProjectId } from '../../../shared/model/types';
 import { problemReason } from '../../../shared/i18n/problemReason';
 import type { DocumentData, SectionSnapshot } from '../../../shared/data/core';
 import { preloadable } from '../../../shared/lib/lazy/preloadable';

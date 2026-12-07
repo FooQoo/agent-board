@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DetailPanel } from '../../src/features/tasks/detail/DetailPanel';
 import { selectLocale } from '../../src/shared/i18n';
-import type { Task } from '../../src/shared/api/contracts';
+import type { Task } from '../../src/shared/model/types';
 import { PROJECT_A, fixtureTask, makeTask } from '../fixtures';
 
 const noop = () => {};

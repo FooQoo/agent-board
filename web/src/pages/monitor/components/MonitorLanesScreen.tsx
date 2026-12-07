@@ -9,7 +9,7 @@ import {
   firstQuestionOfTask,
 } from '../../../features/messages/center/model/messages';
 import { useMessagesPanel } from '../../../features/messages/center/useMessagesPanel';
-import type { ColumnName } from '../../../shared/api/contracts';
+import type { ColumnName } from '../../../shared/model/types';
 import type { MonitorTask, MonitorViewProps } from '../contracts';
 import { LaneTabs } from './LaneTabs';
 import { PhoneNav } from './PhoneNav';

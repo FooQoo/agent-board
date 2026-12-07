@@ -1,10 +1,10 @@
 import { CardAgent } from '../../../shared/ui/agent/CardAgent';
 import { useTranslation } from 'react-i18next';
 import type { ReactNode, RefCallback } from 'react';
-import { cardStatusOf } from '../../../shared/api/cardStatus';
+import { cardStatusOf } from '../../../shared/model/cardStatus';
 import { formatDateTime } from '../../../shared/lib/time/formatTime';
 import { AcceptanceProgress } from '../acceptance/AcceptanceProgress';
-import type { EpicRef, TaskSummary as TaskModel } from '../../../shared/api/contracts';
+import type { EpicRef, TaskSummary as TaskModel } from '../../../shared/model/types';
 import { GripVerticalIcon } from 'lucide-react';
 import { AssigneeLabel } from '../assignee/AssigneeLabel';
 import { StatusLabel } from '../status/StatusLabel';

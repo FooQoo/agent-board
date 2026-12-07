@@ -2,7 +2,7 @@ import { useEffect, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ConnectionStateView } from '../../pages/monitor/connection/ConnectionStateView';
 import { useMonitorConnection } from '../../pages/monitor/hooks/useMonitorConnection';
-import { registerServiceWorker } from '../../features/push-notifications/subscribe';
+import { registerServiceWorker } from '../../features/notifications/push/subscribe';
 import { syncPreferences } from '../../shared/preferences';
 import { openRemoteSession, unlockRemote, usesRemoteSession } from './session';
 

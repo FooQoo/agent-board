@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { ProjectId } from '@/shared/api/contracts';
+import type { ProjectId } from '@/shared/model/types';
 import type { DocsTree, DocsTreeNode } from '../api/docsApi';
 import type { FileRefresh } from './useDocument';
 

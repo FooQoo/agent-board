@@ -3,7 +3,7 @@ import { EditDialog } from '../../features/tasks/editor/EditDialog';
 import { setDraft } from '../../features/tasks/api/edit';
 import type { ChangeSubscription } from '../../shared/ui/editor/useFollowLatest';
 import type { ActionDialogData } from '../../features/tasks/model/actionData';
-import type { EpicRef, ProjectId, Task } from '../../shared/api/contracts';
+import type { EpicRef, ProjectId, Task } from '../../shared/model/types';
 import type { RenderPlanField } from '../../shared/ui/editor/planField';
 
 export interface TaskPreviewDialogProps {

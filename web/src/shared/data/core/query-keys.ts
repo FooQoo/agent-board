@@ -1,7 +1,7 @@
 // The keys of the query client's cache, built in one place, so that one key names one thing
 // everywhere. A Detail is one query per section: a task has a `document`, a `history` and
 // `results` key, an epic only a `document` key.
-import type { ProjectId } from '../../api/contracts';
+import type { ProjectId } from '../../model/types';
 import type { DetailSection } from '../api/contracts';
 import type { ResourceKey } from './types';
 

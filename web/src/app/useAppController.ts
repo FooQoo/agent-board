@@ -20,7 +20,7 @@ import { isProjectId } from './model/projectSession';
 import { STALE_PAGE_EVENT } from './api';
 import { preloadBoardCode } from './dialogs/lazyDialogs';
 import type { AppControllerModel, AppInitial, AppView } from './contracts';
-import type { DialogAction, Epic, ProjectId, Task, TaskSummary } from '../shared/api/contracts';
+import type { DialogAction, Epic, ProjectId, Task, TaskSummary } from '../shared/model/types';
 import type { ResourceKey } from '../shared/data/core';
 import { BRAND } from '../shared/brand';
 

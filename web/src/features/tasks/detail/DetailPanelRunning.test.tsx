@@ -1,6 +1,6 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { TaskSummary } from '@/shared/api/contracts';
+import type { TaskSummary } from '@/shared/model/types';
 import { DataCore } from '@/shared/data/core';
 import { DataProvider } from '@/shared/data/react';
 import '@/shared/i18n';

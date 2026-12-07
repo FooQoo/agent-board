@@ -1,4 +1,4 @@
-import type { AcceptanceItem, Assignee } from '../../../shared/api/contracts';
+import type { AcceptanceItem, Assignee } from '../../../shared/model/types';
 import type { EditorAttachment } from '../../../shared/ui/editor/attachmentTypes';
 
 export interface ActionDialogData {

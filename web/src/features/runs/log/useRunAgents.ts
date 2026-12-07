@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { type Agent, loadAgents } from '../../../shared/api/agents';
+import { type Agent, loadAgents } from '../../../shared/model/agents';
 
 /** The number of an agent ID (`A-<n>`), for ordering agents as the server does. */
 function idNumber(id: string): number {

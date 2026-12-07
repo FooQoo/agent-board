@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ImageOffIcon, LinkIcon, Maximize2Icon } from 'lucide-react';
 import { ImageLightbox } from '../../../shared/ui/lightbox/ImageLightbox';
-import { resultImageIds, type TaskResult } from '../../../shared/api/contracts';
+import { resultImageIds, type TaskResult } from '../../../shared/model/types';
 import { openableUrl } from './openableUrl';
 import { formatDateTime } from '../../../shared/lib/time/formatTime';
 import type { TaskResultsState } from './useTaskResults';

@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { addEpicAttachments, deleteEpic, deleteEpicAttachment, updateEpic } from '../api';
-import type { Epic, ProjectId } from '../../../shared/api/contracts';
+import type { Epic, ProjectId } from '../../../shared/model/types';
 import { useWrite } from '../../../shared/data/react/use-write';
 import type { EditorAttachment } from '../../../shared/ui/editor/attachmentTypes';
 

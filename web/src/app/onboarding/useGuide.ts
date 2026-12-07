@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useWrite } from '../../shared/data/react/use-write';
 import { i18n } from '../../shared/i18n';
-import type { ProjectId } from '../../shared/api/contracts';
+import type { ProjectId } from '../../shared/model/types';
 import { type GuideOutcome, markGuideSeen, readGuide } from './api';
 import type { GuideController } from './guideController';
 import { type GuideLocale, sampleCards } from './guideSamples';

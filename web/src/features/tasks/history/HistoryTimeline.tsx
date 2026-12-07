@@ -4,7 +4,7 @@ import { preloadable } from '../../../shared/lib/lazy/preloadable';
 import type { AttachmentResolver, RelativeImageResolver } from '../../../shared/markdown/model';
 import { formatDateTime } from '../../../shared/lib/time/formatTime';
 import { historyItems } from './model/history';
-import type { HistoryEvent } from '../../../shared/api/contracts';
+import type { HistoryEvent } from '../../../shared/model/types';
 
 /** The Markdown renderer loads after the first screen; a reason shows as plain text until then. */
 const blocksView = preloadable(() =>

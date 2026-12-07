@@ -1,4 +1,4 @@
-import type { ProjectId } from '../../shared/api/contracts';
+import type { ProjectId } from '../../shared/model/types';
 import { RunLogModal } from './log/RunLogModal';
 import { startBoardRun, stopBoardRun } from './runApi';
 

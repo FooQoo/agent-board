@@ -1,4 +1,4 @@
-import type { Task } from '../../../shared/api/contracts.ts';
+import type { Task } from '../../../shared/model/types.ts';
 
 /**
  * The Japanese text of the sample boards (`boards.ts`), for a board that starts in Japanese: the

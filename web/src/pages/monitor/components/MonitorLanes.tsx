@@ -13,7 +13,7 @@ import {
   REFRESHING_HEIGHT,
   usePullToRefresh,
 } from '@/shared/lib/gesture/usePullToRefresh';
-import { LANES } from '../../../shared/api/lanes';
+import { LANES } from '../../../shared/model/lanes';
 import type { RevealSide } from '../model/lanes';
 import type { MonitorSection } from './MonitorSectionHeader';
 import { BulkArchiveTile } from './BulkArchiveTile';

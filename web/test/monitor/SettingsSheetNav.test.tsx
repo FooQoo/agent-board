@@ -1,8 +1,8 @@
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { requestNotificationDialog } from '../../src/features/notification-settings/events';
-import { NotificationHost } from '../../src/features/notification-settings/ui/NotificationHost';
+import { requestNotificationDialog } from '../../src/features/notifications/settings/events';
+import { NotificationHost } from '../../src/features/notifications/settings/ui/NotificationHost';
 import { MonitorView } from '../../src/pages/monitor/View';
 import type { MonitorFreshness } from '../../src/pages/monitor/contracts';
 import { selectLocale } from '../../src/shared/i18n';
@@ -11,7 +11,7 @@ import { PROJECT_A } from '../fixtures';
 import { renderWithData as render } from './support';
 
 // The sheet reads the saved choices when it opens; here they never arrive, which it shows as loading.
-vi.mock('../../src/features/notification-settings/api', () => ({
+vi.mock('../../src/features/notifications/settings/api', () => ({
   loadNotificationSettings: () => new Promise(() => undefined),
   saveNotificationSettings: () => new Promise(() => undefined),
 }));

@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { ListChecksIcon } from 'lucide-react';
-import type { AcceptanceItem, Task } from '../../../shared/api/contracts';
+import type { AcceptanceItem, Task } from '../../../shared/model/types';
 import type { AttachmentResolver } from '../../../shared/markdown/model';
 import { AcceptanceList } from '../acceptance/AcceptanceList';
 import { progressOf } from '../acceptance/model/acceptance';

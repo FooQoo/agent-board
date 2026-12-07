@@ -1,7 +1,7 @@
 import { LayersIcon } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import { epicInk } from '../model/epic';
-import type { EpicRef } from '../../../shared/api/contracts';
+import type { EpicRef } from '../../../shared/model/types';
 
 /** The epic's color and the ink that reads on it. Shared by every epic label. */
 export function epicBadgeStyle(epic: EpicRef): CSSProperties {

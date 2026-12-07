@@ -1,5 +1,5 @@
-import type { ColumnName, TaskSummary } from '../../../shared/api/contracts';
-import { groupByLane } from '../../../shared/api/lanes';
+import type { ColumnName, TaskSummary } from '../../../shared/model/types';
+import { groupByLane } from '../../../shared/model/lanes';
 
 /** Groups cards by lane, each lane in the board's order (`compareInLane`). */
 export function groupTasks<T extends TaskSummary>(tasks: T[]): Record<ColumnName, T[]> {

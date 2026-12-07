@@ -1,13 +1,13 @@
 import { ChevronDownIcon } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { AssignedAgent } from '../../../shared/api/contracts';
+import type { AssignedAgent } from '../../../shared/model/types';
 import { useOptionalDataCore } from '../../../shared/data/react/provider';
 import { ChoiceSurface } from '../../../shared/ui/choice-surface';
 import { TransientNotice } from '../../../shared/ui/transient-notice/TransientNotice';
 import { AgentAvatar } from '../../../shared/ui/agent/AgentIdentity';
 import { useToolLabel } from '../../../shared/ui/agent/useToolLabel';
-import { loadAgents, type Agent } from '../../../shared/api/agents';
+import { loadAgents, type Agent } from '../../../shared/model/agents';
 import { HttpError } from '../../../shared/api/errors';
 import { assignAgent } from '../api/edit';
 import { RowButton } from '@/shared/ui/row-button';

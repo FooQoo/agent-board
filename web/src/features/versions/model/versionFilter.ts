@@ -1,4 +1,4 @@
-import type { ColumnName } from '../../../shared/api/contracts';
+import type { ColumnName } from '../../../shared/model/types';
 
 /**
  * The cards the board shows for a version filter. `null` ("All") shows every card. A version keeps

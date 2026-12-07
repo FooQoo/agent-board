@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
-import type { ProjectId } from '../../api/contracts';
+import type { ProjectId } from '../../model/types';
 import type { Summary } from '../api/contracts';
 import { summaryState } from '../core/summary-reader';
 import type { SectionState } from '../core/types';

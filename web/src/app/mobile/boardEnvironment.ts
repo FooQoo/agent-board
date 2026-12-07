@@ -1,4 +1,4 @@
-import type { ProjectId } from '../../shared/api/contracts';
+import type { ProjectId } from '../../shared/model/types';
 import { projectPath } from '../../shared/api/http';
 import type { MonitorEnvironment } from '../../pages/monitor/MonitorProject';
 import { messagesApi } from '../../features/messages/center/api';

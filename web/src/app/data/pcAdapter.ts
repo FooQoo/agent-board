@@ -1,4 +1,4 @@
-import type { ProjectId } from '../../shared/api/contracts';
+import type { ProjectId } from '../../shared/model/types';
 import { getJson, HttpError, projectPath, request } from '../../shared/api/http';
 import { readyBuildId } from '../../shared/lib/build/buildId';
 import {

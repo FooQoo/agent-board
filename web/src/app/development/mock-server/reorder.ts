@@ -1,4 +1,4 @@
-import type { Task } from '../../../shared/api/contracts.ts';
+import type { Task } from '../../../shared/model/types.ts';
 import type { Routes } from './types.ts';
 import {
   error,

@@ -9,7 +9,7 @@ import {
 } from '@tanstack/react-query';
 import { useCallback, useEffect } from 'react';
 import { HttpError } from '../../../shared/api/errors';
-import type { Epic, ProjectId } from '../../../shared/api/contracts';
+import type { Epic, ProjectId } from '../../../shared/model/types';
 import { queryKeys } from '../../../shared/data/core/query-keys';
 import { useOptionalDataCore, useReadClient } from '../../../shared/data/react';
 import {

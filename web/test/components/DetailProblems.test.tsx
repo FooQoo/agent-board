@@ -3,7 +3,7 @@ import { renderDetail } from '../renderDetail';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { DetailPanel } from '../../src/features/tasks/detail/DetailPanel';
 import { selectLocale } from '../../src/shared/i18n';
-import type { Problem } from '../../src/shared/api/contracts';
+import type { Problem } from '../../src/shared/model/types';
 import { PROJECT_A, makeTask } from '../fixtures';
 
 const noop = () => {};

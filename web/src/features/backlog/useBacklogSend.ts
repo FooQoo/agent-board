@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { ProjectId, TaskSummary } from '../../shared/api/contracts';
+import type { ProjectId, TaskSummary } from '../../shared/model/types';
 import { useWrite } from '../../shared/data/react/use-write';
 import { movedMessage, movingIds } from './epicSelection';
 import {

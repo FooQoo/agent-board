@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
-import { roleChoiceOf, type Agent } from '../../api/agents';
+import { roleChoiceOf, type Agent } from '../../model/agents';
 import { useToolLabel } from './useToolLabel';
 import './agent.css';
 

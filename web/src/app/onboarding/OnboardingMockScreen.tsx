@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { DecisionAnswerButton } from '../../features/messages/answer/DecisionAnswerButton';
 import { TaskCardView } from '../../features/tasks/card/TaskCard';
 import { EpicLabel } from '../../features/epics/label/EpicLabel';
-import type { EpicRef, TaskSummary } from '../../shared/api/contracts';
+import type { EpicRef, TaskSummary } from '../../shared/model/types';
 import type { SpotlightRect } from '../../shared/ui/spotlight/Spotlight';
 import { OnboardingComplete } from '../../features/onboarding/ui/OnboardingComplete';
 import { OnboardingGuidePanel } from '../../features/onboarding/ui/OnboardingGuidePanel';

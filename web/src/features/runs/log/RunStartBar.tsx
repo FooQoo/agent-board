@@ -1,7 +1,7 @@
 import { PlayIcon, SquareIcon } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { Agent } from '@/shared/api/agents';
+import type { Agent } from '@/shared/model/agents';
 import { AgentChoiceChip } from '@/shared/ui/agent/AgentChoiceChip';
 import { Button } from '@/shared/ui/button';
 import { ConfirmPanel } from '@/shared/ui/confirm-panel';

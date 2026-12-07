@@ -1,9 +1,9 @@
 import type { TFunction } from 'i18next';
-import type { ColumnName, ProjectId, Task } from '../../../shared/api/contracts';
+import type { ColumnName, ProjectId, Task } from '../../../shared/model/types';
 import { HttpError } from '../../../shared/api/errors';
 import { projectPath, request } from '../../../shared/api/http';
 import { postEmpty, postTask } from '../../../shared/api/write';
-import { isLane } from '../../../shared/api/lanes';
+import { isLane } from '../../../shared/model/lanes';
 
 export function archiveTask(projectId: ProjectId, id: number) {
   return postEmpty(`${projectPath(projectId)}/tasks/${id}/archive`);

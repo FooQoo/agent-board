@@ -2,7 +2,7 @@ import { Button } from '@/shared/ui/button';
 import { useTranslation } from 'react-i18next';
 import { type ReactNode, useState } from 'react';
 import { epicInk } from '../model/epic';
-import type { Epic } from '../../../shared/api/contracts';
+import type { Epic } from '../../../shared/model/types';
 import { DiscardConfirm } from '../../../shared/ui/editor/DiscardConfirm';
 import { EditorBody } from '../../../shared/ui/editor/EditorBody';
 import { EPIC_DOCUMENT_LIMIT } from '../../../shared/ui/editor/limits';

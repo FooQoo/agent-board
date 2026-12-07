@@ -1,4 +1,4 @@
-import type { ColumnName, ProjectId, TaskSummary } from '../../shared/api/contracts';
+import type { ColumnName, ProjectId, TaskSummary } from '../../shared/model/types';
 import { projectPath } from '../../shared/api/http';
 import type { PreferencesEndpoint } from '../../shared/preferences';
 import type { PhoneGuideLink } from '../../features/onboarding/model/phoneGuideLink';

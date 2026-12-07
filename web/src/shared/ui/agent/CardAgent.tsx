@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import type { AssignedAgent } from '../../api/contracts';
+import type { AssignedAgent } from '../../model/types';
 import { AgentAvatar } from './AgentIdentity';
 
 export function CardAgent({ agent }: { agent: AssignedAgent }) {

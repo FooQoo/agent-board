@@ -1,6 +1,6 @@
 // The types the web data layer is built against. The implementations come later; callers and
 // adapters agree on these first.
-import type { ProjectId } from '../../api/contracts';
+import type { ProjectId } from '../../model/types';
 import type {
   BlockKind,
   ChangedEvent,

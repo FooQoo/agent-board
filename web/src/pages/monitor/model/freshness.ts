@@ -1,4 +1,4 @@
-import type { ProjectId } from '../../../shared/api/contracts';
+import type { ProjectId } from '../../../shared/model/types';
 import type { SummaryProblem } from '../../../shared/data/api';
 import type { ConnectionState, SectionState } from '../../../shared/data/core';
 import type { MonitorFreshness } from '../contracts';

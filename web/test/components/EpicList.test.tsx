@@ -6,7 +6,7 @@ import { EpicDetailPanel } from '../../src/pages/epics/ui/EpicDetailPanel';
 import { EpicList, type EpicListProps } from '../../src/pages/epics/ui/EpicList';
 import { selectLocale } from '../../src/shared/i18n';
 import { useProjectSession } from '../../src/app/model/useProjectSession';
-import type { Epic, EpicTaskCounts } from '../../src/shared/api/contracts';
+import type { Epic, EpicTaskCounts } from '../../src/shared/model/types';
 import { PROJECT_A, PROJECT_B } from '../fixtures';
 
 beforeEach(() => selectLocale('en'));

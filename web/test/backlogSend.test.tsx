@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ProjectId, TaskSummary } from '../src/shared/api/contracts';
+import type { ProjectId, TaskSummary } from '../src/shared/model/types';
 
 const postTask = vi.fn();
 vi.mock('../src/shared/api/write', () => ({ postTask: (...args: unknown[]) => postTask(...args) }));

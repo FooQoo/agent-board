@@ -1,4 +1,4 @@
-import type { ProjectId } from '@/shared/api/contracts';
+import type { ProjectId } from '@/shared/model/types';
 import type { Message } from '@/shared/data/api/contracts';
 
 /** How many finished messages a page reads, the first one and each one read at the end of the list. */

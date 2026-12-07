@@ -1,4 +1,4 @@
-import type { Agent } from '../../../shared/api/agents';
+import type { Agent } from '../../../shared/model/agents';
 
 /** The number of an agent ID (`A-<n>`), for ordering agents as the server does. */
 function idNumber(id: string): number {

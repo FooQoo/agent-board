@@ -1,4 +1,4 @@
-import type { EpicTaskCounts } from '../../../shared/api/contracts';
+import type { EpicTaskCounts } from '../../../shared/model/types';
 
 /**
  * An epic is complete when it has cards and every one of them is Done or archived. Nothing is

@@ -21,7 +21,7 @@ import { StatusBar } from '../shared/ui/status-bar/StatusBar';
 import { StalePageNotice } from '../shared/ui/stale-page-notice/StalePageNotice';
 import { isProjectId } from './model/projectSession';
 import { EpicBadge } from '../features/epics/label/EpicBadge';
-import type { EpicRef, ProjectId } from '../shared/api/contracts';
+import type { EpicRef, ProjectId } from '../shared/model/types';
 import type { AppControllerModel, AppWorkspaceActions } from './contracts';
 
 /**

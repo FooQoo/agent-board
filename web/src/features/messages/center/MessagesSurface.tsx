@@ -1,7 +1,7 @@
 import { type ComponentProps, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { ProjectId } from '@/shared/api/contracts';
-import { resolveMessageImage } from '@/shared/api/messageAttachment';
+import type { ProjectId } from '@/shared/model/types';
+import { resolveMessageImage } from '@/shared/model/messageAttachment';
 import type { Message } from '@/shared/data/api/contracts';
 import { attachmentNoticeText } from '@/shared/ui/editor/AttachmentPanel';
 import { useAttachmentState } from '@/shared/ui/editor/useAttachmentState';

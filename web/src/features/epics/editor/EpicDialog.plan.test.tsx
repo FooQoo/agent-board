@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { useEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../../shared/i18n';
-import type { Epic } from '../../../shared/api/contracts';
+import type { Epic } from '../../../shared/model/types';
 import type { PlanFieldArgs } from '../../../shared/ui/editor/planField';
 import { EpicDialog } from './EpicDialog';
 import type { EpicApi } from './epicApi';

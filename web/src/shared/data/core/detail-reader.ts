@@ -10,7 +10,7 @@ import {
   type QueryCacheNotifyEvent,
   type QueryClient,
 } from '@tanstack/react-query';
-import type { ProjectId } from '../../api/contracts';
+import type { ProjectId } from '../../model/types';
 import type { DetailSection, DetailVersions, Summary } from '../api/contracts';
 import { DetailBatch } from './detail-batch';
 import { DetailPartials } from './detail-partials';

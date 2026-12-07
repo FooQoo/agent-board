@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { ProjectId } from '../../../shared/api/contracts';
+import type { ProjectId } from '../../../shared/model/types';
 import { RunLogDialog } from './RunLogDialog';
 import { useNoteSender } from './useNoteSender';
 import { useRunAgents } from './useRunAgents';

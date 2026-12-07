@@ -1,4 +1,4 @@
-import type { Task } from '../../../shared/api/contracts.ts';
+import type { Task } from '../../../shared/model/types.ts';
 import type { Change, ChangedEvent } from '../../../shared/data/api/contracts.ts';
 import { acceptanceRoutes } from './acceptance.ts';
 import { versionRoutes } from './versions.ts';

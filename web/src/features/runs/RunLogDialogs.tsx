@@ -1,4 +1,4 @@
-import type { ProjectId } from '../../shared/api/contracts';
+import type { ProjectId } from '../../shared/model/types';
 import { type AwaitingAnswerHook, RequestRunLog } from './log/RequestRunLog';
 import { EpicRunLog } from './log/EpicRunLog';
 import { RunTaskLog } from './RunTaskLog';

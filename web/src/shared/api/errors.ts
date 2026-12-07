@@ -1,4 +1,4 @@
-import type { Problem } from './contracts';
+import type { Problem } from '../model/types';
 import { BRAND } from '../brand';
 
 /**

@@ -1,4 +1,4 @@
-import type { Task } from '../../../shared/api/contracts.ts';
+import type { Task } from '../../../shared/model/types.ts';
 import type { Change } from '../../../shared/data/api/contracts.ts';
 import type { MockBoard } from './boards.ts';
 import { taskChangeOf } from './wire.ts';

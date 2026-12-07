@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import type { ProjectId } from '../../../shared/api/contracts';
+import type { ProjectId } from '../../../shared/model/types';
 import type { ArchiveSheetData } from '../components/ArchiveListSheet';
 import type { MonitorWrites } from '../contracts';
 import { useWrite } from '../../../shared/data/react/use-write';

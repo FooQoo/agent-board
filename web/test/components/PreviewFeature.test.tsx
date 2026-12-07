@@ -3,11 +3,11 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { i18n } from '../../src/shared/i18n';
 import '../../src/shared/i18n/docs-strings';
 import { DocsDialogView } from '../../src/features/docs/ui/shell/DocsDialogView';
-import { ConnectionSettingsView } from '../../src/features/monitor-connections/ui/ConnectionSettingsView';
-import { DEFAULT_NOTIFICATION_SETTINGS } from '../../src/features/notification-settings/model';
-import { NotificationDialogView } from '../../src/features/notification-settings/ui/NotificationDialogView';
+import { ConnectionSettingsView } from '../../src/features/connections/ui/ConnectionSettingsView';
+import { DEFAULT_NOTIFICATION_SETTINGS } from '../../src/features/notifications/settings/model';
+import { NotificationDialogView } from '../../src/features/notifications/settings/ui/NotificationDialogView';
 import { OnboardingWelcome } from '../../src/features/onboarding/ui/OnboardingWelcome';
-import { PushPromptDialogView } from '../../src/features/push-notifications/ui/PushPromptDialogView';
+import { PushPromptDialogView } from '../../src/features/notifications/push/ui/PushPromptDialogView';
 import { SummaryList } from '../../src/features/messages/center/SummaryList';
 import { Header } from '../../src/shared/ui/app-header/Header';
 import {

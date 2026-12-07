@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { unconnectedMonitorReadResolvers } from '../../src/pages/monitor/contracts';
-import type { Epic } from '../../src/shared/api/contracts';
+import type { Epic } from '../../src/shared/model/types';
 import {
   createCallLog,
   createDeferred,

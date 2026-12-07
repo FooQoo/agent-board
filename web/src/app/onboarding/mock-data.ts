@@ -1,4 +1,4 @@
-import type { Project, ProjectId, Task } from '../../shared/api/contracts';
+import type { Project, ProjectId, Task } from '../../shared/model/types';
 
 /** Sample data in the shape the board reads. The guide's samples are real cards, so the defaults match the product's. */
 /** A fixed time, so the cards read the same on every run: 10/22 08:15, as the approved mock shows. */

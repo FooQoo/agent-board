@@ -1,4 +1,4 @@
-import type { Board, Task, Project } from '../src/shared/api/contracts';
+import type { Board, Task, Project } from '../src/shared/model/types';
 import boardJson from './fixtures/board.json';
 
 export const fixtureBoard = boardJson as unknown as Board;

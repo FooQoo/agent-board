@@ -1,6 +1,6 @@
 import { CardAgent } from '../../../shared/ui/agent/CardAgent';
 import { useTranslation } from 'react-i18next';
-import { cardStatusOf } from '../../../shared/api/cardStatus';
+import { cardStatusOf } from '../../../shared/model/cardStatus';
 import { formatDateTime } from '../../../shared/lib/time/formatTime';
 import { TaskCardContent, waitsOnQuestion } from '../../../features/tasks/card/TaskCard';
 import { StatusLabel } from '../../../features/tasks/status/StatusLabel';

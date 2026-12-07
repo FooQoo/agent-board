@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { Board } from '../src/pages/board/ui/Board';
-import type { ProjectId, TaskSummary } from '../src/shared/api/contracts';
+import type { ProjectId, TaskSummary } from '../src/shared/model/types';
 import '../src/shared/i18n';
 
 const A = 'a1b2c3d4e5f60718293a4b5c6d7e8f90' as ProjectId;

@@ -52,7 +52,7 @@ describe('story coverage configuration', () => {
     expect(isUiPartFile('shared/ui/button.test.tsx')).toBe(false);
     expect(isUiPartFile('shared/types.d.ts')).toBe(false);
     expect(isUiPartFile('lib/util.tsx')).toBe(false);
-    expect(isUiPartFile('shared/api/contracts.ts')).toBe(true);
+    expect(isUiPartFile('shared/model/types.ts')).toBe(true);
   });
 
   it('lists the UI part files the collector walks, and no story file', () => {

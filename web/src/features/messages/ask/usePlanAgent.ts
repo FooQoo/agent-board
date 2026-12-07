@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { Agent } from '../../../shared/api/agents';
+import type { Agent } from '../../../shared/model/agents';
 import { type PlanAgentState, canSendPlan, chosenAgentId, planAgentState } from './planAgents';
 
 /**

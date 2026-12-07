@@ -2,7 +2,7 @@ import { CircleCheckIcon, ListChecksIcon, TriangleAlertIcon } from 'lucide-react
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/shared/ui/badge';
 import { progressOf } from './model/acceptance';
-import type { TaskSummary } from '../../../shared/api/contracts';
+import type { TaskSummary } from '../../../shared/model/types';
 import './acceptance.css';
 
 /**

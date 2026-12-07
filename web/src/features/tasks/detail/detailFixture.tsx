@@ -1,6 +1,6 @@
 // Serves the Detail of a few tasks and epics from memory, for the stories and tests of the screens that read a Detail.
 import type { ReactElement, ReactNode } from 'react';
-import type { Attachment, Epic, Task } from '../../../shared/api/contracts';
+import type { Attachment, Epic, Task } from '../../../shared/model/types';
 import type { BlockKind, DetailEvent, DetailImage } from '../../../shared/data/api';
 import type { DataAdapter, DetailRequest } from '../../../shared/data/core';
 import { DataProvider } from '../../../shared/data/react';

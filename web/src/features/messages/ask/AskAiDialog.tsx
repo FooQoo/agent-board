@@ -15,7 +15,7 @@ import { choiceKeyOf, FoldedSummary } from './FoldedSummary';
 import { ImplementChoice } from './ImplementChoice';
 import { PlanAgentChoice, PlanAgentMissing } from './PlanAgentChoice';
 import { usePlanAgent } from './usePlanAgent';
-import type { Agent } from '../../../shared/api/agents';
+import type { Agent } from '../../../shared/model/agents';
 import { PickTarget } from './PickTarget';
 import { TargetChoices } from './TargetChoices';
 import type { CardState, PickerTask } from './pickerTasks';

@@ -1,5 +1,5 @@
-import type { DialogAction, ProjectId } from '../../shared/api/contracts';
-import type { OperationKind } from '../../shared/lib/operations/operations';
+import type { DialogAction, ProjectId } from '../../shared/model/types';
+import type { OperationKind } from '../../shared/model/operations';
 import type { ViewMode } from '../../shared/ui/app-header/Header';
 
 /** A form or confirmation that must finish or be cancelled before the project can change. */

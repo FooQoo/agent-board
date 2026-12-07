@@ -1,4 +1,4 @@
-import type { Assignee, ColumnName, Task } from '../../../shared/api/contracts.ts';
+import type { Assignee, ColumnName, Task } from '../../../shared/model/types.ts';
 import type { MockBoard } from './boards.ts';
 import { answerQuestion } from './answers.ts';
 import type { MockContext, MockResponse, RouteRequest, Routes } from './types.ts';

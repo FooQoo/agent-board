@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import '../../../shared/i18n';
-import type { Task } from '../../../shared/api/contracts';
+import type { Task } from '../../../shared/model/types';
 import type { PlanFieldArgs } from '../../../shared/ui/editor/planField';
 import { EditDialog } from './EditDialog';
 import type { ReadOnlyReason } from './PreviewStatus';

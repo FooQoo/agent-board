@@ -8,7 +8,7 @@ import type {
   AnswerWriter,
 } from '../../src/features/tasks/answer/model/answer';
 import type { EpicApi } from '../../src/features/epics/editor/EpicDialog';
-import type { Epic, EpicRef, ProjectId } from '../../src/shared/api/contracts';
+import type { Epic, EpicRef, ProjectId } from '../../src/shared/model/types';
 import {
   type MonitorReadResolvers,
   unconnectedMonitorReadResolvers,

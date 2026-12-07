@@ -5,7 +5,7 @@ import { Button } from '@/shared/ui/button';
 import { Checkbox } from '@/shared/ui/checkbox';
 import { Input } from '@/shared/ui/input';
 import { acceptanceProblem, nextId } from './model/acceptance';
-import type { AcceptanceItem } from '../../../shared/api/contracts';
+import type { AcceptanceItem } from '../../../shared/model/types';
 import './acceptance-edit.css';
 
 /**

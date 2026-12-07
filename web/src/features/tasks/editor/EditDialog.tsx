@@ -2,7 +2,7 @@ import { Button } from '@/shared/ui/button';
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ActionDialogData } from '../model/actionData';
-import type { AcceptanceItem, EpicRef, Task } from '../../../shared/api/contracts';
+import type { AcceptanceItem, EpicRef, Task } from '../../../shared/model/types';
 import { acceptanceProblem } from '../acceptance/model/acceptance';
 import { ConditionsDock } from '../acceptance/ConditionsDock';
 import { EditorBody, useOverLimit } from '../../../shared/ui/editor/EditorBody';

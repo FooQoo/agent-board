@@ -1,5 +1,5 @@
 import { useMemo, useRef } from 'react';
-import type { ProjectId } from '@/shared/api/contracts';
+import type { ProjectId } from '@/shared/model/types';
 import type { Message } from '@/shared/data/api/contracts';
 import type { MessageKindTab, MessagesApi } from './model/messages';
 import { hiddenBySetAside } from './model/settled';

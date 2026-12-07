@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { ProjectId } from '@/shared/api/contracts';
+import type { ProjectId } from '@/shared/model/types';
 import type { EditorAttachment } from '@/shared/ui/editor/attachmentTypes';
 import { answerMessages } from './api';
 

@@ -1,10 +1,10 @@
 import type { MutableRefObject } from 'react';
-import type { ProjectId } from '../../../shared/api/contracts';
+import type { ProjectId } from '../../../shared/model/types';
 import { AskAiDialog, type AskAiInput } from './AskAiDialog';
 import type { PickerTask } from './pickerTasks';
 import { useWrite } from '../../../shared/data/react/use-write';
 import { loadQuestionText } from './loadQuestion';
-import { loadAgents } from '../../../shared/api/agents';
+import { loadAgents } from '../../../shared/model/agents';
 import { sendMessageRequest } from './sendRequest';
 
 export interface AskAiProps {

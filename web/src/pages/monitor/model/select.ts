@@ -1,5 +1,5 @@
-import type { ColumnName } from '../../../shared/api/contracts';
-import { groupByLane, LANES, sortLane } from '../../../shared/api/lanes';
+import type { ColumnName } from '../../../shared/model/types';
+import { groupByLane, LANES, sortLane } from '../../../shared/model/lanes';
 import type { MonitorTask } from '../contracts';
 
 const laneOf = ({ task }: MonitorTask) => task.taskStatus;

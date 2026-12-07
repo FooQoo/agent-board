@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useReducer, useRef } from 'react';
 import { initSession, sessionReducer } from './projectSession';
-import type { OperationControls, OperationKind } from '../../shared/lib/operations/operations';
-import type { DialogAction, ProjectId } from '../../shared/api/contracts';
+import type { OperationControls, OperationKind } from '../../shared/model/operations';
+import type { DialogAction, ProjectId } from '../../shared/model/types';
 
 /** Owns project-bound view state and operation controls shared by the board and archive views. */
 export function useProjectSession(

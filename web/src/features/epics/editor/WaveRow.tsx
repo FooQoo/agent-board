@@ -2,7 +2,7 @@ import { GripHorizontalIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useDroppable } from '@dnd-kit/react';
 import { useSortable } from '@dnd-kit/react/sortable';
-import type { TaskSummary } from '../../../shared/api/contracts';
+import type { TaskSummary } from '../../../shared/model/types';
 import { cardSensors } from '../../../shared/lib/gesture/sortableDrag';
 import type { ProgressTaskRenderer } from './progressTypes';
 import { WaveTask } from './WaveTask';

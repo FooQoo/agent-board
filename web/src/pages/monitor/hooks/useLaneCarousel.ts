@@ -1,7 +1,7 @@
 import type { RefObject } from 'react';
 import { useSwipePages } from '@/shared/lib/gesture/useSwipePages';
 import type { MonitorSection } from '../components/MonitorSectionHeader';
-import { LANES } from '../../../shared/api/lanes';
+import { LANES } from '../../../shared/model/lanes';
 
 /** A card that is chosen: its sideways moves slide it, not the lanes. */
 export const CHOSEN_CARD = '[data-swipe-card][data-armed]';

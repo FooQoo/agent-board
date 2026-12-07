@@ -3,7 +3,7 @@
 // names the versions), so a document or history change of a Detail that is cached asks for one too.
 // A missed event, a new server instance or an event it does not know makes the whole cache
 // untrusted: the Summary and every Detail go stale until a new Summary says which still match.
-import type { ProjectId } from '../../api/contracts';
+import type { ProjectId } from '../../model/types';
 import type { Change, ChangedEvent, DetailSection, Facet, Summary } from '../api/contracts';
 import type { DetailVersionOf, ResetReason, ResourceKey } from './types';
 

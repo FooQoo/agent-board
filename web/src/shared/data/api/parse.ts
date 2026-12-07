@@ -14,7 +14,7 @@ import type {
 } from './contracts';
 import { bool, exact, fail, int, list, nullableStr, oneOf, str } from './guards';
 import { parseRunState } from './parse-run-state';
-import { LANES } from '../../api/lanes';
+import { LANES } from '../../model/lanes';
 
 const RUN_STATES = ['idle', 'running', 'paused'] as const;
 const ASSIGNEES = ['ai', 'human'] as const;

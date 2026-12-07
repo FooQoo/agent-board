@@ -3,7 +3,7 @@ import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Checkbox } from '@/shared/ui/checkbox';
 import { ConfirmPanel } from '@/shared/ui/confirm-panel';
-import type { TaskSummary } from '../../shared/api/contracts';
+import type { TaskSummary } from '../../shared/model/types';
 import type { BacklogTarget } from './send';
 import '../../shared/styles/backlog.css';
 

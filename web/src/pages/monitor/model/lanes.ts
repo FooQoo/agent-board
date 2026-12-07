@@ -1,4 +1,4 @@
-import { LANES } from '../../../shared/api/lanes';
+import { LANES } from '../../../shared/model/lanes';
 import type { MonitorSection } from '../components/MonitorSectionHeader';
 
 export {

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { Agent } from '../../../shared/api/agents';
+import type { Agent } from '../../../shared/model/agents';
 import { Surface } from '../../../shared/ui/surface/Surface';
 import { ChatComposer, type ComposerMode } from './ChatComposer';
 import { isRunActive } from '../runApi';

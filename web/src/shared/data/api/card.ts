@@ -1,4 +1,4 @@
-import type { EpicRef, TaskSummary } from '../../api/contracts';
+import type { EpicRef, TaskSummary } from '../../model/types';
 import type { SummaryEpic, SummaryTask } from './contracts';
 
 /** An epic that the Summary does not list is still shown by its ID, in a neutral color. */

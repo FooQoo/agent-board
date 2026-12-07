@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { HttpError } from '../../../shared/api/errors';
-import type { ProjectId } from '../../../shared/api/contracts';
+import type { ProjectId } from '../../../shared/model/types';
 import type { Summary } from '../../../shared/data/api';
 import { useSummary } from '../../../shared/data/react';
 

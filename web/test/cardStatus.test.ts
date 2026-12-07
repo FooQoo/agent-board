@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { cardStatusOf, showsRunState } from '../src/shared/api/cardStatus';
-import type { RunStateInfo } from '../src/shared/api/contracts';
-import { compareInLane, groupByLane, isLane, LANES } from '../src/shared/api/lanes';
+import { cardStatusOf, showsRunState } from '../src/shared/model/cardStatus';
+import type { RunStateInfo } from '../src/shared/model/types';
+import { compareInLane, groupByLane, isLane, LANES } from '../src/shared/model/lanes';
 import { makeTask } from './fixtures';
 
 const queued: RunStateInfo = {

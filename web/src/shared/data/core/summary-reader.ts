@@ -4,7 +4,7 @@
 // invalidation instruction, not a fetch: while it is closed nothing is refetched, and when it
 // opens one refetch is made for all that waited.
 import type { QueryClient } from '@tanstack/react-query';
-import type { ProjectId } from '../../api/contracts';
+import type { ProjectId } from '../../model/types';
 import type { ChangedEvent, Summary } from '../api/contracts';
 import { contradictsSummary } from './change-invalidator';
 import { MAX_REFETCH_ATTEMPTS, REFRESH_WINDOW_MS } from './limits';

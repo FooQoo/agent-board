@@ -2,7 +2,7 @@
 // phone screen, measured from the lane itself, and the sample cards are drawn inside the frame.
 
 import { useCallback, useLayoutEffect, useState } from 'react';
-import type { TaskSummary } from '../../shared/api/contracts';
+import type { TaskSummary } from '../../shared/model/types';
 import type { MonitorTask } from '../../pages/monitor/contracts';
 import type { SpotlightRect } from '../../shared/ui/spotlight/Spotlight';
 

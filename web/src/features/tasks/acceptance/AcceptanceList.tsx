@@ -1,5 +1,5 @@
 import { Suspense, useId, useMemo } from 'react';
-import type { AcceptanceItem } from '../../../shared/api/contracts';
+import type { AcceptanceItem } from '../../../shared/model/types';
 import { Checkbox } from '@/shared/ui/checkbox';
 import { preloadable } from '../../../shared/lib/lazy/preloadable';
 import type { AttachmentResolver } from '../../../shared/markdown/model';

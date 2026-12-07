@@ -7,9 +7,9 @@ import { TutorialEntryRow } from '../onboarding/TutorialEntryRow';
 import { requestTutorial } from '../onboarding/tutorialRequest';
 import { ModeSettingsSection } from '../modeSlot';
 import { NotificationSettingsRow } from '../notificationSlot';
-import { AgentConnectionEntryRow } from '../../features/agent-connection/AgentConnectionEntryRow';
+import { AgentConnectionEntryRow } from '../../features/agents/AgentConnectionEntryRow';
 import { OrchestratorListSlot } from '../orchestratorSlot';
-import { AgentConnectionSettings } from '../../features/agent-connection/AgentConnectionSettings';
+import { AgentConnectionSettings } from '../../features/agents/AgentConnectionSettings';
 
 /**
  * The settings dialog of the board's phone screen: the language and theme, and the row that shows

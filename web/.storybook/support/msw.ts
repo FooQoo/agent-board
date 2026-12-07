@@ -10,7 +10,7 @@ import {
   type MockServer,
   type MockServerOptions,
 } from '../../src/app/development/mock-server/server';
-import type { Board } from '../../src/shared/api/contracts';
+import type { Board } from '../../src/shared/model/types';
 import fixture from '../../test/fixtures/board.json';
 import longMarkdown from '../../test/fixtures/long-markdown.md?raw';
 

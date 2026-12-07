@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, within } from 'storybook/test';
-import type { ResultPlanView } from '../../../shared/api/contracts';
+import type { ResultPlanView } from '../../../shared/model/types';
 import { PlanBox } from './PlanBox';
 
 const PENDING: ResultPlanView = {

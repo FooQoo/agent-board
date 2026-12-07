@@ -5,9 +5,9 @@ import { HistoryTimeline } from '../../src/features/tasks/history/HistoryTimelin
 import { Lane } from '../../src/pages/board/ui/Lane';
 import { LaneHeader } from '../../src/pages/board/ui/LaneHeader';
 import { StatusLabel } from '../../src/features/tasks/status/StatusLabel';
-import { laneStatus, runStatus } from '../../src/shared/api/cardStatus';
+import { laneStatus, runStatus } from '../../src/shared/model/cardStatus';
 import { i18n } from '../../src/shared/i18n';
-import type { HistoryEvent } from '../../src/shared/api/contracts';
+import type { HistoryEvent } from '../../src/shared/model/types';
 
 afterEach(async () => {
   await i18n.changeLanguage('en');

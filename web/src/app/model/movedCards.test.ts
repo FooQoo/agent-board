@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { makeTask } from '../../../.storybook/support/fixtures';
-import type { TaskSummary } from '../../shared/api/contracts';
+import type { TaskSummary } from '../../shared/model/types';
 import { type MovedCards, markSettled, settleMoved, showMoved } from './movedCards';
 import { useMovedCards } from './useMovedCards';
 
