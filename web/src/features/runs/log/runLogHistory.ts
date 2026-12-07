@@ -1,3 +1,4 @@
+import type { Usage } from '../../../shared/usage/types';
 import type { LogEvent, RunBoundary, RunLogState } from './runLogModel';
 import { ENDED_LOG } from './runLogSamples';
 
@@ -10,6 +11,8 @@ interface RunSpec {
   resumed: boolean;
   exitCode?: number;
   stopped?: boolean;
+  /** What the provider reported; absent when it reported nothing. */
+  usage?: Usage;
   /** What the agent said in this run. */
   said: string;
 }
@@ -23,6 +26,7 @@ function runEvents(spec: RunSpec): LogEvent[] {
     startedAt: spec.startedAt,
     resumed: spec.resumed,
     stopped: spec.stopped ?? false,
+    ...(spec.usage === undefined ? {} : { usage: spec.usage }),
     ...(spec.exitCode === undefined ? {} : { exitCode: spec.exitCode }),
   };
   return [
@@ -61,6 +65,19 @@ const FIRST: RunSpec = {
   startedAt: '2026-11-28T09:00:00Z',
   resumed: false,
   exitCode: 0,
+  usage: {
+    tokens: {
+      input: 8200,
+      output: 2100,
+      cacheRead: 41000,
+      cacheWrite: 3300,
+      thought: 0,
+      total: 54600,
+    },
+    costs: [{ amount: 0.42, currency: 'USD' }],
+    recordedAttempts: 1,
+    unrecordedAttempts: 0,
+  },
   said: 'I added the endpoint and its test. The first run ended here.',
 };
 const SECOND: RunSpec = {
@@ -75,6 +92,12 @@ const THIRD: RunSpec = {
   startedAt: '2026-11-30T09:45:00Z',
   resumed: true,
   exitCode: 0,
+  usage: {
+    tokens: { input: 5100, output: 1700, cacheRead: 0, cacheWrite: 0, thought: 0, total: 6800 },
+    costs: [],
+    recordedAttempts: 1,
+    unrecordedAttempts: 0,
+  },
   said: 'I fixed the empty case, and the suite passes now.',
 };
 

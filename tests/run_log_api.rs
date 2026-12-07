@@ -756,3 +756,100 @@ fn a_live_newest_run_streams_after_the_history() {
     board.finish(live);
     stream.expect("end");
 }
+
+impl Board {
+    /// What the first attempt of a run reported, written the way the ACP client keeps it.
+    fn record_usage(&self, work: i64, input: i64, cost: Option<f64>) {
+        let db = self.db();
+        let attempt: i64 = db
+            .query_row(
+                "SELECT a.id FROM attempts a JOIN sessions s ON s.id = a.session_id
+                 WHERE s.work_id = ?1 ORDER BY a.id LIMIT 1",
+                [work],
+                |row| row.get(0),
+            )
+            .unwrap();
+        db.execute(
+            "INSERT INTO attempt_usage (attempt_id, input_tokens, output_tokens,
+                 cache_read_tokens, cache_write_tokens, thought_tokens, cost_amount,
+                 cost_currency, updated_at)
+             VALUES (?1, ?2, 5, 10, 1, 0, ?3, ?4, 1)",
+            rusqlite::params![attempt, input, cost, cost.map(|_| "USD")],
+        )
+        .unwrap();
+    }
+
+    fn get_json(&self, path: &str) -> (u16, Value) {
+        let mut response = ureq::get(&format!("{}{path}", self.base))
+            .config()
+            .http_status_as_error(false)
+            .build()
+            .call()
+            .unwrap();
+        let status = response.status().as_u16();
+        let text = response.body_mut().read_to_string().unwrap();
+        (status, serde_json::from_str(&text).unwrap())
+    }
+}
+
+#[test]
+fn the_boundary_and_the_end_of_a_run_carry_what_the_run_used() {
+    let board = Board::start();
+    let first = board.done(Some(CLAUDE), 1_800_000_000, 0);
+    board.save_session(first, "native-1");
+    board.record_usage(first, 100, Some(0.5));
+    // The second run reported nothing: its separator has no usage, which is not zero.
+    let second = board.done(Some(CLAUDE), 1_800_001_000, 1);
+
+    let snapshot = board.snapshot("");
+    let marks = boundaries(&snapshot["events"]);
+    let usage = &marks[0]["boundary"]["usage"];
+    assert_eq!(usage["tokens"]["input"], 100);
+    assert_eq!(usage["tokens"]["total"], 116);
+    assert_eq!(usage["costs"][0]["currency"], "USD");
+    assert_eq!(usage["recordedAttempts"], 1);
+    assert!(marks[1]["boundary"].get("usage").is_none());
+
+    let mut stream = board.open(&one(first), None);
+    stream.expect("snapshot");
+    let end = stream.expect("end");
+    assert_eq!(end.data["usage"]["tokens"]["input"], 100);
+    let mut stream = board.open(&one(second), None);
+    stream.expect("snapshot");
+    assert!(stream.expect("end").data.get("usage").is_none());
+}
+
+#[test]
+fn the_usage_endpoint_lists_each_run_and_is_null_for_a_run_that_recorded_nothing() {
+    let board = Board::start();
+    let path = format!("/api/projects/{}/tasks/{}/usage", board.project, board.task);
+    let (status, never) = board.get_json(&path);
+    assert_eq!(status, 200);
+    assert_eq!(never, serde_json::json!({"usage": null, "runs": []}));
+
+    let first = board.done(Some(CLAUDE), 1_800_000_000, 0);
+    board.save_session(first, "native-1");
+    board.record_usage(first, 100, Some(0.5));
+    let second = board.done(Some(CLAUDE), 1_800_001_000, 1);
+    let (_, body) = board.get_json(&path);
+    assert_eq!(body["usage"]["recordedAttempts"], 1);
+    assert_eq!(body["usage"]["unrecordedAttempts"], 1);
+    let runs = body["runs"].as_array().unwrap();
+    assert_eq!(runs.len(), 2);
+    assert_eq!(
+        (runs[0]["run"].clone(), runs[0]["workId"].clone()),
+        (1.into(), first.into())
+    );
+    assert_eq!(runs[0]["startedAt"], "2027-01-15T08:00:00Z");
+    assert_eq!(runs[0]["usage"]["tokens"]["output"], 5);
+    assert_eq!(runs[1]["run"], 2);
+    assert_eq!(runs[1]["workId"], second);
+    assert!(runs[1]["usage"].is_null());
+
+    let (status, error) =
+        board.get_json(&format!("/api/projects/{}/tasks/99/usage", board.project));
+    assert_eq!(status, 404, "{error}");
+    let (status, error) =
+        board.get_json(&format!("/api/projects/{}/epics/nope/usage", board.project));
+    assert_eq!(status, 404, "{error}");
+}

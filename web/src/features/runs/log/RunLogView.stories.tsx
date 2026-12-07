@@ -216,6 +216,9 @@ export const MultiRunHistory: Story = {
     await expect(await view.findByText(/Run 3 · resumed/)).toBeInTheDocument();
     await expect(view.getByText(/Run 2 · resumed/)).toBeInTheDocument();
     await expect(view.getByText(/failed \(exit code 1\)/)).toBeInTheDocument();
+    // The first run reported tokens and a cost; the second reported nothing.
+    await expect(view.getByText(/Run 1 ·.*54\.6K tokens · \$0\.42/)).toBeInTheDocument();
+    await expect(view.getByText(/Run 2 · resumed ·.*Not recorded/)).toBeInTheDocument();
   },
 };
 

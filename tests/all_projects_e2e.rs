@@ -612,7 +612,11 @@ fn filters_apply_to_every_project_and_keep_the_projects_with_no_match() {
             // Each project agrees with its own filtered `ls`.
             let mut own_args = vec!["ls", "--json"];
             own_args.extend(&args);
-            let own = stdout_json(&run_cli(home.path(), name, &own_args));
+            let mut own = stdout_json(&run_cli(home.path(), name, &own_args));
+            // `ls --json` of one project adds each card's usage, which the snapshot leaves out.
+            for task in own["tasks"].as_array_mut().unwrap() {
+                task.as_object_mut().unwrap().remove("usage");
+            }
             assert_eq!(got["tasks"], own["tasks"], "{name} {args:?} own ls");
         }
     }

@@ -7,13 +7,13 @@ use crate::system::runs::RunOwner;
 use crate::system::store::RuntimeStore;
 use crate::system::store::{NewWork, WorkId, WorkKind};
 
-struct Board {
+pub(super) struct Board {
     _dir: tempfile::TempDir,
-    store: RuntimeStore,
+    pub(super) store: RuntimeStore,
     workspace: std::path::PathBuf,
 }
 
-fn board() -> Board {
+pub(super) fn board() -> Board {
     let dir = tempfile::tempdir().unwrap();
     let store = RuntimeStore::open(&dir.path().join(crate::brand::DB_FILE)).unwrap();
     let workspace = dir.path().join("ws");
@@ -27,7 +27,7 @@ fn board() -> Board {
 
 impl Board {
     /// A run of `task` (a card number, or an epic's run key) with one session.
-    fn run(&self, task: i64) -> (WorkId, i64) {
+    pub(super) fn run(&self, task: i64) -> (WorkId, i64) {
         let work = self
             .store
             .create_work(NewWork {
@@ -51,7 +51,7 @@ impl Board {
     }
 
     /// An attempt of `session` at `epoch`.
-    fn attempt(&self, session: i64, epoch: i64) -> i64 {
+    pub(super) fn attempt(&self, session: i64, epoch: i64) -> i64 {
         let conn = self.store.connect().unwrap();
         conn.execute(
             "INSERT INTO attempts (session_id, epoch, state, owner_token)
@@ -63,7 +63,7 @@ impl Board {
     }
 }
 
-fn usage(input: u64, output: u64, cost: Option<f64>) -> RunUsage {
+pub(super) fn usage(input: u64, output: u64, cost: Option<f64>) -> RunUsage {
     RunUsage {
         tokens: Tokens {
             input,

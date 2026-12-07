@@ -46,6 +46,7 @@ mod task_id;
 pub(crate) use task_id::parse_task_id;
 mod task_multipart;
 mod tasks;
+mod usage;
 mod version_plan;
 mod versions;
 mod worktree_settings;
@@ -164,6 +165,14 @@ fn routes(
         .route(
             "/api/projects/{project_id}/tasks/{id}/notes",
             get(list_task_notes),
+        )
+        .route(
+            "/api/projects/{project_id}/tasks/{id}/usage",
+            get(usage::task_usage),
+        )
+        .route(
+            "/api/projects/{project_id}/epics/{epic_id}/usage",
+            get(usage::epic_usage),
         )
         .route(
             "/api/projects/{project_id}/tasks/{id}/results",

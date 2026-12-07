@@ -210,6 +210,40 @@ describe('RunLogView', () => {
     expect(screen.getByText(/Run 2 · resumed ·.*failed \(exit code 3\)/)).toBeTruthy();
   });
 
+  const used = {
+    tokens: { input: 8000, output: 2000, cacheRead: 2300, cacheWrite: 0, thought: 0, total: 12300 },
+    costs: [{ amount: 0.42, currency: 'USD' }],
+    recordedAttempts: 1,
+    unrecordedAttempts: 0,
+  };
+
+  it('puts the usage on the separator, and says so when an ended run recorded none', () => {
+    const events = [boundary(0, 1, { usage: used }), say(1), boundary(10, 2), say(11)];
+    render(<RunLogView events={events} status="ended" loaded />);
+    expect(screen.getByText(/Run 1 ·.*12\.3K tokens · \$0\.42/)).toBeTruthy();
+    expect(screen.getByText(/Run 2 · resumed ·.*Not recorded/)).toBeTruthy();
+  });
+
+  it('shows nothing about usage while a run is going until some is recorded', () => {
+    const events = [boundary(0, 1, { exitCode: undefined }), say(1)];
+    render(<RunLogView events={events} status="open" loaded live />);
+    expect(screen.getByText(/Run 1 ·.*running/).textContent).not.toMatch(/Not recorded/);
+  });
+
+  it('takes the usage of the end frame onto the newest separator', () => {
+    const events = [boundary(0, 1, { exitCode: undefined }), say(1)];
+    const { rerender } = render(<RunLogView events={events} status="open" loaded live />);
+    rerender(
+      <RunLogView
+        events={events}
+        status="ended"
+        loaded
+        end={{ exitCode: 0, endedAt: 1, usage: used }}
+      />,
+    );
+    expect(screen.getByText(/Run 1 ·.*finished ·.*12\.3K tokens · \$0\.42/)).toBeTruthy();
+  });
+
   it('shows a control for the runs not loaded, and asks for them once', async () => {
     const load = vi.fn(async () => {});
     const { rerender } = render(

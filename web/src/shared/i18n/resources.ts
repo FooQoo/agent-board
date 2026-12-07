@@ -14,6 +14,7 @@ import { runlogEn } from './locales/en/runlog';
 import { questionsEn } from './locales/en/questions';
 import { notificationsEn } from './locales/en/notifications';
 import { modeEn } from './locales/en/mode';
+import { usageEn } from './locales/en/usage';
 import { versionsEn } from './locales/en/versions';
 import { backlogJa } from './locales/ja/backlog';
 import { commonJa } from './locales/ja/common';
@@ -31,6 +32,7 @@ import { runlogJa } from './locales/ja/runlog';
 import { questionsJa } from './locales/ja/questions';
 import { notificationsJa } from './locales/ja/notifications';
 import { modeJa } from './locales/ja/mode';
+import { usageJa } from './locales/ja/usage';
 import { versionsJa } from './locales/ja/versions';
 
 // One namespace (`translation`), assembled from one file per area: shared, card details, editing, and monitor. The Docs dialog's text is registered by its own code (see docs-strings.ts).
@@ -49,6 +51,7 @@ export const resources = {
       ...questionsEn,
       ...notificationsEn,
       ...modeEn,
+      ...usageEn,
       ...versionsEn,
       ...dataLayerConnectionEn,
       ...dataLayerDetailEn,
@@ -71,6 +74,7 @@ export const resources = {
       ...questionsJa,
       ...notificationsJa,
       ...modeJa,
+      ...usageJa,
       ...versionsJa,
       ...dataLayerConnectionJa,
       ...dataLayerDetailJa,

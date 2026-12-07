@@ -42,7 +42,7 @@ pub fn run(ctx: &mut Context, args: &LsArgs) -> Result<Outcome, CliError> {
     Ok(Outcome {
         changed: false,
         human: text,
-        json: json!({"tasks": tasks}),
+        json: json!({"tasks": super::usage::tasks_json(&ctx.files, project, &tasks)}),
     })
 }
 
@@ -60,7 +60,10 @@ fn run_all_projects(ctx: &mut Context, args: &LsArgs) -> Result<Outcome, CliErro
     Ok(all_projects_outcome(&fetched_at, &all))
 }
 
+/// Each project of `--all-projects` is that project's snapshot, key for key, so it carries no
+/// usage; `ls --json` of one project does.
 fn all_projects_outcome(fetched_at: &str, all: &AllSnapshots) -> Outcome {
+    let projects = &all.projects;
     let human = if all.projects.is_empty() {
         super::project::NO_PROJECTS.to_string()
     } else {
@@ -82,7 +85,7 @@ fn all_projects_outcome(fetched_at: &str, all: &AllSnapshots) -> Outcome {
         json: json!({
             "fetchedAt": fetched_at,
             "catalogVersion": all.catalog_version,
-            "projects": all.projects,
+            "projects": projects,
         }),
     }
 }

@@ -36,6 +36,7 @@ pub mod show;
 pub mod snapshot;
 pub mod state;
 pub mod stop;
+mod usage;
 pub mod version;
 pub mod workspace;
 

@@ -21,6 +21,7 @@ import { AcceptanceTabView } from './AcceptanceTabView';
 import { ResultsTab } from '../results/ResultsTab';
 import { DetailSectionView } from './DetailSection';
 import { DetailHeader } from './DetailHeader';
+import { TaskUsageSection } from '../../../shared/usage/TaskUsage';
 import { confirmExternalEdit } from '../api/edit';
 import './detail.css';
 import './epic-heading.css';
@@ -168,6 +169,7 @@ export function TaskDetailView({
             onRetry={onRetryEpics}
             onRetryDocument={onRetryEpicDocument}
             scrollParent={tab === id ? scroller : null}
+            active={tab === id}
             renderEpicLabel={renderEpicLabel}
             onOpenEpic={onOpenEpic}
           />
@@ -185,15 +187,23 @@ export function TaskDetailView({
         );
       case 'history':
         return (
-          <DetailSectionView snapshot={history} onRetry={() => onRetryHistory?.()}>
-            {(data) => (
-              <HistoryTimeline
-                events={data.items}
-                resolveAttachment={attachmentUrl}
-                resolveImage={(src) => resolveHistoryImage(projectId, src)}
-              />
-            )}
-          </DetailSectionView>
+          <>
+            <TaskUsageSection
+              projectId={projectId}
+              taskId={task.id}
+              active={tab === id}
+              refreshKey={(history.data ?? history.partial)?.items.length}
+            />
+            <DetailSectionView snapshot={history} onRetry={() => onRetryHistory?.()}>
+              {(data) => (
+                <HistoryTimeline
+                  events={data.items}
+                  resolveAttachment={attachmentUrl}
+                  resolveImage={(src) => resolveHistoryImage(projectId, src)}
+                />
+              )}
+            </DetailSectionView>
+          </>
         );
       case 'acceptance':
         return (

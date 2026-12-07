@@ -35,7 +35,7 @@ Select a task to open its details on the right. The tabs show:
 | **Description** | The task's body. |
 | **Conditions** | The task's own acceptance conditions and its progress. |
 | **Results** | What an agent delivered for you to look at, newest first. See [Read a result](#read-a-result). |
-| **History** | What happened, newest first, each entry with its time and reason. |
+| **History** | What happened, newest first, each entry with its time and reason. Above the list, the card's token usage; see [Read the usage](#read-the-usage). |
 | **Epic** | The details of the epic the task belongs to, if any. |
 
 ![Task details panel with the Conditions tab showing the task's acceptance conditions](../../images/guide/card-detail.png){.screenshot}
@@ -123,6 +123,18 @@ AI-owned tasks in Doing show one of three states: **Idle**, **Running**, or **Pa
 Moving a task into Doing or out of Doing resets its state to Idle; reordering inside Doing keeps it. Moving a task keeps its open questions. Every change and its reason stay in the history.
 
 An AI card moves to Done by itself when the results it planned have been delivered: it needs at least one acceptance condition and one planned result, and the agent records a final result when it has verified the conditions (see [When a card is done](../delegate/agents#when-a-card-is-done)).
+
+### Read the usage {#read-the-usage}
+
+The top of the **History** tab shows how many tokens the card's runs used, and the cost when the provider reported one. It is for looking back, not a progress measure, so it stays small.
+
+- **Total** gives the token total in a short form (for example `12.3K tokens`) with the cost next to it, and below it the split into input, output, cache read, and cache write.
+- **Per run** opens the list of runs, newest first: the run number, when it started, and what it used.
+- **Not recorded** means the provider reported nothing for that run. It does not mean the run used nothing. When some runs of a card are not recorded, the total says how many, and it counts only the runs that were recorded.
+- A cost appears only when the provider reports one. Agent Board never estimates a cost from the tokens. A cost in a unit that is not a currency code, such as `credits`, is written with that unit.
+- A card that has never run shows no usage.
+
+The line that starts each run in the execution log shows the same figures (see [Watch a run](#watch-a-run)). While a run is going, the line shows its usage once the provider has reported some. A run that ended without a report reads **Not recorded**. For an epic, see [Epic usage](./epics#epic-usage).
 
 ## Watch a run {#watch-a-run}
 

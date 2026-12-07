@@ -1,8 +1,10 @@
 //! Keeping the usage of attempts in `attempt_usage`, and reading it back by owner.
 
+use std::collections::HashMap;
+
 use rusqlite::{OptionalExtension, params};
 
-use super::{AttemptUsage, Cost, RunUsage, Tokens};
+use super::{AttemptUsage, Cost, RunUsage, Tokens, UsageTotal};
 use crate::system::{runs::RunOwner, store::RuntimeError, store::RuntimeStore};
 
 fn as_i64(n: u64) -> i64 {
@@ -139,5 +141,67 @@ impl RuntimeStore {
             Some(run) => self.owner_usage(project_id, &RunOwner::Epic(run.run_key)),
             None => Ok(Vec::new()),
         }
+    }
+}
+
+impl RuntimeStore {
+    /// The usage of one run (work item), added up over its attempts.
+    pub fn work_usage(&self, work_id: i64) -> Result<UsageTotal, RuntimeError> {
+        self.read(|conn| {
+            let mut statement = conn.prepare(&format!(
+                "SELECT u.attempt_id IS NOT NULL, {USAGE_COLUMNS}
+                 FROM sessions s
+                 JOIN attempts a ON a.session_id = s.id
+                 LEFT JOIN attempt_usage u ON u.attempt_id = a.id
+                 WHERE s.work_id = ?1"
+            ))?;
+            let rows = statement.query_map([work_id], |row| {
+                let recorded: bool = row.get(0)?;
+                Ok(if recorded {
+                    Some(read_usage(row, 1)?)
+                } else {
+                    None
+                })
+            })?;
+            let mut sum = UsageTotal::default();
+            for usage in rows {
+                sum.add(usage?.as_ref());
+            }
+            Ok(sum)
+        })
+    }
+
+    /// The usage of every card of a project that has run, added up over all its runs, from one
+    /// query. A card that never ran has no entry. Epic and request runs are not included.
+    pub fn project_card_usage(
+        &self,
+        project_id: &str,
+    ) -> Result<HashMap<i64, UsageTotal>, RuntimeError> {
+        self.read(|conn| {
+            let mut statement = conn.prepare(&format!(
+                "SELECT b.task_id, u.attempt_id IS NOT NULL, {USAGE_COLUMNS}
+                 FROM board_runs b
+                 JOIN sessions s ON s.work_id = b.work_id
+                 JOIN attempts a ON a.session_id = s.id
+                 LEFT JOIN attempt_usage u ON u.attempt_id = a.id
+                 WHERE b.project_id = ?1 AND b.task_id > 0
+                 ORDER BY b.task_id, b.work_id, s.id, a.epoch, a.id"
+            ))?;
+            let rows = statement.query_map([project_id], |row| {
+                let recorded: bool = row.get(1)?;
+                let usage = if recorded {
+                    Some(read_usage(row, 2)?)
+                } else {
+                    None
+                };
+                Ok((row.get::<_, i64>(0)?, usage))
+            })?;
+            let mut cards: HashMap<i64, UsageTotal> = HashMap::new();
+            for row in rows {
+                let (task, usage) = row?;
+                cards.entry(task).or_default().add(usage.as_ref());
+            }
+            Ok(cards)
+        })
     }
 }

@@ -292,6 +292,9 @@ fn follow(store: &RuntimeStore, work: WorkId, mut tail: Follower, after: Option<
             return;
         }
     }
-    let end = serde_json::json!({ "exitCode": state.exit_code, "endedAt": state.ended_at });
+    let mut end = serde_json::json!({ "exitCode": state.exit_code, "endedAt": state.ended_at });
+    if let Some(usage) = card::run_usage(store, work.0) {
+        end["usage"] = usage;
+    }
     send(tx, "end", None, &end);
 }

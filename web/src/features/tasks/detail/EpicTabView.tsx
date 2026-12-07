@@ -6,6 +6,7 @@ import { DetailAttachments } from './DetailAttachments';
 import { DetailSectionView } from './DetailSection';
 import { DocumentBlocks } from './BodyDocumentView';
 import { EpicTabHeading } from './EpicTabHeading';
+import { EpicUsageSection } from '../../../shared/usage/EpicUsage';
 import { Button } from '@/shared/ui/button';
 import { Spinner } from '@/shared/ui/spinner/Spinner';
 
@@ -24,6 +25,7 @@ export function EpicTabView({
   onRetry,
   onRetryDocument,
   scrollParent = null,
+  active = true,
   renderEpicLabel,
   onOpenEpic,
 }: {
@@ -37,6 +39,8 @@ export function EpicTabView({
   /** Reads the epic's document again. */
   onRetryDocument?: () => void;
   scrollParent?: HTMLElement | null;
+  /** The tab is shown: the epic's usage is read only then. */
+  active?: boolean;
   /** Draws the epic label of the heading. The heading shows only with this and `onOpenEpic`. */
   renderEpicLabel?: (epic: EpicRef) => ReactNode;
   /** Opens the epic's preview dialog. */
@@ -75,6 +79,7 @@ export function EpicTabView({
           onOpen={() => onOpenEpic(epic.id)}
         />
       )}
+      <EpicUsageSection projectId={projectId} epicId={epic.id} active={active} />
       <DetailSectionView snapshot={document} onRetry={() => onRetryDocument?.()}>
         {(data, arriving) => (
           <>
