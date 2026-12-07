@@ -122,7 +122,8 @@ export function useBoardRun(
 
 /**
  * The run of the card's epic, read once; `null` for a card outside an epic or until it loads.
- * `status` is `ready` at once for a card outside an epic.
+ * `status` is `ready` at once for a card outside an epic. `answered` says the run shown is this
+ * read's (or a start's) answer, not the seed, which may be from a Detail read earlier.
  */
 export function useCardEpicRun(
   projectId: string | null,
@@ -150,8 +151,9 @@ export function useCardEpicRun(
     };
   }, [enabled, key, projectId, epicId]);
   const set = useCallback((run: EpicRun) => setEpicRun({ key, run }), [key]);
-  const current = epicRun?.key === key ? epicRun : seeded ? { key, run: seed } : null;
+  const answered = epicRun?.key === key;
+  const current = answered ? epicRun : seeded ? { key, run: seed } : null;
   const status: ReadStatus =
     epicId === null ? 'ready' : current === null ? 'loading' : current.run ? 'ready' : 'failed';
-  return [current?.run ?? null, set, status] as const;
+  return [current?.run ?? null, set, status, answered] as const;
 }

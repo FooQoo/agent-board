@@ -8,6 +8,7 @@ import { type EpicRun, cannotStart, runNote, startRun } from './epicRun';
 import { isOpenEndedEpic } from '../../shared/model/openEndedEpic';
 import { EpicRunLog } from './log/EpicRunLog';
 import { useOpenRunLog } from '@/shared/lib/run-log/openRunLog';
+import { RunLoadingButton } from './RunLoadingButton';
 import { RunTaskLog } from './RunTaskLog';
 import { type BoardRun, hasCardRun, isRunActive, neverRan, startBoardRun } from './runApi';
 import { type RunSeed, useAgentHasTool, useBoardRun, useCardEpicRun } from './useRunTaskReads';
@@ -98,7 +99,7 @@ export function RunTaskButton({
   // A card of an open-ended epic (BUG, ENHANCEMENT) runs on its own, as a card outside an epic
   // does, even when its epic has run as a whole: the button and the log are the card's.
   const epicId = task.epic && !isOpenEndedEpic(task.epic.id) ? task.epic.id : null;
-  const [epicRun, setEpicRun, epicStatus] = useCardEpicRun(
+  const [epicRun, setEpicRun, epicStatus, epicAnswered] = useCardEpicRun(
     projectId,
     epicId,
     readsEnabled,
@@ -123,22 +124,10 @@ export function RunTaskButton({
   // A done card shows only its execution log, and only when the card or its epic has a run.
   if (done && !hasEpicLog && !hasCardLog) return null;
 
-  // Until what decides the button is read, a disabled placeholder holds its place and size, so the
-  // header does not move when the button settles.
+  // Until what decides the button is read, a disabled placeholder holds its place and size.
+  const placeholder = <RunLoadingButton className={className} />;
   if (!done && (hasTool === null || runStatus === 'loading' || epicStatus === 'loading')) {
-    return (
-      <Button
-        type="button"
-        size="s"
-        variant="outline"
-        className={className}
-        data-run-loading=""
-        busy
-        onPointerDown={(event) => event.stopPropagation()}
-      >
-        {t('runLog.loadingRun')}
-      </Button>
-    );
+    return placeholder;
   }
 
   // A card that waits for its turn still opens its log, where it can run out of order.
@@ -146,6 +135,12 @@ export function RunTaskButton({
   const active = !done && isRunActive(run.state);
   // A card of a never-run epic that the board runs alone (`mv <id> todo --force`) keeps its own log.
   const ownLog = alone || (active && epicId !== null && epicRun !== null && !epicRun.hasRun);
+  // Any card of an epic that never ran starts the whole epic: the one way to start an epic's run.
+  const runEpic =
+    !done && epicId !== null && !ownLog && epicRun !== null && isCardOfIdleEpic(epicRun, task.id);
+  // The seed can be a Detail read before the epic started, so the button that starts the epic waits
+  // for the epic's own read: it never shows for a moment and then gives way to the log.
+  if (runEpic && !epicAnswered) return placeholder;
   // A card outside an epic that never ran starts at once; one whose run was not read, or that has
   // a log, a session to resume, or a turn to wait for, opens its log instead.
   const runNow =
@@ -185,9 +180,6 @@ export function RunTaskButton({
     : epicId !== null && !ownLog && epicRun !== null
       ? epicId
       : undefined;
-  // Any card of an epic that never ran starts the whole epic: the one way to start an epic's run.
-  const runEpic =
-    !done && epicId !== null && !ownLog && epicRun !== null && isCardOfIdleEpic(epicRun, task.id);
   const blocked = runEpic && cannotStart(epicRun);
   const note = done
     ? null
