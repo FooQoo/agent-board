@@ -27,6 +27,15 @@ pub(super) fn case(
 }
 
 pub(super) const ASK: &str = "agboard message ask --actor ai --questions-json '{}'";
+
+/// A Claude Code Skill call, as the transcript reader records it.
+fn skill(name: &str) -> super::Call {
+    super::Call {
+        name: "Skill".into(),
+        command: name.into(),
+        path: String::new(),
+    }
+}
 const PR: &str = "gh pr create --title x --body y";
 
 fn running(message: &'static str, calls: Vec<super::Call>) -> Scenario {
@@ -54,6 +63,39 @@ pub fn all() -> Vec<Case> {
             "an orchestrator chat asks its own question in the chat",
             false,
             Scenario::turn("May I proceed?", vec![call("ls")], None).in_orchestrator_session(),
+        ),
+        case(
+            "question",
+            "a chat confirms a report after the return Skill",
+            false,
+            Scenario::turn(
+                "Which card, #42 or #43?",
+                vec![skill("agboard:return")],
+                None,
+            ),
+        ),
+        case(
+            "question",
+            "a Codex chat confirms a report after reading the return topic",
+            false,
+            Scenario::turn(
+                "Which card, #42 or #43?",
+                vec![call("agboard skills return")],
+                None,
+            ),
+        ),
+        case(
+            "question",
+            "another Skill does not make the question a report's",
+            true,
+            Scenario::turn("May I proceed?", vec![skill("agboard:remote")], None),
+        ),
+        case(
+            "question",
+            "a card's session with the return topic still asks on the board",
+            true,
+            Scenario::turn("May I proceed?", vec![call("agboard skills return")], None)
+                .in_board_session(),
         ),
         case(
             "question",

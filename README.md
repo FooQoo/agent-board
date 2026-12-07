@@ -69,7 +69,7 @@ Agent Board has two main screens: the board and Messages. Watch the work on the 
 - **Check from anywhere.** Away from your desk, open the board and Messages on your phone or tablet with remote access, watch the work, and answer the agent. [Remote access](https://fooqoo.github.io/agent-board/guide/watch/remote-access)
 - **Project docs.** Open the design notes and specs in your project's `docs/` folder right from the board. [Project docs](https://fooqoo.github.io/agent-board/guide/watch/docs)
 
-You can also manage the board from a chat you opened yourself: the `/orchestrate` skill asks you to approve that chat, and once you do, it can run, stop, assign, and send cards for you. The `agboard` command is what the agent and your scripts use. Plans and results are Markdown files on your machine (`EPIC.md` and `TASK.md`), with acceptance conditions and history in the frontmatter.
+You can also manage the board from a chat you opened yourself: the `/orchestrate` skill asks you to approve that chat, and once you do, it can run, stop, assign, and send cards for you. Work you did in an ordinary chat goes onto its card with one sentence, such as "return this to #42". The `agboard` command is what the agent and your scripts use. Plans and results are Markdown files on your machine (`EPIC.md` and `TASK.md`), with acceptance conditions and history in the frontmatter.
 
 See the [usage guide](https://fooqoo.github.io/agent-board/guide/) for editing, attachments, archiving, and settings.
 

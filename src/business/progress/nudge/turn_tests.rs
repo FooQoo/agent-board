@@ -86,3 +86,19 @@ fn codex_rollouts_are_scanned_by_turn_id() {
     assert!(first.calls[0].command.contains("message ask"));
     assert_eq!(first.last_text.as_deref(), Some("Which one?"));
 }
+
+#[test]
+fn a_claude_skill_call_is_recorded_with_its_skill_name() {
+    let skill = serde_json::json!({"type":"assistant","message":{"content":[{"type":"tool_use","name":"Skill","input":{"skill":"agboard:return"}}]}}).to_string();
+    let t = read(
+        &[
+            user("return this to #42"),
+            skill,
+            assistant_text("Which card?"),
+        ],
+        None,
+    );
+    assert_eq!(t.calls.len(), 1);
+    assert_eq!(t.calls[0].name, "Skill");
+    assert_eq!(t.calls[0].command, "agboard:return");
+}

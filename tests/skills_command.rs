@@ -142,3 +142,28 @@ fn the_task_template_still_parses_as_new_task_input() {
     assert!(parse_task(block, ParseMode::NewInput).defects().is_empty());
     assert!(block.contains("## Verification results"));
 }
+
+#[test]
+fn the_return_topic_saves_one_report_and_goes_back_to_the_chat() {
+    let (code, out, untouched) = skills(&["return"]);
+    assert_eq!(code, 0);
+    assert!(untouched);
+    assert!(out.starts_with("# Return the work of this chat to a card\n"));
+    for needed in [
+        // A passing mention of a card saves nothing.
+        "A card number alone is not such a request",
+        // Confirmations stay in the chat.
+        "do not use `message ask` for this",
+        "result return <id>",
+        "--no-wait --json",
+        "approval_requested",
+        "Nothing is written before the user approves it",
+        // The answer names the card and says when it did not complete.
+        "the card is not complete",
+        // The report ends, and nothing is sent later.
+        "The next request of the user is ordinary chat work again",
+        "never run the return again later on your own",
+    ] {
+        assert!(out.contains(needed), "the return topic omits {needed}");
+    }
+}

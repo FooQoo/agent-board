@@ -181,3 +181,32 @@ fn the_orchestrate_skill_asks_for_approval_and_never_approves_or_changes_setting
         );
     }
 }
+
+#[test]
+fn the_return_skill_is_a_thin_entry_that_natural_language_selects() {
+    let skill = std::fs::read_to_string(repo("plugins/agboard/skills/return/SKILL.md")).unwrap();
+    let (frontmatter, body) = skill
+        .strip_prefix("---\n")
+        .and_then(|rest| rest.split_once("\n---\n"))
+        .expect("SKILL.md has frontmatter");
+    assert!(frontmatter.starts_with("name: return\n"));
+    assert!(frontmatter.contains("\nallowed-tools: Bash(agboard *)"));
+    // The description is what makes an agent choose the Skill from the user's own words.
+    for phrase in [
+        "return this to #42",
+        "この結果を #42 に戻して",
+        "/return",
+        "$return",
+    ] {
+        assert!(
+            frontmatter.contains(phrase),
+            "the description omits {phrase}"
+        );
+    }
+    assert!(body.lines().any(|line| line == "!`agboard skills return`"));
+    assert!(body.contains("run `agboard skills return` and follow its output"));
+    assert!(
+        body.len() < 400,
+        "the entry holds instructions; they belong in the binary"
+    );
+}

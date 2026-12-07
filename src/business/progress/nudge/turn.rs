@@ -145,8 +145,10 @@ fn calls_of(entry: &Value, out: &mut Vec<Call>) {
             for block in blocks.iter().filter(|b| b["type"] == "tool_use") {
                 out.push(Call {
                     name: block["name"].as_str().unwrap_or_default().to_string(),
+                    // A Skill call has no command; its skill name stands in for one.
                     command: block["input"]["command"]
                         .as_str()
+                        .or(block["input"]["skill"].as_str())
                         .unwrap_or_default()
                         .to_string(),
                     path: block["input"]["file_path"]
