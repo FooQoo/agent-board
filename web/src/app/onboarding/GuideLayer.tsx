@@ -6,19 +6,20 @@
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ProjectId } from '../../shared/model/types';
-import { TaskCard } from '../../features/tasks/card/TaskCard';
-import { DecisionAnswerButton } from '../../features/messages/answer/DecisionAnswerButton';
-import type { PhoneGuideLink } from '../../features/onboarding/model/phoneGuideLink';
+import { TaskCard } from '@/features/tasks';
+import { DecisionAnswerButton, AskAiDialog } from '@/features/messages';
+import type { PhoneGuideLink } from '@/features/onboarding';
 import { MonitorTask } from '../../pages/monitor/components/MonitorTask';
 import '../../pages/monitor/monitor-screen.css';
-import { OnboardingComplete } from '../../features/onboarding/ui/OnboardingComplete';
-import { OnboardingGuidePanel } from '../../features/onboarding/ui/OnboardingGuidePanel';
-import { OnboardingStage } from '../../features/onboarding/ui/OnboardingStage';
-import { OnboardingWelcome } from '../../features/onboarding/ui/OnboardingWelcome';
+import {
+  OnboardingComplete,
+  OnboardingGuidePanel,
+  OnboardingStage,
+  OnboardingWelcome,
+} from '@/features/onboarding';
 import type { SpotlightRect } from '../../shared/ui/spotlight/Spotlight';
 import '../../shared/i18n/onboarding-strings';
-import { AskAiDialog } from '../../features/messages/ask/AskAiDialog';
-import { EpicLabel } from '../../features/epics/label/EpicLabel';
+import { EpicLabel } from '@/features/epics';
 import type { EpicRef } from '../../shared/model/types';
 import { focusColumn, sampleTargetCards, sampleRequest } from './guideSamples';
 import type { GuidePhase } from './guideTiming';

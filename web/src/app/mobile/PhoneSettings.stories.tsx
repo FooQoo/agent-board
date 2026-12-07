@@ -6,8 +6,8 @@ import { onTutorialRequest } from '../onboarding/tutorialRequest';
 import {
   requestNotificationDialog,
   onNotificationDialogRequest,
-} from '../../features/notifications/settings/events';
-import { NotificationEntryRow } from '../../features/notifications/settings/ui/NotificationEntryRow';
+  NotificationEntryRow,
+} from '@/features/notifications';
 import { PhoneSettings } from './PhoneSettings';
 
 const meta = {

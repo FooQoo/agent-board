@@ -1,12 +1,10 @@
 import { LayersIcon } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { ProjectResourceResult } from '../../../features/projects/model/projectResource';
+import type { ProjectResourceResult } from '@/features/projects';
 import type { Epic, EpicTaskCounts as Counts } from '../../../shared/model/types';
-import { EpicBadge } from '../../../features/epics/label/EpicBadge';
+import { EpicBadge, EpicTaskCounts, EpicCompleteMark } from '@/features/epics';
 import { ListPane } from '../../../shared/ui/list-pane/ListPane';
-import { EpicTaskCounts } from '../../../features/epics/summary/EpicTaskCounts';
-import { EpicCompleteMark } from '../../../features/epics/summary/EpicCompleteMark';
 import { RowButton } from '@/shared/ui/row-button';
 import '../epics.css';
 

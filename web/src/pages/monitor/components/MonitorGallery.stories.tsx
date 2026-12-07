@@ -4,11 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { expect, within } from 'storybook/test';
 import { makeMonitorTask, makeProject, makeTask } from '../../../../.storybook/support/fixtures';
 import type { Message } from '../../../shared/data/api/contracts';
-import {
-  SAMPLE_PROJECT,
-  sampleMessages,
-  sampleMessagesApi,
-} from '../../../features/messages/center/messageSamples';
+import { SAMPLE_PROJECT, sampleMessages, sampleMessagesApi } from '@/features/messages';
 import { MonitorView } from '../View';
 import type { MonitorViewProps } from '../contracts';
 import { withMonitorFixtureData } from '../fixture-provider';

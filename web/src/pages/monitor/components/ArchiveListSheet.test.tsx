@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../../../shared/i18n';
-import type { ArchiveResponse, ArchivedTask } from '../../../features/tasks/api/read';
+import type { ArchiveResponse, ArchivedTask } from '@/features/tasks';
 import { ArchiveListSheet } from './ArchiveListSheet';
 import { PhoneNavBar } from './PhoneNavBar';
 

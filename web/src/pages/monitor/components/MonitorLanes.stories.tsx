@@ -5,12 +5,12 @@ import {
   SAMPLE_PROJECT,
   sampleMessages,
   sampleMessagesApi,
-} from '../../../features/messages/center/messageSamples';
-import { firstQuestionOfTask } from '../../../features/messages/center/model/messages';
+  firstQuestionOfTask,
+} from '@/features/messages';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import type { ColumnName } from '../../../shared/model/types';
-import type { ArchivedTask } from '../../../features/tasks/api/read';
+import type { ArchivedTask } from '@/features/tasks';
 import type { MonitorTask } from '../contracts';
 import type { LaneItems } from './MonitorLanes';
 import type { LanePending } from './MonitorLaneDialogs';

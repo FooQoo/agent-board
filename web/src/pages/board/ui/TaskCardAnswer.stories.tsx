@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, within } from 'storybook/test';
 import { makeTask } from '../../../../.storybook/support/fixtures';
-import { TaskCardView } from '../../../features/tasks/card/TaskCard';
+import { TaskCardView } from '@/features/tasks';
 import { CardAnswerSlot } from './CardAnswerSlot';
 
 // The answer button belongs to the message screens, so the card stories that show it sit with the

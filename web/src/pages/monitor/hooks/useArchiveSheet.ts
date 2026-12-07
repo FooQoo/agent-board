@@ -3,7 +3,7 @@ import type { ProjectId } from '../../../shared/model/types';
 import type { ArchiveSheetData } from '../components/ArchiveListSheet';
 import type { MonitorWrites } from '../contracts';
 import { useWrite } from '../../../shared/data/react/use-write';
-import { useArchivePages } from '../../../features/tasks/model/useArchivePages';
+import { useArchivePages } from '@/features/tasks';
 
 /**
  * What the phone's archive list needs: the archive is read a page at a time each time the list

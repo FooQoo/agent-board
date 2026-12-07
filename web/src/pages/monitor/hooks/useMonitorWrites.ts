@@ -1,9 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import type { ProjectId, TaskSummary } from '../../../shared/model/types';
-import { moveFailureNotice } from '../../../features/tasks/api/lifecycle';
-import { useBacklogMove } from '../../../features/backlog/useBacklogMove';
-import { useBacklogSend } from '../../../features/backlog/useBacklogSend';
-import { useLaneWrites } from './useLaneWrites';
+import { moveFailureNotice } from '@/features/tasks';
+import { useBacklogMove, useBacklogSend } from '@/features/backlog';
+import { useLaneWrites } from '@/features/tasks';
 
 type LaneWritesInput = Parameters<typeof useLaneWrites>[0];
 

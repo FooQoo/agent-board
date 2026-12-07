@@ -1,4 +1,4 @@
-import type { BacklogTarget } from '../features/backlog/send';
+import type { BacklogTarget } from '@/features/backlog';
 import type { Dispatch, Ref, RefCallback } from 'react';
 import type { UseBoardResult } from '../pages/board/model/useBoard';
 import type {
@@ -10,18 +10,16 @@ import type {
   ColumnName,
 } from '../shared/model/types';
 import type { BoardView } from './data/assemble';
-import type { ArchivePages } from '../features/tasks/model/useArchivePages';
+import type { ArchivePages, ActionDialogData, ArchivedTask } from '@/features/tasks';
 import type { SessionAction, SessionState } from './model/projectSession';
 import type { OperationControls } from '../shared/model/operations';
 import type { ViewMode } from '../shared/ui/app-header/Header';
 import type { StatusBarProps } from '../shared/ui/status-bar/StatusBar';
 import type { BoardMessageKind } from '../pages/board/ui/BoardMessage';
-import type { UseProjectsResult } from '../features/projects/model/useProjects';
+import type { UseProjectsResult } from '@/features/projects';
 import type { MessagesController } from './model/useMessagesController';
-import type { ActionDialogData } from '../features/tasks/model/actionData';
 import type { ResultLinkTarget } from '../shared/lib/result-link/resultLink';
-import type { ArchivedTask } from '../features/tasks/api/read';
-import type { EpicApi } from '../features/epics/editor/epicApi';
+import type { EpicApi } from '@/features/epics';
 
 export type AppInitial = { select?: number; confirm?: boolean; deleteFail?: boolean };
 
@@ -75,9 +73,7 @@ export interface AppControllerModel {
   startDrag: (clientX: number) => void;
   moveDrag: (clientX: number) => void;
   endDrag: () => void;
-  archiveLifecycle: ReturnType<
-    typeof import('../features/tasks/model/useTaskLifecycle').useTaskLifecycle
-  >;
+  archiveLifecycle: ReturnType<typeof import('@/features/tasks').useTaskLifecycle>;
   openDialog: (dialog: DialogAction) => void;
   refreshProject: (projectId: ProjectId) => void;
   /** The task with its Detail read fresh, for an editor; `null` when the Detail cannot be read. */

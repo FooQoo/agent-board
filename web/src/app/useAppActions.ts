@@ -4,14 +4,10 @@ import { openWhenLoaded } from './openWhenLoaded';
 import type { AppControllerModel, AppWorkspaceActions } from './contracts';
 import { moveTask } from './api';
 import { useDialogSubmit, useReorder } from './useBoardWrites';
-import { moveFailureNotice } from '../features/tasks/api/lifecycle';
-import { useEpicWrites } from '../features/epics/editor/epicApi';
-import { archiveDone } from '../features/tasks/api/lifecycle';
-import { useArchiveSelected } from '../features/tasks/archive/useArchiveSelected';
+import { moveFailureNotice, archiveDone, useArchiveSelected, useLaneMove } from '@/features/tasks';
+import { useEpicWrites } from '@/features/epics';
 import type { ColumnName, ProjectId } from '../shared/model/types';
-import { useLaneMove } from '../features/tasks/useLaneMove';
-import { useBacklogMove } from '../features/backlog/useBacklogMove';
-import { useBacklogSend } from '../features/backlog/useBacklogSend';
+import { useBacklogMove, useBacklogSend } from '@/features/backlog';
 import { isProjectId } from './model/projectSession';
 
 export function useAppActions(model: AppControllerModel) {

@@ -1,19 +1,15 @@
 import type { Epic, ProjectId, Task, TaskSummary, DialogAction } from '../../shared/model/types';
 import type { ChangeSubscription } from '../../shared/ui/editor/useFollowLatest';
-import type { ActionDialogData } from '../../features/tasks/model/actionData';
-import { AskAiDialog } from '../../features/messages/ask/AskAiDialog';
-import { loadQuestionText } from '../../features/messages/ask/loadQuestion';
+import type { ActionDialogData } from '@/features/tasks';
+import { AskAiDialog, loadQuestionText } from '@/features/messages';
 import { loadAgents } from '../../shared/model/agents';
-import { EditDialog } from '../../features/tasks/editor/EditDialog';
+import { EditDialog, TaskProgressRow } from '@/features/tasks';
 import { TaskPreviewDialog } from './TaskPreviewDialog';
-import { EpicDialog, type EpicApi } from '../../features/epics/editor/EpicDialog';
-import { TaskProgressRow } from '../../features/tasks/card/TaskProgressRow';
-import { epicInk } from '../../features/epics/model/epic';
-import type { ProgressTaskRenderer } from '../../features/epics/editor/EpicProgressList';
+import { EpicDialog, type EpicApi, epicInk } from '@/features/epics';
+import type { ProgressTaskRenderer } from '@/features/epics';
 import type { EpicRef } from '../../shared/model/types';
 import type { RenderPlanField } from '../../shared/ui/editor/planField';
-import { EpicPlan } from '../../features/versions/ui/EpicPlan';
-import { TaskPlanField } from '../../features/versions/ui/TaskPlanField';
+import { EpicPlan, TaskPlanField } from '@/features/versions';
 
 export type { DialogAction };
 

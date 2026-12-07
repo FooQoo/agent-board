@@ -1,7 +1,10 @@
-import { useVersionFilter } from '../features/versions/model/useVersionFilter';
-import { filterByVersion } from '../features/versions/model/versionFilter';
-import { HeaderReleaseVersion } from '../features/versions/ui/HeaderReleaseVersion';
-import { VersionTag, showsVersionTag } from '../features/versions/ui/VersionTag';
+import {
+  useVersionFilter,
+  filterByVersion,
+  HeaderReleaseVersion,
+  VersionTag,
+  showsVersionTag,
+} from '@/features/versions';
 import type { TaskSummary } from '../shared/model/types';
 import type { AppControllerModel } from './contracts';
 import { isProjectId } from './model/projectSession';

@@ -1,7 +1,7 @@
 import { ArchiveIcon } from 'lucide-react';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { ArchiveResponse } from '../../../features/tasks/api/read';
+import type { ArchiveResponse } from '@/features/tasks';
 import { Button } from '@/shared/ui/button';
 import { Surface } from '../../../shared/ui/surface/Surface';
 import { ArchiveListFooter } from '../../../shared/ui/list-footer/ArchiveListFooter';

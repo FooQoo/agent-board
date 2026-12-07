@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { makeMonitorTask, makeProject, makeTask } from '../../../../.storybook/support/fixtures';
-import type { Lanes } from '../model/overlay';
+import type { Lanes } from './overlay';
 import { useLaneOverlay } from './useLaneOverlay';
 
 const project = makeProject({});

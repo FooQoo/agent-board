@@ -1,10 +1,8 @@
-import { AcceptanceTabView } from '../../../features/tasks/detail/AcceptanceTabView';
-import { HistoryTimeline } from '../../../features/tasks/history/HistoryTimeline';
+import { AcceptanceTabView, HistoryTimeline, ResultsTab } from '@/features/tasks';
 import type { Problem } from '../../../shared/model/types';
 import { resolveHistoryImage } from '../../../shared/model/messageAttachment';
 import { useTaskDetail } from '../../../shared/data/react';
 import { useWrite } from '../../../shared/data/react/use-write';
-import { ResultsTab } from '../../../features/tasks/results/ResultsTab';
 import type { MonitorReadResolvers, MonitorTask } from '../contracts';
 import { attachmentResolver } from './attachment-resolver';
 import { MonitorDocument } from './MonitorDocument';

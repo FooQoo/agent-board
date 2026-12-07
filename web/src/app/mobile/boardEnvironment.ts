@@ -1,16 +1,10 @@
 import type { ProjectId } from '../../shared/model/types';
 import { projectPath } from '../../shared/api/http';
 import type { MonitorEnvironment } from '../../pages/monitor/MonitorProject';
-import { messagesApi } from '../../features/messages/center/api';
-import { setAcceptance } from '../../features/tasks/api/edit';
+import { messagesApi } from '@/features/messages';
+import { setAcceptance, archiveDone, archiveTask, moveTask, restoreTask } from '@/features/tasks';
 import type { PreferencesEndpoint } from '../../shared/preferences';
 import { phoneSettingsSlot } from './phoneSettingsSlot';
-import {
-  archiveDone,
-  archiveTask,
-  moveTask,
-  restoreTask,
-} from '../../features/tasks/api/lifecycle';
 
 const taskUrl = (projectId: ProjectId, taskId: number) =>
   `${projectPath(projectId)}/tasks/${taskId}`;

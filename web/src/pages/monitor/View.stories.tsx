@@ -1,16 +1,15 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { type ReactNode, useLayoutEffect, useMemo, useState } from 'react';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
-import { SAMPLE_PROJECT, sampleMessagesApi } from '../../features/messages/center/messageSamples';
+import { SAMPLE_PROJECT, sampleMessagesApi } from '@/features/messages';
 import type { Message } from '../../shared/data/api/contracts';
 import { unconnectedMonitorReadResolvers } from './contracts';
 import { withMonitorFixtureData } from './fixture-provider';
 import { MonitorProject } from './MonitorProject';
 import { createMonitorFixture, createMonitorFixtureProps } from './mock';
 import { createMonitorFixtureAdapter } from './mock-adapter';
-import { ProjectSwitcher } from '../../features/projects/switcher/ProjectSwitcher';
-import { type ProjectMode, SPARRING } from '../../features/project-mode/model';
-import { ModeIndicatorView } from '../../features/project-mode/ui/ModeIndicator';
+import { ProjectSwitcher } from '@/features/projects';
+import { type ProjectMode, SPARRING, ModeIndicatorView } from '@/features/project-mode';
 import { MonitorView } from './View';
 
 const meta = {
