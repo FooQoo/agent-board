@@ -85,8 +85,10 @@ describe('touch screens', () => {
     expect(rule(ui, ':root')).toMatch(/--btn-s-h:\s*30px/);
   });
 
-  it('keeps double-tap zoom off and controls from being selected by a long press', () => {
-    expect(app).toMatch(/\nhtml \{\s*touch-action:\s*manipulation/);
+  it('keeps the page from zooming and controls from being selected by a long press', () => {
+    expect(app).toMatch(/\nhtml \{\s*touch-action:\s*pan-x pan-y;/);
+    // A text field under 16px must not zoom the page in when it gets the focus.
+    expect(read('index.html')).toMatch(/name="viewport"[^>]*maximum-scale=1, user-scalable=no/);
     expect(rule(app, 'button')).toMatch(/user-select:\s*none/);
     expect(rule(app, 'button')).toMatch(/-webkit-touch-callout:\s*none/);
   });

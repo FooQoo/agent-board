@@ -7,6 +7,7 @@ import { readMockInitial } from '../development/mock';
 import { initializeTheme } from '../../shared/theme';
 import { watchKeyboardInset } from '../../shared/viewport/keyboardInset';
 import { watchStableHeight } from '../../shared/viewport/stableHeight';
+import { blockPageZoom } from '../../shared/viewport/blockPageZoom';
 import { syncPreferences } from '../../shared/preferences';
 import { readToken } from '../../shared/api/http';
 import '../../shared/styles/tokens.css';
@@ -19,6 +20,7 @@ import '../../shared/styles/theme.css';
 initializeTheme();
 watchStableHeight();
 watchKeyboardInset();
+blockPageZoom();
 // The sample-data mode and the demo have no server to keep the language and theme: they stay in
 // the browser. Otherwise the browser copy painted the first screen, and the board's saved value
 // replaces it when it differs.
