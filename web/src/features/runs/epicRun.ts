@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next';
-import { reasonOf } from './errors';
-import { getJson, projectPath, writeJson } from './http';
+import { reasonOf } from '../../shared/api/errors';
+import { getJson, projectPath, writeJson } from '../../shared/api/http';
 
 /** Why an epic's run is not going on, or cannot start; `kind` is one of the codes the server sends. */
 export interface RunStop {

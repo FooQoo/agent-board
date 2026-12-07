@@ -5,7 +5,7 @@ import type { Message } from '@/shared/data/api/contracts';
 import { Button } from '@/shared/ui/button';
 import { SpinnerIcon } from '@/shared/ui/spinner/Spinner';
 import { ArchiveListFooter, type ListFooterLabels } from '../archive/ArchiveListFooter';
-import { useLoadMoreOnSight } from '../model/useLoadMoreAtEnd';
+import { useLoadMoreOnSight } from '@/shared/lib/scroll/useLoadMoreAtEnd';
 import type { MessageKindTab } from './model/messages';
 import { canSetAside } from './model/settled';
 import { useReleaseOnOutsidePress } from '@/shared/lib/gesture/useReleaseOnOutsidePress';

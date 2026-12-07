@@ -1,5 +1,6 @@
 import type { ProjectId } from './contracts';
 import { projectPath, sendForm } from './http';
+import { postTask } from './write';
 
 /**
  * Sends a request or a note to the agents: `POST /api/projects/{id}/messages/requests` with a
@@ -7,4 +8,12 @@ import { projectPath, sendForm } from './http';
  */
 export function postMessageRequest<T>(projectId: ProjectId, form: FormData): Promise<T> {
   return sendForm<T>('POST', `${projectPath(projectId)}/messages/requests`, form);
+}
+
+/** Takes back a request that no agent has picked up yet. */
+export async function withdrawMessage(projectId: ProjectId, messageId: string) {
+  return postTask<{ request: unknown }>(
+    `${projectPath(projectId)}/messages/${encodeURIComponent(messageId)}/withdraw`,
+    {},
+  );
 }

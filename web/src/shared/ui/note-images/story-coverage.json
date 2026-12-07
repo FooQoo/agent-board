@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "owner": "U11",
+  "files": [
+    {
+      "file": "shared/ui/note-images/NoteImages.tsx",
+      "exports": [
+        {
+          "name": "NoteImages",
+          "stories": [],
+          "exclusion": "The thumbnail list under a note is drawn only inside a run log message and a request message; the RunLogView Stories (delivery stages) show it and open its picture viewer, so it has no Story of its own."
+        }
+      ]
+    }
+  ]
+}

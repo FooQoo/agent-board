@@ -1,7 +1,7 @@
 import type { ProjectId } from '@/shared/api/contracts';
 import type { Message } from '@/shared/data/api/contracts';
 import { getJson, projectPath, sendForm } from '@/shared/api/http';
-import { postMessageRequest } from '@/shared/api/messageRequest';
+import { postMessageRequest, withdrawMessage } from '@/shared/api/messageRequest';
 import { answerOrchestratorRequest } from '@/shared/api/orchestrators';
 import { postTask } from '@/shared/api/write';
 import type { EditorAttachment } from '@/shared/ui/editor/attachmentTypes';
@@ -53,11 +53,6 @@ export async function answerMessages(
     `${projectPath(projectId)}/messages/answers/multipart`,
     form,
   );
-}
-
-/** Takes back a request that no agent has picked up yet. */
-export async function withdrawMessage(projectId: ProjectId, messageId: string) {
-  return postTask<{ request: unknown }>(`${messagePath(projectId, messageId)}/withdraw`, {});
 }
 
 /** Sends the text of a request that failed to plan again, as a new request that names no card. */

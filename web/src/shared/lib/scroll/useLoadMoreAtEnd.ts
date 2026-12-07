@@ -1,7 +1,14 @@
 import { observeElementRect } from '@tanstack/react-virtual';
 import type { Rect, Virtualizer } from '@tanstack/react-virtual';
 import { type RefObject, useEffect } from 'react';
-import type { ArchivePages } from './useArchivePages';
+
+/** What a paged list gives the hooks below: whether more pages exist, and how to ask for one. */
+export interface LoadMorePages {
+  hasMore: boolean;
+  loadingMore: boolean;
+  loadMoreFailed: boolean;
+  loadMore: () => void;
+}
 
 /** What a scroller that reports no height (jsdom, a hidden box) is taken to be, so rows still draw. */
 export const FALLBACK_HEIGHT = 800;
@@ -23,7 +30,7 @@ export function observeRectWithFallback(
 export function useLoadMoreAtEnd(
   lastRenderedIndex: number | undefined,
   rowCount: number,
-  pages: Pick<ArchivePages, 'hasMore' | 'loadingMore' | 'loadMoreFailed' | 'loadMore'>,
+  pages: LoadMorePages,
 ): void {
   const { hasMore, loadingMore, loadMoreFailed, loadMore } = pages;
   useEffect(() => {
@@ -46,7 +53,7 @@ export function useLoadMoreOnSight(
   endRef: RefObject<Element | null>,
   active: boolean,
   rowCount: number,
-  pages: Pick<ArchivePages, 'hasMore' | 'loadingMore' | 'loadMoreFailed' | 'loadMore'>,
+  pages: LoadMorePages,
 ): void {
   const { hasMore, loadingMore, loadMoreFailed, loadMore } = pages;
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new row count observes the end again, as the end may have moved out of or into sight.

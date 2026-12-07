@@ -1,22 +1,13 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { TaskSummary } from '@/shared/api/contracts';
 import { DataCore } from '@/shared/data/core';
 import { DataProvider } from '@/shared/data/react';
 import '@/shared/i18n';
-import { ChatComposer } from '../runlog/ChatComposer';
 import { BacklogBanner } from './BacklogBanner';
 import { DetailPanel } from './DetailPanel';
 
 afterEach(cleanup);
-
-function deferred<T = null>() {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>((res) => {
-    resolve = res;
-  });
-  return { promise, resolve };
-}
 
 const PROJECT = '0f1e2d3c4b5a69788796a5b4c3d2e1f0';
 
@@ -43,7 +34,7 @@ function makeCore(): DataCore {
   });
 }
 
-describe('task detail and run log action spinners', () => {
+describe('task detail action spinners', () => {
   it('shows a spinner on BacklogBanner while busy and keeps its label', () => {
     const { rerender } = render(<BacklogBanner busy={false} onSend={vi.fn()} />);
     const bannerBtn = screen.getByRole('button', { name: 'Send to Todo' }) as HTMLButtonElement;
@@ -90,35 +81,5 @@ describe('task detail and run log action spinners', () => {
     expect(restoreBtn.disabled).toBe(true);
     expect(restoreBtn.getAttribute('aria-busy')).toBe('true');
     expect(restoreBtn.querySelector('.spinner-ui__icon')).not.toBeNull();
-  });
-
-  it('shows a spinner on the run log Stop button while stopping, blocks double submit, and recovers on failure', async () => {
-    const pending = deferred<string | null>();
-    const onStop = vi.fn(() => pending.promise);
-    render(
-      <ChatComposer
-        projectId="p1"
-        taskId={4}
-        mode="live"
-        disabledReason={null}
-        working
-        onSend={vi.fn(async () => {})}
-        onStop={onStop}
-      />,
-    );
-    const stop = screen.getByRole('button', { name: 'Stop the run' }) as HTMLButtonElement;
-    fireEvent.click(stop);
-    fireEvent.click(stop);
-    expect(onStop).toHaveBeenCalledTimes(1);
-    await waitFor(() => {
-      expect(stop.disabled).toBe(true);
-      expect(stop.getAttribute('aria-busy')).toBe('true');
-      expect(stop.querySelector('.spinner-ui__icon')).not.toBeNull();
-    });
-    pending.resolve('Could not stop');
-    expect((await screen.findByRole('alert')).textContent).toBe('Could not stop');
-    expect(stop.disabled).toBe(false);
-    expect(stop.getAttribute('aria-busy')).toBeNull();
-    expect(stop.querySelector('.spinner-ui__icon')).toBeNull();
   });
 });

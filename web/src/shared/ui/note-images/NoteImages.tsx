@@ -2,8 +2,13 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/shared/lib/classnames/utils';
 import { ImageLightbox } from '@/shared/ui/lightbox/ImageLightbox';
-import type { NoteImage } from './taskNotes';
 import { RowButton } from '@/shared/ui/row-button';
+
+/** A picture sent with a note: its stored name and where it is served. */
+export interface NoteImage {
+  name: string;
+  url: string;
+}
 
 /**
  * The pictures sent with a note: small thumbnails under its text that open in the shared viewer.

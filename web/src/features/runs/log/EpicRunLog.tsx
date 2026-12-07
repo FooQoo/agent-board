@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ProjectId } from '../../../shared/api/contracts';
-import { startRun, stopRun } from '../../../shared/api/epicRun';
+import { startRun, stopRun } from '../epicRun';
 import { RunLogDialog } from './RunLogDialog';
 import { useRunAgents } from './useRunAgents';
 import { useRunLog } from './useRunLog';

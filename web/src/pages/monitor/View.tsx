@@ -28,7 +28,8 @@ import { useResultLinkDrawer } from './hooks/useResultLinkDrawer';
 import { useLaneOverlay } from './hooks/useLaneOverlay';
 import { useReportOpen } from './hooks/useReportOpen';
 import { useSummaryLinkOpen } from './hooks/useSummaryLinkOpen';
-import { RunLogHost } from '../../features/tasks/detail/RunLogHost';
+import { RunLogHost } from '../../features/runs/RunLogHost';
+import { useAwaitingAnswer } from '../../features/tasks/messages/useAwaitingAnswer';
 import { useMonitorWrites } from './hooks/useMonitorWrites';
 import { unconnectedMonitorReadResolvers } from './contracts';
 import { preloadable } from '../../shared/lib/lazy/preloadable';
@@ -142,7 +143,11 @@ export function MonitorView(props: MonitorViewProps) {
       tasks: tasks.map((item) => item.task),
     });
   return (
-    <RunLogHost kind="sheet" projectId={props.projectId ?? null}>
+    <RunLogHost
+      kind="sheet"
+      projectId={props.projectId ?? null}
+      useAwaitingAnswer={useAwaitingAnswer}
+    >
       <main className="monitor-shell">
         <Header {...props.header} withSettings={false} logoOnly />
         {panel.target !== null && props.messagesApi && props.projectId && props.messages && (

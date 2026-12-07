@@ -1,3 +1,5 @@
+import { createContext, useContext } from 'react';
+
 export type LogTarget =
   | {
       kind?: 'task';
@@ -23,3 +25,11 @@ export type LogTarget =
       requestId: string;
       title: string;
     };
+
+/** What the screen's run log host offers to open a log; `null` where there is no host. */
+export const RunLogContext = createContext<((target: LogTarget) => void) | null>(null);
+
+/** Opens the run log in the screen's host, when there is one; `null` where the button hosts it. */
+export function useOpenRunLog() {
+  return useContext(RunLogContext);
+}

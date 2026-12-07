@@ -3,7 +3,7 @@
   "owner": "U9",
   "files": [
     {
-      "file": "features/tasks/runlog/RunLogView.tsx",
+      "file": "features/runs/log/RunLogView.tsx",
       "exports": [
         {
           "name": "RunLogView",
@@ -163,7 +163,7 @@
       ]
     },
     {
-      "file": "features/tasks/runlog/RunLogDialog.tsx",
+      "file": "features/runs/log/RunLogDialog.tsx",
       "exports": [
         {
           "name": "RunLogDialog",
@@ -423,7 +423,7 @@
       ]
     },
     {
-      "file": "features/tasks/runlog/RunLogModal.tsx",
+      "file": "features/runs/log/RunLogModal.tsx",
       "exports": [
         {
           "name": "RunLogModal",
@@ -433,7 +433,7 @@
       ]
     },
     {
-      "file": "features/tasks/runlog/RunLogRow.tsx",
+      "file": "features/runs/log/RunLogRow.tsx",
       "exports": [
         {
           "name": "RunLogRow",
@@ -458,7 +458,7 @@
       ]
     },
     {
-      "file": "features/tasks/runlog/ChatMessage.tsx",
+      "file": "features/runs/log/ChatMessage.tsx",
       "exports": [
         {
           "name": "AssistantMessage",
@@ -533,7 +533,7 @@
       ]
     },
     {
-      "file": "features/tasks/runlog/ToolGroup.tsx",
+      "file": "features/runs/log/ToolGroup.tsx",
       "exports": [
         {
           "name": "ToolGroup",
@@ -558,7 +558,7 @@
       ]
     },
     {
-      "file": "features/tasks/runlog/ChatComposer.tsx",
+      "file": "features/runs/log/ChatComposer.tsx",
       "exports": [
         {
           "name": "ChatComposer",
@@ -599,27 +599,7 @@
       ]
     },
     {
-      "file": "features/tasks/runlog/NoteImages.tsx",
-      "exports": [
-        {
-          "name": "NoteImages",
-          "stories": [
-            {
-              "id": "task-runlog-runlogview--delivery-stages",
-              "states": ["bubble thumbnails"],
-              "interaction": true
-            },
-            {
-              "id": "task-runlog-runlogview--phone-delivery-stages-japanese-dark",
-              "states": ["bubble thumbnails", "phone", "Japanese", "dark theme"],
-              "interaction": false
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "file": "features/tasks/runlog/RunSeparator.tsx",
+      "file": "features/runs/log/RunSeparator.tsx",
       "exports": [
         {
           "name": "RunSeparator",
@@ -649,7 +629,7 @@
       ]
     },
     {
-      "file": "features/tasks/runlog/RunStartBar.tsx",
+      "file": "features/runs/log/RunStartBar.tsx",
       "exports": [
         {
           "name": "RunStartBar",
@@ -704,12 +684,22 @@
       ]
     },
     {
-      "file": "features/tasks/runlog/EpicRunLog.tsx",
+      "file": "features/runs/log/EpicRunLog.tsx",
       "exports": [
         {
           "name": "EpicRunLog",
           "stories": [],
           "exclusion": "Only connects the run log dialog to the routes of an epic's run through hooks; the dialog is covered by the RunLogDialog Stories, and the way to it by the RunTaskButton Stories."
+        }
+      ]
+    },
+    {
+      "file": "features/runs/log/RequestRunLog.tsx",
+      "exports": [
+        {
+          "name": "RequestRunLog",
+          "stories": [],
+          "exclusion": "Only connects the run log dialog to the routes of a request's planning run through hooks; the dialog is covered by the RunLogDialog Stories, and the way to it by the PlanOutcome Stories."
         }
       ]
     }

@@ -1,9 +1,9 @@
-import type { AgentLimit } from '../detail/runApi';
+import type { AgentLimit } from '../runApi';
 import { useCallback, useEffect } from 'react';
 import type { ProjectId } from '../../../shared/api/contracts';
 import { queryKeys } from '../../../shared/data/core/query-keys';
 import { useReadQuery } from '../../../shared/data/react';
-import { readRun } from '../detail/runApi';
+import { readRun } from '../runApi';
 import { ownerPath } from './runLogApi';
 
 /** `state` is `none`, `queued`, `running` or `ended`. */

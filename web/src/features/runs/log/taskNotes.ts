@@ -1,11 +1,6 @@
 import type { ProjectId } from '../../../shared/api/contracts';
+import type { NoteImage } from '../../../shared/ui/note-images/NoteImages';
 import { getJson, projectPath } from '../../../shared/api/http';
-
-/** A picture sent with a note: its stored name and where it is served. */
-export interface NoteImage {
-  name: string;
-  url: string;
-}
 
 export type NoteState = 'pending' | 'delivered' | 'acknowledged';
 export type NoteWay = 'live' | 'resume' | 'hook' | 'brief';

@@ -2,10 +2,7 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { ArchivedTask } from '../../../features/tasks/api/read';
 import type { ProjectId } from '../../../shared/api/contracts';
-import {
-  observeRectWithFallback,
-  useLoadMoreAtEnd,
-} from '../../../features/tasks/model/useLoadMoreAtEnd';
+import { observeRectWithFallback, useLoadMoreAtEnd } from '@/shared/lib/scroll/useLoadMoreAtEnd';
 import type { ArchivePages } from '../../../features/tasks/model/useArchivePages';
 import { ArchiveSwipeRow } from './ArchiveSwipeRow';
 

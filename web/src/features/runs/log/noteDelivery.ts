@@ -1,5 +1,6 @@
 import type { ChatItem } from './conversationModel';
-import type { NoteImage, TaskNote } from './taskNotes';
+import type { NoteImage } from '@/shared/ui/note-images/NoteImages';
+import type { TaskNote } from './taskNotes';
 
 /** Where a note is on its way to the agent; each stage has its own words, never a colour alone. */
 export type NoteStage =
