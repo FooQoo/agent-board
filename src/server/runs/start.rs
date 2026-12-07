@@ -7,7 +7,7 @@ use crate::domain::ProjectId;
 use crate::error::CliError;
 use crate::server::AppState;
 use crate::server::epic_order::order_blocker;
-use crate::system::cleanup::{Ended, RunEnd};
+use crate::system::runs::REPLACED_RUN_STARTED;
 use crate::system::{store::RuntimeError, store::WorkId};
 
 use super::agent::resolve_run_agent;
@@ -18,6 +18,7 @@ use super::workspace::card_workspace;
 use super::{RUN_START_LOCK, now_secs};
 
 pub(crate) mod alone;
+mod chosen_agent;
 pub(crate) mod options;
 mod reason;
 pub(crate) use options::{Alone, StartOptions};
@@ -64,6 +65,11 @@ pub(crate) enum Order {
     Keep,
     /// A person chose to run the card out of order.
     Ignore,
+}
+
+/// The run of the card that waited to start has started meanwhile, so it keeps the card.
+fn just_started() -> StartError {
+    refused(Refusal::Busy, "The card's run has just started.")
 }
 
 pub(super) fn refused(kind: Refusal, reason: impl Into<String>) -> StartError {
@@ -230,37 +236,30 @@ pub(crate) fn start_card_run_with(
         Some(block) => return Err(refused(Refusal::Busy, block.into_reason())),
         None => {}
     }
-    // The card keeps the agent a person chose for this run, so the next run, and the epic it
-    // belongs to, continue with it. A card that cannot change its agent now (a card of its epic
-    // is running) still runs with the chosen agent this once. A run the board hands to another
-    // agent by itself leaves the card's agent alone: its one history line says what happened.
+    // The run that waits gives way to this one. One that started meanwhile keeps the card, so a
+    // second run is never queued beside it. Its work item is closed in the transaction that
+    // registers the new run, so a failed registration leaves it waiting.
+    let replaces = waiting.map(WorkId);
+    if let Some(work) = replaces
+        && !state
+            .runtime
+            .prepare_replace(&files, work)
+            .map_err(StartError::Runtime)?
+    {
+        return Err(just_started());
+    }
+    let work = enqueue_prepared(state, &run, &choice, prepared, replaces).map_err(|e| match e {
+        RuntimeError::Conflict(REPLACED_RUN_STARTED) => just_started(),
+        e => StartError::Runtime(e),
+    })?;
+    // The card keeps the agent a person chose for this run (see `chosen_agent`). A run the board
+    // hands to another agent by itself leaves the card's agent alone.
     if options.agent.is_some()
         && options.recovery.is_none()
         && task.agent_id.as_deref() != Some(agent_id.as_str())
     {
-        let _ = files.assign_task_agent(
-            project,
-            task_id,
-            Some(&agent_id),
-            &crate::system::runs::state::overlay_tasks,
-            crate::clock::now(),
-        );
+        chosen_agent::give_card(state, &files, project, task_id, &agent_id, work);
     }
-    // The run that waits gives way to this one. One that started meanwhile keeps the card, so a
-    // second run is never queued beside it.
-    if let Some(work) = waiting {
-        let ended = state
-            .runtime
-            .end_run(&files, WorkId(work), RunEnd::Replaced)
-            .map_err(StartError::Runtime)?;
-        if ended != Ended::Released {
-            return Err(refused(
-                Refusal::Busy,
-                "The card's run has just started.".to_owned(),
-            ));
-        }
-    }
-    let work = enqueue_prepared(state, &run, &choice, prepared).map_err(StartError::Runtime)?;
     if forced && let Some(epic) = task.epic_id.as_deref() {
         files.note_board_history(
             project,

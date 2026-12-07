@@ -19,7 +19,7 @@ pub mod usage;
 pub use board_process::runs_board_work;
 pub use board_resume::SavedSession;
 pub use board_run_implement::PendingImplementation;
-pub use board_run_register::CardRunRecord;
+pub use board_run_register::{CardRunRecord, REPLACED_RUN_STARTED};
 pub use board_run_requests::{BoardRunLink, EndedPlanRun, RequestPlanRun};
 pub use board_runs::{BoardRunState, RunSession};
 pub use epic_runs::{EpicRunRow, is_run_key, release_deleted_epic_run};

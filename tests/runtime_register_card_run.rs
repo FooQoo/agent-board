@@ -28,6 +28,7 @@ fn record<'a>(
         now: 1_700_000_000,
         resume,
         forced: false,
+        replaces: None,
     }
 }
 
@@ -105,4 +106,43 @@ fn a_run_of_the_epic_after_the_forced_run_ends_the_exception() {
     assert!(!store.card_run_forced("demo", 7, Some("SHIP")).unwrap());
     assert!(store.card_run_forced("demo", 7, Some("OTHER")).unwrap());
     assert!(store.card_run_forced("demo", 7, None).unwrap());
+}
+
+#[test]
+fn a_run_that_takes_the_place_of_a_waiting_one_closes_it_in_the_same_transaction() {
+    let root = tempfile::tempdir().unwrap();
+    let store = RuntimeStore::open(&root.path().join("agboard.db")).unwrap();
+    let waiting = store.register_card_run(&record(root.path(), None)).unwrap();
+    assert_eq!(store.board_run_state("demo", 7).unwrap().state, "queued");
+    let work = store
+        .register_card_run(&CardRunRecord {
+            replaces: Some(waiting),
+            ..record(root.path(), None)
+        })
+        .unwrap();
+    let run = store.board_run_state("demo", 7).unwrap();
+    assert_eq!((run.state, run.work_id), ("queued", Some(work.0)));
+    let lanes: Vec<_> = store
+        .project_work("demo")
+        .unwrap()
+        .into_iter()
+        .map(|item| (item.id, item.lane))
+        .collect();
+    assert!(lanes.contains(&(waiting, board_core::system::store::BoardLane::Canceled)));
+}
+
+#[test]
+fn a_failed_registration_leaves_the_run_it_was_to_replace_waiting() {
+    let root = tempfile::tempdir().unwrap();
+    let store = RuntimeStore::open(&root.path().join("agboard.db")).unwrap();
+    let waiting = store.register_card_run(&record(root.path(), None)).unwrap();
+    // The saved session has no id, so the registration fails after the waiting run was closed.
+    let failed = store.register_card_run(&CardRunRecord {
+        replaces: Some(waiting),
+        ..record(root.path(), Some(("claude_code", " ")))
+    });
+    assert!(failed.is_err());
+    let run = store.board_run_state("demo", 7).unwrap();
+    assert_eq!((run.state, run.work_id), ("queued", Some(waiting.0)));
+    assert_eq!(store.project_work("demo").unwrap().len(), 1);
 }

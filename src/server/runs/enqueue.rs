@@ -36,7 +36,7 @@ pub(crate) fn enqueue_card_run(
     choice: &SessionChoice,
 ) -> Result<WorkId, RuntimeError> {
     let prepared = prepare_card_run(state, run, choice);
-    enqueue_prepared(state, run, choice, prepared)
+    enqueue_prepared(state, run, choice, prepared, None)
 }
 
 /// Works out what is slow for the card's run: whether its session publishes its work, and what
@@ -80,12 +80,15 @@ pub(crate) fn prepare_card_run(
 
 /// Builds the first message with the notes that wait now, registers the run in one transaction
 /// of the run database (so a failure leaves no work item without its card), records the notes
-/// delivered and the reasons in the card's history, and queues the run.
+/// delivered and the reasons in the card's history, and queues the run. `replaces` is the run of
+/// the card that waits to start and gives way to this one, in the same transaction: when the
+/// registration fails, it still waits.
 pub(crate) fn enqueue_prepared(
     state: &AppState,
     run: &CardRun<'_>,
     choice: &SessionChoice,
     prepared: PreparedRun,
+    replaces: Option<WorkId>,
 ) -> Result<WorkId, RuntimeError> {
     let PreparedRun {
         publish,
@@ -94,8 +97,8 @@ pub(crate) fn enqueue_prepared(
     } = prepared;
     // A card's run keeps no agent of its own: it starts as the card's agent, read from the card
     // when it starts. A run of another agent than the card's (one the board hands over to
-    // recover, or one a person chose that could not become the card's) keeps its agent, and so
-    // does an epic's run, which has no card.
+    // recover, or one a person chose, which the card takes only once the run is registered) keeps
+    // its agent, and so does an epic's run, which has no card.
     let files = FileStore::open(&state.shared);
     let card_agent = if crate::system::runs::is_run_key(run.task_id) {
         None
@@ -160,6 +163,7 @@ pub(crate) fn enqueue_prepared(
         now: now_secs(),
         resume,
         forced: run.forced,
+        replaces,
     })?;
     if let Some(earlier) = fallback {
         let _ = state.runtime.store.set_resume_fallback(work, &earlier);
