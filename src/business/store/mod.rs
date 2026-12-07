@@ -36,11 +36,11 @@ use crate::domain::{Draft, ProjectId, ProjectMeta};
 use crate::error::CliError;
 use model::TaskView;
 pub use ops::{
-    AgentRef, AgentRole, AgentRoles, AgentScope, AgentView, AgentsFile, ApprovedVia, Connected,
-    ConnectionRole, ConnectionView, EpicAssignReport, EpicAssignRow, EpicAssignState,
-    IDLE_RUN_MINUTES, NewOrchestrator, ORCHESTRATOR_IDLE_HOURS, OrchestratorConnected,
-    OrchestratorView, PlanningAgent, PutRunState, RunCards, RunScope, RunsBoardWork,
-    STALE_RUN_SECONDS, SessionWrites, Verified, enter_session_writes,
+    AgentRef, AgentRole, AgentRoles, AgentScope, AgentView, AgentsFile, ApprovedRequest,
+    ApprovedVia, Connected, ConnectionRole, ConnectionView, EpicAssignReport, EpicAssignRow,
+    EpicAssignState, IDLE_RUN_MINUTES, NewOrchestrator, ORCHESTRATOR_IDLE_HOURS,
+    OrchestratorConnected, OrchestratorView, PlanningAgent, PutRunState, RunCards, RunScope,
+    RunsBoardWork, STALE_RUN_SECONDS, SessionWrites, Verified, enter_session_writes,
 };
 pub use ops::{Reporter, RunReport};
 use reader::ProjectSnapshot;

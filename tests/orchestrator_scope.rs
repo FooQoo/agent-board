@@ -120,6 +120,7 @@ fn approved_live(home: &Path) -> String {
         chain: vec![fingerprint],
         phrase: "amber-birch-cedar".into(),
         refused: None,
+        report: None,
     };
     let filed = store
         .file_orchestrator_request(&project, approval, Utc::now())

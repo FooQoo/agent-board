@@ -27,6 +27,9 @@ pub enum ReportOnly {
     PlansPending,
     /// The card already has its final result.
     FinalRecorded,
+    /// A person approved the return as a report, so it does not become the final result even
+    /// though the card is ready now.
+    ApprovedAsReport,
 }
 
 impl ReportOnly {
@@ -40,6 +43,7 @@ impl ReportOnly {
             ReportOnly::AcceptanceUnmet => "acceptance_unmet",
             ReportOnly::PlansPending => "plans_pending",
             ReportOnly::FinalRecorded => "final_recorded",
+            ReportOnly::ApprovedAsReport => "approved_as_report",
         }
     }
 }

@@ -1,6 +1,7 @@
 //! Messages as callers receive them: the file's fields, the derived state, and (for a
 //! question) the tasks that refer to it.
 
+use super::approval::ApprovalView;
 use chrono::{DateTime, Utc};
 use serde::Serialize;
 
@@ -67,19 +68,6 @@ pub struct ReplyView {
     pub accepted_at: Option<DateTime<Utc>>,
 }
 
-/// What a person sees of an approval request, besides the text the board wrote.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ApprovalView {
-    pub tool: String,
-    pub working_folder: String,
-    pub session_label: String,
-    pub phrase: String,
-    /// When the request is withdrawn if nobody decided.
-    #[serde(with = "crate::clock::serde_utc")]
-    pub expires_at: DateTime<Utc>,
-}
-
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct QuestionView {
@@ -142,14 +130,7 @@ impl QuestionView {
             recommended_choice_id: question.recommended.clone(),
             urgent: question.urgent.clone(),
             notice: question.is_notice(),
-            approval: question.approval.as_ref().map(|a| ApprovalView {
-                tool: a.tool.clone(),
-                working_folder: a.working_folder.clone(),
-                session_label: a.session_label.clone(),
-                phrase: a.phrase.clone(),
-                expires_at: question.created_at
-                    + chrono::Duration::seconds(super::APPROVAL_LIFETIME_SECONDS),
-            }),
+            approval: ApprovalView::of(question),
             request_id: question.request_id.clone(),
             status: if question.withdrawn_at.is_some() {
                 QuestionStatus::Withdrawn

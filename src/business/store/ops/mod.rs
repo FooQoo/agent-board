@@ -16,11 +16,11 @@ pub(in crate::business) mod text;
 
 pub(crate) use assignment::{AgentRecord, registered_agents};
 pub use assignment::{
-    AgentRef, AgentRole, AgentRoles, AgentScope, AgentView, AgentsFile, ApprovedVia, Connected,
-    ConnectionRole, ConnectionView, EpicAssignReport, EpicAssignRow, EpicAssignState,
-    IDLE_RUN_MINUTES, NewOrchestrator, ORCHESTRATOR_IDLE_HOURS, OrchestratorConnected,
-    OrchestratorView, PlanningAgent, PutRunState, RunCards, RunScope, RunsBoardWork,
-    STALE_RUN_SECONDS, SessionWrites, Verified, enter_session_writes,
+    AgentRef, AgentRole, AgentRoles, AgentScope, AgentView, AgentsFile, ApprovedRequest,
+    ApprovedVia, Connected, ConnectionRole, ConnectionView, EpicAssignReport, EpicAssignRow,
+    EpicAssignState, IDLE_RUN_MINUTES, NewOrchestrator, ORCHESTRATOR_IDLE_HOURS,
+    OrchestratorConnected, OrchestratorView, PlanningAgent, PutRunState, RunCards, RunScope,
+    RunsBoardWork, STALE_RUN_SECONDS, SessionWrites, Verified, enter_session_writes,
 };
 pub use run_state::{Reporter, RunReport};
 

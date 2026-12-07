@@ -81,6 +81,9 @@ impl CliError {
             CliError::OrchestratorRefused { reason } => {
                 format!("the request to become an orchestrator was refused ({reason}).")
             }
+            CliError::ReturnRefused { reason } => {
+                format!("the report was not written ({reason}).")
+            }
             CliError::NoteTargetClosed { id } => {
                 format!("task #{id} is done or archived and takes no note.")
             }

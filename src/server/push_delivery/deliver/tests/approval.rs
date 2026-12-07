@@ -17,10 +17,7 @@ async fn a_request_is_urgent_opens_the_project_and_ignores_the_questions_switch(
         json["url"],
         format!("https://board.example.dev/?project={PROJECT}&approval=Q-7")
     );
-    assert_eq!(
-        json["body"],
-        "An AI chat is asking for permission to manage the board"
-    );
+    assert_eq!(json["body"], "An AI chat is asking for your approval");
 }
 
 #[tokio::test]

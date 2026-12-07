@@ -180,6 +180,14 @@ pub enum CliError {
         /// `board_session`, `no_session`, or `too_many_requests`.
         reason: String,
     },
+    /// A report to a card the session may not write was not written: it needs a person's
+    /// approval of that one report, and the approval is missing, denied, expired, or for another
+    /// report.
+    ReturnRefused {
+        /// `board_session`, `no_session`, `too_many_requests`, `not_approved`, `expired`, or
+        /// `changed`.
+        reason: String,
+    },
     /// A request names a card as its target, and that card is Done or archived.
     NoteTargetClosed {
         id: i64,

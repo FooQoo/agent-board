@@ -98,6 +98,14 @@ impl CliError {
                 "no_session" => "Run it inside a Claude Code or Codex session you opened yourself.".into(),
                 _ => "Wait until the user answers an open request or it expires after 10 minutes, then ask again.".into(),
             },
+            CliError::ReturnRefused { reason } => match reason.as_str() {
+                "board_session" => "A session the board started writes only its own card. Return the report from a chat you opened yourself.".into(),
+                "no_session" => "Run it inside a Claude Code or Codex session you opened yourself, so the user can approve this one report.".into(),
+                "too_many_requests" => "Wait until the user answers an open request or it expires after 10 minutes, then run the same command again.".into(),
+                "changed" => "The approval was for another report or card. Nothing was written; run the command again to ask for this report.".into(),
+                "expired" => "The approval ran out before the report was written. Nothing was written; run the same command again to ask again.".into(),
+                _ => "The user has not approved this report. Nothing was written; run the same command again to ask.".into(),
+            },
             CliError::AiOnly { .. } => {
                 "An agent does this with --actor ai; a person has no way to do it.".into()
             }

@@ -11,7 +11,7 @@ use axum::routing::{get, post};
 use axum::{Extension, Router};
 use serde_json::json;
 
-use crate::business::store::ApprovedVia;
+use crate::business::store::{ApprovedRequest, ApprovedVia};
 use crate::clock::{Clock, SystemClock};
 use crate::server::AppState;
 use crate::server::response::{error_response, json_response, runtime_error_response};
@@ -92,6 +92,8 @@ async fn list_requests(
                     let a = q.approval.as_ref().filter(|a| a.refused.is_none())?;
                     Some(json!({
                         "id": q.id,
+                        "kind": a.kind,
+                        "taskId": a.report.as_ref().map(|r| r.task_id),
                         "tool": a.tool,
                         "workingFolder": a.working_folder,
                         "sessionLabel": a.session_label,
@@ -119,7 +121,7 @@ async fn approve_request(
     let project = project_of!(raw_project);
     let saved = with_request_files(&state, &headers, move |files| {
         let shared = files.shared_dir().to_path_buf();
-        files.approve_orchestrator(
+        files.approve_request(
             &project,
             &question_id,
             via,
@@ -129,9 +131,13 @@ async fn approve_request(
     })
     .await;
     match saved {
-        Ok(connection) => {
+        Ok(ApprovedRequest::Orchestrator(connection)) => {
             refresh_index(&state);
             json_response(StatusCode::OK, &json!({"orchestrator": connection}))
+        }
+        Ok(ApprovedRequest::Report { task_id }) => {
+            refresh_index(&state);
+            json_response(StatusCode::OK, &json!({"report": {"taskId": task_id}}))
         }
         Err(error) => runtime_error_response(&error),
     }

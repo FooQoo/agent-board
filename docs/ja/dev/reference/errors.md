@@ -22,7 +22,7 @@
 
 - 400: `invalid_request`、`note_target_closed`、`docs_path_invalid`、`invalid_sections`、不正なJSON
 - 401: `session_required`(スマホの入口)
-- 403: `forbidden`、`page_out_of_date`、`human_only`、`ai_only`、`not_connected`、`not_assignee`、`orchestrator_refused`
+- 403: `forbidden`、`page_out_of_date`、`human_only`、`ai_only`、`not_connected`、`not_assignee`、`orchestrator_refused`、`return_refused`
 - 404: `not_found`と、ほかの`*_not_found`
 - 405: `method_not_allowed`(スマホの入口)
 - 409: `conflict`と、ほかの今の状態による拒否
@@ -88,6 +88,7 @@
 | `request_withdrawn` | 受け付け、または2回目の取り下げが、取り下げ済みの依頼を指している。取り下げ済みの質問の受け付けは`question_withdrawn`。 | 1 | 409 |
 | `ai_only` | 人が質問の取り下げ、質問の作成、依頼や回答の受け付けをしようとした。これらを行えるのはAIだけ。 | 1 | 403 |
 | `orchestrator_refused` | `orchestrate request`が、ユーザーに尋ねる前に断られた。理由は`reason`に出る。Agent Boardが起動したセッションである（カードの担当エージェントとして動くので、orchestratorにはなれない）、Claude CodeまたはCodexのセッションの中で実行していない、前の依頼がまだ開いている（回答を待つか、10分で期限が切れるのを待つ）のいずれか。[orchestrator接続](../concepts/agents.md#orchestrator-connection)を参照。 | 1 | 403 |
+| `return_refused` | チャットが書き込めないカードへの`result return`で、報告を書き込まなかった。理由は`reason`に出る。Claude CodeまたはCodexのチャットの中で実行していない（`no_session`）、Agent Boardが起動したセッションである（`board_session`）、許可の依頼がすでに3件待っている（`too_many_requests`）、ユーザーがこの報告を承認していない（`not_approved`）、承認から10分を過ぎた（`expired`）、承認が別のカードか別の内容に対するものだった（`changed`）のいずれか。何も書き込まない。[保護されたカードへの報告を1件だけ承認する](../concepts/agents.md#report-approval)を参照。 | 1 | 403 |
 | `choice_unknown` | 回答が、質問にない選択肢を指している。 | 2 | 422 |
 | `content_language_mismatch` | Agent Boardに保存した言語（`ja`または`en`）があり、エージェントが書いた新しい文章（`--actor ai`、`history add`、`message ask`、`epic edit`、`edit`）に別の言語の行がある。何も書き込まず、理由には保存した言語と問題の行を示す。エージェントは引用・名前・コード・識別子を残したまま、新しい文章をその言語で書き直し、同じコマンドをもう一度実行する。検査するのは新しく書いた行か変えた行だけで、Web APIと`--actor human`は検査しない。[エージェント連携](../concepts/agents.md#language-of-agent-text)を参照。 | 2 | 422 |
 | `task_status_changed` | 移動が元の状態（`fromStatus`）を指定したが、タスクがもうその状態にいない。何も書かず、本文に`currentStatus`を加える。 | 1 | 409 |

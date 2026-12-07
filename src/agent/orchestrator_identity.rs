@@ -7,7 +7,7 @@
 use sha2::{Digest, Sha256};
 
 use super::session_key::claude_key;
-use crate::business::decisions::record::{Approval, ApprovalKind, clip};
+use crate::business::decisions::record::{Approval, ApprovalKind, ReportScope, clip};
 use crate::error::CliError;
 use crate::foundation::process::{self, Ancestor};
 
@@ -171,7 +171,25 @@ pub(crate) fn approval_of(identity: &Identity, secret: &str, refused: Option<&st
         secret_digest: digest,
         chain: identity.chain.clone(),
         refused: refused.map(str::to_string),
+        report: None,
     }
+}
+
+/// The approval block of a request to write one report to a card. Its words come from the
+/// secret and the report, so each report shows its own words and asking again shows the same.
+pub(crate) fn report_approval_of(
+    identity: &Identity,
+    secret: &str,
+    report: ReportScope,
+) -> Approval {
+    let mut approval = approval_of(identity, secret, None);
+    approval.kind = ApprovalKind::ResultReturn;
+    approval.phrase = phrase_of(&digest_hex(&format!(
+        "{}\0{}\0{}",
+        approval.secret_digest, report.task_id, report.key
+    )));
+    approval.report = Some(report);
+    approval
 }
 
 /// A new random secret.

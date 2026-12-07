@@ -168,6 +168,16 @@ Hookは、入力の`cwd`（なければプロセスのcwd）に最も近い登�
 - **利用者への質問。** 本人がそのチャットにいるので、チャットは自分の質問をチャットの選択式の質問（Claude CodeではAskUserQuestion、Codexでは返信に選択肢を書く）で聞き、`message ask`で起票しません。スキル（`orchestrate`スキルと`agboard skills questions`）にそう書いてあり、Stopフックの`question`ルールもこのチャットでは何も言いません。`src/agent/stop/mod.rs`の`in_orchestrator_chat`が、フックの上にいるチャットを見つけ、そのチャットが保存した秘密を読み、プロジェクトに有効なオーケストレーターの接続があるかを確かめます。カンバンが起動したセッションは、オーケストレーターとして扱いません。カードのエージェントの質問は、これまでどおりカンバンに起票されます。
 - **終了。** `orchestrate end`は依頼を取り下げ、接続を終えます。サーバーの1分ごとの掃除（`src/server/stale_runs.rs`から呼ぶ`sweep_orchestrators`）は、チャットのプロセスが消えた接続と、12時間動きのない接続（`ORCHESTRATOR_IDLE_HOURS`）を取り消し、秘密値のファイルを消します。この接続は実行を持たず、エージェントの接続として数えられることもありません。
 
+### 保護されたカードへの報告を1件だけ承認する {#report-approval}
+
+ユーザーが開いたチャットからの`result return`は、そのチャットが書き込めないカードにも、報告を1件だけ書き込めます（ユーザーから見た流れは[ボードの外でした作業を戻す](../../guide/reference/cli.md#return-approval)を参照）。orchestratorの許可の依頼を別の種類で使い回し、orchestratorの権限は何も与えません。
+
+- **いつ尋ねるか。** `src/cli/commands/result_return/`は、まず従来どおりに戻しを試みます。書き込みの制限に断られたとき（`not_connected`か`not_assignee`）だけ依頼を出し、書き込めるカードでは尋ねません。チャットは`orchestrate request`と同じ方法で見つけ、Agent Boardが起動したセッションは、何も保存する前に`return_refused`（`board_session`）で断ります。
+- **依頼。** 承認の欄は`kind: result_return`と`report`（`src/business/decisions/record/approval_report.rs`の`ReportScope`）を持ちます。`report`は、カード、成果のキー、要約、確認した内容、リンク、チャットが完了を求めたか（`finish`）、依頼した時点で最終成果になるか（`asFinal`。戻しと同じ規則で判定する`FileStore::return_scope`）です。質問の本文はボードが書きます。カードのタイトル、閉じられないコードブロックに入れた報告の全文、チャットのツール・フォルダ・セッション・合言葉です。急ぎの質問で、どのタスクにも結び付かないためカードを一時停止させず、10分で期限が切れます。1つのチャットが開いておける報告の依頼は1件で、別の報告を依頼すると前の依頼は取り下げます。
+- **承認。** 同じ人専用のルートで回答します（`src/business/store/ops/assignment/orchestrator_approve.rs`の`approve_request`）。承認は質問を`approve`で閉じるだけで、接続は開きません。`approve_orchestrator`は報告の依頼を断ります。
+- **書き込み。** コマンドは`ReturnGrant`（依頼、チャットのプロセス、秘密値のダイジェスト）を`FileStore::return_result`に渡します。プロジェクトのロックの中で、`check_grant`（`src/business/results/result_return_grant.rs`）が、同じチャットの`result_return`の依頼が承認され、回答から10分未満で、カード・キー・内容が同じであることを確かめます。違えば何も書かず、`return_refused`の`not_approved`、`expired`、`changed`のいずれかで断ります。戻し自体の検査も、いまのカードに対してやり直します。Done、下書き、アーカイブ済みになったカードは断り、`reportOnly`も判定し直します。`asFinal: false`で承認された報告は報告のままです（`approved_as_report`）。そのうえで、この成果1件とこのカードの自動Doneにだけ、`exempt`で書き込みの制限を外します。この除外は呼び出しの終わりで消えます。
+- **1回だけ。** 成果のキーが承認に含まれるため、1つの承認で書ける成果は1件です。再試行は通常の再試行の道筋でその成果を見つけ、何も書き込みません。
+
 ## エージェントが書く文章の言語 {#language-of-agent-text}
 
 エージェントがAgent Boardに書くものすべて（タイトル、本文、完了条件、エピック、質問と選択肢のラベル、履歴の理由、成果のタイトルと要約）の言語は、設定に保存した言語で決まります。チャットでの返信は引き続き利用者の言語に従います。次の3つで実現します。

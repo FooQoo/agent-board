@@ -90,6 +90,9 @@ pub(super) fn all_errors() -> Vec<CliError> {
         CliError::OrchestratorRefused {
             reason: "board_session".into(),
         },
+        CliError::ReturnRefused {
+            reason: "not_approved".into(),
+        },
         CliError::TaskStatusChanged {
             id: 5,
             current: "done",
@@ -234,6 +237,7 @@ fn codes_and_exit_codes_follow_the_design_table() {
             ("request_withdrawn", 1),
             ("ai_only", 1),
             ("orchestrator_refused", 1),
+            ("return_refused", 1),
             ("task_status_changed", 1),
             ("card_running", 1),
             ("epic_card_running", 1),

@@ -62,6 +62,8 @@ Select a question or a request to open it in place of the list. An answered ques
 
 A chat that asks to manage the board appears in **AI's questions** as an approval request, with the tool, the folder, the session, and a match code that the chat shows too. It has two buttons of the same size, **Approve** and **Deny**. Approve only a chat you started yourself. See [Manage the board from a chat](./agents#orchestrator).
 
+A chat you opened yourself can also ask to write one report to a task it may not write, such as an agent's task in Doing. That request names the task, says whether the report would become the final result, and shows the whole report. Approving it lets that chat write that report to that task once, and nothing else. See [Return work done off the board](../reference/cli#return-approval).
+
 ## Answer in the browser
 
 Select a question in the list, or select **Answer the question** on its card to open the list at that task's first open question. The question opens in a wide modal with two columns:

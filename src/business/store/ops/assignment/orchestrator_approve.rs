@@ -4,7 +4,7 @@
 use super::orchestrator::push_orchestrator_locked;
 use super::*;
 use crate::business::decisions::record::{
-    self, APPROVE, AnswerVia, DENY, Message, MessageState, QaIndex, Question, Reply,
+    self, APPROVE, AnswerVia, ApprovalKind, DENY, Message, MessageState, QaIndex, Question, Reply,
 };
 use crate::business::store::ops::save::save_changes;
 
@@ -72,7 +72,7 @@ pub(super) fn data_dir(shared: &std::path::Path) -> std::path::PathBuf {
 /// Whether the chat, or one of the processes between it and the system, is the process of work
 /// the board has not released: a session the board started never becomes an orchestrator.
 /// `runs_board_work` answers it for the processes of the chain.
-fn runs_board_work_of(
+pub(super) fn runs_board_work_of(
     approval: &record::Approval,
     runs_board_work: &RunsBoardWork<'_>,
 ) -> Result<bool, CliError> {
@@ -90,20 +90,22 @@ fn runs_board_work_of(
 /// released. The caller reads it from the board's run records.
 pub type RunsBoardWork<'a> = dyn Fn(&[(u32, String)]) -> Result<bool, CliError> + 'a;
 
-fn refused(reason: &str) -> CliError {
+pub(super) fn refused(reason: &str) -> CliError {
     CliError::OrchestratorRefused {
         reason: reason.into(),
     }
 }
 
-/// The approval request `id`, still waiting for a person, or why it cannot be answered.
-fn pending_request<'a>(
+/// The approval request `id` of `kind`, still waiting for a person, or why it cannot be
+/// answered.
+pub(super) fn pending_request<'a>(
     index: &'a QaIndex,
     id: &str,
+    kind: ApprovalKind,
     now: DateTime<Utc>,
 ) -> Result<&'a Question, CliError> {
     let question = match index.find(id) {
-        Some(Message::Question(q)) if q.approval.is_some() => q,
+        Some(Message::Question(q)) if q.approval.as_ref().is_some_and(|a| a.kind == kind) => q,
         _ => return Err(CliError::MessageNotFound { id: id.into() }),
     };
     match question.state() {
@@ -144,7 +146,7 @@ fn answered(question: &Question, choice: &str, at: DateTime<Utc>) -> Question {
 /// Save the person's answer, with `connections` when the answer opens a connection: one batch,
 /// so a failure never leaves a connection open for a request that is still waiting, nor a
 /// request approved without its connection. Either way the approval can simply be tried again.
-fn save_answer(
+pub(super) fn save_answer(
     shared: &std::path::Path,
     project_dir: &std::path::Path,
     question: &Question,
@@ -180,7 +182,7 @@ impl FileStore {
         let at = stamp(now);
         let index = QaIndex::load(shared, &dir)?;
         let mut connections: ConnectionsFile = load(shared, &connections_path(&dir))?;
-        let question = match pending_request(&index, question_id, at) {
+        let question = match pending_request(&index, question_id, ApprovalKind::Orchestrator, at) {
             Err(CliError::QuestionAnswered { ids }) => {
                 // A repeat finds the connection the first approval opened.
                 let digest = index
@@ -230,18 +232,20 @@ impl FileStore {
         Ok(OrchestratorView::from(&record))
     }
 
-    /// Deny the request `question_id`: the question is answered and no connection is made.
+    /// Deny the request `question_id`, of any kind: the question is answered and nothing is
+    /// granted.
     pub fn deny_orchestrator(
         &self,
         project: &ProjectId,
         question_id: &str,
         now: DateTime<Utc>,
     ) -> Result<(), CliError> {
+        let kind = super::report_approve::request_kind(self.shared_dir(), project, question_id)?;
         let shared = self.shared_dir();
         let (dir, _lock) = lock_project(shared, project)?;
         let at = stamp(now);
         let index = QaIndex::load(shared, &dir)?;
-        let question = pending_request(&index, question_id, at)?;
+        let question = pending_request(&index, question_id, kind, at)?;
         save_answer(shared, &dir, question, DENY, at, None)
     }
 }
