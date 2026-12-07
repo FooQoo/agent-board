@@ -1,8 +1,8 @@
 import { useCallback } from 'react';
 import { useWrite } from '../../../shared/data/react/use-write';
 import { archiveTask, archiveDone, deleteTask, restoreTask } from '../api/lifecycle';
-import type { OperationControls, OperationKind } from '../../../shared/lib/operations/operations';
-import type { ProjectId } from '../../../shared/api/contracts';
+import type { OperationControls, OperationKind } from '../../../shared/model/operations';
+import type { ProjectId } from '../../../shared/model/types';
 
 export type TaskLifecycleAction = 'archive' | 'restore' | 'delete' | 'archive-done';
 export type TaskLifecycleTarget = { taskId: number } | { taskIds: readonly number[] };

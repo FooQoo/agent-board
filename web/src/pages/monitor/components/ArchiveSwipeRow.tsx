@@ -3,7 +3,7 @@ import { type KeyboardEvent, memo, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SwipeRow } from '@/shared/ui/swipe-row/SwipeRow';
 import type { ArchivedTask } from '../../../features/tasks/api/read';
-import type { ProjectId } from '../../../shared/api/contracts';
+import type { ProjectId } from '../../../shared/model/types';
 import type { MonitorTask as MonitorTaskModel } from '../contracts';
 import { MonitorTask } from './MonitorTask';
 import { formatDateTime } from '../../../shared/lib/time/formatTime';

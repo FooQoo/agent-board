@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { loadAgents } from '../../shared/api/agents';
+import { loadAgents } from '../../shared/model/agents';
 import { type EpicRun, fetchRun, toEpicRun } from './epicRun';
 import type { DetailRunWire } from '../../shared/data/api/contracts';
 import type { SectionSnapshot } from '../../shared/data/core/types';

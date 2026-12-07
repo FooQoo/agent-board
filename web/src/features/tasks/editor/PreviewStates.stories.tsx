@@ -3,7 +3,7 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { expect, within } from 'storybook/test';
 import { modalDocsParameters } from '../../../../.storybook/support/modal-docs';
-import type { AcceptanceItem } from '../../../shared/api/contracts';
+import type { AcceptanceItem } from '../../../shared/model/types';
 import type { RichMarkdownEditorHandle } from '../../../shared/rich-editor/RichMarkdownEditor';
 import { Button } from '../../../shared/ui/button';
 import { EditorBody } from '../../../shared/ui/editor/EditorBody';

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { ChevronDownIcon } from 'lucide-react';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
-import type { Project, ProjectId } from '../../api/contracts';
+import type { Project, ProjectId } from '../../model/types';
 import { makeProject } from '../../../../.storybook/support/fixtures';
 import { Button } from '../button';
 import { Dialog, DialogContent, DialogTitle } from '../dialog';

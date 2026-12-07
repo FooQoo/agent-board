@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shared/ui/button';
-import type { ColumnName } from '../../../shared/api/contracts';
+import type { ColumnName } from '../../../shared/model/types';
 import { ArchiveIcon, ListChecksIcon, XIcon } from 'lucide-react';
 import '../../../shared/styles/backlog.css';
 

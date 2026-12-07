@@ -1,4 +1,4 @@
-import type { Board, EpicTaskCounts, Task } from '../../../shared/api/contracts.ts';
+import type { Board, EpicTaskCounts, Task } from '../../../shared/model/types.ts';
 import type { Change, Facet } from '../../../shared/data/api/contracts.ts';
 import type { MockBoard } from './boards.ts';
 import type { MockResponse } from './types.ts';

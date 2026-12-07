@@ -1,5 +1,5 @@
-import type { ProjectId } from '../../../shared/api/contracts';
-import { postMessageRequest } from '../../../shared/api/messageRequest';
+import type { ProjectId } from '../../../shared/model/types';
+import { postMessageRequest } from '../../../shared/model/messageRequest';
 import type { EditorAttachment } from '../../../shared/ui/editor/attachmentTypes';
 import { storedImageName } from '../../../shared/ui/editor/storedImageName';
 

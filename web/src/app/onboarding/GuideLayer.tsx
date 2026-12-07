@@ -5,7 +5,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { ProjectId } from '../../shared/api/contracts';
+import type { ProjectId } from '../../shared/model/types';
 import { TaskCard } from '../../features/tasks/card/TaskCard';
 import { DecisionAnswerButton } from '../../features/messages/answer/DecisionAnswerButton';
 import type { PhoneGuideLink } from '../../features/onboarding/model/phoneGuideLink';
@@ -19,7 +19,7 @@ import type { SpotlightRect } from '../../shared/ui/spotlight/Spotlight';
 import '../../shared/i18n/onboarding-strings';
 import { AskAiDialog } from '../../features/messages/ask/AskAiDialog';
 import { EpicLabel } from '../../features/epics/label/EpicLabel';
-import type { EpicRef } from '../../shared/api/contracts';
+import type { EpicRef } from '../../shared/model/types';
 import { focusColumn, sampleTargetCards, sampleRequest } from './guideSamples';
 import type { GuidePhase } from './guideTiming';
 import { phoneItemOf, usePhoneLaneRect } from './phoneTarget';

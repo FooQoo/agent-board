@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Agent } from '../../../shared/api/agents';
+import type { Agent } from '../../../shared/model/agents';
 import { runAgentOptions } from './useRunAgents';
 
 function agent(id: string, over: Partial<Agent> = {}): Agent {

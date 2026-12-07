@@ -2,7 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import '@/shared/i18n';
-import type { Agent } from '../../../shared/api/agents';
+import type { Agent } from '../../../shared/model/agents';
 import { AskAiDialog, type AskAiInput } from './AskAiDialog';
 import type { PickerTask } from './pickerTasks';
 

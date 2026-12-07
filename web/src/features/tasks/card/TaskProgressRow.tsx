@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { TaskSummary } from '../../../shared/api/contracts';
+import type { TaskSummary } from '../../../shared/model/types';
 import { AcceptanceProgress } from '../acceptance/AcceptanceProgress';
 import { AssigneeLabel } from '../assignee/AssigneeLabel';
 import { StatusLabel } from '../status/StatusLabel';
-import { laneStatus, runStatus } from '../../../shared/api/cardStatus';
+import { laneStatus, runStatus } from '../../../shared/model/cardStatus';
 import { formatDateTime } from '../../../shared/lib/time/formatTime';
 import { TaskCardContent } from './TaskCard';
 

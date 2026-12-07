@@ -1,5 +1,5 @@
 import type { EditorAttachment, StoredAttachment } from '../../../shared/ui/editor/attachmentTypes';
-import type { Epic, TaskSummary } from '../../../shared/api/contracts';
+import type { Epic, TaskSummary } from '../../../shared/model/types';
 import { normalizeNewlines } from '../../../shared/ui/editor/limits';
 import { normalizeWaves } from './waveModel';
 

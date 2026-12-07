@@ -1,5 +1,5 @@
 import { getJson, projectPath, request } from '@/shared/api/http';
-import type { ProjectId } from '@/shared/api/contracts';
+import type { ProjectId } from '@/shared/model/types';
 import type { DocsTreeNode, DocsViewer } from '../ui/shell/DocsFileTree';
 import '@/shared/i18n/docs-strings';
 

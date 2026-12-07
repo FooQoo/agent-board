@@ -2,7 +2,7 @@
 // They exist only in the browser: the cards are plain `TaskSummary` values with IDs no real task
 // can have, and the guide draws them over the board without ever writing them to it.
 
-import type { Choice, EpicRef, TaskSummary } from '../../shared/api/contracts';
+import type { Choice, EpicRef, TaskSummary } from '../../shared/model/types';
 import type { PickerTask } from '../../features/messages/ask/pickerTasks';
 import type { GuidePhase } from './guideTiming';
 

@@ -1,4 +1,4 @@
-import type { Board, Epic, EpicTaskCounts, Task } from '../../shared/api/contracts.ts';
+import type { Board, Epic, EpicTaskCounts, Task } from '../../shared/model/types.ts';
 import { waitingForByTask } from './waitingFor.ts';
 import type {
   DetailEvent,

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, within } from 'storybook/test';
-import type { Project, ProjectId } from '../../../shared/api/contracts';
+import type { Project, ProjectId } from '../../../shared/model/types';
 import { makeProject } from '../../../../.storybook/support/fixtures';
 import { ProjectSwitcher } from './ProjectSwitcher';
 

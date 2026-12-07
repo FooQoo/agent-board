@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import { makeTask } from '../../../.storybook/support/fixtures';
-import type { Task } from '../../shared/api/contracts';
+import type { Task } from '../../shared/model/types';
 import { BacklogSendLayer } from './BacklogSendLayer';
 import { EpicGroups } from './EpicGroups';
 import type { Groupable } from './epicSelection';

@@ -2,7 +2,7 @@ import { ImageOffIcon, Maximize2Icon } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ImageLightbox } from '../../../shared/ui/lightbox/ImageLightbox';
-import type { Attachment, ProjectId } from '../../../shared/api/contracts';
+import type { Attachment, ProjectId } from '../../../shared/model/types';
 import { RowButton } from '@/shared/ui/row-button';
 
 /** A card's complete image list, including images not referenced in its description. */

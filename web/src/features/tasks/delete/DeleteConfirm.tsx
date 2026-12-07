@@ -2,7 +2,7 @@ import { ArchiveIcon, Trash2Icon } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ConfirmPanel } from '@/shared/ui/confirm-panel';
-import type { TaskSummary } from '../../../shared/api/contracts';
+import type { TaskSummary } from '../../../shared/model/types';
 
 export interface DeleteConfirmProps {
   task: Pick<TaskSummary, 'id' | 'title'>;

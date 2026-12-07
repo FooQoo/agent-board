@@ -1,7 +1,7 @@
 import { CheckCircle2Icon, CircleDashedIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { ResultPlanView } from '../../../shared/api/contracts';
+import type { ResultPlanView } from '../../../shared/model/types';
 import './result-plans.css';
 
 /**

@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import longMarkdown from '../fixtures/long-markdown.md?raw';
 import fixture from '../fixtures/board.json';
-import type { Board } from '../../src/shared/api/contracts';
+import type { Board } from '../../src/shared/model/types';
 import type { ChangedEvent, Summary } from '../../src/shared/data/api/contracts';
 import {
   createMockServer,

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ProjectSwitcher } from '../../src/features/projects/switcher/ProjectSwitcher';
 import { selectLocale } from '../../src/shared/i18n';
 import { NARROW_VIEWPORT_QUERY } from '../../src/shared/lib/viewport/useNarrowViewport';
-import type { Project } from '../../src/shared/api/contracts';
+import type { Project } from '../../src/shared/model/types';
 import { PROJECTS, PROJECT_A, PROJECT_B, PROJECT_C } from '../fixtures';
 
 beforeEach(() => selectLocale('en'));

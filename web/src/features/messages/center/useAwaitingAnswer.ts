@@ -1,4 +1,4 @@
-import type { ProjectId } from '@/shared/api/contracts';
+import type { ProjectId } from '@/shared/model/types';
 import { fetchMessage } from './api';
 import { useMessageDetail } from './useMessageDetail';
 

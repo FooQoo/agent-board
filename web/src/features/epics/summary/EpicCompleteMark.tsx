@@ -1,6 +1,6 @@
 import { CheckIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { EpicTaskCounts } from '../../../shared/api/contracts';
+import type { EpicTaskCounts } from '../../../shared/model/types';
 import { isEpicComplete } from './epicComplete';
 
 /** The mark an epic carries once every card is Done or archived; nothing while it is still open. */

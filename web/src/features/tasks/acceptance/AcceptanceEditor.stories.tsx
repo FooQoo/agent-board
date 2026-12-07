@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 import { expect, userEvent, within } from 'storybook/test';
-import type { AcceptanceItem } from '../../../shared/api/contracts';
+import type { AcceptanceItem } from '../../../shared/model/types';
 import { AcceptanceEditor } from './AcceptanceEditor';
 
 function AcceptanceEditorHost({

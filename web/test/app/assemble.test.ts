@@ -5,7 +5,7 @@ import { toTaskSummary } from '../../src/shared/data/api';
 import { summaryOfBoard } from '../../src/app/development/boardWire';
 import type { Summary, SummaryEpic, SummaryTask } from '../../src/shared/data/api';
 import type { DocumentData } from '../../src/shared/data/core';
-import type { Epic } from '../../src/shared/api/contracts';
+import type { Epic } from '../../src/shared/model/types';
 import { fixtureBoard, makeTask } from '../fixtures';
 
 const summary: Summary = summaryOfBoard({

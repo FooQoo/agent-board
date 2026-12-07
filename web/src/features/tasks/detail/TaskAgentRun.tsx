@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { TaskSummary } from '../../../shared/api/contracts';
+import type { TaskSummary } from '../../../shared/model/types';
 import { TaskAgentPicker } from '../assignee/TaskAgentPicker';
 
 /**

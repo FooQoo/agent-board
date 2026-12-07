@@ -2,7 +2,7 @@ import { ArchiveIcon } from 'lucide-react';
 import { type KeyboardEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ConfirmPanel } from '@/shared/ui/confirm-panel';
-import type { TaskSummary } from '../../../shared/api/contracts';
+import type { TaskSummary } from '../../../shared/model/types';
 import '../../../shared/styles/modal.css';
 
 export interface BulkArchiveDialogProps {

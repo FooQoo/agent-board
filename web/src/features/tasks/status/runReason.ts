@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next';
-import type { RunStateInfo } from '../../../shared/api/contracts';
-import { hasRunReason } from '../../../shared/api/cardStatus';
+import type { RunStateInfo } from '../../../shared/model/types';
+import { hasRunReason } from '../../../shared/model/cardStatus';
 import { formatDateTime, formatTime } from '../../../shared/lib/time/formatTime';
 
 /** `HH:mm` for a time today and the shared date and time format for another day, in the viewer's time zone. */

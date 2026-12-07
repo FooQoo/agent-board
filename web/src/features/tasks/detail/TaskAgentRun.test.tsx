@@ -1,6 +1,6 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { TaskSummary } from '../../../shared/api/contracts';
+import type { TaskSummary } from '../../../shared/model/types';
 import { TaskAgentRun } from './TaskAgentRun';
 
 afterEach(() => {

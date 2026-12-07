@@ -1,5 +1,5 @@
-import type { TaskSummary } from '../../shared/api/contracts.ts';
-import { isOpenEndedEpic } from '../../shared/api/openEndedEpic.ts';
+import type { TaskSummary } from '../../shared/model/types.ts';
+import { isOpenEndedEpic } from '../../shared/model/openEndedEpic.ts';
 
 /** What the order reads of a card. */
 type OrderCard = Pick<TaskSummary, 'id' | 'position' | 'taskStatus' | 'epic'>;

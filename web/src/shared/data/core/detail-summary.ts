@@ -1,6 +1,6 @@
 // What a Summary says about one card or epic, and how a cached query maps back to its resource.
 import type { Query } from '@tanstack/react-query';
-import type { ProjectId } from '../../api/contracts';
+import type { ProjectId } from '../../model/types';
 import type { DetailSection, DetailVersions, Summary } from '../api/contracts';
 import type { ResourceKey } from './types';
 

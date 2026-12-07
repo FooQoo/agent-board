@@ -1,6 +1,6 @@
 import type { MonitorTask } from '../contracts';
 import type { MonitorSection } from '../components/MonitorSectionHeader';
-import { LANES } from '../../../shared/api/lanes';
+import { LANES } from '../../../shared/model/lanes';
 import { orderLanes } from './select';
 
 export type Lanes = Record<MonitorSection, MonitorTask[]>;

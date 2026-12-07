@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HttpError } from '../../src/app/api';
 import { EpicDialog, type EpicApi } from '../../src/features/epics/editor/EpicDialog';
 import { selectLocale } from '../../src/shared/i18n';
-import type { Task, Epic } from '../../src/shared/api/contracts';
+import type { Task, Epic } from '../../src/shared/model/types';
 import { makeTask } from '../fixtures';
 import type { ChangeSubscription } from '../../src/shared/ui/editor/useFollowLatest';
 

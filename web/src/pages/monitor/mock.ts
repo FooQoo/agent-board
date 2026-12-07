@@ -1,4 +1,4 @@
-import type { ColumnName } from '../../shared/api/contracts';
+import type { ColumnName } from '../../shared/model/types';
 import type { BlockKind, Summary, SummaryEpic, SummaryTask } from '../../shared/data/api';
 import type { MonitorViewProps } from './contracts';
 import { monitorFreshness } from './model/freshness';

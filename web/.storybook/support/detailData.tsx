@@ -5,7 +5,7 @@ import {
   detailFixtureOf,
   type FixtureOptions,
 } from '../../src/features/tasks/detail/detailFixture';
-import type { Epic, Task } from '../../src/shared/api/contracts';
+import type { Epic, Task } from '../../src/shared/model/types';
 import { DataProvider } from '../../src/shared/data/react';
 
 function DetailData({

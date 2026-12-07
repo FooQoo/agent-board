@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import type { ColumnName } from '../../shared/api/contracts';
+import type { ColumnName } from '../../shared/model/types';
 import { useWrite } from '../../shared/data/react/use-write';
 
 interface Move {

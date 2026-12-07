@@ -1,4 +1,4 @@
-import type { AcceptanceItem, Draft, ProjectId, Task } from '../../../shared/api/contracts';
+import type { AcceptanceItem, Draft, ProjectId, Task } from '../../../shared/model/types';
 import { projectPath } from '../../../shared/api/http';
 import { multipartBody, postTask, sendMultipart, sendTask } from '../../../shared/api/write';
 import type { EditorAttachment } from '../../../shared/ui/editor/attachmentTypes';

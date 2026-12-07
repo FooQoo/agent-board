@@ -4,7 +4,7 @@ import { EpicLabel } from '../../src/features/epics/label/EpicLabel';
 import { epicInk } from '../../src/features/epics/model/epic';
 import { TaskProgressRow } from '../../src/features/tasks/card/TaskProgressRow';
 import type { ProgressTaskRenderer } from '../../src/features/epics/editor/EpicProgressList';
-import type { Epic, EpicRef } from '../../src/shared/api/contracts';
+import type { Epic, EpicRef } from '../../src/shared/model/types';
 
 /** The slots the board's pages and dialogs fill in, for tests that render a part on its own. */
 export const renderEpicBadge = (epic: Epic, className: string): ReactNode => (

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { TaskSummary } from '../../shared/api/contracts';
+import type { TaskSummary } from '../../shared/model/types';
 import { type MovedCards, markSettled, settleMoved, showMoved } from './movedCards';
 
 const NONE: TaskSummary[] = [];

@@ -1,8 +1,8 @@
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { StatusLabel } from '../../src/features/tasks/status/StatusLabel';
-import { type CardStatus, laneStatus, runStatus } from '../../src/shared/api/cardStatus';
-import type { RunStateInfo } from '../../src/shared/api/contracts';
+import { type CardStatus, laneStatus, runStatus } from '../../src/shared/model/cardStatus';
+import type { RunStateInfo } from '../../src/shared/model/types';
 
 afterEach(cleanup);
 

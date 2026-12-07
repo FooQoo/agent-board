@@ -1,7 +1,7 @@
 // What the scheduler does with a cache invalidation: ask for a new Summary, and mark the Details
 // as not to be trusted when the whole cache cannot be. A Detail is read again by the new Summary
 // (`DetailReader.reconcile`), never by the notification itself.
-import type { ProjectId } from '../../api/contracts';
+import type { ProjectId } from '../../model/types';
 import type { ChangeInvalidator, Invalidation } from './change-invalidator';
 import type { DetailReader } from './detail-reader';
 import type { SummaryReader } from './summary-reader';

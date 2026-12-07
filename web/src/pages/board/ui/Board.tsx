@@ -5,14 +5,14 @@ import { Button } from '@/shared/ui/button';
 import { useLaneOverflow } from '../model/useLaneOverflow';
 import { useLaneSelection } from '../../../features/backlog/useSelection';
 import { groupTasks } from '../../../features/tasks/model/board';
-import type { TaskSummary, ColumnName } from '../../../shared/api/contracts';
+import type { TaskSummary, ColumnName } from '../../../shared/model/types';
 import type { BacklogTarget } from '../../../features/backlog/send';
 import { BoardMessage, type BoardMessageKind } from './BoardMessage';
 import { Lane, type LaneProps } from './Lane';
 import { DragDropProvider } from '@dnd-kit/react';
 import { dropPlacement } from '../../../shared/lib/gesture/sortableDrag';
-import type { ProjectId } from '../../../shared/api/contracts';
-import { isLane, LANES } from '../../../shared/api/lanes';
+import type { ProjectId } from '../../../shared/model/types';
+import { isLane, LANES } from '../../../shared/model/lanes';
 
 export interface BoardProps {
   /** A state shown in place of the lanes; `null` shows the lanes. */

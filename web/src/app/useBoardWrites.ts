@@ -3,7 +3,7 @@
 import { useCallback } from 'react';
 import { sendMessageRequest } from '../features/messages/ask/sendRequest';
 import type { ActionDialogData } from '../features/tasks/model/actionData';
-import type { ProjectId } from '../shared/api/contracts';
+import type { ProjectId } from '../shared/model/types';
 import { useWrite } from '../shared/data/react/use-write';
 import { editTask, editTaskMultipart, reorderTask } from './api';
 import type { AppControllerModel } from './contracts';

@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { ColumnName, ProjectId } from '../../../shared/api/contracts';
+import type { ColumnName, ProjectId } from '../../../shared/model/types';
 import { moveFailureNotice } from '../../../features/tasks/api/lifecycle';
 import { useArchiveSelected } from '../../../features/tasks/archive/useArchiveSelected';
 import { useWrite } from '../../../shared/data/react/use-write';

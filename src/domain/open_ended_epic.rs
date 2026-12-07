@@ -1,6 +1,6 @@
 //! The open-ended epics: buckets that sort stray work, not plans with an order. Their cards run
 //! one by one, each on its own, and the epics are never closed. The web UI keeps the same list in
-//! `web/src/shared/api/openEndedEpic.ts`.
+//! `web/src/shared/model/openEndedEpic.ts`.
 
 /// The IDs of the open-ended epics.
 const OPEN_ENDED_EPICS: [&str; 2] = ["BUG", "ENHANCEMENT"];

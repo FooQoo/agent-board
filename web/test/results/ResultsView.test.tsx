@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ResultsView } from '../../src/features/tasks/results/ResultsView';
 import { selectLocale } from '../../src/shared/i18n';
-import type { TaskResult } from '../../src/shared/api/contracts';
+import type { TaskResult } from '../../src/shared/model/types';
 
 beforeEach(() => {
   selectLocale('en');

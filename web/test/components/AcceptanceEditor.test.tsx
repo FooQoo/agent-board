@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { AcceptanceEditor } from '../../src/features/tasks/acceptance/AcceptanceEditor';
 import { selectLocale } from '../../src/shared/i18n';
-import type { AcceptanceItem } from '../../src/shared/api/contracts';
+import type { AcceptanceItem } from '../../src/shared/model/types';
 
 beforeEach(() => selectLocale('en'));
 

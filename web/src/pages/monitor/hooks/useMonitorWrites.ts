@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import type { ProjectId, TaskSummary } from '../../../shared/api/contracts';
+import type { ProjectId, TaskSummary } from '../../../shared/model/types';
 import { moveFailureNotice } from '../../../features/tasks/api/lifecycle';
 import { useBacklogMove } from '../../../features/backlog/useBacklogMove';
 import { useBacklogSend } from '../../../features/backlog/useBacklogSend';

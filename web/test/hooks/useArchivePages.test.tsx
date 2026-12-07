@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useArchivePages } from '../../src/features/tasks/model/useArchivePages';
-import type { Task } from '../../src/shared/api/contracts';
+import type { Task } from '../../src/shared/model/types';
 import { deferred, stubBackend, type FakeBackend } from '../fakes';
 import { PROJECT_A, PROJECT_B, PROJECTS, boardOf, fixtureBoard, makeTask } from '../fixtures';
 

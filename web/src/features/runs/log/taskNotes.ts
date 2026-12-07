@@ -1,4 +1,4 @@
-import type { ProjectId } from '../../../shared/api/contracts';
+import type { ProjectId } from '../../../shared/model/types';
 import type { NoteImage } from '../../../shared/ui/note-images/NoteImages';
 import { getJson, projectPath } from '../../../shared/api/http';
 

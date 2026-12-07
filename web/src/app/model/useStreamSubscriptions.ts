@@ -1,5 +1,5 @@
 import { type RefObject, useCallback } from 'react';
-import type { ProjectId } from '../../shared/api/contracts';
+import type { ProjectId } from '../../shared/model/types';
 import type { usePcConnection } from '../data/PcData';
 
 type Adapter = ReturnType<typeof usePcConnection>['adapter'];

@@ -1,4 +1,4 @@
-import type { AcceptanceItem } from '../../../../shared/api/contracts';
+import type { AcceptanceItem } from '../../../../shared/model/types';
 
 /** How many completion conditions of a card or epic are done, and whether all of them are. */
 export interface AcceptanceProgress {

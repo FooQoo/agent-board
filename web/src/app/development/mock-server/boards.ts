@@ -1,4 +1,4 @@
-import type { Board, Epic, Problem, Project, Task } from '../../../shared/api/contracts.ts';
+import type { Board, Epic, Problem, Project, Task } from '../../../shared/model/types.ts';
 import {
   JA_EPIC_NAME,
   JA_LONG_MARKDOWN,

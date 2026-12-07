@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TaskCard } from '../../src/features/tasks/card/TaskCard';
 import { DetailPanel } from '../../src/features/tasks/detail/DetailPanel';
 import { selectLocale } from '../../src/shared/i18n';
-import type { Task as TaskModel } from '../../src/shared/api/contracts';
+import type { Task as TaskModel } from '../../src/shared/model/types';
 import { deferred, jsonResponse } from '../fakes';
 import { PROJECT_A, fixtureTask } from '../fixtures';
 

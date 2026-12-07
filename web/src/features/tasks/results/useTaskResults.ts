@@ -1,6 +1,6 @@
 import { useCallback, useEffect } from 'react';
 import { getJson, projectPath } from '../../../shared/api/http';
-import type { ProjectId, ResultPlanView, TaskResult } from '../../../shared/api/contracts';
+import type { ProjectId, ResultPlanView, TaskResult } from '../../../shared/model/types';
 import { queryKeys } from '../../../shared/data/core/query-keys';
 import { useReadQuery } from '../../../shared/data/react';
 

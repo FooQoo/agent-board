@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { DecisionAnswerButton } from '../../src/features/messages/answer/DecisionAnswerButton';
 import { TaskCard } from '../../src/features/tasks/card/TaskCard';
-import type { TaskSummary } from '../../src/shared/api/contracts';
+import type { TaskSummary } from '../../src/shared/model/types';
 import { i18n } from '../../src/shared/i18n';
 import { fixtureTask, makeTask } from '../fixtures';
 

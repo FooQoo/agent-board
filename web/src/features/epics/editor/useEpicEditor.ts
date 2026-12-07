@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { TaskSummary, Epic } from '../../../shared/api/contracts';
+import type { TaskSummary, Epic } from '../../../shared/model/types';
 import {
   useFollowLatest,
   type ChangeSubscription,

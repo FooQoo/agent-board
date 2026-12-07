@@ -1,4 +1,4 @@
-import type { AcceptanceItem, Task } from '../../../shared/api/contracts';
+import type { AcceptanceItem, Task } from '../../../shared/model/types';
 import type { StoredAttachment } from '../../../shared/ui/editor/attachmentTypes';
 import { normalizeNewlines } from '../../../shared/ui/editor/limits';
 

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
-import type { ResultPlanView, TaskResult } from '../../../shared/api/contracts';
+import type { ResultPlanView, TaskResult } from '../../../shared/model/types';
 import { ResultsView } from './ResultsView';
 
 /** A plain picture drawn as a data URI, so no network or file is needed. */

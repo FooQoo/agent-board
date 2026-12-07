@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import '../../../shared/i18n';
-import type { TaskResult } from '../../../shared/api/contracts';
+import type { TaskResult } from '../../../shared/model/types';
 import { ResultsView } from './ResultsView';
 
 function renderWithLink(link: string) {

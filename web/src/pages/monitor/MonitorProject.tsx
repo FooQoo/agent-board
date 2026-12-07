@@ -1,6 +1,6 @@
 import type { HeaderSettings } from '../../shared/ui/app-header/Header';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { ProjectId } from '../../shared/api/contracts';
+import type { ProjectId } from '../../shared/model/types';
 import { httpStatusOf } from '../../shared/api/httpStatus';
 import { DataProvider, usePresentationHold, useSummary } from '../../shared/data/react';
 import type { ConnectionState, DataAdapter } from '../../shared/data/core';

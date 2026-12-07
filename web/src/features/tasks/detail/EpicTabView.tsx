@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { EpicRef, ProjectId } from '../../../shared/api/contracts';
+import type { EpicRef, ProjectId } from '../../../shared/model/types';
 import type { SectionSnapshot } from '../../../shared/data/core';
 import { DetailAttachments } from './DetailAttachments';
 import { DetailSectionView } from './DetailSection';

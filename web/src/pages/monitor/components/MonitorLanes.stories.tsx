@@ -9,7 +9,7 @@ import {
 import { firstQuestionOfTask } from '../../../features/messages/center/model/messages';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
-import type { ColumnName } from '../../../shared/api/contracts';
+import type { ColumnName } from '../../../shared/model/types';
 import type { ArchivedTask } from '../../../features/tasks/api/read';
 import type { MonitorTask } from '../contracts';
 import type { LaneItems } from './MonitorLanes';

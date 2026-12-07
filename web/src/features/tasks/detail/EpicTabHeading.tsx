@@ -2,7 +2,7 @@ import { Maximize2Icon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shared/ui/button';
-import type { EpicRef } from '../../../shared/api/contracts';
+import type { EpicRef } from '../../../shared/model/types';
 import './detail.css';
 import './epic-heading.css';
 

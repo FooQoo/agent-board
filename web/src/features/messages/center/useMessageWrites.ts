@@ -1,4 +1,4 @@
-import type { ProjectId } from '@/shared/api/contracts';
+import type { ProjectId } from '@/shared/model/types';
 import { useWrite } from '@/shared/data/react/use-write';
 import type { EditorAttachment } from '@/shared/ui/editor/attachmentTypes';
 import type { AnswerItem, ApprovalDecision, MessagesApi } from './model/messages';

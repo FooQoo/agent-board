@@ -2,7 +2,7 @@
 // helper built on it): it adds the credential and the language, turns a failed answer or a missing
 // answer into an `HttpError`, and tells the page when its build is out of date.
 
-import type { ProjectId } from './contracts';
+import type { ProjectId } from '../model/types';
 import { HttpError, STALE_PAGE_EVENT } from './errors';
 import { headerName, metaName } from '../brand';
 import { i18n } from '../i18n';

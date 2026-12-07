@@ -5,7 +5,7 @@ import type {
   Problem,
   Task,
   TaskSummary,
-} from '../../shared/api/contracts';
+} from '../../shared/model/types';
 import {
   type Message,
   type Summary,

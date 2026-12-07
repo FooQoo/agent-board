@@ -8,7 +8,7 @@ import { moveFailureNotice } from '../features/tasks/api/lifecycle';
 import { useEpicWrites } from '../features/epics/editor/epicApi';
 import { archiveDone } from '../features/tasks/api/lifecycle';
 import { useArchiveSelected } from '../features/tasks/archive/useArchiveSelected';
-import type { ColumnName, ProjectId } from '../shared/api/contracts';
+import type { ColumnName, ProjectId } from '../shared/model/types';
 import { useLaneMove } from '../features/tasks/useLaneMove';
 import { useBacklogMove } from '../features/backlog/useBacklogMove';
 import { useBacklogSend } from '../features/backlog/useBacklogSend';

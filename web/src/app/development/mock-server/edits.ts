@@ -1,4 +1,4 @@
-import type { Draft, Epic, Task } from '../../../shared/api/contracts.ts';
+import type { Draft, Epic, Task } from '../../../shared/model/types.ts';
 import type { Facet } from '../../../shared/data/api/contracts.ts';
 import type { MockBoard } from './boards.ts';
 import type { MockContext, MockResponse, RouteRequest, Routes } from './types.ts';

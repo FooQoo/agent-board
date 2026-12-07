@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, within } from 'storybook/test';
-import { laneStatus, runStatus } from '../../../shared/api/cardStatus';
-import type { RunReason, RunStateInfo } from '../../../shared/api/contracts';
+import { laneStatus, runStatus } from '../../../shared/model/cardStatus';
+import type { RunReason, RunStateInfo } from '../../../shared/model/types';
 import { StatusLabel } from './StatusLabel';
 
 const reason = (

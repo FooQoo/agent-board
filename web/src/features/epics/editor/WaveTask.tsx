@@ -1,5 +1,5 @@
 import { GripVerticalIcon } from 'lucide-react';
-import type { TaskSummary } from '../../../shared/api/contracts';
+import type { TaskSummary } from '../../../shared/model/types';
 import { GRIP_CLASS, cardSensors } from '../../../shared/lib/gesture/sortableDrag';
 import { useSortable } from '@dnd-kit/react/sortable';
 import type { ProgressTaskRenderer } from './progressTypes';

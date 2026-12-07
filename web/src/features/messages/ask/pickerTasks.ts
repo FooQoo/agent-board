@@ -4,7 +4,7 @@ import type {
   ColumnName,
   RunState,
   RunStateInfo,
-} from '../../../shared/api/contracts';
+} from '../../../shared/model/types';
 
 /** What the card picker needs of a task. A `TaskSummary` fits. */
 export interface PickerTask {

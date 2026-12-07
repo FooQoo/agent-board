@@ -1,7 +1,7 @@
 // What the guide's controller returns to the view: the screen to show, the step, the sample cards
 // of that step, and the commands to run.
 
-import type { TaskSummary } from '../../shared/api/contracts';
+import type { TaskSummary } from '../../shared/model/types';
 import type { GuideLocale } from './guideSamples';
 import type { GuidePhase, GuideScreen } from './guideTiming';
 

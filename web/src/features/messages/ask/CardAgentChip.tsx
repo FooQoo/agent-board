@@ -1,6 +1,6 @@
 import { BotIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { Agent } from '../../../shared/api/agents';
+import type { Agent } from '../../../shared/model/agents';
 import { Button } from '../../../shared/ui/button';
 import { keepFocusOnPress } from '../../../shared/ui/keepFocus';
 import { useToolLabel } from '../../../shared/ui/agent/useToolLabel';

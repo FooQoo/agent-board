@@ -3,7 +3,7 @@ import { useOpenOnSend } from './useOpenOnSend';
 import { MessagesSurface } from '../../features/messages/center/MessagesSurface';
 import { countMessages, firstQuestionOfTask } from '../../features/messages/center/model/messages';
 import { useMessagesPanel } from '../../features/messages/center/useMessagesPanel';
-import type { ProjectId } from '../../shared/api/contracts';
+import type { ProjectId } from '../../shared/model/types';
 import { BacklogSendLayer } from '../../features/backlog/BacklogSendLayer';
 import { TransientNotice } from '../../shared/ui/transient-notice/TransientNotice';
 import type { Message } from '../../shared/data/api/contracts';

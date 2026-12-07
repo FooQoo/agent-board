@@ -1,6 +1,6 @@
 import { useSummary } from '../../../shared/data/react';
 import type { SummaryEpic, SummaryTask } from '../../../shared/data/api';
-import type { ProjectId } from '../../../shared/api/contracts';
+import type { ProjectId } from '../../../shared/model/types';
 
 export interface ProjectVersionState {
   /** The versions the project lists. */

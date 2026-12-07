@@ -8,11 +8,11 @@ import type {
   TaskSummary,
   DialogAction,
   ColumnName,
-} from '../shared/api/contracts';
+} from '../shared/model/types';
 import type { BoardView } from './data/assemble';
 import type { ArchivePages } from '../features/tasks/model/useArchivePages';
 import type { SessionAction, SessionState } from './model/projectSession';
-import type { OperationControls } from '../shared/lib/operations/operations';
+import type { OperationControls } from '../shared/model/operations';
 import type { ViewMode } from '../shared/ui/app-header/Header';
 import type { StatusBarProps } from '../shared/ui/status-bar/StatusBar';
 import type { BoardMessageKind } from '../pages/board/ui/BoardMessage';

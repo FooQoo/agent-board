@@ -1,7 +1,7 @@
 import { BotIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { Agent } from '../../api/agents';
+import type { Agent } from '../../model/agents';
 import { useNarrowViewport } from '../../lib/viewport/useNarrowViewport';
 import { Button } from '../button';
 import { ChoiceSurface } from '../choice-surface';

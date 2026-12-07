@@ -1,6 +1,6 @@
-import type { Epic, Project, ProjectId, Task, TaskSummary } from '../../../shared/api/contracts';
+import type { Epic, Project, ProjectId, Task, TaskSummary } from '../../../shared/model/types';
 import { getJson, projectPath } from '../../../shared/api/http';
-import { toTask, type WireTask } from '../../../shared/api/wire';
+import { toTask, type WireTask } from '../../../shared/model/wire';
 import { compareArchivedNewestFirst } from './archiveOrder';
 
 export { compareArchivedNewestFirst };

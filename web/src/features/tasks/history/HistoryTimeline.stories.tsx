@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, within } from 'storybook/test';
-import { resolveHistoryImage } from '../../../shared/api/messageAttachment';
+import { resolveHistoryImage } from '../../../shared/model/messageAttachment';
 import { HistoryTimeline } from './HistoryTimeline';
 
 const meta = {

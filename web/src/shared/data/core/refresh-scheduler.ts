@@ -3,7 +3,7 @@
 // that arrived while it was read), and holds what the presentation gate holds. It asks for a new
 // Summary when a change calls for one; the Summary then names the Details to read again
 // (`DetailReader`), so no change reads a Detail by itself.
-import type { ProjectId } from '../../api/contracts';
+import type { ProjectId } from '../../model/types';
 import type { ChangedEvent } from '../api/contracts';
 import { type ChangeInvalidator, changesRequest } from './change-invalidator';
 import type { DetailReader } from './detail-reader';

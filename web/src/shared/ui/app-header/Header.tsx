@@ -4,7 +4,7 @@ import { ArrowLeftIcon, SettingsIcon, SparklesIcon } from 'lucide-react';
 import { Button, type ButtonSize } from '@/shared/ui/button';
 import { IconLabel } from '@/shared/ui/icon-label';
 import { HeaderMenu } from './headermenu';
-import type { Project, ProjectId } from '../../api/contracts';
+import type { Project, ProjectId } from '../../model/types';
 import { BRAND } from '../../brand';
 import { switchModal } from '../../lib/modals/modalSwitch';
 

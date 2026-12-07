@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
-import type { ProjectId } from '../../../shared/api/contracts';
+import type { ProjectId } from '../../../shared/model/types';
 import { HttpError } from '../../../shared/api/errors';
 import { type SseFrame, readEarlierRuns, readRunLog } from './runLogApi';
 import {

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo } from 'react';
-import type { ProjectId } from '../../api/contracts';
+import type { ProjectId } from '../../model/types';
 import type { DetailSection } from '../api/contracts';
 import type { ResourceKey, SectionSnapshot } from '../core/types';
 import { useDataCore } from './provider';

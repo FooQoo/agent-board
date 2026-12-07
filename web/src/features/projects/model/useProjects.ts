@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { fetchProjects } from '../api';
-import type { Project } from '../../../shared/api/contracts';
+import type { Project } from '../../../shared/model/types';
 import { queryKeys } from '../../../shared/data/core/query-keys';
 import { useReadQuery } from '../../../shared/data/react';
 

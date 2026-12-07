@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { EXTERNAL_TOOL_PREFIX, isExternalTool, loadProviderLabels } from '../../api/providers';
+import { EXTERNAL_TOOL_PREFIX, isExternalTool, loadProviderLabels } from '../../model/providers';
 
 /**
  * The name of an agent's tool: a built-in tool has a translated name, an external provider has

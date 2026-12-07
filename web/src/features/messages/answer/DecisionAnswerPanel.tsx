@@ -1,4 +1,4 @@
-import type { Task } from '@/shared/api/contracts';
+import type { Task } from '@/shared/model/types';
 import type { AttachmentResolver } from '@/shared/markdown/model';
 import { DecisionAnswerFields } from './DecisionAnswerFields';
 import { DecisionQuestion } from './DecisionQuestion';

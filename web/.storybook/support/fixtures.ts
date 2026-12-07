@@ -1,7 +1,7 @@
 // Synthetic data for Stories. Every value is fixed, so the same Story renders the same text, dates
 // and order in every run. Each call returns new objects, so a Story can change its data freely.
 
-import type { Epic, Project, Task } from '../../src/shared/api/contracts';
+import type { Epic, Project, Task } from '../../src/shared/model/types';
 import type { MonitorTask } from '../../src/pages/monitor/contracts';
 
 /**

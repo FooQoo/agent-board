@@ -1,4 +1,4 @@
-import type { Task } from './contracts';
+import type { Task } from '../model/types';
 import type { EditorAttachment } from '../ui/editor/attachmentTypes';
 import { HttpError } from './errors';
 import { sendForm, writeJson } from './http';

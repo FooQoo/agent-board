@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { TaskSummary } from '../../shared/api/contracts';
+import type { TaskSummary } from '../../shared/model/types';
 import type { SectionSnapshot } from '../../shared/data/core/types';
 import { RunTaskButton } from './RunTaskButton';
 import { runSeedFrom } from './useRunTaskReads';

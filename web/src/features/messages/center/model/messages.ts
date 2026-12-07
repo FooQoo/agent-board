@@ -1,4 +1,4 @@
-import type { Choice, ProjectId } from '@/shared/api/contracts';
+import type { Choice, ProjectId } from '@/shared/model/types';
 import type { Message, MessagePlan } from '@/shared/data/api/contracts';
 import type { EditorAttachment } from '@/shared/ui/editor/attachmentTypes';
 import { approvalOf, type ApprovalDecision, type MessageApproval } from './approval';

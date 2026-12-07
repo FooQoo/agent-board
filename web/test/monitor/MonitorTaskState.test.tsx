@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { selectLocale } from '../../src/shared/i18n';
 import { MonitorTask } from '../../src/pages/monitor/components/MonitorTask';
-import { cardStatusOf } from '../../src/shared/api/cardStatus';
+import { cardStatusOf } from '../../src/shared/model/cardStatus';
 import type { MonitorTask as MonitorTaskModel } from '../../src/pages/monitor/contracts';
 import { PROJECT_A, makeTask } from '../fixtures';
 

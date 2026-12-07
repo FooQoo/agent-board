@@ -1,4 +1,4 @@
-import type { ProjectId } from '../../../shared/api/contracts';
+import type { ProjectId } from '../../../shared/model/types';
 import { getJson, projectPath } from '../../../shared/api/http';
 
 /** The text of one open question: `GET /api/projects/{id}/messages/{questionId}`. */

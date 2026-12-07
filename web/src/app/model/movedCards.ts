@@ -1,4 +1,4 @@
-import type { TaskSummary } from '../../shared/api/contracts';
+import type { TaskSummary } from '../../shared/model/types';
 
 type Status = TaskSummary['taskStatus'];
 

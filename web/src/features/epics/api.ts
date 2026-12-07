@@ -1,4 +1,4 @@
-import type { Draft, Epic, ProjectId } from '../../shared/api/contracts';
+import type { Draft, Epic, ProjectId } from '../../shared/model/types';
 import { HttpError } from '../../shared/api/errors';
 import { projectPath, request, sendForm, writeJson } from '../../shared/api/http';
 import type { EditorAttachment } from '../../shared/ui/editor/attachmentTypes';

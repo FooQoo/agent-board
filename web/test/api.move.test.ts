@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { ProjectId } from '../src/shared/api/contracts';
+import type { ProjectId } from '../src/shared/model/types';
 import { TaskStatusChangedError, moveTask } from '../src/features/tasks/api/lifecycle';
 
 const project = 'a'.repeat(32) as ProjectId;

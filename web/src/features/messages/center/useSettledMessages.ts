@@ -1,6 +1,6 @@
 import { type InfiniteData, useInfiniteQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { ProjectId } from '@/shared/api/contracts';
+import type { ProjectId } from '@/shared/model/types';
 import type { ChangedEvent, Message } from '@/shared/data/api/contracts';
 import { queryKeys } from '@/shared/data/core/query-keys';
 import { useOptionalDataCore, useReadClient } from '@/shared/data/react';

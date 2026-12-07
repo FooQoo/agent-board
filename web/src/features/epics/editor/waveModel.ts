@@ -1,4 +1,4 @@
-import type { TaskSummary } from '../../../shared/api/contracts';
+import type { TaskSummary } from '../../../shared/model/types';
 
 /** The waves of an epic: task IDs in work order. A wave's tasks can run in parallel. */
 export type Waves = number[][];

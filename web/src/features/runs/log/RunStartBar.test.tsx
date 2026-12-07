@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { Agent } from '@/shared/api/agents';
+import type { Agent } from '@/shared/model/agents';
 import { RunStartBar } from './RunStartBar';
 
 afterEach(cleanup);

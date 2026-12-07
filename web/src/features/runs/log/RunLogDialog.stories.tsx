@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { modalDocsParameters } from '../../../../.storybook/support/modal-docs';
-import type { Agent } from '../../../shared/api/agents';
+import type { Agent } from '../../../shared/model/agents';
 import { RunLogDialog } from './RunLogDialog';
 import { HISTORY_LOG, HISTORY_LOG_WITH_EARLIER, NEVER_RAN_LOG } from './runLogHistory';
 import {

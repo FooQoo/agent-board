@@ -4,7 +4,7 @@ import {
   createDetailFixtureAdapter,
   type DetailFixture,
 } from '../src/features/tasks/detail/detailFixture';
-import type { Epic, Task, TaskSummary } from '../src/shared/api/contracts';
+import type { Epic, Task, TaskSummary } from '../src/shared/model/types';
 import { DataProvider } from '../src/shared/data/react';
 
 /** What a task's Detail holds, from the full task the older tests were written with. */

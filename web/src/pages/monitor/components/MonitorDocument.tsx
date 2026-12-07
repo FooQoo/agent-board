@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { MarkdownBlocks } from '../../../shared/markdown/MarkdownBlocks';
 import type { MarkdownBlockData } from '../../../shared/markdown/model/blocks';
 import type { DetailBlock } from '../../../shared/data/core';
-import type { Problem } from '../../../shared/api/contracts';
+import type { Problem } from '../../../shared/model/types';
 import { problemReason } from '../../../shared/i18n/problemReason';
 
 /** The blocks of a Detail stream as the Markdown renderer takes them. */

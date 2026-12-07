@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { RunStateInfo } from '../../../shared/api/contracts';
-import { hasRunReason } from '../../../shared/api/cardStatus';
+import type { RunStateInfo } from '../../../shared/model/types';
+import { hasRunReason } from '../../../shared/model/cardStatus';
 import { clockText, runReasonText } from './runReason';
 
 const info = (patch: Partial<RunStateInfo>): RunStateInfo => ({

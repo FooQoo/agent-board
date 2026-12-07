@@ -2,7 +2,7 @@ import { ListChecksIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { progressOf } from './model/acceptance';
-import type { AcceptanceItem } from '../../../shared/api/contracts';
+import type { AcceptanceItem } from '../../../shared/model/types';
 import './acceptance.css';
 import { AcceptanceList } from './AcceptanceList';
 import { LinkButton } from '@/shared/ui/row-button';

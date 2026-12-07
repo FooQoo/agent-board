@@ -2,7 +2,7 @@ import { PlusIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { DragDropProvider, useDroppable } from '@dnd-kit/react';
 import { isSortable } from '@dnd-kit/react/sortable';
-import type { TaskSummary } from '../../../shared/api/contracts';
+import type { TaskSummary } from '../../../shared/model/types';
 import { dropPlacement } from '../../../shared/lib/gesture/sortableDrag';
 import { WaveRow, WaveTasks } from './WaveRow';
 import {

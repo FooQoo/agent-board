@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { CheckIcon, ClockIcon, LoaderIcon, PauseIcon } from 'lucide-react';
 import { Badge } from '@/shared/ui/badge';
-import type { CardStatus } from '../../../shared/api/cardStatus';
+import type { CardStatus } from '../../../shared/model/cardStatus';
 import { runReasonText } from './runReason';
 
 type Variant = 'default' | 'secondary' | 'outline' | 'muted' | 'pending';

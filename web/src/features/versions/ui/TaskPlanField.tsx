@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import type { ProjectId } from '../../../shared/api/contracts';
+import type { ProjectId } from '../../../shared/model/types';
 import type { PlanFieldArgs } from '../../../shared/ui/editor/planField';
 import { type VersionChoice, setTaskPlannedVersion } from '../api/versions';
 import { useProjectVersions } from '../model/useProjectVersions';

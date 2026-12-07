@@ -1,4 +1,4 @@
-import type { ProjectId, Task } from '../../../shared/api/contracts';
+import type { ProjectId, Task } from '../../../shared/model/types';
 import { HttpError } from '../../../shared/api/errors';
 import { projectPath, writeJson } from '../../../shared/api/http';
 

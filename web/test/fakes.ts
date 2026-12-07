@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
 import { pageArchive } from '../src/app/development/mock-server/archivePage';
-import type { Board, Epic, Task, Project, ProjectId } from '../src/shared/api/contracts';
+import type { Board, Epic, Task, Project, ProjectId } from '../src/shared/model/types';
 import {
   epicDetailEvents,
   ndjson,

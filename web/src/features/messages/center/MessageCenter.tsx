@@ -1,4 +1,4 @@
-import type { ProjectId } from '@/shared/api/contracts';
+import type { ProjectId } from '@/shared/model/types';
 import type { Message } from '@/shared/data/api/contracts';
 import { switchModal } from '@/shared/lib/modals/modalSwitch';
 import { MessageBand } from './MessageBand';

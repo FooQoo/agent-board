@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import type { ProjectId } from '@/shared/api/contracts';
+import type { ProjectId } from '@/shared/model/types';
 import { queryKeys } from '@/shared/data/core/query-keys';
 import { useReadClient, useReadQuery } from '@/shared/data/react';
 import { type DocsTree, fetchDocsTree } from '../api/docsApi';

@@ -11,7 +11,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from '@/shared/ui/dropdown-menu';
-import type { Project, ProjectId } from '../../../shared/api/contracts';
+import type { Project, ProjectId } from '../../../shared/model/types';
 import { switchModal } from '../../../shared/lib/modals/modalSwitch';
 import { useNarrowViewport } from '../../../shared/lib/viewport/useNarrowViewport';
 

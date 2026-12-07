@@ -4,7 +4,7 @@ import { DetailTabList, detailPanelId, detailTabId } from '../../../shared/ui/de
 import { ownSwipeArea } from '../../../shared/ui/drawer-gesture';
 import { TaskAcceptanceTab, TaskBodyTab, TaskHistoryTab, TaskResultsTab } from './MonitorTaskTabs';
 import { MonitorEpicContent } from './MonitorEpicContent';
-import type { Problem } from '../../../shared/api/contracts';
+import type { Problem } from '../../../shared/model/types';
 import type { MonitorTask, MonitorDetailTab, MonitorReadResolvers } from '../contracts';
 import { useMonitorTabSwipe, TAB_ORDER } from '../hooks/useMonitorTabSwipe';
 import { useEpicDetail } from '../../../shared/data/react';

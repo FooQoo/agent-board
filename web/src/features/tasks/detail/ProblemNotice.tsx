@@ -1,6 +1,6 @@
 import { TriangleAlertIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { Problem } from '../../../shared/api/contracts';
+import type { Problem } from '../../../shared/model/types';
 import { problemReason } from '../../../shared/i18n/problemReason';
 
 /**

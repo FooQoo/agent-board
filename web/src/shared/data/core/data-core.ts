@@ -1,7 +1,7 @@
 // The data core as one object: the readers, the gate, the scheduler and the connection, wired
 // together. A framework binding (React) needs only this and an adapter.
 import type { QueryClient } from '@tanstack/react-query';
-import type { ProjectId } from '../../api/contracts';
+import type { ProjectId } from '../../model/types';
 import type { ChangedEvent } from '../api/contracts';
 import { ChangeInvalidator } from './change-invalidator';
 import { DetailReader } from './detail-reader';

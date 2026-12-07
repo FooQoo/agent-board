@@ -12,7 +12,7 @@ import type {
   ProjectId,
   RunState,
   RunStateInfo,
-} from '../../api/contracts';
+} from '../../model/types';
 
 /** An opaque content hash. Compare for equality; never read it. */
 export type Version = string;

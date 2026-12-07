@@ -2,7 +2,7 @@ import '@/shared/i18n/question-flow-strings';
 import { ImageIcon, InfoIcon } from 'lucide-react';
 import { useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { Task } from '@/shared/api/contracts';
+import type { Task } from '@/shared/model/types';
 import { Button } from '@/shared/ui/button';
 import type { EditorAttachment } from '@/shared/ui/editor/attachmentTypes';
 import { ComposerThumbs } from '@/shared/ui/editor/ComposerThumbs';

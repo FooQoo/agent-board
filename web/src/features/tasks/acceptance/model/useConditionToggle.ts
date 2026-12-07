@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import type { AcceptanceItem } from '../../../../shared/api/contracts';
+import type { AcceptanceItem } from '../../../../shared/model/types';
 
 /** A person's choice, with the value the page showed when they made it. */
 interface Choice {

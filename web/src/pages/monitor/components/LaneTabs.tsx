@@ -1,6 +1,6 @@
 import type { Ref } from 'react';
 import { useTranslation } from 'react-i18next';
-import { LANES } from '../../../shared/api/lanes';
+import { LANES } from '../../../shared/model/lanes';
 import { type MonitorSection, SECTION_ICONS } from './MonitorSectionHeader';
 import { RowButton } from '@/shared/ui/row-button';
 import './monitor-lanes.css';

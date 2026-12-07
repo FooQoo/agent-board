@@ -1,6 +1,6 @@
 import { HttpError } from '../../../shared/api/errors';
 import { getJson, projectPath, request as httpRequest } from '../../../shared/api/http';
-import type { ProjectId } from '../../../shared/api/contracts';
+import type { ProjectId } from '../../../shared/model/types';
 import type { EarlierPage } from './runLogModel';
 
 export interface SseFrame {

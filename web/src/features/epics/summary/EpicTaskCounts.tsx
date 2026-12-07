@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/shared/ui/badge';
-import type { EpicTaskCounts as Counts } from '../../../shared/api/contracts';
-import { LANES } from '../../../shared/api/lanes';
+import type { EpicTaskCounts as Counts } from '../../../shared/model/types';
+import { LANES } from '../../../shared/model/lanes';
 
 const GROUPS = [...LANES, 'archived'] as const;
 

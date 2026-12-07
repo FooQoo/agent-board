@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { EpicApi } from '../../src/features/epics/editor/epicApi';
 import { useEpicEditor } from '../../src/features/epics/editor/useEpicEditor';
-import type { Epic } from '../../src/shared/api/contracts';
+import type { Epic } from '../../src/shared/model/types';
 import { makeTask } from '../fixtures';
 
 vi.mock(

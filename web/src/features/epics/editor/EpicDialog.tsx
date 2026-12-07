@@ -1,4 +1,4 @@
-import type { TaskSummary, Epic } from '../../../shared/api/contracts';
+import type { TaskSummary, Epic } from '../../../shared/model/types';
 import type { ProgressTaskRenderer } from './progressTypes';
 import { EpicEditorView } from './EpicEditorView';
 import { useEpicEditor } from './useEpicEditor';

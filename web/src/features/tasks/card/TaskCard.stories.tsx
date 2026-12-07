@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import { makeEpic, makeTask } from '../../../../.storybook/support/fixtures';
-import type { TaskSummary } from '../../../shared/api/contracts';
+import type { TaskSummary } from '../../../shared/model/types';
 import { TaskCardContent, TaskCardView } from './TaskCard';
 
 const meta = {
