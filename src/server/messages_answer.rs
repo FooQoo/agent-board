@@ -158,7 +158,7 @@ pub(super) async fn record_answers(
         Ok(Ok((questions, stops))) => {
             refresh_index(&state);
             for card in stops {
-                let _ = crate::server::api::run_stop::stop_card_run(
+                crate::server::api::run_stop::stop_card_run_or_note(
                     &state,
                     &headers,
                     &stop_project,

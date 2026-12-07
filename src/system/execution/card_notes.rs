@@ -38,13 +38,8 @@ impl CardNotes {
         let Ok(project) = project_id.parse::<ProjectId>() else {
             return;
         };
-        self.files.note_board_history(
-            &project,
-            task_id,
-            english,
-            japanese,
-            crate::clock::now(),
-        );
+        self.files
+            .note_board_history(&project, task_id, english, japanese, crate::clock::now());
     }
 
     /// How many history entries and results the card this claim was started from has: it grows

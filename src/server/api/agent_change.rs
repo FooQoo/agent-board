@@ -127,7 +127,7 @@ pub(super) async fn follow_agent_change(
             .ok()
             .flatten();
         if running && running_as.is_some_and(|running| running != agent) {
-            let _ = super::run_stop::stop_card_run(state, headers, project, id).await;
+            super::run_stop::stop_card_run_or_note(state, headers, project, id).await;
         }
     }
 }

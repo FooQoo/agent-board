@@ -8,7 +8,7 @@ use std::sync::Arc;
 use axum::http::HeaderMap;
 
 use super::AppState;
-use super::api::run_stop::stop_card_run;
+use super::api::run_stop::stop_card_run_or_note;
 use super::store::{refresh_index, with_request_files};
 use crate::business::decisions::SendRequestInput;
 use crate::business::decisions::record::{NOTICE_REDO, NOTICE_STOP, QuestionView};
@@ -57,7 +57,7 @@ pub(super) async fn run(
                     refresh_index(state);
                 }
                 Some(NOTICE_STOP) => {
-                    let _ = stop_card_run(state, headers, project, task).await;
+                    stop_card_run_or_note(state, headers, project, task).await;
                 }
                 _ => {}
             }
