@@ -18,7 +18,7 @@ name = "agboard"
 path = "src/main.rs"
 
 [dependencies]
-agent-client-protocol = "=5.6.1"
+agent-client-protocol = { version = "=5.6.1", features = ["unstable_end_turn_token_usage"] }
 axum = { version = "0.8.9", features = ["multipart"] }
 base64 = "0.22"
 chrono = "0.4.45"

@@ -13,7 +13,8 @@ use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender};
 
 use super::bridge::{Bridge, Lines};
 use super::denied::denied_reason;
-use super::translate::{Ask, Event, Open, Translator, TurnEnd, asks_to_sign_in, modes};
+use super::translate::{Ask, Event, Open, Tokens, Translator, asks_to_sign_in, modes};
+use super::turn_end;
 
 pub type Reply = Responder;
 
@@ -55,7 +56,7 @@ pub struct Actor {
 
 /// An error for the client. A message that asks the user to sign in is "authentication
 /// required", so the client stops without retrying.
-fn error(message: impl Into<String>) -> Error {
+pub(super) fn error(message: impl Into<String>) -> Error {
     let message = message.into();
     let mut error = if asks_to_sign_in(&message) {
         Error::auth_required()
@@ -70,6 +71,8 @@ struct State {
     session: String,
     prompt: Option<Reply>,
     steers: HashMap<u64, Reply>,
+    /// The usage of the turn that is about to end.
+    usage: Option<Tokens>,
 }
 
 impl Actor {
@@ -80,6 +83,7 @@ impl Actor {
             session: String::new(),
             prompt: None,
             steers: HashMap::new(),
+            usage: None,
         };
         if self.bridge.write(&first.write).is_err() {
             self.fail_open("the agent process closed its input");
@@ -175,29 +179,11 @@ impl Actor {
                         let _ = reply.respond(json!({ "outcome": outcome }));
                     }
                 }
+                Event::TurnUsage(tokens) => state.usage = Some(tokens),
                 Event::TurnEnd(end) => {
+                    let usage = state.usage.take();
                     if let Some(reply) = state.prompt.take() {
-                        let _ = match end {
-                            TurnEnd::Stopped(reason) => {
-                                reply.respond(json!({ "stopReason": reason }))
-                            }
-                            TurnEnd::Failed(failure) => {
-                                let mut e = error(failure.message);
-                                if failure.auth_required {
-                                    let message = std::mem::take(&mut e.message);
-                                    e = Error::auth_required();
-                                    e.message = message;
-                                }
-                                if failure.rate_limit {
-                                    let mut data = json!({"errorKind": "rate_limit"});
-                                    if let Some(at) = failure.resets_at {
-                                        data["rateLimit"] = json!({ "resetsAt": at });
-                                    }
-                                    e = e.data(data);
-                                }
-                                reply.respond_with_error(e)
-                            }
-                        };
+                        turn_end::respond(reply, end, usage);
                     }
                 }
             }
