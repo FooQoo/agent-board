@@ -19,15 +19,28 @@ pub struct CardRunRecord<'a> {
     /// A person explicitly had this card of a planned epic started alone (`--force`). A run of
     /// the card that continues a forced run is marked as well, without this.
     pub forced: bool,
+    /// The run of the card that waits to start and gives way to this one. The caller has
+    /// given back what it holds outside the database (`RuntimeHost::prepare_replace`).
+    pub replaces: Option<WorkId>,
 }
 
+/// Why [`RuntimeStore::register_card_run`] is refused when the run it replaces has started
+/// meanwhile: that run keeps the card.
+pub const REPLACED_RUN_STARTED: &str = "replacing a run that has started";
+
 impl RuntimeStore {
-    /// Registers the run of a card (or of an epic, by its run key) in one transaction: the work
-    /// item, its provider and kept agent, the authorized first message, the saved session it
-    /// resumes, and the link to the card. A failure leaves none of them behind, so no work item
-    /// is ever left without the card it runs.
+    /// Registers the run of a card (or of an epic, by its run key) in one transaction: the run it
+    /// replaces is closed first, then the work item, its provider and kept agent, the authorized
+    /// first message, the saved session it resumes, and the link to the card are written. A
+    /// failure leaves none of them behind, so no work item is ever left without the card it runs,
+    /// and a run that was to give way still waits when the new one cannot be registered.
     pub fn register_card_run(&self, run: &CardRunRecord<'_>) -> Result<WorkId, RuntimeError> {
         self.write(|tx| {
+            if let Some(old) = run.replaces
+                && !Self::finish_run_in(tx, old, run.now, crate::system::cleanup::RunEnd::Replaced)?
+            {
+                return Err(RuntimeError::Conflict(REPLACED_RUN_STARTED));
+            }
             let item = Self::create_work_in(tx, &run.work)?;
             crate::system::scheduler::configure_agent_work_in(
                 tx,
@@ -58,6 +71,19 @@ impl RuntimeStore {
                 )?;
             }
             Ok(item.id)
+        })
+    }
+
+    /// Let the run of `work` start as its card's agent again, instead of the agent it keeps: the
+    /// card has just taken that agent. An attempt reserved before keeps the agent it was
+    /// reserved as, which is the same one.
+    pub fn drop_kept_agent(&self, work: WorkId) -> Result<(), RuntimeError> {
+        self.write(|tx| {
+            tx.execute(
+                "UPDATE scheduler_work SET agent_id = NULL WHERE work_id = ?1",
+                [work.0],
+            )?;
+            Ok(())
         })
     }
 

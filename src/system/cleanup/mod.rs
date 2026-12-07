@@ -16,6 +16,11 @@
 //!    reservation, its wait, and its worktree are released and its end time is set. The work
 //!    item is closed last, so a failure before it leaves the run open for the next call.
 //!
+//! A run that waits to start and gives way to a new run of its card is not ended here:
+//! [`RuntimeHost::prepare_replace`] does the first part, and the registration of the new run
+//! closes the work item in its own transaction (`finish_run_in`), so a failed registration leaves
+//! the waiting run as it was.
+//!
 //! Whether a card is done, archived, or deleted is judged in [`fate`] alone.
 
 pub mod fate;
@@ -139,9 +144,39 @@ impl RuntimeHost {
             self.wake_worker();
             return Ok(Ended::Stopping);
         }
-        // What lives outside the database goes first: a failure here leaves the work item open,
-        // so the next call does it again. Only the attempts that have ended are revoked, so a
-        // dispatch that takes the run meanwhile keeps the connection of its own attempt.
+        self.release_outside(files, work, end)?;
+        if !self.store.finish_run(work, now, end)? {
+            // A dispatch took the run between the two reads.
+            return Ok(Ended::Starting);
+        }
+        // The slot, the workspace, or the worktree is free: a queued run may take it.
+        self.wake_worker();
+        Ok(Ended::Released)
+    }
+
+    /// Get the run of `work`, which waits to start, ready to give way to another run of its card:
+    /// what it holds outside the database is given back, and the work item itself is closed by
+    /// the registration of the run that takes its place (`CardRunRecord::replaces`), in the same
+    /// transaction. Answers `false`, and changes nothing, when the run holds a session slot: it
+    /// is starting, and keeps the card.
+    pub fn prepare_replace(&self, files: &FileStore, work: WorkId) -> Result<bool, RuntimeError> {
+        if self.scheduler.held_process(work)?.is_some() {
+            return Ok(false);
+        }
+        self.release_outside(files, work, RunEnd::Replaced)?;
+        Ok(true)
+    }
+
+    /// Give back what the run of `work` holds outside the database. It goes before the work item
+    /// is closed: a failure here leaves the work item open, so the next call does it again, and
+    /// doing it twice changes nothing. Only the attempts that have ended are revoked, so a
+    /// dispatch that takes the run meanwhile keeps the connection of its own attempt.
+    fn release_outside(
+        &self,
+        files: &FileStore,
+        work: WorkId,
+        end: RunEnd,
+    ) -> Result<(), RuntimeError> {
         if let Some((project, task)) = self.store.board_run_of(work)? {
             let owner = if is_run_key(task) {
                 RunOwner::Epic(task)
@@ -165,12 +200,6 @@ impl RuntimeHost {
                 self.store.forget_recovery(&project, &owner)?;
             }
         }
-        if !self.store.finish_run(work, now, end)? {
-            // A dispatch took the run between the two reads.
-            return Ok(Ended::Starting);
-        }
-        // The slot, the workspace, or the worktree is free: a queued run may take it.
-        self.wake_worker();
-        Ok(Ended::Released)
+        Ok(())
     }
 }

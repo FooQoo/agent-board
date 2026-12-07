@@ -51,53 +51,62 @@ impl RuntimeStore {
         now: i64,
         end: RunEnd,
     ) -> Result<bool, RuntimeError> {
-        self.write(|tx| {
-            let dispatched: bool = tx.query_row(
-                "SELECT EXISTS(SELECT 1 FROM scheduler_dispatches
-                               WHERE work_id = ?1 AND state != 'released')",
-                [work.0],
-                |row| row.get(0),
-            )?;
-            if dispatched {
-                return Ok(false);
-            }
-            tx.execute(
-                "UPDATE attempts SET state = 'failed'
+        self.write(|tx| Self::finish_run_in(tx, work, now, end))
+    }
+
+    /// [`finish_run`](Self::finish_run) inside the caller's transaction, so a run that gives way
+    /// to another is closed together with the registration of the run that takes its place.
+    pub(crate) fn finish_run_in(
+        tx: &Transaction<'_>,
+        work: WorkId,
+        now: i64,
+        end: RunEnd,
+    ) -> Result<bool, RuntimeError> {
+        let dispatched: bool = tx.query_row(
+            "SELECT EXISTS(SELECT 1 FROM scheduler_dispatches
+                           WHERE work_id = ?1 AND state != 'released')",
+            [work.0],
+            |row| row.get(0),
+        )?;
+        if dispatched {
+            return Ok(false);
+        }
+        tx.execute(
+            "UPDATE attempts SET state = 'failed'
                  WHERE state IN ('queued', 'starting', 'running', 'stopping', 'suspended',
                                  'retry_wait', 'unknown')
                    AND session_id IN (SELECT id FROM sessions WHERE work_id = ?1)",
-                [work.0],
-            )?;
-            reservation::release(tx, Reservation::Work(work))?;
-            tx.execute(
-                "UPDATE scheduler_work SET waiting_reason = NULL, retry_at = NULL, retry_count = 0
+            [work.0],
+        )?;
+        reservation::release(tx, Reservation::Work(work))?;
+        tx.execute(
+            "UPDATE scheduler_work SET waiting_reason = NULL, retry_at = NULL, retry_count = 0
                  WHERE work_id = ?1",
-                [work.0],
-            )?;
-            tx.execute("DELETE FROM scheduler_waiting WHERE work_id = ?1", [work.0])?;
-            if end == RunEnd::Stopped {
-                tx.execute(
-                    "UPDATE board_runs SET stopped_at = COALESCE(stopped_at, ?1) WHERE work_id = ?2",
-                    params![now, work.0],
-                )?;
-            }
-            // A run that gives way to another never ended as a run of its own: the next run of
-            // the card is what its state shows.
-            if end != RunEnd::Replaced {
-                stamp_end(tx, work, now, EndTime::Keep)?;
-            }
-            worktree::release(tx, Worktree::After(work))?;
-            let (lane, phase) = match end {
-                RunEnd::Finished | RunEnd::Deleted => ("done", "completed"),
-                RunEnd::Stopped | RunEnd::Replaced => ("canceled", "canceled"),
-            };
+            [work.0],
+        )?;
+        tx.execute("DELETE FROM scheduler_waiting WHERE work_id = ?1", [work.0])?;
+        if end == RunEnd::Stopped {
             tx.execute(
-                "UPDATE work_items SET lane = ?1, phase = ?2, version = version + 1
-                 WHERE id = ?3 AND lane NOT IN ('done', 'canceled')",
-                params![lane, phase, work.0],
+                "UPDATE board_runs SET stopped_at = COALESCE(stopped_at, ?1) WHERE work_id = ?2",
+                params![now, work.0],
             )?;
-            Ok(true)
-        })
+        }
+        // A run that gives way to another never ended as a run of its own: the next run of
+        // the card is what its state shows.
+        if end != RunEnd::Replaced {
+            stamp_end(tx, work, now, EndTime::Keep)?;
+        }
+        worktree::release(tx, Worktree::After(work))?;
+        let (lane, phase) = match end {
+            RunEnd::Finished | RunEnd::Deleted => ("done", "completed"),
+            RunEnd::Stopped | RunEnd::Replaced => ("canceled", "canceled"),
+        };
+        tx.execute(
+            "UPDATE work_items SET lane = ?1, phase = ?2, version = version + 1
+                 WHERE id = ?3 AND lane NOT IN ('done', 'canceled')",
+            params![lane, phase, work.0],
+        )?;
+        Ok(true)
     }
 
     /// The attempts of `work`: the board opened one connection for each, at most.

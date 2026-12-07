@@ -235,6 +235,9 @@ fn another_agent_starts_a_new_session_with_the_earlier_work() {
         "{brief}"
     );
     assert!(brief.contains("## What the earlier runs did"), "{brief}");
+    // The card takes the chosen agent once the run is registered.
+    let card = board.store.task(&board.project, board.card).unwrap();
+    assert_eq!(card.agent_id.as_deref(), Some(board.second.as_str()));
     let history = board.history();
     assert!(
         history
