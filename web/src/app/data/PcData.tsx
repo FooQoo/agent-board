@@ -2,7 +2,7 @@ import { createContext, type ReactNode, useCallback, useContext, useMemo, useSta
 import { applyPreferenceEvent, syncPreferences } from '../../shared/preferences';
 import type { ConnectionState } from '../../shared/data/core';
 import { DataProvider } from '../../shared/data/react';
-import { applyModeEvent, refreshModes } from '../../features/project-mode/store';
+import { applyModeEvent, refreshModes } from '@/features/project-mode';
 import { createPcAdapter, type PcAdapter } from './pcAdapter';
 
 export interface PcConnection {

@@ -1,26 +1,27 @@
 import type { CSSProperties } from 'react';
 import { modeIndicatorSlot } from './modeSlot';
-import { MessageCenter } from '../features/messages/center/MessageCenter';
-import { messagesApi as productMessagesApi } from '../features/messages/center/api';
-import type { MessagesApi } from '../features/messages/center/model/messages';
+import {
+  MessageCenter,
+  messagesApi as productMessagesApi,
+  useAwaitingAnswer,
+} from '@/features/messages';
+import type { MessagesApi } from '@/features/messages';
 import { Header } from '../shared/ui/app-header/Header';
-import { ProjectSwitcher } from '../features/projects/switcher/ProjectSwitcher';
+import { ProjectSwitcher } from '@/features/projects';
 import { boardSettingsSlot } from './boardSettingsSlot';
 import { useBoardVersions } from './useBoardVersions';
 import { Board } from '../pages/board/ui/Board';
 import { ArchiveList } from '../pages/archive/ui/ArchiveList';
 import { EpicList } from '../pages/epics/ui/EpicList';
 import { EpicDetailPanel, EpicDetailPlaceholder } from '../pages/epics/ui/EpicDetailPanel';
-import { DetailPanel } from '../features/tasks/detail/DetailPanel';
-import { RunLogHost } from '../features/runs/RunLogHost';
-import { renderRunTaskButton } from '../features/runs/renderRunTaskButton';
-import { useAwaitingAnswer } from '../features/messages/center/useAwaitingAnswer';
+import { DetailPanel } from '@/features/tasks';
+import { RunLogHost, renderRunTaskButton } from '@/features/runs';
 import { useEmptyDetailHidden } from './useEmptyDetailHidden';
 import { ResizeHandle } from '../shared/ui/resize-handle/ResizeHandle';
 import { StatusBar } from '../shared/ui/status-bar/StatusBar';
 import { StalePageNotice } from '../shared/ui/stale-page-notice/StalePageNotice';
 import { isProjectId } from './model/projectSession';
-import { EpicBadge } from '../features/epics/label/EpicBadge';
+import { EpicBadge } from '@/features/epics';
 import type { EpicRef, ProjectId } from '../shared/model/types';
 import type { AppControllerModel, AppWorkspaceActions } from './contracts';
 

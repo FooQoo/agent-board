@@ -9,14 +9,15 @@ import type { Epic, EpicTaskCounts, ProjectId } from '../../../shared/model/type
 import { HttpError } from '../../../shared/api/errors';
 import { isOpenEndedEpic } from '../../../shared/model/openEndedEpic';
 import { noOperations, type OperationControls } from '../../../shared/model/operations';
-import { EpicBadge } from '../../../features/epics/label/EpicBadge';
-import { EpicCompleteMark } from '../../../features/epics/summary/EpicCompleteMark';
-import { DraftBanner } from '../../../features/tasks/detail/DraftBanner';
-import { DetailAttachments } from '../../../features/tasks/detail/DetailAttachments';
-import { DocumentBlocks } from '../../../features/tasks/detail/BodyDocumentView';
-import { withoutLeadingTitle } from '../../../features/tasks/detail/markdownBlocks';
-import { DetailSectionView } from '../../../features/tasks/detail/DetailSection';
-import { DetailHeader } from '../../../features/tasks/detail/DetailHeader';
+import { EpicBadge, EpicCompleteMark } from '@/features/epics';
+import {
+  DraftBanner,
+  DetailAttachments,
+  DocumentBlocks,
+  withoutLeadingTitle,
+  DetailSectionView,
+  DetailHeader,
+} from '@/features/tasks';
 import { ConfirmPanel } from '@/shared/ui/confirm-panel';
 import '../../../features/tasks/detail/detail.css';
 import '../epics.css';

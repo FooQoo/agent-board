@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import type { MessagesPanelController } from '../../../features/messages/center/useMessagesPanel';
+import type { MessagesPanelController } from '@/features/messages';
 
 /**
  * `?messages=summary` opens the list on the Summary tab once; closing it ends the request.

@@ -1,10 +1,8 @@
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ColumnName, ProjectId } from '../../../shared/model/types';
-import { moveFailureNotice } from '../../../features/tasks/api/lifecycle';
-import { useArchiveSelected } from '../../../features/tasks/archive/useArchiveSelected';
+import { moveFailureNotice, useArchiveSelected, useLaneMove } from '@/features/tasks';
 import { useWrite } from '../../../shared/data/react/use-write';
-import { useLaneMove } from '../../../features/tasks/useLaneMove';
 import type { MonitorTask, MonitorWrites } from '../contracts';
 import type { useLaneOverlay } from './useLaneOverlay';
 

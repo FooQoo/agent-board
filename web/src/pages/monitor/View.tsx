@@ -1,14 +1,18 @@
 import { Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useOpenOnSend } from './useOpenOnSend';
-import { MessagesSurface } from '../../features/messages/center/MessagesSurface';
-import { countMessages, firstQuestionOfTask } from '../../features/messages/center/model/messages';
-import { useMessagesPanel } from '../../features/messages/center/useMessagesPanel';
+import {
+  MessagesSurface,
+  countMessages,
+  firstQuestionOfTask,
+  useMessagesPanel,
+  useAwaitingAnswer,
+} from '@/features/messages';
 import type { ProjectId } from '../../shared/model/types';
-import { BacklogSendLayer } from '../../features/backlog/BacklogSendLayer';
+import { BacklogSendLayer } from '@/features/backlog';
 import { TransientNotice } from '../../shared/ui/transient-notice/TransientNotice';
 import type { Message } from '../../shared/data/api/contracts';
 import { Header } from '../../shared/ui/app-header/Header';
-import { savingSettingsSlot, sheetSettingsSlot } from '../../features/settings/ui/settingsSlot';
+import { savingSettingsSlot, sheetSettingsSlot } from '@/features/settings';
 import type { MonitorViewProps } from './contracts';
 import { LaneTabs } from './components/LaneTabs';
 import { PhoneNav } from './components/PhoneNav';
@@ -23,17 +27,16 @@ import './components/monitor-lanes.css';
 import { Freshness } from './components/Freshness';
 import { useArchiveSheet } from './hooks/useArchiveSheet';
 import { orderLanes } from './model/select';
+import { useLaneOverlay } from './hooks/useLaneOverlay';
 import { useMonitorDetailDrawer } from './hooks/useMonitorDetailDrawer';
 import { useResultLinkDrawer } from './hooks/useResultLinkDrawer';
-import { useLaneOverlay } from './hooks/useLaneOverlay';
 import { useReportOpen } from './hooks/useReportOpen';
 import { useSummaryLinkOpen } from './hooks/useSummaryLinkOpen';
-import { RunLogHost } from '../../features/runs/RunLogHost';
-import { useAwaitingAnswer } from '../../features/messages/center/useAwaitingAnswer';
+import { RunLogHost } from '@/features/runs';
 import { useMonitorWrites } from './hooks/useMonitorWrites';
 import { unconnectedMonitorReadResolvers } from './contracts';
 import { preloadable } from '../../shared/lib/lazy/preloadable';
-import { usePhoneGuideLane } from '../../features/onboarding/model/phoneGuideLink';
+import { usePhoneGuideLane } from '@/features/onboarding';
 
 /** The drawer, with the Markdown view, history and swipe code, loads after the list is shown. */
 const detailDrawer = preloadable(() =>

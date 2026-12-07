@@ -1,6 +1,6 @@
 import { ArchiveIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { ArchivePages } from '../../../features/tasks/model/useArchivePages';
+import type { ArchivePages } from '@/features/tasks';
 import { ArchiveListFooter } from '../../../shared/ui/list-footer/ArchiveListFooter';
 import { ListPane } from '../../../shared/ui/list-pane/ListPane';
 import { ArchiveRows } from './ArchiveRows';

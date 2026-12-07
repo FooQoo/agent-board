@@ -1,8 +1,8 @@
 // The writes of the board that are not a card's move: the order of a lane and the dialogs' save.
 // Each is one mutation; what follows a write is the immediate read of the project.
 import { useCallback } from 'react';
-import { sendMessageRequest } from '../features/messages/ask/sendRequest';
-import type { ActionDialogData } from '../features/tasks/model/actionData';
+import { sendMessageRequest } from '@/features/messages';
+import type { ActionDialogData } from '@/features/tasks';
 import type { ProjectId } from '../shared/model/types';
 import { useWrite } from '../shared/data/react/use-write';
 import { editTask, editTaskMultipart, reorderTask } from './api';

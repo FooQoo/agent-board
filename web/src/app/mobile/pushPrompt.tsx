@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { PushPromptDialogView } from '../../features/notifications/push/ui/PushPromptDialogView';
-import { usePushNotifications } from '../../features/notifications/push/usePushNotifications';
 import {
+  PushPromptDialogView,
+  usePushNotifications,
   readPromptDismissed,
   rememberPromptDismissed,
   shouldPromptForPush,
-} from '../../features/notifications/push/state';
+} from '@/features/notifications';
 import { usesRemoteSession } from '../remote/session';
 
 /**

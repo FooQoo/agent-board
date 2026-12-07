@@ -1,4 +1,4 @@
-import type { PlanProject } from '../../../features/versions/ui/PlanContext';
+import type { PlanProject } from '@/features/versions';
 import type { Summary } from '../../../shared/data/api';
 
 /**

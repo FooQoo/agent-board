@@ -1,11 +1,9 @@
 import { useState } from 'react';
 import { parseAsString, useQueryState } from 'nuqs';
-import { ConnectionEntryRow } from '../features/connections/ui/ConnectionEntryRow';
-import { ConnectionSettings } from '../features/connections/ui/ConnectionSettings';
-import { AgentConnectionEntryRow } from '../features/agents/AgentConnectionEntryRow';
+import { ConnectionEntryRow, ConnectionSettings } from '@/features/connections';
+import { AgentConnectionEntryRow, AgentConnectionSettings } from '@/features/agents';
 import { OrchestratorListSlot } from './orchestratorSlot';
-import { AgentConnectionSettings } from '../features/agents/AgentConnectionSettings';
-import { SettingsDialog } from '../features/settings/ui/SettingsDialog';
+import { SettingsDialog } from '@/features/settings';
 import { TutorialEntryRow } from './onboarding/TutorialEntryRow';
 import { requestTutorial } from './onboarding/tutorialRequest';
 import { ModeSettingsSection } from './modeSlot';

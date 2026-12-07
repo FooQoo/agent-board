@@ -3,7 +3,7 @@
 // can have, and the guide draws them over the board without ever writing them to it.
 
 import type { Choice, EpicRef, TaskSummary } from '../../shared/model/types';
-import type { PickerTask } from '../../features/messages/ask/pickerTasks';
+import type { PickerTask } from '@/features/messages';
 import type { GuidePhase } from './guideTiming';
 
 export type GuideLocale = 'en' | 'ja';

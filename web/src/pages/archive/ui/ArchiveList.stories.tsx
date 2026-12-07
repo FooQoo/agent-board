@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import { makeEpic, makeProject, makeTask } from '../../../../.storybook/support/fixtures';
-import type { ArchiveResponse } from '../../../features/tasks/api/read';
+import type { ArchiveResponse } from '@/features/tasks';
 import { ArchiveList, type ArchiveListProps } from './ArchiveList';
 
 const taskId = 51;

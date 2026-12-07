@@ -1,6 +1,8 @@
-import { requestNotificationDialog } from '../features/notifications/settings/events';
-import { NotificationEntryRow } from '../features/notifications/settings/ui/NotificationEntryRow';
-import { NotificationHost } from '../features/notifications/settings/ui/NotificationHost';
+import {
+  requestNotificationDialog,
+  NotificationEntryRow,
+  NotificationHost,
+} from '@/features/notifications';
 import { PushPromptHost } from './mobile/pushPrompt';
 import { PushSettingsRow } from './mobile/pushRow';
 

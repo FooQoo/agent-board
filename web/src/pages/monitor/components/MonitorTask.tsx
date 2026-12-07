@@ -2,13 +2,16 @@ import { CardAgent } from '../../../shared/ui/agent/CardAgent';
 import { useTranslation } from 'react-i18next';
 import { cardStatusOf } from '../../../shared/model/cardStatus';
 import { formatDateTime } from '../../../shared/lib/time/formatTime';
-import { TaskCardContent, waitsOnQuestion } from '../../../features/tasks/card/TaskCard';
-import { StatusLabel } from '../../../features/tasks/status/StatusLabel';
-import { AcceptanceProgress } from '../../../features/tasks/acceptance/AcceptanceProgress';
-import { DecisionAnswerButton } from '../../../features/messages/answer/DecisionAnswerButton';
-import { AssigneeLabel } from '../../../features/tasks/assignee/AssigneeLabel';
-import { EpicLabel } from '../../../features/epics/label/EpicLabel';
-import { PlanTag } from '../../../features/versions/ui/PlanContext';
+import {
+  TaskCardContent,
+  waitsOnQuestion,
+  StatusLabel,
+  AcceptanceProgress,
+  AssigneeLabel,
+} from '@/features/tasks';
+import { DecisionAnswerButton } from '@/features/messages';
+import { EpicLabel } from '@/features/epics';
+import { PlanTag } from '@/features/versions';
 import type { MonitorTask as MonitorTaskModel, MonitorViewProps } from '../contracts';
 import type { MonitorSection } from './MonitorSectionHeader';
 

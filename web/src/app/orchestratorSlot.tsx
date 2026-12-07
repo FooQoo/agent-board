@@ -1,4 +1,4 @@
-import { OrchestratorList } from '../features/orchestrators/OrchestratorList';
+import { OrchestratorList } from '@/features/orchestrators';
 
 /** The sample-data mode and the demo have no server, so no chat can ask there. */
 const serverless = import.meta.env.MODE === 'mock' || import.meta.env.MODE === 'demo';

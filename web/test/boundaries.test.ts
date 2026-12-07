@@ -3,7 +3,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error The checker is a plain script without type declarations.
-import { analyze, violation } from '../scripts/check-boundaries.mjs';
+import { analyze, entryViolation, violation } from '../scripts/check-boundaries.mjs';
 
 function sourcesOf(dir: string, into: Record<string, string> = {}) {
   for (const name of readdirSync(join(import.meta.dirname, '..', dir))) {
@@ -97,6 +97,68 @@ describe('import scan', () => {
       'src/shared/lib/b.ts': "import type { A } from './a';",
     });
     expect(cyc.filter((line: string) => line.startsWith('import cycle'))).toHaveLength(1);
+  });
+});
+
+describe('feature entries', () => {
+  const entry = (line: string, from = 'src/pages/board/ui/Lane.tsx') =>
+    analyze({
+      'src/shared/ui/button.tsx': 'export const Button = 1;',
+      'src/features/epics/index.ts': "export { EpicLabel } from './label/EpicLabel';",
+      'src/features/epics/label/EpicLabel.tsx': 'export const EpicLabel = 1;',
+      'src/features/epics/label/label.css': '.label {}',
+      'src/features/tasks/card/TaskCard.tsx': 'export const TaskCard = 1;',
+      [from]: line,
+    });
+
+  it('lets app and pages import a feature through its index', () => {
+    expect(entry("import { EpicLabel } from '@/features/epics';")).toEqual([]);
+    expect(entry("import { EpicLabel } from '../../../features/epics/index';")).toEqual([]);
+    expect(entry("import type { EpicLabel } from '@/features/epics';", 'src/app/App.tsx')).toEqual(
+      [],
+    );
+  });
+
+  it('refuses a deeper path, whatever form the import takes', () => {
+    for (const line of [
+      "import { EpicLabel } from '@/features/epics/label/EpicLabel';",
+      "import type { EpicLabel } from '@/features/epics/label/EpicLabel';",
+      "export { EpicLabel } from '@/features/epics/label/EpicLabel';",
+      "const load = () => import('@/features/epics/label/EpicLabel');",
+      "type T = typeof import('@/features/epics/label/EpicLabel');",
+    ]) {
+      for (const from of ['src/pages/board/ui/Lane.tsx', 'src/app/App.tsx']) {
+        const problems = entry(line, from);
+        expect(problems, line).toHaveLength(1);
+        expect(problems[0]).toContain('through its index.ts');
+      }
+    }
+  });
+
+  it('follows a relative path to the same file', () => {
+    expect(
+      entry("import { EpicLabel } from '../../../features/epics/label/EpicLabel';"),
+    ).toHaveLength(1);
+  });
+
+  it('also holds stories and tests of app and pages', () => {
+    const deep = "import { EpicLabel } from '@/features/epics/label/EpicLabel';";
+    expect(entry(deep, 'src/pages/board/ui/Lane.stories.tsx')).toHaveLength(1);
+    expect(entry(deep, 'src/app/useThing.test.tsx')).toHaveLength(1);
+  });
+
+  it('allows a stylesheet by its path, and leaves features and shared to their own rules', () => {
+    expect(entry("import '@/features/epics/label/label.css';")).toEqual([]);
+    expect(
+      entry(
+        "import { EpicLabel } from '../label/EpicLabel';",
+        'src/features/epics/label/EpicBadge.tsx',
+      ),
+    ).toEqual([]);
+    expect(entryViolation('src/features/tasks/a.ts', 'src/features/tasks/b.ts')).toBeNull();
+    expect(entryViolation('src/app/a.ts', 'src/shared/ui/button.tsx')).toBeNull();
+    expect(entryViolation('src/app/a.ts', 'src/features/tasks/index.ts')).toBeNull();
+    expect(entryViolation('src/app/a.ts', 'src/features/tasks/card/TaskCard.tsx')).not.toBeNull();
   });
 });
 

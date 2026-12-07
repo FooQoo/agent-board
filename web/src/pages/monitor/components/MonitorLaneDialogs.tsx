@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { BulkArchiveDialog } from '../../../features/tasks/archive/BulkArchiveDialog';
+import { BulkArchiveDialog } from '@/features/tasks';
 import type { MonitorTask } from '../contracts';
 import { ArchiveListSheet, type ArchiveSheetData } from './ArchiveListSheet';
 import './monitor-lanes.css';

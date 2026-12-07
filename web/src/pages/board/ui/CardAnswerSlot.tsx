@@ -1,4 +1,4 @@
-import { DecisionAnswerButton } from '../../../features/messages/answer/DecisionAnswerButton';
+import { DecisionAnswerButton } from '@/features/messages';
 
 export interface CardAnswerSlotProps {
   taskId: number;
