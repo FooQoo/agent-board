@@ -95,8 +95,16 @@ impl FileStore {
             task,
             expected_markdown,
         ) {
-            if let Some(previous) = previous {
-                let _ = save_project(self.shared_dir(), project_dir, &previous);
+            if let Some(previous) = previous
+                && let Err(restore) = save_project(self.shared_dir(), project_dir, &previous)
+            {
+                // The release version stays advanced while the card is not Done, and a retry
+                // finds nothing to advance: say so, beside the error the caller gets.
+                eprintln!(
+                    "release version of project {project}: the card #{} was not saved ({error}), and the release version could not be put back to {}: {restore}",
+                    task.id,
+                    previous.release_version.as_deref().unwrap_or("none"),
+                );
             }
             return Err(error);
         }
