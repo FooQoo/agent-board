@@ -257,4 +257,5 @@ fn only_valid_fully_done_ai_cards_with_a_final_result_are_eligible() {
 
 mod external_edit;
 mod pending;
+mod registration;
 mod results;

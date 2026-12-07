@@ -233,41 +233,6 @@ fn watcher_reconciliation_bootstraps_acceptance_digest_without_touching_task_mar
 }
 
 #[test]
-fn watcher_reconciliation_bootstraps_an_ordinary_task_once() {
-    let f = Fixture::new();
-    let id = f.task(
-        "Ordinary task",
-        Assignee::Human,
-        "No acceptance conditions.",
-        false,
-    );
-    let markdown_path = f.path(id);
-    let metadata_path = markdown_path.parent().unwrap().join("task.json");
-    let markdown = std::fs::read(&markdown_path).unwrap();
-    let mut metadata: crate::business::store::model::TaskMetadata =
-        serde_json::from_slice(&std::fs::read(&metadata_path).unwrap()).unwrap();
-    metadata.content_digest = None;
-    metadata.acceptance_digest = None;
-    let mut json = serde_json::to_vec_pretty(&metadata).unwrap();
-    json.push(b'\n');
-    std::fs::write(&metadata_path, json).unwrap();
-
-    assert!(f.store.auto_complete_all(at(2)).unwrap());
-    assert!(!f.store.auto_complete_all(at(3)).unwrap());
-    let saved: crate::business::store::model::TaskMetadata =
-        serde_json::from_slice(&std::fs::read(&metadata_path).unwrap()).unwrap();
-    assert_eq!(
-        saved.content_digest.as_deref(),
-        Some(crate::business::store::ops::save::content_digest(&markdown).as_str())
-    );
-    assert_eq!(
-        saved.acceptance_digest,
-        crate::business::store::ops::save::acceptance_digest(&markdown)
-    );
-    assert_eq!(std::fs::read(&markdown_path).unwrap(), markdown);
-}
-
-#[test]
 fn generated_notes_without_a_request_follow_the_saved_language() {
     let f = Fixture::new();
     crate::foundation::preferences::PreferencesStore::new(f.store.shared_dir().parent().unwrap())

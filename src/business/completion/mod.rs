@@ -106,7 +106,12 @@ impl FileStore {
                 && let Some(digest) =
                     crate::business::store::ops::save::acceptance_digest(&markdown)
             {
-                if reader::read_task_strict(shared, project, id).is_err() {
+                // A task the board never saved is registered here, and only once it is loaded:
+                // with at least one valid acceptance condition.
+                if reader::read_task_strict(shared, project, id).is_err()
+                    || (metadata.content_digest.is_none()
+                        && reader::read_task_lenient(shared, project, id).is_err())
+                {
                     return Ok(changed);
                 }
                 // Bootstrapping a legacy task only changes task.json. Rewriting TASK.md here

@@ -156,20 +156,7 @@ fn in_planning_session(store: &FileStore, project: &ProjectId) -> bool {
 /// the chat found above the hook kept a secret that opens an active orchestrator connection. A
 /// session the board launched is never one.
 fn in_orchestrator_chat(store: &FileStore, project: &ProjectId) -> bool {
-    if crate::business::store::session_secret::load_secret().is_some() {
-        return false;
-    }
-    let Some(data_dir) = store.shared_dir().parent() else {
-        return false;
-    };
-    let Ok((identity, _)) = crate::agent::orchestrator_identity::detect() else {
-        return false;
-    };
-    crate::agent::orchestrator_identity::load_secret(data_dir, &identity).is_some_and(|secret| {
-        store
-            .orchestrator_connection_of(project, &secret)
-            .is_ok_and(|connection| connection.is_some())
-    })
+    crate::agent::orchestrator_chat::connection(store, project).is_some()
 }
 
 fn pause_explained(task: &crate::business::store::model::TaskView) -> bool {

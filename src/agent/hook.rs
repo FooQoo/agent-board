@@ -57,7 +57,14 @@ pub fn run_reporting(
     let mut board = None;
     let mut event = None;
     let output = hook_output(
-        agent, input, shared, project, include, &mut board, &mut event,
+        agent,
+        input,
+        shared,
+        project,
+        include,
+        &orchestrator_connection,
+        &mut board,
+        &mut event,
     );
     HookRun {
         output,
@@ -80,12 +87,24 @@ struct HookInput {
     stop: super::stop::StopFields,
 }
 
+/// The id of the approved orchestrator connection of `project` that the chat above this hook
+/// holds, if any.
+fn orchestrator_connection(shared: &Path, project: &ProjectId) -> Option<String> {
+    let store = crate::business::store::FileStore::open(shared);
+    super::orchestrator_chat::connection(&store, project).map(|connection| connection.id)
+}
+
+/// Finds the orchestrator connection of a project for the chat above the hook.
+type OrchestratorOf<'a> = &'a dyn Fn(&Path, &ProjectId) -> Option<String>;
+
+#[allow(clippy::too_many_arguments)]
 fn hook_output(
     agent: &str,
     input: &mut dyn Read,
     shared: &Path,
     project: Option<&str>,
     include: Include,
+    orchestrator: OrchestratorOf<'_>,
     board: &mut Option<ProjectId>,
     seen_event: &mut Option<String>,
 ) -> Option<String> {
@@ -147,17 +166,33 @@ fn hook_output(
             // Notes the person sent to this session's cards are handed over whatever the
             // table says: they are marked delivered, so each is shown once.
             let notes = super::hook_notes::take(shared, &found.project);
+            // New tasks that could not be loaded are told to an approved orchestrator chat of
+            // the project, once per connection. The chat is looked for only when there are some.
+            let load_errors = if found.load_errors.is_empty() {
+                None
+            } else {
+                orchestrator(shared, &found.project).and_then(|connection| {
+                    shared.parent().and_then(|data_dir| {
+                        super::load_error_notes::notice(
+                            data_dir,
+                            &connection,
+                            &found.load_errors,
+                            std::time::SystemTime::now(),
+                        )
+                    })
+                })
+            };
             let table = match (session, shared.parent()) {
                 (Some(key), Some(data_dir)) => {
                     remember(data_dir, &key, event, &found).then_some(found.text)
                 }
                 _ => Some(found.text),
             };
-            match (table, notes) {
-                (None, None) => return None,
-                (Some(text), None) | (None, Some(text)) => text,
-                (Some(table), Some(notes)) => format!("{table}\n\n{notes}"),
+            let parts: Vec<String> = [table, notes, load_errors].into_iter().flatten().collect();
+            if parts.is_empty() {
+                return None;
             }
+            parts.join("\n\n")
         }
         // A readable folder with no bound ancestor is not an error: say nothing.
         Ok(None) => return None,
@@ -249,3 +284,6 @@ pub(super) fn hook_folder(input_cwd: Option<&serde_json::Value>) -> Result<PathB
         .map_err(|e| unavailable(format!("The folder {} cannot be read: {e}", path.display())))?;
     Ok(canonical)
 }
+
+#[cfg(test)]
+mod load_error_tests;
