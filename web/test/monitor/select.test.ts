@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { PROJECT_A, PROJECT_B, makeTask } from '../fixtures';
-import { selectMonitorTasks } from '../../src/pages/monitor/model/select';
+import { selectMonitorTasks } from '../../src/features/tasks/lanes/select';
 import type { MonitorTask } from '../../src/pages/monitor/contracts';
 
 const item = (

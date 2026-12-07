@@ -1,14 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { MonitorSection } from '../components/MonitorSectionHeader';
-import { EMPTY_OVERLAY, type Lanes, applyOverlay, settleOverlay } from '../model/overlay';
+import type { ColumnName } from '../../../shared/model/types';
+import {
+  EMPTY_OVERLAY,
+  type LaneOverlay,
+  type Lanes,
+  applyOverlay,
+  settleOverlay,
+} from './overlay';
+import type { LaneCard } from './select';
 
 /**
  * Keeps what the phone saved on screen until a read of the project catches up: a move or an archive.
  * Without it the card would jump back to where the last read had it, and then forward again when the
  * read after the save arrives. A move gives way to any newer read once its save is accepted (`settle`).
  */
-export function useLaneOverlay(lanes: Lanes) {
-  const [overlay, setOverlay] = useState(EMPTY_OVERLAY);
+export function useLaneOverlay<T extends LaneCard>(lanes: Lanes<T>) {
+  const [overlay, setOverlay] = useState<LaneOverlay<T>>(EMPTY_OVERLAY);
   const latest = useRef(lanes);
   latest.current = lanes;
   useEffect(() => setOverlay((current) => settleOverlay(lanes, current)), [lanes]);
@@ -30,7 +37,7 @@ export function useLaneOverlay(lanes: Lanes) {
   return {
     lanes: shown,
     unhide,
-    move: (id: number, target: MonitorSection) =>
+    move: (id: number, target: ColumnName) =>
       setOverlay((current) => {
         const settled = new Map(current.settled);
         settled.delete(id);

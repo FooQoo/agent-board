@@ -1,38 +1,41 @@
-import type { MonitorTask } from '../contracts';
-import type { MonitorSection } from '../components/MonitorSectionHeader';
+import type { ColumnName } from '../../../shared/model/types';
 import { LANES } from '../../../shared/model/lanes';
-import { orderLanes } from './select';
+import { type LaneCard, orderLanes } from './select';
 
-export type Lanes = Record<MonitorSection, MonitorTask[]>;
+export type Lanes<T extends LaneCard = LaneCard> = Record<ColumnName, T[]>;
 
 /**
  * What the phone has saved but the last read of the project does not show yet. The lanes are drawn
  * with it on top, so a moved or archived card does not come back while the read is on its way.
  */
-export interface LaneOverlay {
+export interface LaneOverlay<T extends LaneCard = LaneCard> {
   /** Cards moved to another lane. */
-  moved: ReadonlyMap<number, MonitorSection>;
+  moved: ReadonlyMap<number, ColumnName>;
   /**
    * Moved cards whose save the server has accepted, each with the read the screen had at that
    * moment: the last read that may predate the save. A different read is newer and wins.
    */
-  settled: ReadonlyMap<number, Lanes>;
+  settled: ReadonlyMap<number, Lanes<T>>;
   /** Cards archived. */
   hidden: ReadonlySet<number>;
 }
 
-export const EMPTY_OVERLAY: LaneOverlay = {
+export const EMPTY_OVERLAY: LaneOverlay<never> = {
   moved: new Map(),
   settled: new Map(),
   hidden: new Set(),
 };
 
 /** The lanes as the person expects to see them: the read, with the saved changes on top. */
-export function applyOverlay(lanes: Lanes, overlay: LaneOverlay, now: string): Lanes {
+export function applyOverlay<T extends LaneCard>(
+  lanes: Lanes<T>,
+  overlay: LaneOverlay<T>,
+  now: string,
+): Lanes<T> {
   const { moved, hidden } = overlay;
   if (moved.size === 0 && hidden.size === 0) return lanes;
   const all = [...lanes.backlog, ...lanes.todo, ...lanes.doing, ...lanes.done];
-  const next: Lanes = { backlog: [], todo: [], doing: [], done: [] };
+  const next: Lanes<T> = { backlog: [], todo: [], doing: [], done: [] };
   for (const name of LANES) {
     next[name] = lanes[name].filter(
       (item) => !hidden.has(item.task.id) && !moved.has(item.task.id),
@@ -73,8 +76,11 @@ export function applyOverlay(lanes: Lanes, overlay: LaneOverlay, now: string): L
  * have moved the card on); a read that shows the card in the target lane ends the move at any time.
  * An archive goes once the card is gone from the read.
  */
-export function settleOverlay(lanes: Lanes, overlay: LaneOverlay): LaneOverlay {
-  const where = new Map<number, MonitorSection>();
+export function settleOverlay<T extends LaneCard>(
+  lanes: Lanes<T>,
+  overlay: LaneOverlay<T>,
+): LaneOverlay<T> {
+  const where = new Map<number, ColumnName>();
   for (const name of LANES) for (const item of lanes[name]) where.set(item.task.id, name);
   const moved = new Map(
     [...overlay.moved].filter(([id, target]) => {

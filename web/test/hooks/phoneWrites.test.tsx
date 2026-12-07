@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { useLaneWrites } from '../../src/pages/monitor/hooks/useLaneWrites';
-import { useLaneOverlay } from '../../src/pages/monitor/hooks/useLaneOverlay';
+import { useLaneWrites } from '../../src/features/tasks/lanes/useLaneWrites';
+import { useLaneOverlay } from '../../src/features/tasks/lanes/useLaneOverlay';
 import { HttpError } from '../../src/shared/api/errors';
 
 const EMPTY_LANES = { backlog: [], todo: [], doing: [], review: [], done: [] } as never;

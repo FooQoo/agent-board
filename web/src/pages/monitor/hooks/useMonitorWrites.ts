@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import type { ProjectId, TaskSummary } from '../../../shared/model/types';
 import { moveFailureNotice } from '@/features/tasks';
 import { useBacklogMove, useBacklogSend } from '@/features/backlog';
-import { useLaneWrites } from './useLaneWrites';
+import { useLaneWrites } from '@/features/tasks';
 
 type LaneWritesInput = Parameters<typeof useLaneWrites>[0];
 

@@ -1,10 +1,24 @@
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ColumnName, ProjectId } from '../../../shared/model/types';
-import { moveFailureNotice, useArchiveSelected, useLaneMove } from '@/features/tasks';
+import { moveFailureNotice } from '../api/lifecycle';
+import { useArchiveSelected } from '../archive/useArchiveSelected';
+import { useLaneMove } from '../useLaneMove';
 import { useWrite } from '../../../shared/data/react/use-write';
-import type { MonitorTask, MonitorWrites } from '../contracts';
+import type { LaneCard } from './select';
 import type { useLaneOverlay } from './useLaneOverlay';
+
+/** The saves the lanes ask for; the screen's own routes (`MonitorWrites`) carry more and fit this. */
+export interface LaneWrites {
+  move(
+    projectId: ProjectId,
+    taskId: number,
+    target: ColumnName,
+    fromStatus: ColumnName,
+  ): Promise<unknown>;
+  archive(projectId: ProjectId, taskId: number): Promise<unknown>;
+  archiveDone(projectId: ProjectId, ids: readonly number[]): Promise<unknown>;
+}
 
 /**
  * What the lanes of the phone write: a move at once, an archive of one card, and the archive of the
@@ -18,7 +32,7 @@ export function useLaneWrites({
   closePending,
   onWritten,
 }: {
-  writes: MonitorWrites | undefined;
+  writes: LaneWrites | undefined;
   projectId: string;
   overlay: ReturnType<typeof useLaneOverlay>;
   closePending: () => void;
@@ -40,7 +54,7 @@ export function useLaneWrites({
     notify: setNotice,
     refusal: (cause) => moveFailureNotice(cause, t),
   });
-  const moveNow = async (item: MonitorTask, target: ColumnName) => {
+  const moveNow = async (item: LaneCard, target: ColumnName) => {
     if (!writes) return;
     await move(item.task.id, item.task.taskStatus, target);
   };
@@ -53,7 +67,7 @@ export function useLaneWrites({
       onWritten?.();
     },
   });
-  const archiveOne = async (item: MonitorTask) => {
+  const archiveOne = async (item: LaneCard) => {
     try {
       await archive.mutateAsync(item.task.id);
       return true;

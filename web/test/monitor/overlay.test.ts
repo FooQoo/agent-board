@@ -7,7 +7,7 @@ import {
   type Lanes,
   applyOverlay,
   settleOverlay,
-} from '../../src/pages/monitor/model/overlay';
+} from '../../src/features/tasks/lanes/overlay';
 
 const item = (id: number, lane: 'todo' | 'doing' | 'done', position: number): MonitorTask => ({
   projectId: PROJECT_A.id,
