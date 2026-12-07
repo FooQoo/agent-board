@@ -257,6 +257,18 @@ pub(crate) fn start_card_run_with(
     // its own. A card that cannot change its agent now (a card of its epic is running) still runs
     // with the chosen agent this once. A run the board hands to another agent by itself leaves
     // the card's agent alone: its one history line says what happened.
+    // The worker may already have started the new run. The start lock keeps every other start
+    // out, so that run is the card's only one, and it runs as the chosen agent: it does not hold
+    // the change up. A running card of the same epic still does.
+    let this_run_aside =
+        |shared: &std::path::Path,
+         project: &ProjectId,
+         views: &mut [crate::business::store::model::TaskView]| {
+            crate::system::runs::state::overlay_tasks(shared, project, views);
+            for view in views.iter_mut().filter(|view| view.id == task_id) {
+                view.run_state = None;
+            }
+        };
     if options.agent.is_some()
         && options.recovery.is_none()
         && task.agent_id.as_deref() != Some(agent_id.as_str())
@@ -265,7 +277,7 @@ pub(crate) fn start_card_run_with(
                 project,
                 task_id,
                 Some(&agent_id),
-                &crate::system::runs::state::overlay_tasks,
+                &this_run_aside,
                 crate::clock::now(),
             )
             .is_ok()
