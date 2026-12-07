@@ -73,6 +73,7 @@ impl FileStore {
                     }
                     MessageState::Open | MessageState::Held => {}
                 }
+                self.ensure_note_session_may_write(project, &project_dir, request.target)?;
                 request.accepted_at = Some(stamp(now));
                 Message::Request(request)
             }

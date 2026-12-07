@@ -90,7 +90,7 @@ fn resume(state: &AppState, project: &ProjectId, task_id: i64, agent: Option<&st
         return;
     };
     let files = FileStore::open(&state.shared);
-    let _ = files.add_localized_history(
+    files.note_board_history(
         project,
         task_id,
         &format!(
@@ -114,7 +114,7 @@ fn stop(state: &AppState, project: &ProjectId, task_id: i64) {
         leave_stopped(state, WorkId(work), run.state == "queued");
     }
     let files = FileStore::open(&state.shared);
-    let _ = files.add_localized_history(
+    files.note_board_history(
         project,
         task_id,
         "A person chose to stop here, so the board does not resume the run again.",

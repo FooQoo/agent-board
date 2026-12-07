@@ -43,6 +43,51 @@ pub(crate) enum StopError {
     Failed(String),
 }
 
+impl std::fmt::Display for StopError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            StopError::Cli(error) => error.fmt(f),
+            StopError::Runtime(error) => error.fmt(f),
+            StopError::Refused(reason) => f.write_str(reason),
+            StopError::Failed(reason) => f.write_str(reason),
+        }
+    }
+}
+
+/// Log a stop that a recorded answer or change asked for and that failed, and note it on the
+/// card in the card's language.
+fn note_stop_failure(files: &FileStore, project: &ProjectId, task_id: i64, error: &StopError) {
+    eprintln!(
+        "run stop: card #{task_id} of project {} was not stopped: {error}",
+        project.as_str()
+    );
+    files.note_board_history(
+        project,
+        task_id,
+        &format!("The board could not stop the run as asked: {error}. Stop it from the card."),
+        &format!("頼まれたとおりに実行を止められませんでした: {error}。カードから止めてください。"),
+        crate::clock::now(),
+    );
+}
+
+/// Stop a card's run that a request already recorded asked for: an answer that stops a held
+/// final result, a notice's "Stop", or a change of the card's agent. Nothing answers a failure
+/// back to that request, so the failure is logged and noted on the card, where the person sees
+/// that the run goes on and can stop it again.
+pub(crate) async fn stop_or_note(
+    state: &Arc<AppState>,
+    files: RequestFiles,
+    caller: &str,
+    project: &ProjectId,
+    task_id: i64,
+) {
+    let Err(error) = stop_card_run(state, files, caller, project, task_id).await else {
+        return;
+    };
+    note_stop_failure(&FileStore::open(&state.shared), project, task_id, &error);
+    refresh_index(state);
+}
+
 /// Stop the active run of a card, as `files` (the request: its language and whether an
 /// orchestrator made it) says. `caller` names who asked, for the server log. A card with no
 /// active run is left as it is.
@@ -191,4 +236,52 @@ pub(crate) fn stop_active(state: &AppState, project: &ProjectId, owner: &RunOwne
         ),
         Ok(Ended::Released)
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::domain::{Actor, Assignee, NewTask};
+
+    #[test]
+    fn a_stop_that_failed_after_the_answer_is_noted_on_the_card() {
+        let root = tempfile::tempdir().unwrap();
+        let files = FileStore::open(&root.path().join("shared"));
+        let project = files
+            .create_project("Stops", crate::clock::now())
+            .unwrap()
+            .id;
+        let task = files
+            .create_task(
+                &project,
+                NewTask {
+                    title: "Work".into(),
+                    description: "---\nacceptance:\n  - id: AC-1\n    text: Works\n    done: false\n---\n\nEnglish body.".into(),
+                    assignee: Assignee::Ai,
+                    actor: Actor::Human,
+                    draft: None,
+                },
+                crate::clock::now(),
+            )
+            .unwrap();
+        note_stop_failure(
+            &files,
+            &project,
+            task.id,
+            &StopError::Refused("The run is still starting; stop it again in a moment."),
+        );
+        let last = files
+            .task(&project, task.id)
+            .unwrap()
+            .history
+            .pop()
+            .unwrap();
+        assert!(
+            last.reason.starts_with(
+                "The board could not stop the run as asked: The run is still starting"
+            ),
+            "{}",
+            last.reason
+        );
+    }
 }

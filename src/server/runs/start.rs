@@ -98,7 +98,7 @@ pub(crate) fn start_by_person(
     crate::server::recovery::person_acted(state, project, task_id);
     if order == Order::Ignore {
         let files = FileStore::open(&state.shared);
-        let _ = files.add_localized_history(
+        files.note_board_history(
             project,
             task_id,
             "A person ran this card out of the order of its epic.",
@@ -256,7 +256,7 @@ pub(crate) fn start_card_run_with(
     }
     let work = enqueue_prepared(state, &run, &choice, prepared).map_err(StartError::Runtime)?;
     if forced && let Some(epic) = task.epic_id.as_deref() {
-        let _ = files.add_localized_history(
+        files.note_board_history(
             project,
             task_id,
             &format!(

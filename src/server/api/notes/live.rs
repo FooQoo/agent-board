@@ -48,10 +48,7 @@ pub(super) fn deliver(
             &crate::server::runs::brief::live_brief(task_id, &texts),
         )
         .map_err(|e| e.to_string())?;
-    for note in &notes {
-        let _ =
-            files.mark_note_delivered(project, &note.id, DeliveryWay::Live, crate::clock::now());
-    }
+    crate::server::runs::notes::mark_delivered(files, project, &notes, DeliveryWay::Live);
     let ids: Vec<&str> = notes.iter().map(|n| n.id.as_str()).collect();
     record_in_log(state, work_id, &texts, &ids);
     Ok(())

@@ -104,7 +104,7 @@ impl FileStore {
         let touches_text = title.is_some() || description.is_some();
         let mut task = if touches_text {
             let task = read_editable(shared, project, id, EditKind::Card)?;
-            crate::domain::ensure_ai_task_not_done(task.id, task.task_status, Actor::Ai)?;
+            crate::domain::ensure_ai_task_not_done(task.id, task.task_status, edit.actor)?;
             task
         } else {
             reader::read_task_strict(shared, project, id)?

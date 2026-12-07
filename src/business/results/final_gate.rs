@@ -237,26 +237,44 @@ impl FileStore {
             now,
         )?;
         let question = filed.first().map(|q| q.id.clone()).unwrap_or_default();
+        self.link_gate_question(project, id, &question, earlier.unmet, now)
+    }
 
+    /// Link the question just filed for the held final result of card `id`, which was filed
+    /// outside the lock. When a concurrent attempt linked its own question first, or the held
+    /// result went meanwhile, the question just filed is moot and is withdrawn, so the card
+    /// does not wait for an answer that changes nothing. With no held result left, the agent is
+    /// still told the question it filed: its wait ends as withdrawn, and the agent reads the card
+    /// again before it records the result again.
+    fn link_gate_question(
+        &self,
+        project: &ProjectId,
+        id: i64,
+        question: &str,
+        unmet: Vec<String>,
+        now: DateTime<Utc>,
+    ) -> Result<CliError, CliError> {
+        let shared = self.shared_dir();
         let (project_dir, lock) = lock_project(shared, project)?;
         let mut task = reader::read_task_strict(shared, project, id)?;
-        let other = match task.held_final.as_mut() {
+        let linked = match task.held_final.as_mut() {
             Some(current) if current.question_id.is_none() => {
-                current.question_id = Some(question.clone());
+                current.question_id = Some(question.to_owned());
                 save_task(shared, &project_dir, &task)?;
-                None
+                Ok(question.to_owned())
             }
-            Some(current) => current.question_id.clone(),
-            None => None,
+            Some(current) => Err(current.question_id.clone()),
+            None => Err(None),
         };
         drop(lock);
-        match other {
-            Some(other) => {
-                // A concurrent attempt filed its question first; this one is moot.
-                let _ = self.withdraw_message(project, &question, Actor::Ai, now);
-                Ok(held(id, &other, earlier.unmet))
+        match linked {
+            Ok(question) => Ok(held(id, &question, unmet)),
+            Err(other) => {
+                if let Err(error) = self.withdraw_message(project, question, Actor::Ai, now) {
+                    eprintln!("final result gate: {question} of card #{id} stays open: {error}");
+                }
+                Ok(held(id, other.as_deref().unwrap_or(question), unmet))
             }
-            None => Ok(held(id, &question, earlier.unmet)),
         }
     }
 }
@@ -312,5 +330,93 @@ mod tests {
         assert!(ja.ends_with("この後どうしますか？"));
         let ids = question_body(Lang::Ja, &[], &["AC-1".to_owned()]);
         assert!(ids.contains("- AC-1\n"));
+    }
+}
+
+#[cfg(test)]
+mod link_tests {
+    use super::*;
+    use crate::business::decisions::record::QuestionStatus;
+    use crate::business::results::ResultInput;
+    use crate::domain::{Assignee, NewTask, ResultKind};
+
+    #[test]
+    fn a_question_filed_after_the_held_result_went_is_withdrawn() {
+        let root = tempfile::tempdir().unwrap();
+        let store = FileStore::open(&root.path().join("shared"));
+        let now = crate::clock::now();
+        let project = store.create_project("Gate", now).unwrap().id;
+        let id = store
+            .create_task(
+                &project,
+                NewTask {
+                    title: "Card".into(),
+                    description: "---\nacceptance:\n  - id: AC-1\n    text: First\n    done: false\n---\n\nBody\n".into(),
+                    assignee: Assignee::Ai,
+                    actor: Actor::Human,
+                    draft: None,
+                },
+                now,
+            )
+            .unwrap()
+            .id;
+        let held = store.add_result(
+            &project,
+            id,
+            ResultInput {
+                kind: ResultKind::Final,
+                title: None,
+                summary: "All done.".into(),
+                link: None,
+                images: Vec::new(),
+                key: None,
+                published: None,
+                plan: None,
+            },
+            now,
+        );
+        assert!(
+            matches!(held, Err(CliError::FinalResultHeld { .. })),
+            "{held:?}"
+        );
+        // A concurrent attempt filed its question while the held result went meanwhile.
+        let filed = store
+            .ask_questions(
+                &project,
+                AskInput {
+                    actor: Actor::Ai,
+                    held: false,
+                    kind: crate::business::decisions::record::QuestionKind::Decision,
+                    urgent: None,
+                    questions: vec![AskQuestion {
+                        body: "Late question".into(),
+                        choices: choices(Lang::En),
+                        recommended_choice_id: None,
+                        tasks: Vec::new(),
+                        images: Vec::new(),
+                    }],
+                    tasks: vec![id],
+                },
+                now,
+            )
+            .unwrap();
+        let late = filed[0].id.clone();
+        {
+            let shared = store.shared_dir();
+            let (project_dir, _lock) = lock_project(shared, &project).unwrap();
+            let mut task = reader::read_task_strict(shared, &project, id).unwrap();
+            task.held_final = None;
+            save_task(shared, &project_dir, &task).unwrap();
+        }
+
+        let linked = store
+            .link_gate_question(&project, id, &late, Vec::new(), now)
+            .unwrap();
+        assert!(
+            matches!(&linked, CliError::FinalResultHeld { question_id, .. } if *question_id == late),
+            "{linked:?}"
+        );
+        let question = store.question(&project, &late).unwrap();
+        assert_eq!(question.status, QuestionStatus::Withdrawn);
     }
 }

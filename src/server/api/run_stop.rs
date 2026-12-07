@@ -74,6 +74,19 @@ pub(crate) async fn stop_card_run(
         })
 }
 
+/// Stops the active run of a card that a request already recorded asked for (see
+/// [`crate::server::runs::stop::stop_or_note`]): a failure is noted on the card, not answered.
+pub(crate) async fn stop_card_run_or_note(
+    state: &Arc<AppState>,
+    headers: &HeaderMap,
+    project: &ProjectId,
+    task_id: i64,
+) {
+    let files = RequestFiles::of(state, headers);
+    crate::server::runs::stop::stop_or_note(state, files, caller_of(headers), project, task_id)
+        .await;
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

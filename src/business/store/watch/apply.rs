@@ -12,6 +12,7 @@ use crate::business::store::FileStore;
 use crate::business::store::index::ProjectIndex;
 use crate::business::store::projection::ChangeSink;
 use crate::domain::ProjectId;
+use crate::error::CliError;
 
 /// How long a project waits to be read again after its reload found another writer
 /// holding the lock past the wait.
@@ -38,16 +39,24 @@ pub(super) fn apply(
     // A canonical file save (including a direct TASK.md edit) may complete a
     // task. Reconcile before loading the version that clients will observe.
     let store = FileStore::open(root);
+    let mut completions = Vec::new();
     if ready.contains(&Target::All) {
-        if let Ok(projects) = store.projects() {
-            for project in projects {
-                let _ = store.auto_complete_project(&project.id, crate::clock::now());
+        match store.projects() {
+            Ok(projects) => {
+                for project in projects {
+                    let result = store.auto_complete_project(&project.id, crate::clock::now());
+                    completions.extend(completion_retry(&project.id, result));
+                }
+            }
+            Err(error) => {
+                eprintln!("automatic completion: the projects could not be read: {error}")
             }
         }
     } else {
         for target in ready {
             if let Target::Project(id) = target {
-                let _ = store.auto_complete_project(id, crate::clock::now());
+                let result = store.auto_complete_project(id, crate::clock::now());
+                completions.extend(completion_retry(id, result));
             }
         }
     }
@@ -63,10 +72,49 @@ pub(super) fn apply(
         }
     }
     let found = guard.take_changes();
-    let retries = guard.take_retries();
+    let mut retries = guard.take_retries();
     drop(guard);
     for set in found {
         changed.send(set);
     }
+    for id in completions {
+        if !retries.contains(&id) {
+            retries.push(id);
+        }
+    }
     retries
+}
+
+/// Whether a project's automatic completion has to run again. Another writer holding the lock
+/// past the wait changes no file when it lets go, so no event would bring the completion back:
+/// the project is read again, like a reload that waited too long. Any other failure is logged;
+/// the next change of the project's files tries again.
+fn completion_retry(id: &ProjectId, result: Result<bool, CliError>) -> Option<ProjectId> {
+    match result {
+        Ok(_) => None,
+        Err(CliError::DatabaseBusy) => Some(id.clone()),
+        Err(error) => {
+            eprintln!("automatic completion of project {id}: {error}");
+            None
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_completion_that_waited_too_long_runs_again_and_others_do_not() {
+        let id: ProjectId = "0123456789abcdef0123456789abcdef".parse().unwrap();
+        assert_eq!(completion_retry(&id, Ok(true)), None);
+        assert_eq!(
+            completion_retry(&id, Err(CliError::DatabaseBusy)),
+            Some(id.clone())
+        );
+        assert_eq!(
+            completion_retry(&id, Err(CliError::TaskNotFound { id: 1 })),
+            None
+        );
+    }
 }

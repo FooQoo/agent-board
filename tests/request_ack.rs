@@ -180,3 +180,80 @@ fn only_a_note_that_is_not_withdrawn_can_be_acknowledged() {
     );
     assert_eq!(code, 2);
 }
+
+#[test]
+fn only_the_cards_agent_accepts_a_note_to_the_card() {
+    let home = tempfile::tempdir().unwrap();
+    let home = home.path();
+    demo_project(home);
+    let id = send(home, &["--task", "1", "--text", "Use the new API."])["request"]["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let accept = |secret: &str| {
+        let (code, _, err) = run_cli_with_connection(
+            home,
+            secret,
+            &[
+                "--json",
+                "--project",
+                "Demo",
+                "message",
+                "accept",
+                &id,
+                "--actor",
+                "ai",
+            ],
+        );
+        let err: Value = serde_json::from_str(&err).unwrap_or(Value::Null);
+        (code, err["error"]["code"].as_str().map(str::to_owned))
+    };
+
+    // Another agent's session cannot take in the note in place of the card's agent.
+    let other = other_agent_secret(home);
+    assert_eq!(accept(&other), (1, Some("not_assignee".to_owned())));
+    let shown = json_ok(
+        home,
+        &["--json", "--project", "Demo", "message", "show", &id],
+    );
+    assert_eq!(shown["request"]["status"], "open");
+
+    let secret = connect_default_agent(home, "Demo");
+    assert_eq!(accept(&secret), (0, None));
+}
+
+#[test]
+fn a_note_whose_card_was_deleted_can_still_be_accepted() {
+    let home = tempfile::tempdir().unwrap();
+    let home = home.path();
+    demo_project(home);
+    let id = send(home, &["--task", "1", "--text", "Use the new API."])["request"]["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let s = store(home);
+    let project = s.project_by_name("Demo").unwrap().id;
+    s.delete_task(
+        &project,
+        1,
+        board_core::business::tasks::DeleteScope::Confirmed,
+    )
+    .unwrap();
+
+    let secret = connect_default_agent(home, "Demo");
+    let (code, _, err) = run_cli_with_connection(
+        home,
+        &secret,
+        &[
+            "--json",
+            "--project",
+            "Demo",
+            "message",
+            "accept",
+            &id,
+            "--actor",
+            "ai",
+        ],
+    );
+    assert_eq!(code, 0, "{err}");
+}
