@@ -159,7 +159,13 @@ fn a_change_of_one_card_gives_every_open_card_of_the_epic_the_same_agent() {
         .collect();
 
     fx.store
-        .assign_task_agent(&fx.project, todo, Some(&fx.b), t0())
+        .assign_task_agent(
+            &fx.project,
+            todo,
+            Some(&fx.b),
+            &board_core::system::runs::state::overlay_tasks,
+            t0(),
+        )
         .unwrap();
 
     assert_eq!(fx.agent_of(todo).as_deref(), Some(fx.b.as_str()));
@@ -204,7 +210,13 @@ fn the_history_of_a_card_that_follows_is_in_the_board_language() {
     let todo = fx.task("todo", Assignee::Ai, Column::Todo, true);
     let other = fx.task_with_body("other", "作業の本文。", Assignee::Ai, Column::Todo, true);
     fx.store
-        .assign_task_agent(&fx.project, todo, Some(&fx.b), t0())
+        .assign_task_agent(
+            &fx.project,
+            todo,
+            Some(&fx.b),
+            &board_core::system::runs::state::overlay_tasks,
+            t0(),
+        )
         .unwrap();
     assert_eq!(
         fx.last_reason(other),
@@ -221,9 +233,13 @@ fn a_running_card_of_the_epic_refuses_the_change_and_nothing_moves() {
         .unwrap();
     let before = (fx.view(todo), fx.view(doing));
 
-    let refused = fx
-        .store
-        .assign_task_agent(&fx.project, todo, Some(&fx.b), t0());
+    let refused = fx.store.assign_task_agent(
+        &fx.project,
+        todo,
+        Some(&fx.b),
+        &board_core::system::runs::state::overlay_tasks,
+        t0(),
+    );
 
     match refused {
         Err(CliError::EpicCardRunning { id }) => assert_eq!(id, doing),
@@ -241,13 +257,25 @@ fn a_card_outside_an_epic_and_a_done_card_change_alone() {
     let [todo, doing, done, _, _, outside] = fx.board();
     // A card outside an epic changes alone, as before.
     fx.store
-        .assign_task_agent(&fx.project, outside, Some(&fx.b), t0())
+        .assign_task_agent(
+            &fx.project,
+            outside,
+            Some(&fx.b),
+            &board_core::system::runs::state::overlay_tasks,
+            t0(),
+        )
         .unwrap();
     assert_eq!(fx.agent_of(outside).as_deref(), Some(fx.b.as_str()));
     assert_eq!(fx.agent_of(todo).as_deref(), Some(fx.a.as_str()));
     // A Done card of the epic is no longer the run's to do, so it changes alone too.
     fx.store
-        .assign_task_agent(&fx.project, done, Some(&fx.b), t0())
+        .assign_task_agent(
+            &fx.project,
+            done,
+            Some(&fx.b),
+            &board_core::system::runs::state::overlay_tasks,
+            t0(),
+        )
         .unwrap();
     assert_eq!(fx.agent_of(done).as_deref(), Some(fx.b.as_str()));
     assert_eq!(fx.agent_of(todo).as_deref(), Some(fx.a.as_str()));
@@ -259,7 +287,13 @@ fn giving_a_card_the_agent_it_has_still_lines_the_epic_up() {
     let fx = fx();
     let first = fx.task("first", Assignee::Ai, Column::Todo, false);
     fx.store
-        .assign_task_agent(&fx.project, first, Some(&fx.b), t0())
+        .assign_task_agent(
+            &fx.project,
+            first,
+            Some(&fx.b),
+            &board_core::system::runs::state::overlay_tasks,
+            t0(),
+        )
         .unwrap();
     fx.store
         .set_task_epic(&fx.project, first, Some(&fx.epic), Actor::Human, t0())
@@ -267,7 +301,13 @@ fn giving_a_card_the_agent_it_has_still_lines_the_epic_up() {
     let second = fx.task("second", Assignee::Ai, Column::Todo, true);
     let history = fx.view(first).history.len();
     fx.store
-        .assign_task_agent(&fx.project, first, Some(&fx.b), t0())
+        .assign_task_agent(
+            &fx.project,
+            first,
+            Some(&fx.b),
+            &board_core::system::runs::state::overlay_tasks,
+            t0(),
+        )
         .unwrap();
     assert_eq!(fx.agent_of(second).as_deref(), Some(fx.b.as_str()));
     assert_eq!(fx.view(first).history.len(), history);

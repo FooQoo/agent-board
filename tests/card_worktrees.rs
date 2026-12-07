@@ -109,7 +109,13 @@ impl Board {
                 .unwrap()
                 .id;
             store
-                .assign_task_agent(&project, id, Some(&coder.id), Utc::now())
+                .assign_task_agent(
+                    &project,
+                    id,
+                    Some(&coder.id),
+                    &board_core::system::runs::state::overlay_tasks,
+                    Utc::now(),
+                )
                 .unwrap();
             cards.push(id);
         }

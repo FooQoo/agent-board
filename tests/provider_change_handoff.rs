@@ -171,7 +171,13 @@ impl Board {
             )
             .unwrap();
         self.store
-            .assign_task_agent(&self.project, self.card, Some(&agent.id), Utc::now())
+            .assign_task_agent(
+                &self.project,
+                self.card,
+                Some(&agent.id),
+                &board_core::system::runs::state::overlay_tasks,
+                Utc::now(),
+            )
             .unwrap();
     }
 

@@ -110,7 +110,13 @@ impl Board {
                 .unwrap()
                 .id;
             store
-                .assign_task_agent(&project, id, Some(&agent.id), now())
+                .assign_task_agent(
+                    &project,
+                    id,
+                    Some(&agent.id),
+                    &board_core::system::runs::state::overlay_tasks,
+                    now(),
+                )
                 .unwrap();
             // The own card waits in Todo: the board moves it when the session starts.
             store

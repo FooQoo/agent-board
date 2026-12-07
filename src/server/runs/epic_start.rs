@@ -6,6 +6,7 @@
 use crate::business::store::FileStore;
 use crate::business::store::bindings::resolve_project;
 use crate::business::store::validate::EpicId;
+use crate::clock::now;
 use crate::domain::ProjectId;
 use crate::error::CliError;
 use crate::server::AppState;
@@ -13,6 +14,7 @@ use crate::server::epic_run::brief::{CardLine, Plan, brief};
 use crate::server::epic_run::collect::collect;
 use crate::server::epic_run::facts::{Agent, Facts, gather};
 use crate::server::epic_run::progress::render;
+use crate::system::runs::state::overlay_tasks;
 use crate::system::scheduler::Provider;
 use crate::system::{runs::RunOwner, store::RuntimeError};
 
@@ -238,7 +240,7 @@ pub(crate) fn start(
             != Some(agent_id.as_str())
         {
             files
-                .assign_task_agent(project, *id, Some(&agent_id), crate::clock::now())
+                .assign_task_agent(project, *id, Some(&agent_id), &overlay_tasks, now())
                 .map_err(|error| match error {
                     CliError::EpicCardRunning { id } => refused(format!("Card {id} is running.")),
                     error => StartFail::Cli(error),

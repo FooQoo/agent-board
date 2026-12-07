@@ -128,7 +128,13 @@ impl Board {
             .unwrap()
             .id;
         store
-            .assign_task_agent(&project, card, Some(&coder.id), Utc::now())
+            .assign_task_agent(
+                &project,
+                card,
+                Some(&coder.id),
+                &board_core::system::runs::state::overlay_tasks,
+                Utc::now(),
+            )
             .unwrap();
         store
             .set_task_epic(&project, card, Some(&epic), Actor::Human, Utc::now())

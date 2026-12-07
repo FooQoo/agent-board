@@ -35,9 +35,14 @@ pub fn run_with_io(
     let epic = EpicId::normalize(&args.id)?;
     let now = ctx.clock.now();
     // The preview reads only; it checks the epic and the agent before anything is asked.
-    let mut preview = ctx
-        .files
-        .assign_epic_agent(project, &epic, &args.agent, true, now)?;
+    let mut preview = ctx.files.assign_epic_agent(
+        project,
+        &epic,
+        &args.agent,
+        true,
+        &crate::system::runs::state::overlay_tasks,
+        now,
+    )?;
     if args.dry_run {
         return Ok(outcome(preview, false));
     }
@@ -71,9 +76,14 @@ pub fn run_with_io(
             json: json!({"cancelled": true}),
         });
     }
-    let report = ctx
-        .files
-        .assign_epic_agent(project, &epic, &args.agent, false, now)?;
+    let report = ctx.files.assign_epic_agent(
+        project,
+        &epic,
+        &args.agent,
+        false,
+        &crate::system::runs::state::overlay_tasks,
+        now,
+    )?;
     let changed = report
         .tasks
         .iter()

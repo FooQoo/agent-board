@@ -131,7 +131,13 @@ impl Board {
                 &coder
             };
             store
-                .assign_task_agent(&project, id, Some(&agent.id), Utc::now())
+                .assign_task_agent(
+                    &project,
+                    id,
+                    Some(&agent.id),
+                    &board_core::system::runs::state::overlay_tasks,
+                    Utc::now(),
+                )
                 .unwrap();
             store
                 .set_task_epic(&project, id, Some(&epic), Actor::Human, Utc::now())
@@ -328,7 +334,13 @@ fn a_card_with_no_epic_runs_as_before() {
         .agent_id;
     board
         .store
-        .assign_task_agent(&board.project, alone, agent.as_deref(), Utc::now())
+        .assign_task_agent(
+            &board.project,
+            alone,
+            agent.as_deref(),
+            &board_core::system::runs::state::overlay_tasks,
+            Utc::now(),
+        )
         .unwrap();
     let path = format!("/api/projects/{}/tasks/{alone}/run", board.project);
     let reply = board.server().write("POST", &path, Some("{}"));

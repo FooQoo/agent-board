@@ -216,11 +216,14 @@ impl FileStore {
         Ok(view_of(&record, &connections))
     }
 
-    /// Delete (archive) an agent. It cannot have a Doing card or an active connection.
+    /// Delete (archive) an agent. It cannot have a Doing card, a card the board runs and shows
+    /// Running in any lane (`put_run_state` puts the derived state on the cards), or an active
+    /// connection.
     pub fn archive_agent(
         &self,
         project: &ProjectId,
         id: &str,
+        put_run_state: PutRunState<'_>,
         now: DateTime<Utc>,
     ) -> Result<AgentView, CliError> {
         let shared = self.shared_dir();
@@ -234,12 +237,16 @@ impl FileStore {
             .any(|c| is_agent_connection(c, id));
         // A task that cannot be read might be this agent's Doing card, so it stops the deletion.
         let mut holds_work = false;
+        let mut owned = Vec::new();
         for task_id in reader::task_ids(&dir)? {
             let task = reader::read_task_strict(shared, project, task_id)?;
-            holds_work |= task.agent_id.as_deref() == Some(id)
-                && task.task_status == Column::Doing
-                && task.archived_at.is_none();
+            if task.agent_id.as_deref() == Some(id) && task.archived_at.is_none() {
+                holds_work |= task.task_status == Column::Doing;
+                owned.push(task_id);
+            }
         }
+        holds_work =
+            holds_work || !running_on_board(shared, project, owned, put_run_state).is_empty();
         if busy || holds_work {
             return Err(CliError::AgentInUse { agent: id.into() });
         }

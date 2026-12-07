@@ -61,7 +61,13 @@ impl Fx {
             .unwrap()
             .id;
         self.store
-            .assign_task_agent(&self.project, id, Some("A-1"), t0())
+            .assign_task_agent(
+                &self.project,
+                id,
+                Some("A-1"),
+                &board_core::system::runs::state::overlay_tasks,
+                t0(),
+            )
             .unwrap();
         self.store
             .move_work_task_for_user(&self.project, id, Column::Doing, ctx(Actor::Human), t0())

@@ -129,6 +129,7 @@ impl CliError {
             CliError::TaskStatusChanged { id, current } => {
                 format!("task #{id} is now {current}.")
             }
+            CliError::CardRunning { id } => format!("Card #{id} is running on the board."),
             CliError::EpicCardRunning { id } => format!("Card #{id} is running."),
             CliError::PlannedVersionChanged { id, .. } => {
                 format!("the planned version of task #{id} changed.")

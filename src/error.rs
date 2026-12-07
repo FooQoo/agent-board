@@ -263,6 +263,10 @@ pub enum CliError {
         /// The machine name of the lane the task is in now (`todo`).
         current: &'static str,
     },
+    /// The board runs the card and it is running, so its agent cannot change now.
+    CardRunning {
+        id: i64,
+    },
     /// A card of an epic is running, so the agent of the epic's cards cannot change now.
     EpicCardRunning {
         id: i64,

@@ -496,7 +496,13 @@ mod tests {
 
         // The card is given to the other agent while its run waits: the run starts as that agent.
         fx.files
-            .assign_task_agent(&fx.project, card, Some(&other), now)
+            .assign_task_agent(
+                &fx.project,
+                card,
+                Some(&other),
+                &crate::system::runs::state::overlay_tasks,
+                now,
+            )
             .unwrap();
         assert!(fx.scheduler.queued_agent_limit(queued).unwrap().is_none());
         let claim = runner.dispatch_work_now(queued, 11, &P).unwrap().unwrap();

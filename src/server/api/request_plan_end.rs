@@ -80,7 +80,13 @@ pub(super) fn assign_plan_cards(
         return;
     };
     for id in cards {
-        let _ = files.assign_task_agent(project, id, Some(agent), clock::now());
+        let _ = files.assign_task_agent(
+            project,
+            id,
+            Some(agent),
+            &crate::system::runs::state::overlay_tasks,
+            clock::now(),
+        );
     }
 }
 

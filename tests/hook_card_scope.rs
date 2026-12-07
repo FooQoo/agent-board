@@ -60,7 +60,13 @@ impl Fx {
             .unwrap()
             .id;
         self.store
-            .assign_task_agent(&self.project, id, Some("A-1"), Utc::now())
+            .assign_task_agent(
+                &self.project,
+                id,
+                Some("A-1"),
+                &board_core::system::runs::state::overlay_tasks,
+                Utc::now(),
+            )
             .unwrap();
         if let Some(epic) = epic {
             let epic = EpicId::normalize(epic).unwrap();

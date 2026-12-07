@@ -116,6 +116,7 @@ fn board_errors() -> Vec<CliError> {
             id: 3,
             current: Column::Done.as_str(),
         },
+        CliError::CardRunning { id: 3 },
         CliError::EpicCardRunning { id: 3 },
         CliError::PlannedVersionChanged {
             id: 3,

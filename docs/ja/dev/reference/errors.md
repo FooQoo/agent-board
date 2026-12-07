@@ -54,7 +54,7 @@
 | `human_only` | エージェントが依頼の取り下げ、未回答の質問がある送信の確認（`--force`）、`mv ... backlog`、DoingのタスクのTodoへの差し戻し（「moving a task from Doing back to Todo is for a person only.」）を行おうとした。これを行えるのは人だけ。 | 1 | 403 |
 | `not_connected` | セッションがエージェントに接続していません。Agent Boardが起動したセッションではないか、接続が終わっています。AIタスクへの着手とDoing以降の変更には接続が要ります。 | 1 | 403 |
 | `not_assignee` | タスクが別のエージェントまたは人のものです。 | 1 | 403 |
-| `agent_in_use` | エージェントにDoingのタスクか有効な接続が残っているため、削除できません。 | 1 | 409 |
+| `agent_in_use` | エージェントにDoingのタスク、Agent Boardが実行していて稼働中と表示しているカード、または有効な接続が残っているため、削除できません。 | 1 | 409 |
 | `no_agent_for_role` | 作業に必要な役割を持つ有効なエージェントがいません（「No agent has the planning role.」または「No agent has the execution role.」）。設定でエージェントにその役割を付けてください。 | 1 | 409 |
 | `agent_not_found` | このIDの有効なエージェントがありません。 | 1 | 404 |
 | `agent_name_taken` | プロジェクトの別の有効なエージェントが同じ名前です。 | 1 | 409 |
@@ -91,7 +91,8 @@
 | `choice_unknown` | 回答が、質問にない選択肢を指している。 | 2 | 422 |
 | `content_language_mismatch` | Agent Boardに保存した言語（`ja`または`en`）があり、エージェントが書いた新しい文章（`--actor ai`、`history add`、`message ask`、`epic edit`、`edit`）に別の言語の行がある。何も書き込まず、理由には保存した言語と問題の行を示す。エージェントは引用・名前・コード・識別子を残したまま、新しい文章をその言語で書き直し、同じコマンドをもう一度実行する。検査するのは新しく書いた行か変えた行だけで、Web APIと`--actor human`は検査しない。[エージェント連携](../concepts/agents.md#language-of-agent-text)を参照。 | 2 | 422 |
 | `task_status_changed` | 移動が元の状態（`fromStatus`）を指定したが、タスクがもうその状態にいない。何も書かず、本文に`currentStatus`を加える。 | 1 | 409 |
-| `epic_card_running` | カードの担当の変更はエピックの未完了のカードすべてを変えるが、そのどれかが稼働中。何も書かず、メッセージに稼働中のカードを示す。 | 1 | 409 |
+| `card_running` | カードの担当の変更が、Agent Boardが実行していて稼働中と表示しているカード（導いた状態、`TaskView::effective_state`）を指している。何も書かない。実行を止めてから担当を変える。Agent Boardが実行していないカードは保存値で判断し、代わりに稼働待に戻る。`epic assign`は、このコードでカードをスキップしたと返す。 | 1 | 409 |
+| `epic_card_running` | カードの担当の変更はエピックの未完了のカードすべてを変えるが、そのどれかが稼働中（Agent Boardが実行していて稼働中と表示しているか、セッションが稼働中と報告した）。何も書かず、メッセージに稼働中のカードを示す。 | 1 | 409 |
 | `planned_version_changed` | 予定のバージョンの変更が、画面が表示していたバージョン（`expectedPlannedVersion`）を指定したが、タスクがもう別のバージョンを持っている。何も書かず、本文に`currentPlannedVersion`を加える。 | 1 | 409 |
 
 ## 実行

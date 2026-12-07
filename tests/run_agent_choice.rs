@@ -111,7 +111,13 @@ impl Board {
         };
         let (first, second) = (register("First"), register("Second"));
         store
-            .assign_task_agent(&project, card, Some(&first), Utc::now())
+            .assign_task_agent(
+                &project,
+                card,
+                Some(&first),
+                &board_core::system::runs::state::overlay_tasks,
+                Utc::now(),
+            )
             .unwrap();
         store
             .move_work_task_for_user(

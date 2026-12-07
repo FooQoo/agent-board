@@ -91,7 +91,13 @@ impl Board {
             .unwrap()
             .id;
         store
-            .assign_task_agent(&project, card, Some(&agent.id), Utc::now())
+            .assign_task_agent(
+                &project,
+                card,
+                Some(&agent.id),
+                &board_core::system::runs::state::overlay_tasks,
+                Utc::now(),
+            )
             .unwrap();
         store
             .move_work_task_for_user(
@@ -282,7 +288,13 @@ fn a_note_is_refused_without_a_tool_and_starts_a_new_session_for_another_tool() 
             .unwrap();
         board
             .store
-            .assign_task_agent(&board.project, board.card, Some(&agent.id), Utc::now())
+            .assign_task_agent(
+                &board.project,
+                board.card,
+                Some(&agent.id),
+                &board_core::system::runs::state::overlay_tasks,
+                Utc::now(),
+            )
             .unwrap();
     };
     reassign("Plain", None);
@@ -338,7 +350,14 @@ fn a_note_resume_refuses_missing_execution_role_and_deleted_agent_with_clear_rea
             Utc::now(),
         )
         .unwrap();
-    store.archive_agent(project, &agent_id, Utc::now()).unwrap();
+    store
+        .archive_agent(
+            project,
+            &agent_id,
+            &board_core::system::runs::state::overlay_tasks,
+            Utc::now(),
+        )
+        .unwrap();
 
     // Note resume when the assigned agent was deleted (archived).
     let (status, body) = board.send("Please follow up.");

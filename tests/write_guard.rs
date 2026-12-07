@@ -139,10 +139,23 @@ fn every_ai_task_gets_the_first_agent_and_a_person_task_gets_none() {
     // An AI card's agent cannot be taken away, but the agent itself can be deleted.
     assert!(
         fx.store
-            .assign_task_agent(&fx.project, ai, None, t0())
+            .assign_task_agent(
+                &fx.project,
+                ai,
+                None,
+                &board_core::system::runs::state::overlay_tasks,
+                t0()
+            )
             .is_err()
     );
-    fx.store.archive_agent(&fx.project, &id, t0()).unwrap();
+    fx.store
+        .archive_agent(
+            &fx.project,
+            &id,
+            &board_core::system::runs::state::overlay_tasks,
+            t0(),
+        )
+        .unwrap();
 }
 
 // The connection secret comes from the process environment, so the session checks run in one
@@ -197,7 +210,13 @@ fn only_the_assigned_agents_connection_may_write_from_doing_onward() {
             });
             barrier.wait();
             fx.store
-                .assign_task_agent(&fx.project, raced, Some(&other), t0())
+                .assign_task_agent(
+                    &fx.project,
+                    raced,
+                    Some(&other),
+                    &board_core::system::runs::state::overlay_tasks,
+                    t0(),
+                )
                 .unwrap();
             let started = start.join().unwrap();
             assert!(started.is_ok() || matches!(started, Err(CliError::NotAssignee { .. })));
@@ -410,7 +429,13 @@ fn only_the_assigned_agents_connection_may_write_from_doing_onward() {
     );
     let second_task = fx.task(Assignee::Ai);
     fx.store
-        .assign_task_agent(&fx.project, second_task, Some(&other), t0())
+        .assign_task_agent(
+            &fx.project,
+            second_task,
+            Some(&other),
+            &board_core::system::runs::state::overlay_tasks,
+            t0(),
+        )
         .unwrap();
     as_session(Some(&other_secret));
     fx.store
@@ -537,7 +562,13 @@ fn only_the_assigned_agents_connection_may_write_from_doing_onward() {
     // only one agent's start is ever valid.
     drop(_session);
     fx.store
-        .assign_task_agent(&fx.project, id, Some(&other), t0())
+        .assign_task_agent(
+            &fx.project,
+            id,
+            Some(&other),
+            &board_core::system::runs::state::overlay_tasks,
+            t0(),
+        )
         .unwrap();
     let _session = enter_session_writes(load_secret);
     as_session(Some(&default_secret));
@@ -654,7 +685,13 @@ fn refused_multi_task_question_does_not_touch_connection_or_write_questions() {
             .unwrap();
     }
     fx.store
-        .assign_task_agent(&fx.project, second, Some(&other.id), t0())
+        .assign_task_agent(
+            &fx.project,
+            second,
+            Some(&other.id),
+            &board_core::system::runs::state::overlay_tasks,
+            t0(),
+        )
         .unwrap();
     let secret = fx.connect("A-1");
     // SAFETY: only this test sets the session secret; other tests do not mutate it.
@@ -785,14 +822,25 @@ fn an_orchestrator_may_write_any_card_and_an_assigned_agent_still_may_not() {
     assert_eq!(running.run_connection_id, None);
     // A change of agent is allowed to it; the assigned agent's connection may not.
     fx.store
-        .assign_task_agent(&fx.project, id, Some(&other), t0())
+        .assign_task_agent(
+            &fx.project,
+            id,
+            Some(&other),
+            &board_core::system::runs::state::overlay_tasks,
+            t0(),
+        )
         .unwrap();
     // The card is now the other agent's: it writes it but cannot hand it back.
     as_secret(Some(&agent_secret));
     fx.store.add_result(&fx.project, id, input(), t0()).unwrap();
     assert!(matches!(
-        fx.store
-            .assign_task_agent(&fx.project, id, Some(&default_agent), t0()),
+        fx.store.assign_task_agent(
+            &fx.project,
+            id,
+            Some(&default_agent),
+            &board_core::system::runs::state::overlay_tasks,
+            t0()
+        ),
         Err(CliError::NotAssignee { .. })
     ));
     as_secret(Some(&orch.secret));

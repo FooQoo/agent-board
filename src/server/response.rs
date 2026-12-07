@@ -52,6 +52,7 @@ pub(crate) fn status_of(error: &CliError) -> StatusCode {
         | CliError::QuestionOpen { .. }
         | CliError::RequestWithdrawn { .. }
         | CliError::TaskStatusChanged { .. }
+        | CliError::CardRunning { .. }
         | CliError::EpicCardRunning { .. }
         | CliError::PlannedVersionChanged { .. }
         | CliError::ResultPlanDelivered { .. }
