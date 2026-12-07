@@ -3,8 +3,8 @@ import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi, afterEach } from 'vitest';
 import { makeTask, PROJECT_A } from '../fixtures';
 import type { MonitorTask, MonitorWrites } from '../../src/pages/monitor/contracts';
-import type { Lanes } from '../../src/pages/monitor/model/overlay';
-import { useLaneOverlay } from '../../src/pages/monitor/hooks/useLaneOverlay';
+import type { Lanes } from '../../src/features/tasks/lanes/overlay';
+import { useLaneOverlay } from '../../src/features/tasks/lanes/useLaneOverlay';
 import { useArchiveSheet } from '../../src/pages/monitor/hooks/useArchiveSheet';
 
 const item = (id: number): MonitorTask => ({

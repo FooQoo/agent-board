@@ -27,7 +27,7 @@ import {
   HeaderReleaseVersion,
   PlanContext,
 } from '@/features/versions';
-import { selectMonitorTasks } from './model/select';
+import { selectMonitorTasks } from '@/features/tasks';
 import { monitorTasksOf } from './model/summary';
 import { planProject } from './model/planProject';
 

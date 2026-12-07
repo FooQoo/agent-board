@@ -3,21 +3,8 @@ import {
   actionsWidth,
   cardOffset,
   cardSettles,
-  laneIndex,
-  neighbourLane,
   swipeActions,
 } from '../../src/pages/monitor/model/lanes';
-
-describe('lane order', () => {
-  it('finds the neighbour of a lane, and none past the ends', () => {
-    expect(laneIndex('doing')).toBe(2);
-    expect(neighbourLane('todo', 1)).toBe('doing');
-    expect(neighbourLane('doing', -1)).toBe('todo');
-    expect(neighbourLane('done', 1)).toBeNull();
-    expect(neighbourLane('backlog', -1)).toBeNull();
-    expect(neighbourLane('todo', -1)).toBe('backlog');
-  });
-});
 
 const RIGHT = actionsWidth(2);
 const LEFT = actionsWidth(1);

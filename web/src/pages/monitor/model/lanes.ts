@@ -1,4 +1,4 @@
-import { LANES } from '../../../shared/model/lanes';
+import { neighbourLane } from '@/features/tasks';
 import type { MonitorSection } from '../components/MonitorSectionHeader';
 
 export {
@@ -38,14 +38,3 @@ export function swipeActions(
 
 /** What a swipe tile does: moves the card to a lane, or archives it. */
 export type SwipeTile = MonitorSection | 'archive';
-
-export type Direction = -1 | 1;
-
-export function laneIndex(lane: MonitorSection): number {
-  return LANES.indexOf(lane);
-}
-
-/** The lane next to `lane` in `direction` (1 is right), or null at the end of the row. */
-export function neighbourLane(lane: MonitorSection, direction: Direction): MonitorSection | null {
-  return LANES[laneIndex(lane) + direction] ?? null;
-}
