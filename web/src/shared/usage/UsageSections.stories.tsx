@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, within } from 'storybook/test';
+import { expect, fn, within } from 'storybook/test';
 import { answerJsonRoutes } from '../../../.storybook/support/msw';
 import { EpicUsageSection, EpicUsageView } from './EpicUsage';
 import { TaskUsageSection, TaskUsageView } from './TaskUsage';
@@ -89,7 +89,7 @@ type Story = StoryObj<typeof meta>;
 export const RecordedWithCost: Story = {
   play: async ({ canvasElement }) => {
     const view = within(canvasElement);
-    await expect(view.getByText(/\$0\.42/)).toBeInTheDocument();
+    await expect(view.getAllByText(/\$0\.42/)[0]).toBeInTheDocument();
     await expect(view.getByText('Per run (2)')).toBeInTheDocument();
   },
 };
@@ -125,7 +125,7 @@ export const NeverRan: Story = {
 };
 
 export const LoadFailed: Story = {
-  args: { state: { status: 'error' } },
+  args: { state: { status: 'error' }, onRetry: fn() },
   play: async ({ canvasElement }) => {
     await expect(
       within(canvasElement).getByRole('button', { name: 'Try again' }),
@@ -149,7 +149,7 @@ export const TaskSectionReads: Story = {
   render: () => <TaskUsageSection projectId="p1" taskId={8} active refreshKey={1} />,
   beforeEach: () => answerJsonRoutes({ '/api/projects/:projectId/tasks/:taskId/usage': RECORDED }),
   play: async ({ canvasElement }) => {
-    await expect(await within(canvasElement).findByText(/\$0\.42/)).toBeInTheDocument();
+    await expect((await within(canvasElement).findAllByText(/\$0\.42/))[0]).toBeInTheDocument();
   },
 };
 

@@ -57,17 +57,13 @@ fn run_all_projects(ctx: &mut Context, args: &LsArgs) -> Result<Outcome, CliErro
             .tasks
             .retain(|task| keep(args, filter.as_ref(), task));
     }
-    Ok(all_projects_outcome(ctx, &fetched_at, &all))
+    Ok(all_projects_outcome(&fetched_at, &all))
 }
 
-fn all_projects_outcome(ctx: &Context, fetched_at: &str, all: &AllSnapshots) -> Outcome {
-    let mut projects = serde_json::to_value(&all.projects).unwrap_or_default();
-    if let Some(items) = projects.as_array_mut() {
-        for (item, project) in items.iter_mut().zip(&all.projects) {
-            item["tasks"] =
-                super::usage::tasks_json(&ctx.files, &project.project.id, &project.tasks);
-        }
-    }
+/// Each project of `--all-projects` is that project's snapshot, key for key, so it carries no
+/// usage; `ls --json` of one project does.
+fn all_projects_outcome(fetched_at: &str, all: &AllSnapshots) -> Outcome {
+    let projects = &all.projects;
     let human = if all.projects.is_empty() {
         super::project::NO_PROJECTS.to_string()
     } else {
