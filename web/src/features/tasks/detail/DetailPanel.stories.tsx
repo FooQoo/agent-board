@@ -9,6 +9,7 @@ import {
 } from '../../../../.storybook/support/fixtures';
 import { detailData } from '../../../../.storybook/support/detailData';
 import { answerJsonPost, answerJsonRoutes } from '../../../../.storybook/support/msw';
+import { storyRunButton } from '../../../../.storybook/support/runSlots';
 import { DetailPanel } from './DetailPanel';
 
 // The card's attachment is listed but its picture URL is the product's, which Stories do not reach.
@@ -46,6 +47,7 @@ const meta = {
     task: sampleCard(),
     onClose: fn(),
     onRemove: fn(async () => true),
+    renderRunButton: storyRunButton,
   },
 } satisfies Meta<typeof DetailPanel>;
 

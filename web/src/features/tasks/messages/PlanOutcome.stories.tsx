@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import type { Message, MessagePlan } from '@/shared/data/api/contracts';
 import { modalDocsParameters } from '../../../../.storybook/support/modal-docs';
+import { StoryRunLogHost } from '../../../../.storybook/support/runSlots';
 import { MessageCenter } from './MessageCenter';
 import { SAMPLE_PROJECT, sampleMessagesApi } from './messageSamples';
 import type { MessageDetail, MessagesApi } from './model/messages';
@@ -149,17 +150,20 @@ function Harness({ variant, openId, tab = 'fromYou', resend }: HarnessProps) {
   useEffect(() => {
     open({ tab, ...(openId ? { openId } : {}) });
   }, []);
+  // The screens host the run log; a request's log opens there.
   return (
-    <div style={{ padding: variant === 'board' ? 24 : 8 }}>
-      <MessageCenter
-        projectId={SAMPLE_PROJECT}
-        messages={messages}
-        variant={variant}
-        panel={panel}
-        api={api}
-        onChanged={() => {}}
-      />
-    </div>
+    <StoryRunLogHost kind="dialog" projectId={SAMPLE_PROJECT}>
+      <div style={{ padding: variant === 'board' ? 24 : 8 }}>
+        <MessageCenter
+          projectId={SAMPLE_PROJECT}
+          messages={messages}
+          variant={variant}
+          panel={panel}
+          api={api}
+          onChanged={() => {}}
+        />
+      </div>
+    </StoryRunLogHost>
   );
 }
 
