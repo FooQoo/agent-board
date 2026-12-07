@@ -12,7 +12,9 @@ use super::api::run_stop::stop_card_run_or_note;
 use super::store::{refresh_index, with_request_files};
 use crate::business::decisions::SendRequestInput;
 use crate::business::decisions::record::{NOTICE_REDO, NOTICE_STOP, QuestionView};
+use crate::business::store::FileStore;
 use crate::domain::ProjectId;
+use crate::error::CliError;
 use crate::foundation::lang::Lang;
 use crate::foundation::lang::saved_lang;
 
@@ -22,6 +24,22 @@ pub(crate) fn redo_text(lang: Lang, title: &str) -> String {
         Lang::En => format!("The person asked you to redo what you decided: {title}"),
         Lang::Ja => format!("決めたことのやり直しを頼まれました: {title}"),
     }
+}
+
+/// The answer that asked for a redo is recorded already, so a note that could not be sent is
+/// logged and said on the card: the person sees that the agent was not told.
+fn note_redo_failure(files: &FileStore, project: &ProjectId, task: i64, error: &CliError) {
+    eprintln!(
+        "notice redo: the note to card #{task} of project {} was not sent: {error}",
+        project.as_str()
+    );
+    files.note_board_history(
+        project,
+        task,
+        &format!("The board could not send the redo the person asked for: {error}"),
+        &format!("頼まれたやり直しを送れませんでした: {error}"),
+        crate::clock::now(),
+    );
 }
 
 /// Run the action of each answered notice, for each card it is linked to. A notice with no
@@ -39,11 +57,11 @@ pub(super) async fn run(
             let task = *task;
             match choice {
                 Some(NOTICE_REDO) => {
-                    let project = project.clone();
+                    let owned = project.clone();
                     let text = redo_text(saved_lang(&state.shared), &title);
-                    let _ = with_request_files(state, headers, move |store| {
+                    let sent = with_request_files(state, headers, move |store| {
                         store.send_request(
-                            &project,
+                            &owned,
                             SendRequestInput {
                                 text,
                                 images: Vec::new(),
@@ -54,6 +72,9 @@ pub(super) async fn run(
                         )
                     })
                     .await;
+                    if let Err(error) = sent {
+                        note_redo_failure(&FileStore::open(&state.shared), project, task, &error);
+                    }
                     refresh_index(state);
                 }
                 Some(NOTICE_STOP) => {
@@ -68,6 +89,43 @@ pub(super) async fn run(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_redo_that_could_not_be_sent_is_said_on_the_card() {
+        use crate::domain::{Actor, Assignee, NewTask};
+        let root = tempfile::tempdir().unwrap();
+        let files = FileStore::open(&root.path().join("shared"));
+        let project = files
+            .create_project("Notices", crate::clock::now())
+            .unwrap()
+            .id;
+        let task = files
+            .create_task(
+                &project,
+                NewTask {
+                    title: "Work".into(),
+                    description: "---\nacceptance:\n  - id: AC-1\n    text: Works\n    done: false\n---\n\nEnglish body.".into(),
+                    assignee: Assignee::Ai,
+                    actor: Actor::Human,
+                    draft: None,
+                },
+                crate::clock::now(),
+            )
+            .unwrap();
+        note_redo_failure(&files, &project, task.id, &CliError::DatabaseBusy);
+        let last = files
+            .task(&project, task.id)
+            .unwrap()
+            .history
+            .pop()
+            .unwrap();
+        assert!(
+            last.reason
+                .starts_with("The board could not send the redo the person asked for:"),
+            "{}",
+            last.reason
+        );
+    }
 
     #[test]
     fn the_redo_note_names_the_notice() {
