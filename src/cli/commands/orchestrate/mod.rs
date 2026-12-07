@@ -73,7 +73,7 @@ fn notify(ctx: &Context, env: &mut Env) {
 /// environment cannot be told from a chat the user opened. Ancestry cannot close that; the
 /// refusal of a working folder is no answer either, since the user's own chat runs in the
 /// same folder.
-fn started_by_board(data: &Path, ancestors: &[Ancestor]) -> Result<bool, CliError> {
+pub(crate) fn started_by_board(data: &Path, ancestors: &[Ancestor]) -> Result<bool, CliError> {
     if crate::business::store::session_secret::load_secret().is_some() {
         return Ok(true);
     }
@@ -96,7 +96,8 @@ fn started_by_board(data: &Path, ancestors: &[Ancestor]) -> Result<bool, CliErro
 /// and the same tool. The session ID of the environment is the chat's own word and decides
 /// nothing.
 fn asked_by(approval: &Approval, who: &Identity) -> bool {
-    approval.process_pid == who.pid
+    approval.kind == crate::business::decisions::record::ApprovalKind::Orchestrator
+        && approval.process_pid == who.pid
         && approval.process_fingerprint == who.fingerprint
         && approval.tool == who.tool
 }

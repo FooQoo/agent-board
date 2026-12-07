@@ -193,6 +193,14 @@ pub fn execute(args: &[OsString], env: &mut Env) -> i32 {
     if let Command::Message(args) = &cli.command {
         return commands::message::execute(&cli, env, args);
     }
+    // `result return` to a protected card asks for an approval, waits, and ends with its own
+    // exit code.
+    if let Command::Result(crate::cli::args::ResultArgs {
+        command: crate::cli::args::ResultCommand::Return(args),
+    }) = &cli.command
+    {
+        return commands::result_return::execute(&cli, env, args);
+    }
     // `orchestrate request` streams events and ends with its own exit code.
     if let Command::Orchestrate(args) = &cli.command {
         return commands::orchestrate::execute(&cli, env, args);

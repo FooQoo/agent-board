@@ -32,6 +32,7 @@ pub(crate) fn status_of(error: &CliError) -> StatusCode {
         CliError::HumanOnly { .. }
         | CliError::AiOnly { .. }
         | CliError::OrchestratorRefused { .. }
+        | CliError::ReturnRefused { .. }
         | CliError::NotConnected
         | CliError::NotAssignee { .. } => StatusCode::FORBIDDEN,
         CliError::AgentInUse { .. }

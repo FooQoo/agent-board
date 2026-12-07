@@ -34,6 +34,7 @@ fn chat(pid: u32) -> Approval {
         chain: vec![format!("{}:x", pid + 1), format!("{pid}:y")],
         phrase: "amber-birch-cedar".into(),
         refused: None,
+        report: None,
     }
 }
 

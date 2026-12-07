@@ -5,7 +5,7 @@ use chrono::{DateTime, Utc};
 
 use super::message_change;
 use super::record::{
-    self, Approval, MAX_OPEN_APPROVALS, Message, QaIndex, Question, approval_choices, body_of,
+    self, Approval, ApprovalKind, MAX_OPEN_APPROVALS, Message, QaIndex, Question, approval_choices, body_of,
     question_defect, urgent_reason,
 };
 use crate::business::store::FileStore;
@@ -24,21 +24,44 @@ pub struct FiledApproval {
     pub existing: bool,
 }
 
-/// Whether `open` asks for the same chat as `approval`: the same process (its id and start
+/// Whether `open` comes from the same chat as `approval`: the same process (its id and start
 /// fingerprint) and the same tool. The session key comes from the chat's environment, so it
 /// never decides which request is whose.
-fn same_session(open: &Approval, approval: &Approval) -> bool {
+fn same_chat(open: &Approval, approval: &Approval) -> bool {
     open.process_pid == approval.process_pid
         && open.process_fingerprint == approval.process_fingerprint
         && open.tool == approval.tool
 }
 
+/// Whether `open` is the request `approval` asks again: the same chat, the same kind, and for a
+/// report the same report and the same secret.
+fn same_request(open: &Approval, approval: &Approval) -> bool {
+    same_chat(open, approval)
+        && open.kind == approval.kind
+        && open.report == approval.report
+        && (approval.kind == ApprovalKind::Orchestrator
+            || open.secret_digest == approval.secret_digest)
+}
+
 impl FileStore {
-    /// File the request of a session. The question is always urgent, so sleep mode never holds
-    /// it, and has the two choices approve and deny. A session has one open request: asking again
-    /// returns it. A project holds at most three open requests. An `approval` that says it was
-    /// `refused` is stored withdrawn, so it is never shown, and is not counted.
+    /// File the request of a session to become an orchestrator; see
+    /// [`file_approval_request`](Self::file_approval_request).
     pub fn file_orchestrator_request(
+        &self,
+        project: &ProjectId,
+        approval: Approval,
+        now: DateTime<Utc>,
+    ) -> Result<FiledApproval, CliError> {
+        self.file_approval_request(project, approval, now)
+    }
+
+    /// File the request of a session. The question is always urgent, so sleep mode never holds
+    /// it, and has the two choices approve and deny. A session has one open request of a kind:
+    /// asking again returns it, and a report it no longer sends is withdrawn. A project holds at
+    /// most three open requests. An `approval` that says it was `refused` is stored withdrawn,
+    /// so it is never shown, and is not counted. A `result_return` request names a card that
+    /// exists, and the board writes the card's title into the question.
+    pub fn file_approval_request(
         &self,
         project: &ProjectId,
         approval: Approval,
@@ -47,21 +70,45 @@ impl FileStore {
         let shared = self.shared_dir();
         let (project_dir, _lock) = lock_project(shared, project)?;
         let at = stamp(now);
+        let title = match &approval.report {
+            Some(report) => reader::read_task_strict(shared, project, report.task_id)?.title,
+            None => String::new(),
+        };
+        let mut changes = Vec::new();
         if approval.refused.is_none() {
             let index = QaIndex::load(shared, &project_dir)?;
-            let open: Vec<&Question> = index
+            let mut open: Vec<&Question> = index
                 .questions()
                 .filter(|q| q.approval_pending(at))
                 .collect();
             if let Some(found) = open.iter().find(|q| {
                 q.approval
                     .as_ref()
-                    .is_some_and(|a| same_session(a, &approval))
+                    .is_some_and(|a| same_request(a, &approval))
             }) {
                 return Ok(FiledApproval {
                     question: (*found).clone(),
                     existing: true,
                 });
+            }
+            // A chat sends one report at a time: the report it asked for before is withdrawn.
+            if approval.kind == ApprovalKind::ResultReturn {
+                let (earlier, rest): (Vec<&Question>, Vec<&Question>) =
+                    open.into_iter().partition(|q| {
+                        q.approval.as_ref().is_some_and(|a| {
+                            a.kind == ApprovalKind::ResultReturn && same_chat(a, &approval)
+                        })
+                    });
+                for question in earlier {
+                    let mut withdrawn = question.clone();
+                    withdrawn.withdrawn_at = Some(at);
+                    changes.push(message_change(
+                        &project_dir,
+                        &Message::Question(withdrawn),
+                        false,
+                    )?);
+                }
+                open = rest;
             }
             if open.len() >= MAX_OPEN_APPROVALS {
                 return Err(CliError::OrchestratorRefused {
@@ -73,7 +120,7 @@ impl FileStore {
         let lang = saved_lang(shared);
         let mut question = Question {
             id: String::new(),
-            body: body_of(&approval, lang),
+            body: body_of(&approval, &title, lang),
             tasks: Vec::new(),
             choices: approval_choices(lang),
             recommended: None,
@@ -81,7 +128,7 @@ impl FileStore {
             withdrawn_at: approval.refused.as_ref().map(|_| at),
             held_at: None,
             created_at: at,
-            urgent: Some(urgent_reason(lang).to_string()),
+            urgent: Some(urgent_reason(approval.kind, lang).to_string()),
             approval: Some(approval),
             kind: Default::default(),
             request_id: None,
@@ -99,8 +146,12 @@ impl FileStore {
             .ok_or_else(|| io::write_error("project.json", "The question number overflowed."))?;
         save_project(shared, &project_dir, &project_file)?;
         question.id = format!("Q-{number}");
-        let change = message_change(&project_dir, &Message::Question(question.clone()), true)?;
-        save_changes(&project_dir, vec![change])?;
+        changes.push(message_change(
+            &project_dir,
+            &Message::Question(question.clone()),
+            true,
+        )?);
+        save_changes(&project_dir, changes)?;
         Ok(FiledApproval {
             question,
             existing: false,

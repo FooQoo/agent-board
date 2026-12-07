@@ -4,6 +4,8 @@
 use chrono::{DateTime, Duration, Utc};
 use serde::{Deserialize, Serialize};
 
+use super::approval_report::{report_body, report_defect};
+pub use super::approval_report::ReportScope;
 use super::approval_text::{code_span, is_safe_line};
 use super::model::{MessageState, Question};
 use crate::business::store::model::Choice;
@@ -24,18 +26,27 @@ pub const REFUSED_BOARD_SESSION: &str = "board_session";
 
 /// The reason an approval question is stored urgent, in the board's saved language: the board
 /// writes it, so a chat cannot word it.
-pub fn urgent_reason(lang: Lang) -> &'static str {
-    lang.pick(
-        "A chat asks to become an orchestrator. It needs your approval.",
-        "チャットがオーケストレーターになる許可を求めています。",
-    )
+pub fn urgent_reason(kind: ApprovalKind, lang: Lang) -> &'static str {
+    match kind {
+        ApprovalKind::Orchestrator => lang.pick(
+            "A chat asks to become an orchestrator. It needs your approval.",
+            "チャットがオーケストレーターになる許可を求めています。",
+        ),
+        ApprovalKind::ResultReturn => lang.pick(
+            "A chat asks to write one report to a protected card. It needs your approval.",
+            "チャットが保護されたカードへ成果報告を一件書き込む許可を求めています。",
+        ),
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
+#[serde(rename_all = "snake_case")]
 pub enum ApprovalKind {
     /// A session the user opened by hand asks to work the board as an orchestrator.
     Orchestrator,
+    /// A session the user opened by hand asks to return one report to a card it may not write
+    /// (`result return`). The approval covers that one report and nothing else.
+    ResultReturn,
 }
 
 /// What the person approves: the session that asked, as the command line found it.
@@ -64,6 +75,9 @@ pub struct Approval {
     /// stored withdrawn.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub refused: Option<String>,
+    /// The one report a `result_return` request asks to write; absent for any other kind.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub report: Option<ReportScope>,
 }
 
 /// The two choices every approval question has. Only the labels follow the language; the ids
@@ -81,20 +95,35 @@ pub fn approval_choices(lang: Lang) -> Vec<Choice> {
     ]
 }
 
-/// The text of the question, written by the board in its saved language.
-pub fn body_of(approval: &Approval, lang: Lang) -> String {
-    // The chat controls these values, so each is shown inside a code span.
+/// The text of the question, written by the board in its saved language. `title` is the title
+/// of the card a `result_return` request writes to; the board reads it, the chat never words it.
+pub fn body_of(approval: &Approval, title: &str, lang: Lang) -> String {
+    match &approval.report {
+        Some(report) => report_body(approval, report, title, lang),
+        None => orchestrator_body(approval, lang),
+    }
+}
+
+/// The lines that name the chat that asks: its tool, folder, session, and match code.
+pub(super) fn session_lines(approval: &Approval, lang: Lang) -> String {
     let tool = code_span(&approval.tool, false);
     let folder = code_span(&approval.working_folder, true);
     let session = code_span(&approval.session_label, false);
     let code = code_span(&approval.phrase, false);
     match lang {
-        Lang::En => format!(
-            "Approve this chat as an orchestrator?\n\nTool: {tool}\nFolder: {folder}\nSession: {session}\nCode: {code}"
-        ),
-        Lang::Ja => format!(
-            "このチャットをオーケストレーターとして許可しますか?\n\nツール: {tool}\nフォルダ: {folder}\nセッション: {session}\nコード: {code}"
-        ),
+        Lang::En => format!("Tool: {tool}\nFolder: {folder}\nSession: {session}\nCode: {code}"),
+        Lang::Ja => {
+            format!("ツール: {tool}\nフォルダ: {folder}\nセッション: {session}\nコード: {code}")
+        }
+    }
+}
+
+fn orchestrator_body(approval: &Approval, lang: Lang) -> String {
+    // The chat controls these values, so each is shown inside a code span.
+    let lines = session_lines(approval, lang);
+    match lang {
+        Lang::En => format!("Approve this chat as an orchestrator?\n\n{lines}"),
+        Lang::Ja => format!("このチャットをオーケストレーターとして許可しますか?\n\n{lines}"),
     }
 }
 
@@ -161,7 +190,14 @@ pub fn approval_defect(question: &Question) -> Option<Defect> {
     if approval.chain.is_empty() || approval.chain.iter().any(|entry| bad(entry)) {
         return Some(defect("approval.chain", "The chain lists the processes."));
     }
-    None
+    match (approval.kind, &approval.report) {
+        (ApprovalKind::Orchestrator, None) => None,
+        (ApprovalKind::ResultReturn, Some(report)) => report_defect(report),
+        _ => Some(defect(
+            "approval.report",
+            "A result_return request names its report, and no other request does.",
+        )),
+    }
 }
 
 #[cfg(test)]
@@ -184,10 +220,11 @@ mod tests {
             chain: vec!["8:x".into(), "7:y".into()],
             phrase: "amber-birch-cedar".into(),
             refused: None,
+            report: None,
         };
         Question {
             id: "Q-1".into(),
-            body: body_of(&approval, Lang::En),
+            body: body_of(&approval, "", Lang::En),
             tasks: vec![],
             choices: approval_choices(Lang::En),
             recommended: None,
@@ -195,7 +232,7 @@ mod tests {
             withdrawn_at: None,
             held_at: None,
             created_at: crate::clock::parse_utc("2026-11-30T09:00:00Z").unwrap(),
-            urgent: Some(urgent_reason(Lang::En).into()),
+            urgent: Some(urgent_reason(ApprovalKind::Orchestrator, Lang::En).into()),
             approval: Some(approval),
             kind: Default::default(),
             request_id: None,
@@ -251,13 +288,13 @@ mod tests {
     fn the_body_shows_the_values_as_code_without_links_or_tags() {
         let mut approval = sample().approval.unwrap();
         approval.working_folder = "/a`[click](https://evil.example)<img src=x>&\u{202E}".into();
-        let body = body_of(&approval, Lang::En);
+        let body = body_of(&approval, "", Lang::En);
         assert!(body.contains(
             "Folder: `/a[click](https://evil.example)\u{FF1C}img src=x\u{FF1E}\u{FF06}`"
         ));
         assert!(!body.contains('<') && !body.contains('\u{202E}'));
         approval.working_folder = format!("/{}", "d".repeat(4000));
-        let long = body_of(&approval, Lang::En);
+        let long = body_of(&approval, "", Lang::En);
         assert!(long.chars().count() < 600, "{}", long.chars().count());
         assert!(long.contains("Folder: `\u{2026}ddd"), "{long}");
     }
@@ -266,11 +303,11 @@ mod tests {
     fn the_board_writes_the_question_in_its_language_with_the_same_ids_and_values() {
         let approval = sample().approval.unwrap();
         assert_eq!(
-            body_of(&approval, Lang::Ja),
+            body_of(&approval, "", Lang::Ja),
             "このチャットをオーケストレーターとして許可しますか?\n\nツール: `claude-code`\nフォルダ: `a-folder`\nセッション: `claude-code 7 abcd`\nコード: `amber-birch-cedar`"
         );
         assert_eq!(
-            body_of(&approval, Lang::En),
+            body_of(&approval, "", Lang::En),
             "Approve this chat as an orchestrator?\n\nTool: `claude-code`\nFolder: `a-folder`\nSession: `claude-code 7 abcd`\nCode: `amber-birch-cedar`"
         );
         let labels = |lang| {
@@ -294,13 +331,13 @@ mod tests {
             ]
         );
         assert_eq!(
-            urgent_reason(Lang::Ja),
+            urgent_reason(ApprovalKind::Orchestrator, Lang::Ja),
             "チャットがオーケストレーターになる許可を求めています。"
         );
         let mut japanese = sample();
-        japanese.body = body_of(&approval, Lang::Ja);
+        japanese.body = body_of(&approval, "", Lang::Ja);
         japanese.choices = approval_choices(Lang::Ja);
-        japanese.urgent = Some(urgent_reason(Lang::Ja).into());
+        japanese.urgent = Some(urgent_reason(ApprovalKind::Orchestrator, Lang::Ja).into());
         assert!(check_message(&Message::Question(japanese), "Q-1").is_none());
     }
 

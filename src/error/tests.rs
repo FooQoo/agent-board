@@ -90,6 +90,9 @@ pub(super) fn all_errors() -> Vec<CliError> {
         CliError::OrchestratorRefused {
             reason: "board_session".into(),
         },
+        CliError::ReturnRefused {
+            reason: "not_approved".into(),
+        },
         CliError::TaskStatusChanged {
             id: 5,
             current: "done",

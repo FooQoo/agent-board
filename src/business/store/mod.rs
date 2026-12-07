@@ -36,7 +36,8 @@ use crate::domain::{Draft, ProjectId, ProjectMeta};
 use crate::error::CliError;
 use model::TaskView;
 pub use ops::{
-    AgentRef, AgentRole, AgentRoles, AgentScope, AgentView, AgentsFile, ApprovedVia, Connected,
+    AgentRef, AgentRole, AgentRoles, AgentScope, AgentView, AgentsFile, ApprovedRequest, ApprovedVia,
+    Connected,
     ConnectionRole, ConnectionView, EpicAssignReport, EpicAssignRow, EpicAssignState,
     IDLE_RUN_MINUTES, NewOrchestrator, ORCHESTRATOR_IDLE_HOURS, OrchestratorConnected,
     OrchestratorView, PlanningAgent, PutRunState, RunCards, RunScope, RunsBoardWork,

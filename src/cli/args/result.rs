@@ -23,7 +23,7 @@ pub enum ResultCommand {
     Add(ResultAddArgs),
     /// Return the outcome of work done off the board to an existing task, as one result
     #[command(
-        after_help = "A return is a report that changes nothing else, unless --final is given and the task is ready: --checked says what was checked, every acceptance condition is met, every other planned result is delivered, and no run or question is in progress. Then it is the final result and the task completes as usual.\n\nExamples:\n  agboard --project demo result return 42 --summary \"Fixed the date format\" --checked \"Unit tests pass\" --link https://github.com/example/app/pull/7\n  agboard --project demo result return 42 --summary \"Fixed the date format\" --checked \"Unit tests pass\" --link https://github.com/example/app/pull/7 --final --key fix-date-1"
+        after_help = "A return is a report that changes nothing else, unless --final is given and the task is ready: --checked says what was checked, every acceptance condition is met, every other planned result is delivered, and no run or question is in progress. then it is the final result and the task completes as usual.\n\nA task in Doing that belongs to an agent is protected. From a Claude Code or Codex chat the user opened, the command then asks the user to approve this one report on the board, shows the code the board shows, and waits (exit 7 when denied, 6 when withdrawn, 5 when it expires or the wait times out). The approval covers this report on this task only. Nothing is written until it is approved, and a report approved as a report never becomes the final result. Running the same command again finds the request or the approval.\n\nExamples:\n  agboard --project demo result return 42 --summary \"Fixed the date format\" --checked \"Unit tests pass\" --link https://github.com/example/app/pull/7\n  agboard --project demo result return 42 --summary \"Fixed the date format\" --checked \"Unit tests pass\" --link https://github.com/example/app/pull/7 --final --key fix-date-1"
     )]
     Return(ResultReturnArgs),
 }
@@ -47,6 +47,15 @@ pub struct ResultReturnArgs {
     /// Key that makes a retry safe; by default it is derived from the content
     #[arg(long, value_name = "KEY")]
     pub key: Option<String>,
+    /// Seconds to wait for the user's approval when the task is protected, 1 to 600 (default 600); the request expires after 10 minutes
+    #[arg(long, value_name = "SECONDS", value_parser = clap::value_parser!(u64).range(1..=600))]
+    pub timeout: Option<u64>,
+    /// Seconds between waiting lines, 10 to 600
+    #[arg(long, value_name = "SECONDS", default_value_t = 60, value_parser = clap::value_parser!(u64).range(10..=600))]
+    pub heartbeat: u64,
+    /// When the task is protected, ask for the approval and return at once without waiting; run the same command again to write the report once it is approved
+    #[arg(long)]
+    pub no_wait: bool,
 }
 
 #[derive(Args, Debug)]

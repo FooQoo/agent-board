@@ -3,6 +3,7 @@
 //! derivation of "waiting" from the questions a task refers to.
 
 mod approval;
+mod approval_report;
 mod approval_text;
 mod check;
 mod codec;

@@ -55,7 +55,7 @@ pub use model::*;
 use model::{ConnectionRecord, ConnectionsFile};
 pub use orchestrator::NewOrchestrator;
 pub use orchestrator_approve::{
-    ApprovedVia, ORCHESTRATOR_IDLE_HOURS, OrchestratorView, RunsBoardWork,
+    ApprovedRequest, ApprovedVia, ORCHESTRATOR_IDLE_HOURS, OrchestratorView, RunsBoardWork,
 };
 pub use planning_agent::PlanningAgent;
 pub(crate) use registry::registered_agents;

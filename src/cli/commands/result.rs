@@ -3,7 +3,7 @@
 
 use std::fs;
 
-use crate::business::results::{ResultInput, ReturnInput};
+use crate::business::results::{ResultInput, ReturnGrant, ReturnInput};
 use crate::business::store::layout;
 use crate::cli::args::{ResultAddArgs, ResultArgs, ResultCommand, ResultLsArgs, ResultReturnArgs};
 use crate::cli::{Context, Outcome};
@@ -15,12 +15,17 @@ pub fn run(ctx: &mut Context, args: &ResultArgs) -> Result<Outcome, CliError> {
     match &args.command {
         ResultCommand::Ls(args) => list(ctx, args),
         ResultCommand::Add(args) => add(ctx, args),
-        ResultCommand::Return(args) => give_back(ctx, args),
+        ResultCommand::Return(args) => give_back(ctx, args, None),
     }
 }
 
-/// `result return`: one result from work done off the board.
-fn give_back(ctx: &mut Context, args: &ResultReturnArgs) -> Result<Outcome, CliError> {
+/// `result return`: one result from work done off the board. `grant` is the user's approval
+/// of this one report, for a task the session may not write.
+pub(crate) fn give_back(
+    ctx: &Context,
+    args: &ResultReturnArgs,
+    grant: Option<&ReturnGrant>,
+) -> Result<Outcome, CliError> {
     let texts: Vec<&str> = [Some(args.summary.as_str()), args.checked.as_deref()]
         .into_iter()
         .flatten()
@@ -36,6 +41,7 @@ fn give_back(ctx: &mut Context, args: &ResultReturnArgs) -> Result<Outcome, CliE
             key: args.key.clone(),
             finish: args.is_final,
         },
+        grant,
         &crate::system::runs::state::overlay_tasks,
         ctx.clock.now(),
     )?;

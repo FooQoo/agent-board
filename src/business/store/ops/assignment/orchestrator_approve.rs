@@ -4,7 +4,7 @@
 use super::orchestrator::push_orchestrator_locked;
 use super::*;
 use crate::business::decisions::record::{
-    self, APPROVE, AnswerVia, DENY, Message, MessageState, QaIndex, Question, Reply,
+    self, APPROVE, AnswerVia, ApprovalKind, DENY, Message, MessageState, QaIndex, Question, Reply,
 };
 use crate::business::store::ops::save::save_changes;
 
@@ -96,14 +96,16 @@ fn refused(reason: &str) -> CliError {
     }
 }
 
-/// The approval request `id`, still waiting for a person, or why it cannot be answered.
+/// The approval request `id` of `kind`, still waiting for a person, or why it cannot be
+/// answered.
 fn pending_request<'a>(
     index: &'a QaIndex,
     id: &str,
+    kind: ApprovalKind,
     now: DateTime<Utc>,
 ) -> Result<&'a Question, CliError> {
     let question = match index.find(id) {
-        Some(Message::Question(q)) if q.approval.is_some() => q,
+        Some(Message::Question(q)) if q.approval.as_ref().is_some_and(|a| a.kind == kind) => q,
         _ => return Err(CliError::MessageNotFound { id: id.into() }),
     };
     match question.state() {
@@ -180,7 +182,7 @@ impl FileStore {
         let at = stamp(now);
         let index = QaIndex::load(shared, &dir)?;
         let mut connections: ConnectionsFile = load(shared, &connections_path(&dir))?;
-        let question = match pending_request(&index, question_id, at) {
+        let question = match pending_request(&index, question_id, ApprovalKind::Orchestrator, at) {
             Err(CliError::QuestionAnswered { ids }) => {
                 // A repeat finds the connection the first approval opened.
                 let digest = index
@@ -230,18 +232,78 @@ impl FileStore {
         Ok(OrchestratorView::from(&record))
     }
 
-    /// Deny the request `question_id`: the question is answered and no connection is made.
+    /// Approve the request `question_id` of any kind: an orchestrator request opens its
+    /// connection, and a report request is only answered, so the chat that asked can write that
+    /// one report (see `FileStore::return_result`). Nothing else is granted.
+    pub fn approve_request(
+        &self,
+        project: &ProjectId,
+        question_id: &str,
+        via: ApprovedVia,
+        now: DateTime<Utc>,
+        runs_board_work: &RunsBoardWork<'_>,
+    ) -> Result<ApprovedRequest, CliError> {
+        if request_kind(self.shared_dir(), project, question_id)? == ApprovalKind::Orchestrator {
+            return self
+                .approve_orchestrator(project, question_id, via, now, runs_board_work)
+                .map(ApprovedRequest::Orchestrator);
+        }
+        let shared = self.shared_dir();
+        let (dir, _lock) = lock_project(shared, project)?;
+        let at = stamp(now);
+        let index = QaIndex::load(shared, &dir)?;
+        let question = pending_request(&index, question_id, ApprovalKind::ResultReturn, at)?;
+        let approval = question.approval.as_ref().expect("a request has its approval");
+        if runs_board_work_of(approval, runs_board_work)? {
+            return Err(refused(record::REFUSED_BOARD_SESSION));
+        }
+        let task_id = approval.report.as_ref().map_or(0, |r| r.task_id);
+        save_answer(shared, &dir, question, APPROVE, at, None)?;
+        Ok(ApprovedRequest::Report { task_id })
+    }
+
+    /// Deny the request `question_id`, of any kind: the question is answered and nothing is
+    /// granted.
     pub fn deny_orchestrator(
         &self,
         project: &ProjectId,
         question_id: &str,
         now: DateTime<Utc>,
     ) -> Result<(), CliError> {
+        let kind = request_kind(self.shared_dir(), project, question_id)?;
         let shared = self.shared_dir();
         let (dir, _lock) = lock_project(shared, project)?;
         let at = stamp(now);
         let index = QaIndex::load(shared, &dir)?;
-        let question = pending_request(&index, question_id, at)?;
+        let question = pending_request(&index, question_id, kind, at)?;
         save_answer(shared, &dir, question, DENY, at, None)
+    }
+}
+
+/// What approving a request granted.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ApprovedRequest {
+    /// The connection of the chat that asked to be an orchestrator.
+    Orchestrator(OrchestratorView),
+    /// The one report the chat asked to write to this card.
+    Report { task_id: i64 },
+}
+
+/// The kind of the approval request `id`. A question's kind never changes, so it is read
+/// without the lock; the answer is decided again under it.
+fn request_kind(
+    shared: &std::path::Path,
+    project: &ProjectId,
+    id: &str,
+) -> Result<ApprovalKind, CliError> {
+    let dir = crate::business::store::reader::project_dir_checked(shared, project)?;
+    let index = QaIndex::load(shared, &dir)?;
+    match index.find(id) {
+        Some(Message::Question(q)) => q
+            .approval
+            .as_ref()
+            .map(|a| a.kind)
+            .ok_or_else(|| CliError::MessageNotFound { id: id.into() }),
+        _ => Err(CliError::MessageNotFound { id: id.into() }),
     }
 }

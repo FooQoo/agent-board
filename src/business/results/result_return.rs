@@ -13,12 +13,13 @@
 //! whatever the card's state is now, so a lost answer can be asked again, even after the card is
 //! Done. The same key with a different content is refused.
 
-use super::result_return_rules::{ReportOnly, report_only_reasons, return_key};
+use super::result_return_grant::{ReturnGrant, check_grant, clean};
+use super::result_return_rules::{ReportOnly, report_only_reasons};
 use chrono::{DateTime, Utc};
 
 use super::result::ResultInput;
 use super::result_record::Source;
-use super::result_text::{clean_key, clean_link, clean_text, invalid};
+use super::result_text::{clean_text, invalid};
 use crate::business::decisions::record::QaIndex;
 use crate::business::store::model::TaskView;
 use crate::business::store::ops::{PutRunState, lock_project};
@@ -66,11 +67,17 @@ impl FileStore {
     /// Done, a draft, or archived takes no new return; a retry of one already recorded is
     /// answered with the recorded result. `put_run_state` puts the run state the board shows on
     /// the card, so a card the board runs counts as running.
+    ///
+    /// `grant` is a person's approval of this one report, for a card the calling session may
+    /// not write. It is checked here, under the lock, and lets this write and the automatic Done
+    /// that follows it through the write guard; a report approved as a report never becomes the
+    /// final result.
     pub fn return_result(
         &self,
         project: &ProjectId,
         id: i64,
         input: ReturnInput,
+        grant: Option<&ReturnGrant>,
         put_run_state: PutRunState<'_>,
         now: DateTime<Utc>,
     ) -> Result<ReturnedResult, CliError> {
@@ -78,26 +85,10 @@ impl FileStore {
         let (project_dir, lock) = lock_project(shared, project)?;
         let task = reader::read_task_strict(shared, project, id)?;
 
-        let summary = clean_text("summary", &input.summary)?;
-        let checked = input
-            .checked
-            .as_deref()
-            .map(|text| clean_text("checked", text))
-            .transpose()?;
-        let link = input.link.as_deref().map(clean_link).transpose()?;
-        let key = match input.key.as_deref() {
-            Some(key) => clean_key(key)?,
-            None => return_key(&summary, checked.as_deref(), link.as_deref(), input.finish),
-        };
-        let language = self.history_language(project, &task)?;
-        let text = match &checked {
-            Some(checked) => format!(
-                "{summary}\n\n{} {checked}",
-                language.text("Checked:", "確認したこと:")
-            ),
-            None => summary,
-        };
-        clean_text("summary", &text)?;
+        let cleaned = clean(&input)?;
+        let key = cleaned.key.clone();
+        let link = cleaned.link.clone();
+        let text = self.return_text(project, &task, &cleaned)?;
 
         if let Some(existing) = task.results.iter().find(|r| r.key == key) {
             if existing.summary != text || existing.link != link {
@@ -134,7 +125,18 @@ impl FileStore {
         let mut view = reader::read_task_locked(shared, project, id)?;
         put_run_state(shared, project, std::slice::from_mut(&mut view));
         let index = QaIndex::load(shared, &project_dir)?;
-        let report_only = report_only_reasons(&view, &index, &input, checked.is_some());
+        let mut report_only = report_only_reasons(&view, &index, &input, cleaned.checked.is_some());
+        let approved_final = grant
+            .map(|grant| check_grant(&index, grant, id, &cleaned, input.finish, now))
+            .transpose()?;
+        if approved_final == Some(false) && report_only.is_empty() {
+            report_only.push(ReportOnly::ApprovedAsReport);
+        }
+        // The approval lets this one write, and the automatic Done of this card, through the
+        // write guard; it is dropped before anything else runs.
+        let _exempt = approved_final
+            .is_some()
+            .then(crate::business::store::ops::assignment::exempt);
         let kind = if report_only.is_empty() {
             ResultKind::Final
         } else {
@@ -164,6 +166,26 @@ impl FileStore {
             report_only,
         };
         self.answer(project, id, receipt, true, now)
+    }
+
+    /// The text of the result: the summary, and what was checked under its label in the
+    /// language of the card's history.
+    pub(super) fn return_text(
+        &self,
+        project: &ProjectId,
+        task: &crate::business::store::model::TaskFile,
+        cleaned: &super::result_return_grant::Cleaned,
+    ) -> Result<String, CliError> {
+        let language = self.history_language(project, task)?;
+        let text = match &cleaned.checked {
+            Some(checked) => format!(
+                "{}\n\n{} {checked}",
+                cleaned.summary,
+                language.text("Checked:", "確認したこと:")
+            ),
+            None => cleaned.summary.clone(),
+        };
+        clean_text("summary", &text)
     }
 
     /// Run the automatic Done of the card after a final result, when the session may write the

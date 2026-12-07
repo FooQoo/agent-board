@@ -1,4 +1,5 @@
-//! The notification of a chat that asks to become an orchestrator.
+//! The notification of a chat that asks for a person's approval: to become an orchestrator, or
+//! to write one report to a protected card. The message names neither, so it fits both.
 //!
 //! The request belongs to the project, not to a card, so it has its own path beside the card
 //! events and the summary. It is always urgent: the notification settings, the questions switch
@@ -36,11 +37,11 @@ pub(super) fn payload_of(
     let (title, body) = match lang {
         Lang::En => (
             "Approval needed",
-            "An AI chat is asking for permission to manage the board",
+            "An AI chat is asking for your approval",
         ),
         Lang::Ja => (
             "承認が必要です",
-            "AI チャットがボードの管理許可を求めています",
+            "AI チャットがあなたの承認を求めています",
         ),
     };
     Some(Payload {
@@ -133,6 +134,7 @@ mod tests {
             chain: vec!["7:x".into()],
             phrase: "amber-birch-cedar".into(),
             refused: refused.map(str::to_string),
+            report: None,
         }
     }
 
@@ -163,7 +165,7 @@ mod tests {
     fn the_message_is_in_the_boards_language_and_names_no_session() {
         let origin = PublicOrigin::parse("https://board.example.dev").unwrap();
         let ja = payload_of(PROJECT, "Q-3", Lang::Ja, &origin).unwrap();
-        assert!(ja.urgent && ja.body.contains("管理許可"));
+        assert!(ja.urgent && ja.body.contains("承認"));
         assert_eq!(ja.tag, format!("approval:{PROJECT}:Q-3"));
         assert!(payload_of("not-an-id", "Q-3", Lang::En, &origin).is_none());
     }

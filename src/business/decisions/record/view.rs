@@ -71,6 +71,11 @@ pub struct ReplyView {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ApprovalView {
+    /// `orchestrator` or `result_return`.
+    pub kind: super::ApprovalKind,
+    /// The card a `result_return` request writes to; absent for any other kind.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub task_id: Option<i64>,
     pub tool: String,
     pub working_folder: String,
     pub session_label: String,
@@ -143,6 +148,8 @@ impl QuestionView {
             urgent: question.urgent.clone(),
             notice: question.is_notice(),
             approval: question.approval.as_ref().map(|a| ApprovalView {
+                kind: a.kind,
+                task_id: a.report.as_ref().map(|r| r.task_id),
                 tool: a.tool.clone(),
                 working_folder: a.working_folder.clone(),
                 session_label: a.session_label.clone(),

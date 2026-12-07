@@ -19,7 +19,7 @@ async fn a_request_is_urgent_opens_the_project_and_ignores_the_questions_switch(
     );
     assert_eq!(
         json["body"],
-        "An AI chat is asking for permission to manage the board"
+        "An AI chat is asking for your approval"
     );
 }
 

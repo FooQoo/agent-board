@@ -132,6 +132,7 @@ fn approved_live(home: &std::path::Path) -> String {
         chain: vec![fingerprint],
         phrase: "amber-birch-cedar".into(),
         refused: None,
+        report: None,
     };
     let filed = store
         .file_orchestrator_request(&project, approval, Utc::now())
