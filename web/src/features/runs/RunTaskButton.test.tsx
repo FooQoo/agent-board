@@ -240,6 +240,33 @@ describe('RunTaskButton on a card of an epic', () => {
       unmount();
     }
   });
+
+  it("opens the card's own log, not Run epic, while the card runs alone in an epic that never ran", async () => {
+    for (const state of ['queued', 'running']) {
+      const fetcher = stubEpic({}, undefined, { state, workId: 5 });
+      const { unmount } = render(<RunTaskButton projectId="p1" task={epicTask} />);
+      fireEvent.click(await screen.findByRole('button', { name: 'Execution log' }));
+      expect(screen.queryByRole('button', { name: 'Run epic' })).toBeNull();
+      expect(await screen.findByRole('heading', { name: 'Run log' })).toBeTruthy();
+      const logs = fetcher.mock.calls.map((c) => String(c[0])).filter((u) => u.includes('/log'));
+      expect(logs.some((u) => u.includes('/tasks/7/run/log'))).toBe(true);
+      expect(logs.some((u) => u.includes('/epics/E-1/run/log'))).toBe(false);
+      unmount();
+    }
+  });
+
+  it("keeps the epic's log while the epic runs, even with the card's own run active", async () => {
+    const fetcher = stubEpic({ state: 'running', hasRun: true, currentTaskId: 7 }, undefined, {
+      state: 'running',
+      workId: 5,
+    });
+    render(<RunTaskButton projectId="p1" task={epicTask} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Execution log' }));
+    expect(await screen.findByRole('heading', { name: 'Run log' })).toBeTruthy();
+    const logs = fetcher.mock.calls.map((c) => String(c[0])).filter((u) => u.includes('/log'));
+    expect(logs.some((u) => u.includes('/epics/E-1/run/log'))).toBe(true);
+    expect(logs.some((u) => /\/tasks\/\d+\/run\/log/.test(u))).toBe(false);
+  });
 });
 
 describe('RunTaskButton on a card of the BUG or ENHANCEMENT epic', () => {

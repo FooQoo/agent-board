@@ -192,6 +192,16 @@
               "interaction": true
             },
             {
+              "id": "task-detail-detailpanel--epic-card-running-alone-shows-log",
+              "states": ["card of an epic that never ran, running alone", "Execution log"],
+              "interaction": true
+            },
+            {
+              "id": "task-detail-detailpanel--epic-card-running-alone-shows-log-phone",
+              "states": ["running alone", "Execution log", "phone 320", "Japanese", "dark"],
+              "interaction": true
+            },
+            {
               "id": "task-detail-detailpanel--card-waiting-for-its-turn",
               "states": ["waiting for its turn badge", "with statuses"],
               "interaction": true

@@ -14,6 +14,7 @@ pub(crate) mod epic_runs;
 pub(crate) mod run_owner;
 pub mod state;
 pub mod turn_context;
+pub mod usage;
 
 pub use board_process::runs_board_work;
 pub use board_resume::SavedSession;

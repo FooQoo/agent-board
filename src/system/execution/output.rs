@@ -13,6 +13,8 @@ use std::time::Duration;
 use super::Provider;
 use super::acp::AcpDriver;
 use super::driver::select;
+use super::usage::UsageTally;
+use crate::system::runs::usage::RunUsage;
 
 /// How many output lines are kept for the plan text of a planning session.
 const KEPT_LINES: usize = 200;
@@ -56,6 +58,8 @@ pub struct Observed {
     /// The run ended after a denial without leaving a commit or a progress record: it stopped
     /// on the denial, and is not a finished run.
     pub stopped_on_denial: Arc<AtomicBool>,
+    /// The tokens and cost the provider reported for this attempt.
+    pub usage: Arc<Mutex<UsageTally>>,
 }
 
 /// One request the ACP client denied: the tool it is recorded under (`Bash` for a shell
@@ -154,6 +158,11 @@ impl Observed {
             }
         }
         tools
+    }
+
+    /// The usage reported so far, when it changed since it was last taken.
+    pub fn changed_usage(&self) -> Option<RunUsage> {
+        lock(&self.usage).take_changed()
     }
 
     pub fn denials(&self) -> Vec<DeniedCall> {
