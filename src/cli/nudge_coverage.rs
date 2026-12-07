@@ -124,6 +124,7 @@ pub const COMMANDS: &[(&str, Cover)] = &[
         Rules(&["final-result", "result-pr", "result-artifact"]),
     ),
     ("result ls", READ_ONLY),
+    ("result return", OWN_CHAT),
     (
         "release doc",
         NoRule("generates a document from the board; nothing to forget"),

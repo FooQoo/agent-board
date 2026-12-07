@@ -21,7 +21,7 @@ title: CLIリファレンス
 | タスクの本文を編集する | `edit` |
 | タスクをリリースに割り当てる | `version`、`edit --planned-version`、`epic plan` |
 | 画像を添付する | `attachment` |
-| 成果を依頼者に届ける | `result add`、`result ls` |
+| 成果を依頼者に届ける | `result add`、`result return`、`result ls` |
 | タスクをまとめて順序づける | `epic`、`progress` |
 | プロジェクトとフォルダを管理する | `project`、`workspace` |
 | カンバンをブラウザーで開く | `open` |
@@ -107,6 +107,26 @@ agboard --project "My project" result ls 1
 エージェントがタスクに着手・再開するとき、進捗表（`agboard progress`、およびフックがエージェントに渡す内容）には、そのタスクのまだ届けていない予定が`resultPlans`として、予定のID・内容・届ける条件つきで並びます（テキスト出力ではタスクの下に`undelivered RP-n: … - deliver when: …`の行が出ます）。専用のコマンドは要りません。条件に達したら`result add <id> --plan RP-<n>`でその予定を届けます。次の進捗表には残りの予定だけが並び、エージェントは返事を待たずに作業を続けます。予定のないタスクや、予定がすべて登録済みのタスクには`resultPlans`は出ず、成果はこれまでどおり記録できます。
 
 成果には、タスクごとに次のバージョン番号（1、2、……）が付きます。記録しても列と稼働状態は変わらず、履歴が1件増えます。同じ成果を繰り返し送っても安全です。すでに記録した成果を見つけて`created: false`を返し、何も書きません。`--key`を省くと、内容（種別・要約・リンク・画像のバイト列）で同じ成果かを判断します。`--key <key>`で自分で名前を付けることもでき、別の内容に同じキーを使うと`invalid_value`で失敗します。`--title`を省くと、タイトルは要約の最初の1文を80文字までに切ったものになります（切ったときは最後が`…`）。タイトルは同じ成果かどうかの判断にも含まれるため、別のタイトルで送り直すと、同じ`--key`を使わない限り別の成果になります（同じ`--key`では`invalid_value`で失敗します）。要約とリンクは1〜2,000文字、1つのタスクに残せる成果は100件までです。AIは、人の下書き・アーカイブ済み・完了のタスクには成果を記録できません。ただし、すでに記録した成果の再送は成功します。`--published バージョン名`は公開の記録です。`--link`が必須で、`--final`とは併用できず、バージョン名は`version add`と同じ規則で検証され、要約の先頭に`Published: バージョン名`の行が付きます。Doneのタスクが受け付ける唯一の成果で、最終成果がすでにあっても、AIでも人でも追加できます。
+
+### ボードの外でした作業を戻す {#return-a-result}
+
+ボードを通さず、普段のエージェントのチャットで修正したときは、`result return`でその成果を既存のタスクに1件の成果として残せます。何を変えたか（`--summary`）、実際に何を確認したか（`--checked`）、作業の場所（プルリクエストなど、`--link`）を渡します。記録されるのは通常の成果で、履歴も同じ形で1件増えます。確認した内容は要約のあとに`確認したこと:`の行として続きます（英語のボードでは`Checked:`）。
+
+```sh
+agboard --project "My project" result return 42 --summary "日付の書式を直した" --checked "単体テストが通る" --link https://github.com/example/app/pull/7
+agboard --project "My project" result return 42 --summary "日付の書式を直した" --checked "単体テストが通る" --link https://github.com/example/app/pull/7 --final
+```
+
+既定では報告だけです。成果計画に結び付かない途中の成果として残り、完了条件・成果計画・質問・稼働状態は変わりません。`--final`を付けたときだけ、タスクの準備が整っていれば最終成果になります。保存するときに、ボードはロックの中で次の点を確かめ直します。
+
+- `--checked`で確認した内容が示されている。
+- AIのタスクでTodoかDoingにあり、ファイルに確認待ちの直接編集がない。
+- 実行中でなく、回答待ちでもない。
+- 完了条件がすべて満たされ、ほかの予定の成果がすべて届いていて、最終成果がまだない。
+
+揃っていれば、通常の最終成果の登録と自動のDoneを通ります。揃っていなければ報告として保存し、理由を`reportOnly`で返します。理由は`not_requested`、`no_evidence`、`not_completable`、`running`、`waiting`、`acceptance_unmet`、`plans_pending`、`final_recorded`のいずれかです。JSONの応答は`{taskId, title, outcome, result, created, reportOnly, done, taskStatus}`で、`outcome`は`final`か`report`です。`done`は、戻したあとにタスクを読み直してDoneだった場合だけ`true`になります。
+
+同じ報告を送り直しても安全です。`--key`を省くと内容（要約・確認した内容・リンク・`--final`の有無）で同じ報告かを判断し、記録済みの成果を`created: false`で返します。その間にタスクが完了していても同じです。同じ`--key`で別の内容を送ると`invalid_value`で失敗します。Done（`task_is_done`）、下書き（`task_is_draft`）、アーカイブ済み（`task_archived`）のタスクには新しく戻せません。タスク番号は`--project`のプロジェクトの中で探すため、別のプロジェクトの同じ番号は別のタスクです。
 
 ### タスクを終える
 
