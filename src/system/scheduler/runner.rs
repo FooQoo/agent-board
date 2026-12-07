@@ -386,6 +386,53 @@ mod tests {
     }
 
     #[test]
+    fn a_waiting_runs_folder_that_went_away_does_not_hold_up_other_claims() {
+        let (root, store, scheduler, first) = setup();
+        let adapter = FakeAdapter::new();
+        let runner = RuntimeRunner::new(&store, &scheduler, &adapter);
+        scheduler
+            .configure_work(first, Provider::ClaudeCode, false)
+            .unwrap();
+        store
+            .authorize_direct_execution(first, b"Brief", "human", 10)
+            .unwrap();
+        let claim = runner
+            .dispatch_work_now(first, 11, &[Provider::ClaudeCode])
+            .unwrap()
+            .unwrap();
+        // The run waits for input: it keeps its folder reserved with no process. The folder
+        // then goes away.
+        scheduler
+            .confirm_stopped(&claim, StoppedOutcome::AwaitingInput)
+            .unwrap();
+        fs::remove_dir_all(root.path().join("ws")).unwrap();
+
+        let other_ws = root.path().join("ws2");
+        fs::create_dir(&other_ws).unwrap();
+        let second = store
+            .create_work(NewWork {
+                project_id: "demo",
+                workspace: &other_ws,
+                kind: WorkKind::Task,
+                parent_epic_id: None,
+                title: "Second",
+                rank: 2,
+            })
+            .unwrap()
+            .id;
+        scheduler
+            .configure_work(second, Provider::ClaudeCode, false)
+            .unwrap();
+        store
+            .authorize_direct_execution(second, b"Brief", "human", 12)
+            .unwrap();
+        let claimed = runner
+            .dispatch_work_now(second, 13, &[Provider::ClaudeCode])
+            .unwrap();
+        assert!(claimed.is_some(), "another folder's run starts");
+    }
+
+    #[test]
     fn the_session_id_of_a_stopped_run_is_saved_and_the_latest_id_wins() {
         let (_root, store, scheduler, work) = setup();
         scheduler
