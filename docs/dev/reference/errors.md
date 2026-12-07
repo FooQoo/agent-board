@@ -22,7 +22,7 @@ The statuses and the codes that use them:
 
 - 400: `invalid_request`, `note_target_closed`, `docs_path_invalid`, `invalid_sections`, and malformed JSON
 - 401: `session_required` (the phone entrance)
-- 403: `forbidden`, `page_out_of_date`, `human_only`, `ai_only`, `not_connected`, `not_assignee`, `orchestrator_refused`
+- 403: `forbidden`, `page_out_of_date`, `human_only`, `ai_only`, `not_connected`, `not_assignee`, `orchestrator_refused`, `return_refused`
 - 404: `not_found` and the other `*_not_found` codes
 - 405: `method_not_allowed` (the phone entrance)
 - 409: `conflict` and the other refusals of the current state
@@ -88,6 +88,7 @@ The tables below give the status of each code.
 | `request_withdrawn` | An acceptance or a second withdrawal names a request that was withdrawn. An acceptance of a withdrawn question is `question_withdrawn`. | 1 | 409 |
 | `ai_only` | A person withdraws a question, asks one, or accepts a request or an answer. Only an agent can do these. | 1 | 403 |
 | `orchestrator_refused` | `orchestrate request` was turned away without asking the user. The `reason` says why: the session was started by the board (it works as its card's agent and cannot become an orchestrator), the command did not run inside a Claude Code or Codex session, or an earlier request is still open (wait for the answer or for its 10 minutes to pass). See [Orchestrator connection](../concepts/agents.md#orchestrator-connection). | 1 | 403 |
+| `return_refused` | `result return` to a card the chat may not write did not write the report. The `reason` says why: the command did not run inside a Claude Code or Codex chat (`no_session`), it runs in a session the board started (`board_session`), three approval requests already wait (`too_many_requests`), the user has not approved this report (`not_approved`), the approval is more than 10 minutes old (`expired`), or it was for another card or other words (`changed`). Nothing is written. See [Approving one report to a protected card](../concepts/agents.md#report-approval). | 1 | 403 |
 | `choice_unknown` | The answer names a choice that is not in the question. | 2 | 422 |
 | `content_language_mismatch` | The board has a saved language (`ja` or `en`), and a line of the new text an agent wrote (`--actor ai`, `history add`, `message ask`, `epic edit`, `edit`) is in the other language. Nothing is written; the reason names the saved language and the offending line. The agent rewrites the new text in that language, keeping quotes, names, code, and identifiers, and runs the command again. Only new or changed lines are checked, and the web API and `--actor human` are not. See [Agents](../concepts/agents.md#language-of-agent-text). | 2 | 422 |
 | `task_status_changed` | A move named the status it started from (`fromStatus`), and the task is no longer in it. Nothing is written; the body adds `currentStatus`. | 1 | 409 |

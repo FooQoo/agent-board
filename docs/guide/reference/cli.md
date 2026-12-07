@@ -128,6 +128,25 @@ The final result then goes through the ordinary final-result path and automatic 
 
 Sending the same return again is safe. Without `--key` it is recognized by its content (summary, checked text, link, and `--final`), and the answer is the result that was recorded, with `created: false`, even when the task has completed since. The same `--key` with a different content fails with `invalid_value`. A task that is Done (`task_is_done`), a draft (`task_is_draft`), or archived (`task_archived`) takes no new return. The task number is looked up in the project of `--project`, so the same number in another project is another task.
 
+#### A protected task {#return-approval}
+
+An AI task in Doing or Done belongs to its agent, and a chat you opened yourself may not write it. A return from such a chat still works, with your approval of that one report:
+
+1. The command finds that the chat may not write the task. A task the chat may write takes the return at once, without asking.
+2. It puts an approval request in **AI's questions** on the board, with **Approve** and **Deny** (see [Approval requests](../delegate/decisions#approval-requests)). The request names the task, says whether the report would be the final result, shows the whole report, and has a match code that the chat shows too.
+3. It waits for your answer. Nothing is written before you approve it.
+4. When you approve, it writes the report and prints the same answer as an ordinary return, with `approval` (the request's ID) added.
+
+The approval is for that report on that task, from that chat. It cannot write another task or other words, and it cannot run, stop, or reassign a task. The board checks the task again right before it writes: a task that became Done, a draft, or archived takes nothing, and a report you approved as a report never becomes the final result, even if the task is ready by then. A request expires after 10 minutes, and an approval must be used within 10 minutes of the answer.
+
+```sh
+agboard --project "My project" result return 42 --summary "Fixed the date format" --checked "Unit tests pass" --link https://github.com/example/app/pull/7
+```
+
+The command prints one event per line (JSON Lines with `--json`): `approval_requested` with the request's `id`, `taskId`, `phrase`, and `expiresInSeconds`, then `waiting` lines, then the answer of the return. It ends with exit code 7 when you deny the request, 6 when it is withdrawn, and 5 when it expires or the wait times out; in each case nothing is written. `--timeout <seconds>` (1 to 600) and `--heartbeat <seconds>` work as for `message wait`, and `--no-wait` asks and returns at once. Running the same command again from the same chat waits for the same request, or writes the report once it is approved.
+
+The approval is refused with `return_refused` when the command does not run inside a Claude Code or Codex chat (`no_session`), when it runs in a session the board started (`board_session`, which writes only its own task), or when three requests already wait (`too_many_requests`).
+
 ### Finish a task
 
 To finish, save verification in the task body with `edit`, run `agboard --project "My project" acceptance check 1 AC-1` for each verified condition, then record the final result with `agboard --project "My project" result add 1 --final --summary "What was made, in one to three lines"`. A `--final` without `--plan` delivers the task's final plan; the answer lists the planned results still undelivered as `remainingPlans`, and the task completes when none is left. With a condition still unmet, the board holds the final result and asks the person: the command fails with `final_result_held` and names the question to wait for. Do not edit `TASK.md` directly from Doing onward. The server moves eligible AI tasks to Done automatically (the hook and waiting commands start it when needed), once the final result is recorded and every planned result is delivered, so do not run `mv ... done --actor ai`. See the [Markdown file format](./file-format) for the rules. A Done task is read-only for agents; a user can reopen it when more work is needed.

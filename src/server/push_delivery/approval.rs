@@ -35,14 +35,8 @@ pub(super) fn payload_of(
 ) -> Option<Payload> {
     let link = format!("{}&approval={question}", origin.project_link(project)?);
     let (title, body) = match lang {
-        Lang::En => (
-            "Approval needed",
-            "An AI chat is asking for your approval",
-        ),
-        Lang::Ja => (
-            "承認が必要です",
-            "AI チャットがあなたの承認を求めています",
-        ),
+        Lang::En => ("Approval needed", "An AI chat is asking for your approval"),
+        Lang::Ja => ("承認が必要です", "AI チャットがあなたの承認を求めています"),
     };
     Some(Payload {
         title: title.to_string(),

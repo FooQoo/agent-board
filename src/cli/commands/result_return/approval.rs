@@ -88,9 +88,10 @@ fn write(
     if let Some(object) = outcome.json.as_object_mut() {
         object.insert("approval".into(), json!(grant.question_id));
     }
-    outcome
-        .human
-        .push_str(&format!("Written with the user's approval {}.\n", grant.question_id));
+    outcome.human.push_str(&format!(
+        "Written with the user's approval {}.\n",
+        grant.question_id
+    ));
     Ok(print(ctx, env, outcome))
 }
 
@@ -158,7 +159,8 @@ fn ask(ctx: &Context, env: &mut Env, args: &ResultReturnArgs) -> Result<i32, Cli
         .as_ref()
         .map(|a| a.phrase.clone())
         .unwrap_or_default();
-    let left = (APPROVAL_LIFETIME_SECONDS - (now - question.created_at).num_seconds()).max(1) as u64;
+    let left =
+        (APPROVAL_LIFETIME_SECONDS - (now - question.created_at).num_seconds()).max(1) as u64;
     let task = args.task_id;
     event(
         &mut *env.stdout,
@@ -238,9 +240,9 @@ fn finish(
             )
         }
         MessageWaitEnd::Withdrawn(_) => (
-                json!({"type": "withdrawn", "id": id}),
-                format!("{id} was withdrawn. Nothing was written."),
-                EXIT_WITHDRAWN,
+            json!({"type": "withdrawn", "id": id}),
+            format!("{id} was withdrawn. Nothing was written."),
+            EXIT_WITHDRAWN,
         ),
         MessageWaitEnd::Timeout(_) => {
             if whole {
@@ -250,13 +252,17 @@ fn finish(
                 notify(ctx, env);
                 (
                     json!({"type": "expired", "id": id}),
-                    format!("{id} expired after 10 minutes. Nothing was written; run the same command to ask again."),
+                    format!(
+                        "{id} expired after 10 minutes. Nothing was written; run the same command to ask again."
+                    ),
                     EXIT_TIMEOUT,
                 )
             } else {
                 (
                     json!({"type": "timeout", "id": id}),
-                    format!("Timed out. {id} stays open and nothing is written yet; run the same command to wait again."),
+                    format!(
+                        "Timed out. {id} stays open and nothing is written yet; run the same command to wait again."
+                    ),
                     EXIT_TIMEOUT,
                 )
             }

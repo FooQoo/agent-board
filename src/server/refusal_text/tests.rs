@@ -85,9 +85,6 @@ fn board_errors() -> Vec<CliError> {
         CliError::OrchestratorRefused {
             reason: s("pending"),
         },
-        CliError::ReturnRefused {
-            reason: s("not_approved"),
-        },
         CliError::NoteTargetClosed { id: 3 },
         CliError::TaskIsDone { id: 3 },
         CliError::AcceptanceUnmet {

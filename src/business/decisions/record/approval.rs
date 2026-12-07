@@ -4,8 +4,8 @@
 use chrono::{DateTime, Duration, Utc};
 use serde::{Deserialize, Serialize};
 
-use super::approval_report::{report_body, report_defect};
 pub use super::approval_report::ReportScope;
+use super::approval_report::{report_body, report_defect};
 use super::approval_text::{code_span, is_safe_line};
 use super::model::{MessageState, Question};
 use crate::business::store::model::Choice;
@@ -124,6 +124,40 @@ fn orchestrator_body(approval: &Approval, lang: Lang) -> String {
     match lang {
         Lang::En => format!("Approve this chat as an orchestrator?\n\n{lines}"),
         Lang::Ja => format!("このチャットをオーケストレーターとして許可しますか?\n\n{lines}"),
+    }
+}
+
+/// What a person sees of an approval request, besides the text the board wrote.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ApprovalView {
+    /// `orchestrator` or `result_return`.
+    pub kind: ApprovalKind,
+    /// The card a `result_return` request writes to; absent for any other kind.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub task_id: Option<i64>,
+    pub tool: String,
+    pub working_folder: String,
+    pub session_label: String,
+    pub phrase: String,
+    /// When the request is withdrawn if nobody decided.
+    #[serde(with = "crate::clock::serde_utc")]
+    pub expires_at: DateTime<Utc>,
+}
+
+impl ApprovalView {
+    /// What a person sees of `question`'s approval block; `None` for any other question.
+    pub fn of(question: &Question) -> Option<Self> {
+        let a = question.approval.as_ref()?;
+        Some(ApprovalView {
+            kind: a.kind,
+            task_id: a.report.as_ref().map(|r| r.task_id),
+            tool: a.tool.clone(),
+            working_folder: a.working_folder.clone(),
+            session_label: a.session_label.clone(),
+            phrase: a.phrase.clone(),
+            expires_at: question.created_at + Duration::seconds(APPROVAL_LIFETIME_SECONDS),
+        })
     }
 }
 

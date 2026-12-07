@@ -146,6 +146,10 @@ fn messages_and_reasons_follow_the_design_table() {
             "A session the board started works as its card's agent and cannot become an orchestrator. Open your own chat and run it there.",
         ),
         (
+            "the report was not written (not_approved).",
+            "The user has not approved this report. Nothing was written; run the same command again to ask.",
+        ),
+        (
             "task #5 is now done.",
             "Another change moved the task first. Check its current status and move it again.",
         ),

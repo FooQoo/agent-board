@@ -42,7 +42,8 @@ done < "$LINES"
 "#;
 
 /// One met acceptance condition, so a card can go to Doing.
-const AC: &str = "--desc=---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: true\n---\n";
+const AC: &str =
+    "--desc=---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: true\n---\n";
 
 static COUNTER: AtomicUsize = AtomicUsize::new(0);
 
@@ -54,7 +55,10 @@ fn spawn_chat(home: &Path, lines: &[&str], extra: &[(&str, &str)]) -> Child {
     let script = dir.join("claude");
     std::fs::write(&script, CHAT).unwrap();
     std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
-    let list = dir.join(format!("lines-{}.txt", COUNTER.fetch_add(1, Ordering::SeqCst)));
+    let list = dir.join(format!(
+        "lines-{}.txt",
+        COUNTER.fetch_add(1, Ordering::SeqCst)
+    ));
     let text: String = lines.iter().map(|line| format!("{line}\n")).collect();
     std::fs::write(&list, text).unwrap();
     let mut command = Command::new("sh");
@@ -88,9 +92,7 @@ fn next(out: &mut impl BufRead) -> (i32, Vec<Value>) {
         if let Some(code) = line.strip_prefix("EXIT:") {
             return (code.parse().unwrap(), events);
         }
-        events.push(
-            serde_json::from_str(line).unwrap_or_else(|_| panic!("not JSON: {line}")),
-        );
+        events.push(serde_json::from_str(line).unwrap_or_else(|_| panic!("not JSON: {line}")));
     }
 }
 
@@ -137,9 +139,13 @@ fn requests(home: &Path) -> Vec<Question> {
 fn approve(home: &Path, id: &str) -> ApprovedRequest {
     let (store, project) = store_of(home);
     store
-        .approve_request(&project, id, ApprovedVia::Local, chrono::Utc::now(), &|_| {
-            Ok(false)
-        })
+        .approve_request(
+            &project,
+            id,
+            ApprovedVia::Local,
+            chrono::Utc::now(),
+            &|_| Ok(false),
+        )
         .unwrap()
 }
 
@@ -180,7 +186,17 @@ fn a_card_the_chat_may_write_takes_the_report_without_asking() {
     let home = demo();
     let (code, _, err) = run_cli(
         home.path(),
-        &["--project", "Demo", "add", "Todo card", AC, "--assignee", "ai", "--actor", "human"],
+        &[
+            "--project",
+            "Demo",
+            "add",
+            "Todo card",
+            AC,
+            "--assignee",
+            "ai",
+            "--actor",
+            "human",
+        ],
     );
     assert_eq!(code, 0, "{err}");
     let mut chat = Chat::start(
@@ -215,14 +231,26 @@ fn a_protected_card_takes_the_one_approved_report_once() {
     assert_eq!(approval.kind, ApprovalKind::ResultReturn);
     assert_eq!(approval.phrase, asked["phrase"].as_str().unwrap());
     let report = approval.report.as_ref().unwrap();
-    assert_eq!((report.task_id, report.finish, report.as_final), (1, true, true));
+    assert_eq!(
+        (report.task_id, report.finish, report.as_final),
+        (1, true, true)
+    );
     assert!(question.urgent.is_some() && question.tasks.is_empty());
-    for words in ["#1", "Implement sharing", "Fixed the date format", "Unit tests pass", "pull/7"] {
+    for words in [
+        "#1",
+        "Implement sharing",
+        "Fixed the date format",
+        "Unit tests pass",
+        "pull/7",
+    ] {
         assert!(question.body.contains(words), "{words}: {}", question.body);
     }
 
     // Approving opens no connection: it answers the request.
-    assert_eq!(approve(home.path(), "Q-1"), ApprovedRequest::Report { task_id: 1 });
+    assert_eq!(
+        approve(home.path(), "Q-1"),
+        ApprovedRequest::Report { task_id: 1 }
+    );
     let (store, project) = store_of(home.path());
     assert!(store.orchestrator_connections(&project).unwrap().is_empty());
     release(home.path(), "approved");
@@ -252,7 +280,17 @@ fn the_approval_writes_neither_other_words_nor_another_card() {
     // Card #2 is a second protected card.
     let (code, _, err) = run_cli(
         home.path(),
-        &["--project", "Demo", "add", "Second", AC, "--assignee", "ai", "--actor", "human"],
+        &[
+            "--project",
+            "Demo",
+            "add",
+            "Second",
+            AC,
+            "--assignee",
+            "ai",
+            "--actor",
+            "human",
+        ],
     );
     assert_eq!(code, 0, "{err}");
     let (store, project) = store_of(home.path());
@@ -296,7 +334,10 @@ fn the_approval_writes_neither_other_words_nor_another_card() {
     assert_eq!(code, 0, "{events:?}");
     assert_eq!(events[0]["type"], "approval_requested");
     assert_eq!(events[0]["taskId"], 2);
-    assert_eq!((results(home.path(), "1"), results(home.path(), "2")), before);
+    assert_eq!(
+        (results(home.path(), "1"), results(home.path(), "2")),
+        before
+    );
     // The approval moves no card.
     let (code, _) = chat.next();
     assert_ne!(code, 0);
@@ -353,7 +394,10 @@ fn a_change_of_the_card_while_waiting_is_judged_again_and_never_widens_the_appro
         let (code, out, _) = run_cli(home.path(), &["--project", "Demo", "progress", "--json"]);
         assert_eq!(code, 0);
         let table: Value = serde_json::from_str(&out).unwrap();
-        table["unassigned"][0]["taskPath"].as_str().unwrap().to_string()
+        table["unassigned"][0]["taskPath"]
+            .as_str()
+            .unwrap()
+            .to_string()
     };
     let text = std::fs::read_to_string(&path).unwrap();
     std::fs::write(&path, text.replace("done: true", "done: false")).unwrap();
@@ -364,7 +408,12 @@ fn a_change_of_the_card_while_waiting_is_judged_again_and_never_widens_the_appro
     let mut chat = Chat::start(home.path(), &[&ask, &wait, &ask]);
     let (code, _) = chat.next();
     assert_eq!(code, 0);
-    let report = requests(home.path())[0].approval.clone().unwrap().report.unwrap();
+    let report = requests(home.path())[0]
+        .approval
+        .clone()
+        .unwrap()
+        .report
+        .unwrap();
     assert!(!report.as_final);
     approve(home.path(), "Q-1");
     // While the request waited the condition was met: the card is ready now, but the approval
@@ -375,7 +424,10 @@ fn a_change_of_the_card_while_waiting_is_judged_again_and_never_widens_the_appro
     let (code, events) = chat.next();
     assert_eq!(code, 0, "{events:?}");
     assert_eq!(events[0]["outcome"], "report");
-    assert_eq!(events[0]["reportOnly"], serde_json::json!(["approved_as_report"]));
+    assert_eq!(
+        events[0]["reportOnly"],
+        serde_json::json!(["approved_as_report"])
+    );
     assert_eq!(events[0]["done"], false);
 }
 
@@ -454,7 +506,14 @@ fn a_command_outside_a_chat_cannot_be_approved() {
     let (code, _, err) = run_cli(
         home.path(),
         &[
-            "--project", "Demo", "result", "return", "1", "--summary", "Fixed", "--json",
+            "--project",
+            "Demo",
+            "result",
+            "return",
+            "1",
+            "--summary",
+            "Fixed",
+            "--json",
         ],
     );
     assert_eq!(code, 1, "{err}");

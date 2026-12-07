@@ -16,7 +16,8 @@ use tempfile::{TempDir, tempdir};
 const PID: u32 = 4242;
 
 /// One met acceptance condition, so a card can go to Doing.
-const AC: &str = "--desc=---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: true\n---\n";
+const AC: &str =
+    "--desc=---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: true\n---\n";
 
 /// Card #1 of Demo: an agent's card in Doing, ready for its final result.
 fn board() -> (TempDir, FileStore, ProjectId) {
@@ -73,7 +74,13 @@ fn grant(id: &str, pid: u32) -> ReturnGrant {
 }
 
 /// File the request of chat `PID` for `summary` to card `task`, at `at`. Returns its id.
-fn ask(store: &FileStore, project: &ProjectId, task: i64, summary: &str, at: DateTime<Utc>) -> String {
+fn ask(
+    store: &FileStore,
+    project: &ProjectId,
+    task: i64,
+    summary: &str,
+    at: DateTime<Utc>,
+) -> String {
     let scope = store
         .return_scope(project, task, &input(summary), &no_runs)
         .unwrap();
@@ -188,10 +195,7 @@ fn the_approval_lets_nothing_else_through_the_write_guard() {
         now,
     );
     assert!(moved.is_err(), "{moved:?}");
-    assert_eq!(
-        store.task(&project, 1).unwrap().task_status,
-        Column::Doing
-    );
+    assert_eq!(store.task(&project, 1).unwrap().task_status, Column::Doing);
 }
 
 #[test]
@@ -211,7 +215,14 @@ fn a_denied_unanswered_or_expired_approval_writes_nothing() {
     let id = ask(&store, &project, 1, "Fixed it again", now);
     approve(&store, &project, &id, now);
     let late = now + Duration::seconds(601);
-    let expired = give(&store, &project, 1, "Fixed it again", Some(&grant(&id, PID)), late);
+    let expired = give(
+        &store,
+        &project,
+        1,
+        "Fixed it again",
+        Some(&grant(&id, PID)),
+        late,
+    );
     assert_eq!(refusal(expired), "expired");
     assert_eq!(results(&store, &project, 1), 0);
 }
@@ -222,7 +233,17 @@ fn the_approval_is_for_its_own_words_card_and_chat_only() {
     // Card #2 is another agent's card in Doing.
     let (code, _, err) = common::run_cli(
         dir.path(),
-        &["--project", "Demo", "add", "Second", AC, "--assignee", "ai", "--actor", "human"],
+        &[
+            "--project",
+            "Demo",
+            "add",
+            "Second",
+            AC,
+            "--assignee",
+            "ai",
+            "--actor",
+            "human",
+        ],
     );
     assert_eq!(code, 0, "{err}");
     store
@@ -241,11 +262,25 @@ fn the_approval_is_for_its_own_words_card_and_chat_only() {
     let now = Utc::now();
     let id = ask(&store, &project, 1, "Fixed it", now);
     approve(&store, &project, &id, now);
-    let other_words = give(&store, &project, 1, "Fixed more", Some(&grant(&id, PID)), now);
+    let other_words = give(
+        &store,
+        &project,
+        1,
+        "Fixed more",
+        Some(&grant(&id, PID)),
+        now,
+    );
     assert_eq!(refusal(other_words), "changed");
     let other_card = give(&store, &project, 2, "Fixed it", Some(&grant(&id, PID)), now);
     assert_eq!(refusal(other_card), "changed");
-    let other_chat = give(&store, &project, 1, "Fixed it", Some(&grant(&id, PID + 1)), now);
+    let other_chat = give(
+        &store,
+        &project,
+        1,
+        "Fixed it",
+        Some(&grant(&id, PID + 1)),
+        now,
+    );
     assert_eq!(refusal(other_chat), "not_approved");
     assert_eq!(results(&store, &project, 1), 0);
     assert_eq!(results(&store, &project, 2), 0);
@@ -275,7 +310,10 @@ fn a_card_that_changed_while_the_request_waited_is_judged_again() {
         .unwrap();
     let _chat = enter_session_writes(|| None);
     let done = give(&store, &project, 1, "Fixed it", Some(&grant(&id, PID)), now);
-    assert!(matches!(done, Err(CliError::TaskIsDone { id: 1 })), "{done:?}");
+    assert!(
+        matches!(done, Err(CliError::TaskIsDone { id: 1 })),
+        "{done:?}"
+    );
     assert_eq!(results(&store, &project, 1), 0);
 }
 

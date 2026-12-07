@@ -5,8 +5,8 @@ use chrono::{DateTime, Utc};
 
 use super::message_change;
 use super::record::{
-    self, Approval, ApprovalKind, MAX_OPEN_APPROVALS, Message, QaIndex, Question, approval_choices, body_of,
-    question_defect, urgent_reason,
+    self, Approval, ApprovalKind, MAX_OPEN_APPROVALS, Message, QaIndex, Question, approval_choices,
+    body_of, question_defect, urgent_reason,
 };
 use crate::business::store::FileStore;
 use crate::business::store::ops::save::save_changes;

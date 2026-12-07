@@ -177,7 +177,11 @@ pub(crate) fn approval_of(identity: &Identity, secret: &str, refused: Option<&st
 
 /// The approval block of a request to write one report to a card. Its words come from the
 /// secret and the report, so each report shows its own words and asking again shows the same.
-pub(crate) fn report_approval_of(identity: &Identity, secret: &str, report: ReportScope) -> Approval {
+pub(crate) fn report_approval_of(
+    identity: &Identity,
+    secret: &str,
+    report: ReportScope,
+) -> Approval {
     let mut approval = approval_of(identity, secret, None);
     approval.kind = ApprovalKind::ResultReturn;
     approval.phrase = phrase_of(&digest_hex(&format!(
