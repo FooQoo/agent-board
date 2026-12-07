@@ -42,7 +42,11 @@ fn a_board_note_reaches_an_ai_card_a_person_moved_to_done() {
         .unwrap();
 
     // The AI cannot write on its own Done card ...
-    assert!(store.add_history(&project, id, Some("AI"), Utc::now()).is_err());
+    assert!(
+        store
+            .add_history(&project, id, Some("AI"), Utc::now())
+            .is_err()
+    );
     // ... but the board's note about the run is still kept.
     let noted = store
         .add_board_history(
