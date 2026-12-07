@@ -138,16 +138,22 @@ fn a_cancel_and_a_note_are_the_lines_the_board_sent_in_the_recordings() {
         ours["request"],
         sent("cancel-mid-turn", "control_request")["request"]
     );
-    // The turn that was interrupted ends as cancelled when its result comes.
+    // The turn that was interrupted ends as cancelled when its result comes, and what it used
+    // up to the interrupt still counts.
     let end = recorded("cancel-mid-turn")
         .into_iter()
         .map(|(_, l)| l)
         .find(|l| l["type"] == "result")
         .unwrap();
+    let events = claude.on_line(&end).events;
     assert_eq!(
-        claude.on_line(&end).events,
-        [Event::TurnEnd(TurnEnd::Stopped("cancelled"))]
+        events.last(),
+        Some(&Event::TurnEnd(TurnEnd::Stopped("cancelled")))
     );
+    assert!(
+        matches!(&events[0], Event::Update(u) if u["sessionUpdate"] == "usage_update" && u["cost"]["currency"] == "USD")
+    );
+    assert!(matches!(&events[1], Event::TurnUsage(t) if t.output > 0));
 
     let mut claude = started("acceptEdits");
     replay(&mut claude, "note-mid-turn", |l| l["type"] == "user");

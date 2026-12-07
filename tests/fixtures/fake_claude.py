@@ -50,7 +50,17 @@ def tool_result(tool_id, text, error=False):
 
 
 def result(error=False, text="done"):
-    out({"type": "result", "subtype": "success", "is_error": error, "result": text, "session_id": session})
+    line = {"type": "result", "subtype": "success", "is_error": error, "result": text, "session_id": session}
+    if not error:
+        # The process's totals, which grow with every turn, as the real CLI reports them.
+        state["turns"] = state.get("turns", 0) + 1
+        n = state["turns"]
+        line["total_cost_usd"] = 0.01 * n
+        line["modelUsage"] = {"claude-fake": {
+            "inputTokens": 10 * n, "outputTokens": 5 * n, "cacheReadInputTokens": 100 * n,
+            "cacheCreationInputTokens": 20 * n, "thinkingTokens": n, "costUSD": 0.01 * n,
+            "contextWindow": 200000}}
+    out(line)
     state["waiting"] = None
 
 
