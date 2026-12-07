@@ -156,6 +156,32 @@ impl Board {
         }
     }
 
+    /// The usage kept for an attempt: input, output, cache reads, cache writes, thought, and the
+    /// cost with its currency.
+    #[allow(clippy::type_complexity)]
+    fn usage(&self, attempt: i64) -> Option<(i64, i64, i64, i64, i64, Option<(f64, String)>)> {
+        let db = rusqlite::Connection::open(self.home.path().join("agboard.db")).unwrap();
+        db.query_row(
+            "SELECT input_tokens, output_tokens, cache_read_tokens, cache_write_tokens,
+                    thought_tokens, cost_amount, cost_currency
+             FROM attempt_usage WHERE attempt_id = ?1",
+            [attempt],
+            |row| {
+                let amount: Option<f64> = row.get(5)?;
+                let currency: Option<String> = row.get(6)?;
+                Ok((
+                    row.get(0)?,
+                    row.get(1)?,
+                    row.get(2)?,
+                    row.get(3)?,
+                    row.get(4)?,
+                    amount.zip(currency),
+                ))
+            },
+        )
+        .ok()
+    }
+
     fn cli_log(&self) -> String {
         std::fs::read_to_string(&self.log).unwrap_or_default()
     }
@@ -214,6 +240,21 @@ fn a_usage_limit_is_a_rate_limit_not_a_failure(provider: Provider) {
         let run = b.run_state();
         run["state"] == "queued" && run["endedAt"].is_i64()
     });
+    // The turn was refused before the model ran: the attempt reported no usage, and has none.
+    assert_eq!(board.usage(1), None);
+}
+
+/// The fakes report the totals of the real CLIs: Claude the process's tokens and cost, Codex
+/// the thread's tokens with the cached input inside the input.
+fn the_usage_of_the_run_is_recorded(provider: Provider) {
+    let board = Board::start(provider, "hello");
+    assert_eq!(board.start_run(), 202);
+    board.wait_for("the run to end", |b| b.run_state()["endedAt"].is_i64());
+    let expected = match provider {
+        Provider::Claude => (10, 5, 100, 20, 1, Some((0.01, "USD".to_owned()))),
+        Provider::Codex => (20, 10, 100, 0, 1, None),
+    };
+    assert_eq!(board.usage(1), Some(expected));
 }
 
 macro_rules! scenarios {
@@ -228,9 +269,11 @@ scenarios! {
     codex_a_command_outside_the_table_is_declined:
         the_clients_table_decides_what_the_cli_asked(Provider::Codex, "git push --force origin x", false);
     codex_usage_limit_is_a_rate_limit: a_usage_limit_is_a_rate_limit_not_a_failure(Provider::Codex);
+    codex_the_usage_of_the_run_is_recorded: the_usage_of_the_run_is_recorded(Provider::Codex);
     claude_an_allowed_command_is_accepted:
         the_clients_table_decides_what_the_cli_asked(Provider::Claude, "cargo test", true);
     claude_a_command_outside_the_table_is_denied:
         the_clients_table_decides_what_the_cli_asked(Provider::Claude, "git push --force origin x", false);
     claude_usage_limit_is_a_rate_limit: a_usage_limit_is_a_rate_limit_not_a_failure(Provider::Claude);
+    claude_the_usage_of_the_run_is_recorded: the_usage_of_the_run_is_recorded(Provider::Claude);
 }

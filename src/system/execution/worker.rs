@@ -243,10 +243,13 @@ impl ProviderAdapter for CliProviderAdapter {
             return self.recover_orphan(claim, process);
         };
         match entry.child.try_wait() {
-            Ok(None) => ProbeState::Running {
-                process: entry.process.clone(),
-                native_id: entry.observed.native_id(),
-            },
+            Ok(None) => {
+                self.record_usage(claim, &entry.observed);
+                ProbeState::Running {
+                    process: entry.process.clone(),
+                    native_id: entry.observed.native_id(),
+                }
+            }
             Ok(Some(status)) => {
                 entry.done.store(true, Ordering::SeqCst);
                 if let Some(reader) = entry.reader.take() {
@@ -271,6 +274,7 @@ impl ProviderAdapter for CliProviderAdapter {
                 }
                 let exit_code = entry.observed.recorded_exit(status.code());
                 let native_id = self.id_after_end(claim, clean, &entry.observed, native_id);
+                self.record_usage(claim, &entry.observed);
                 live.remove(&claim.attempt_id.0);
                 self.record_end(claim, exit_code, &denied);
                 eprintln!(

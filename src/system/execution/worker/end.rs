@@ -1,11 +1,23 @@
 //! The end of a board-started session: its connection is released and its end recorded.
 
 use super::{CliProviderAdapter, now_secs};
+use crate::system::execution::output::Observed;
 use crate::system::scheduler::runner::ProviderAdapter;
 use crate::system::scheduler::{Claim, StoppedOutcome};
 use crate::system::store::SessionPhase;
 
 impl CliProviderAdapter {
+    /// Keep the usage the attempt reported, when it changed since it was last kept. The
+    /// scheduler probes a running attempt on every pass, so a usage that changes often is kept
+    /// at most once a pass.
+    pub(super) fn record_usage(&self, claim: &Claim, observed: &Observed) {
+        if let Some(store) = &self.store
+            && let Some(usage) = observed.changed_usage()
+        {
+            let _ = store.record_attempt_usage(claim.attempt_id.0, &usage, now_secs());
+        }
+    }
+
     pub(super) fn record_end(&self, claim: &Claim, exit_code: Option<i32>, denied: &[String]) {
         self.release_connection(claim);
         if let Some(store) = &self.store {
