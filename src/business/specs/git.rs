@@ -41,6 +41,8 @@ fn run(dir: &Path, args: &[&str], timeout: Duration) -> Result<Vec<u8>, GitFailu
         .args(args)
         .env("GIT_TERMINAL_PROMPT", "0")
         .env("GIT_OPTIONAL_LOCKS", "0")
+        // A partial clone must not fetch missing blobs to learn their sizes.
+        .env("GIT_NO_LAZY_FETCH", "1")
         .env("LC_ALL", "C")
         .stdin(Stdio::null())
         .stdout(Stdio::piped())

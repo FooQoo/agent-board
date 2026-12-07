@@ -427,7 +427,7 @@ agboard --project "My project" spec scope --feature AUTH_LOGIN --commit v1.2.0 -
 | --- | --- |
 | `symlink` | シンボリックリンク。 |
 | `submodule` | サブモジュール。 |
-| `secret` | `.env`と`.env.*`（`.example`・`.sample`・`.template`で終わる名前は除く）、鍵や証明書のファイル（`*.pem`・`*.key`・`*.p12`・`*.pfx`・`*.jks`・`*.keystore`・`*.ppk`・`*.kdbx`）、`id_rsa*`・`id_dsa*`・`id_ecdsa*`・`id_ed25519*`、`.npmrc`・`.pypirc`・`.netrc`・`.git-credentials`、`.ssh/`と`.aws/`の下のすべて、名前に`secret`・`credential`・`password`を含む設定やデータのファイル（拡張子なし、`json`・`yml`・`yaml`・`toml`・`ini`・`conf`・`cfg`・`txt`・`env`・`properties`・`xml`）。`session_secret.rs`のようなソースコードは除外されません。 |
+| `secret` | `.env`と`.env.*`（`.example`・`.sample`・`.template`で終わる名前は除く）、鍵や証明書のファイル（`*.pem`・`*.key`・`*.p12`・`*.pfx`・`*.jks`・`*.keystore`・`*.ppk`・`*.kdbx`・`*.p8`）、`*.env`・`*.tfstate`、`id_rsa*`・`id_dsa*`・`id_ecdsa*`・`id_ed25519*`、`.npmrc`・`.pypirc`・`.netrc`・`.git-credentials`・`.htpasswd`、`.ssh/`と`.aws/`の下のすべて、名前に`secret`・`credential`・`password`を含む設定やデータのファイル（拡張子なし、`json`・`yml`・`yaml`・`toml`・`ini`・`conf`・`cfg`・`txt`・`env`・`properties`・`xml`）。`session_secret.rs`のようなソースコードは除外されません。 |
 | `dependency` | `node_modules`・`vendor`・`bower_components`・`.pnpm-store`・`.venv`・`venv`・`site-packages`・`Pods`・`Carthage`の中のファイルと、`package-lock.json`・`pnpm-lock.yaml`・`yarn.lock`・`Cargo.lock`・`go.sum`などのロックファイル。 |
 | `generated` | `dist`・`build`・`target`・`out`・`.next`・`.nuxt`・`coverage`・`__generated__`・`generated`・`.cache`・`storybook-static`の中のファイルと、`*.min.js`・`*.min.css`・`*.map`・`*.pb.go`・`*_pb2.py`・`*.generated.*`・`*.g.dart`。 |
 | `binary` | 拡張子で判断する、画像・PDF・アーカイブ・音声と動画・フォント・`wasm`・コンパイル済みのオブジェクトとライブラリ・`sqlite`と`db`・`pen`。 |

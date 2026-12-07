@@ -34,9 +34,24 @@ fn scope(ctx: &mut Context, args: &SpecScopeArgs) -> Result<Outcome, CliError> {
     };
     Ok(Outcome {
         changed: false,
-        human,
+        human: printable(&human),
         json: flatten(json),
     })
+}
+
+/// The text with every control character other than a line break escaped, so a path from the
+/// repository cannot send terminal escape sequences.
+fn printable(text: &str) -> String {
+    text.chars()
+        .flat_map(|c| {
+            let escaped: Vec<char> = if c.is_control() && c != '\n' {
+                c.escape_default().collect()
+            } else {
+                vec![c]
+            };
+            escaped
+        })
+        .collect()
 }
 
 /// The JSON of the chosen answer at the top level, with `mode` saying which one it is.

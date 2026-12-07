@@ -43,9 +43,17 @@ impl Exclusion {
     }
 }
 
-const SECRET_EXTENSIONS: &[&str] = &["pem", "key", "p12", "pfx", "jks", "keystore", "ppk", "kdbx"];
+const SECRET_EXTENSIONS: &[&str] = &[
+    "pem", "key", "p12", "p8", "pfx", "jks", "keystore", "ppk", "kdbx", "env", "tfstate",
+];
 const SECRET_PREFIXES: &[&str] = &["id_rsa", "id_dsa", "id_ecdsa", "id_ed25519"];
-const SECRET_NAMES: &[&str] = &[".npmrc", ".pypirc", ".netrc", ".git-credentials"];
+const SECRET_NAMES: &[&str] = &[
+    ".npmrc",
+    ".pypirc",
+    ".netrc",
+    ".git-credentials",
+    ".htpasswd",
+];
 const SECRET_DIRS: &[&str] = &[".ssh", ".aws"];
 const SECRET_WORDS: &[&str] = &["secret", "credential", "password"];
 const DATA_EXTENSIONS: &[&str] = &[
@@ -194,6 +202,10 @@ mod tests {
             ".env",
             "app/.env.production",
             "keys/server.pem",
+            "deploy/prod.env",
+            "infra/terraform.tfstate",
+            "AuthKey.p8",
+            "public/.htpasswd",
             "id_rsa",
             "id_ed25519.pub",
             ".npmrc",
