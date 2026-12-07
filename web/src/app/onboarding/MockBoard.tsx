@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { DetailPanel } from '../../features/tasks/detail/DetailPanel';
-import { ProjectSwitcher } from '../../features/projects/switcher/ProjectSwitcher';
+import { DetailPanel } from '@/features/tasks';
+import { ProjectSwitcher } from '@/features/projects';
 import { StatusBar } from '../../shared/ui/status-bar/StatusBar';
 import './mock-board.css';
 import { Header } from '../../shared/ui/app-header/Header';

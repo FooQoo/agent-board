@@ -5,7 +5,7 @@ import type { MonitorDetailTab, MonitorReadResolvers } from '../contracts';
 import { withMonitorFixtureData } from '../fixture-provider';
 import { createMonitorFixture, createMonitorFixtureProps, type MonitorFixture } from '../mock';
 import type { FixtureAdapterOptions } from '../mock-adapter';
-import { PlanContext } from '../../../features/versions/ui/PlanContext';
+import { PlanContext } from '@/features/versions';
 import { MonitorDetailDrawer } from './MonitorDetailDrawer';
 
 const meta = {

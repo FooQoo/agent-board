@@ -2,8 +2,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 import { expect, userEvent, within } from 'storybook/test';
 import { makeMonitorTask, makeProject, makeTask } from '../../../../.storybook/support/fixtures';
-import { movingIds } from '../../../features/backlog/epicSelection';
-import type { LaneSelection } from '../../../features/backlog/useSelection';
+import { movingIds } from '@/features/backlog';
+import type { LaneSelection } from '@/features/backlog';
 import { MonitorPickList } from './MonitorPickList';
 
 const project = makeProject();

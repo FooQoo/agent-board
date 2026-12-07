@@ -1,9 +1,8 @@
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useLayoutEffect, useRef, useState } from 'react';
-import type { ArchivedTask } from '../../../features/tasks/api/read';
+import type { ArchivedTask, ArchivePages } from '@/features/tasks';
 import type { ProjectId } from '../../../shared/model/types';
 import { observeRectWithFallback, useLoadMoreAtEnd } from '@/shared/lib/scroll/useLoadMoreAtEnd';
-import type { ArchivePages } from '../../../features/tasks/model/useArchivePages';
 import { ArchiveSwipeRow } from './ArchiveSwipeRow';
 
 /** A row's height before it is measured: a lane card plus the line under it, and the 10px gap. */

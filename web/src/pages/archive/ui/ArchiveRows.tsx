@@ -1,10 +1,9 @@
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useLayoutEffect, useRef, useState } from 'react';
-import type { ArchivedTask } from '../../../features/tasks/api/read';
+import type { ArchivedTask, ArchivePages } from '@/features/tasks';
 import { observeRectWithFallback, useLoadMoreAtEnd } from '@/shared/lib/scroll/useLoadMoreAtEnd';
-import type { ArchivePages } from '../../../features/tasks/model/useArchivePages';
-import { AssigneeLabel } from '../../../features/tasks/assignee/AssigneeLabel';
-import { EpicBadge } from '../../../features/epics/label/EpicBadge';
+import { AssigneeLabel } from '@/features/tasks';
+import { EpicBadge } from '@/features/epics';
 import { formatDateTime } from '../../../shared/lib/time/formatTime';
 import { RowButton } from '@/shared/ui/row-button';
 

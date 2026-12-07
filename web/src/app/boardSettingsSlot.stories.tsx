@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { modalDocsParameters } from '../../.storybook/support/modal-docs';
-import { DEFAULT_NOTIFICATION_SETTINGS } from '../features/notifications/settings/model';
+import { DEFAULT_NOTIFICATION_SETTINGS } from '@/features/notifications';
 import { BoardSettings } from './BoardSettings';
 
 const meta = {

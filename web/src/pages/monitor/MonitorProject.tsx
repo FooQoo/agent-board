@@ -10,24 +10,26 @@ import {
   type PreferencesEndpoint,
 } from '../../shared/preferences';
 import type { ResultLinkTarget } from '../../shared/lib/result-link/resultLink';
-import type { MessagesApi } from '../../features/messages/center/model/messages';
-import type { PhoneGuideLink } from '../../features/onboarding/model/phoneGuideLink';
+import type { MessagesApi } from '@/features/messages';
+import type { PhoneGuideLink } from '@/features/onboarding';
 import type {
   MonitorHeaderProps,
   MonitorReadResolvers,
   MonitorViewProps,
   MonitorWrites,
 } from './contracts';
-import { AskAiSheet } from '../../features/messages/ask/AskAi';
+import { AskAiSheet } from '@/features/messages';
 import { MonitorView } from './View';
 import { monitorFreshness } from './model/freshness';
-import { filterByVersion } from '../../features/versions/model/versionFilter';
-import { useVersionFilter } from '../../features/versions/model/useVersionFilter';
-import { HeaderReleaseVersion } from '../../features/versions/ui/HeaderReleaseVersion';
+import {
+  filterByVersion,
+  useVersionFilter,
+  HeaderReleaseVersion,
+  PlanContext,
+} from '@/features/versions';
 import { selectMonitorTasks } from './model/select';
 import { monitorTasksOf } from './model/summary';
 import { planProject } from './model/planProject';
-import { PlanContext } from '../../features/versions/ui/PlanContext';
 
 /** A hook that reloads the page for a newer build (`served`), unless the page is `busy`. The entry supplies it. */
 export type BuildReloadHook = (served: string | null, busy: boolean) => void;

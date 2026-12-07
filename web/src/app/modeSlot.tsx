@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
-import { ModeIndicator } from '../features/project-mode/ui/ModeIndicator';
-import { ConnectedModeSection } from '../features/project-mode/ui/ModeSection';
+import { ModeIndicator, ConnectedModeSection } from '@/features/project-mode';
 import { isProjectId } from './model/projectSession';
 
 /** The sample-data mode and the demo have no server, so they have no mode to read or save. */

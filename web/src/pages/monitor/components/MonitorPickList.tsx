@@ -1,9 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Checkbox } from '@/shared/ui/checkbox';
-import { EpicGroups } from '../../../features/backlog/EpicGroups';
-import { pickedEpics } from '../../../features/backlog/epicSelection';
-import { SelectionSummary } from '../../../features/backlog/SelectionSummary';
-import type { LaneSelection } from '../../../features/backlog/useSelection';
+import { EpicGroups, pickedEpics, SelectionSummary } from '@/features/backlog';
+import type { LaneSelection } from '@/features/backlog';
 import type { MonitorTask as MonitorTaskModel } from '../contracts';
 import type { MonitorSection } from './MonitorSectionHeader';
 import { MonitorTask } from './MonitorTask';

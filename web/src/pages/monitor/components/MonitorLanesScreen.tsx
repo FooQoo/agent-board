@@ -1,14 +1,14 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Header } from '../../../shared/ui/app-header/Header';
-import { sheetSettingsSlot } from '../../../features/settings/ui/settingsSlot';
-import { RunLogHost } from '../../../features/runs/RunLogHost';
-import { useAwaitingAnswer } from '../../../features/messages/center/useAwaitingAnswer';
-import { MessagesSurface } from '../../../features/messages/center/MessagesSurface';
+import { sheetSettingsSlot } from '@/features/settings';
+import { RunLogHost } from '@/features/runs';
 import {
+  useAwaitingAnswer,
+  MessagesSurface,
   countMessages,
   firstQuestionOfTask,
-} from '../../../features/messages/center/model/messages';
-import { useMessagesPanel } from '../../../features/messages/center/useMessagesPanel';
+  useMessagesPanel,
+} from '@/features/messages';
 import type { ColumnName } from '../../../shared/model/types';
 import type { MonitorTask, MonitorViewProps } from '../contracts';
 import { LaneTabs } from './LaneTabs';

@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef } from 'react';
 import type { Message } from '../../shared/data/api/contracts';
 import { linkKey, type ResultLinkTarget } from '../../shared/lib/result-link/resultLink';
-import { firstQuestionOfTask } from '../../features/messages/center/model/messages';
 import {
+  firstQuestionOfTask,
   type MessagesPanelController,
   useMessagesPanel,
-} from '../../features/messages/center/useMessagesPanel';
+} from '@/features/messages';
 
 export interface MessagesController {
   /** Where the list of messages is open; it belongs to the project it was opened in. */

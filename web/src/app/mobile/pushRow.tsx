@@ -1,5 +1,4 @@
-import { PushEntryRow } from '../../features/notifications/push/ui/PushEntryRow';
-import { usePushNotifications } from '../../features/notifications/push/usePushNotifications';
+import { PushEntryRow, usePushNotifications } from '@/features/notifications';
 import { usesRemoteSession } from '../remote/session';
 
 /** The row wired to the PC. Only a page that came through the remote entrance has one. */

@@ -1,4 +1,4 @@
-import { compareArchivedNewestFirst } from '../../../features/tasks/api/archiveOrder.ts';
+import { compareArchivedNewestFirst } from '@/features/tasks';
 
 interface Archived {
   id: number;

@@ -1,15 +1,14 @@
 import { type ReactNode, useState } from 'react';
 import { parseAsString, useQueryState } from 'nuqs';
-import { SettingsDialog } from '../../features/settings/ui/SettingsDialog';
+import { SettingsDialog } from '@/features/settings';
 import type { PreferencesEndpoint } from '../../shared/preferences';
 import type { SettingsSlotState } from '../../shared/ui/app-header/Header';
 import { TutorialEntryRow } from '../onboarding/TutorialEntryRow';
 import { requestTutorial } from '../onboarding/tutorialRequest';
 import { ModeSettingsSection } from '../modeSlot';
 import { NotificationSettingsRow } from '../notificationSlot';
-import { AgentConnectionEntryRow } from '../../features/agents/AgentConnectionEntryRow';
+import { AgentConnectionEntryRow, AgentConnectionSettings } from '@/features/agents';
 import { OrchestratorListSlot } from '../orchestratorSlot';
-import { AgentConnectionSettings } from '../../features/agents/AgentConnectionSettings';
 
 /**
  * The settings dialog of the board's phone screen: the language and theme, and the row that shows

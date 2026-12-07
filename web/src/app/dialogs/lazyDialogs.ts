@@ -1,7 +1,7 @@
+import { docsDialog } from '@/features/docs';
 import { preloadable } from '../../shared/lib/lazy/preloadable';
-import { preloadDocumentBlocks } from '../../features/tasks/detail/BodyDocumentView';
-import { preloadDecisionQuestion } from '../../features/messages/answer/DecisionQuestion';
-import { preloadDetailSection } from '../../features/tasks/detail/DetailSection';
+import { preloadDocumentBlocks, preloadDetailSection } from '@/features/tasks';
+import { preloadDecisionQuestion } from '@/features/messages';
 
 /**
  * The board's card and epic dialogs, with the editor shell, attachments and condition
@@ -11,10 +11,7 @@ export const actionDialog = preloadable(() =>
   import('./ActionDialog').then((module) => module.ActionDialog),
 );
 
-/** The docs dialog loads when it is first opened. */
-export const docsDialog = preloadable(() =>
-  import('../../features/docs/ui/DocsDialogContainer').then((module) => module.DocsDialogContainer),
-);
+export { docsDialog };
 
 /**
  * Fetches the dialogs and the Markdown renderer once the board is shown; a failed fetch is tried

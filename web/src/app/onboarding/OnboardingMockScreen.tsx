@@ -1,15 +1,16 @@
 import '../../shared/i18n/onboarding-strings';
 import { useTranslation } from 'react-i18next';
-import { DecisionAnswerButton } from '../../features/messages/answer/DecisionAnswerButton';
-import { TaskCardView } from '../../features/tasks/card/TaskCard';
-import { EpicLabel } from '../../features/epics/label/EpicLabel';
+import { DecisionAnswerButton } from '@/features/messages';
+import { TaskCardView } from '@/features/tasks';
+import { EpicLabel } from '@/features/epics';
 import type { EpicRef, TaskSummary } from '../../shared/model/types';
 import type { SpotlightRect } from '../../shared/ui/spotlight/Spotlight';
-import { OnboardingComplete } from '../../features/onboarding/ui/OnboardingComplete';
-import { OnboardingGuidePanel } from '../../features/onboarding/ui/OnboardingGuidePanel';
-import { OnboardingStage } from '../../features/onboarding/ui/OnboardingStage';
-import { OnboardingWelcome } from '../../features/onboarding/ui/OnboardingWelcome';
-import '../../features/onboarding/ui/onboarding.css';
+import {
+  OnboardingComplete,
+  OnboardingGuidePanel,
+  OnboardingStage,
+  OnboardingWelcome,
+} from '@/features/onboarding';
 import { focusColumn, sampleCards } from './guideSamples';
 import type { GuidePhase } from './guideTiming';
 import { CARD_PITCH, MockBoard, MockStageCards } from './MockBoard';

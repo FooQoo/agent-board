@@ -2,18 +2,20 @@ import { type ReactNode, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useScrollCue } from '../../../shared/lib/scroll/useScrollCue';
 import type { TaskSummary as TaskModel, ColumnName, EpicRef } from '../../../shared/model/types';
-import { EpicLabel } from '../../../features/epics/label/EpicLabel';
-import { TaskCard } from '../../../features/tasks/card/TaskCard';
+import { EpicLabel } from '@/features/epics';
+import { TaskCard } from '@/features/tasks';
 import { CardAnswerSlot } from './CardAnswerSlot';
 import { LaneHeader } from './LaneHeader';
 import { useDroppable } from '@dnd-kit/react';
 import type { ProjectId } from '../../../shared/model/types';
-import { BacklogBar } from '../../../features/backlog/BacklogBar';
-import type { LaneSelection } from '../../../features/backlog/useSelection';
-import type { SelectionAction } from '../../../features/backlog/selectionAction';
-import { EpicGroups } from '../../../features/backlog/EpicGroups';
-import { movingIds, pickedEpics } from '../../../features/backlog/epicSelection';
-import { SelectionSummary } from '../../../features/backlog/SelectionSummary';
+import {
+  BacklogBar,
+  EpicGroups,
+  movingIds,
+  pickedEpics,
+  SelectionSummary,
+} from '@/features/backlog';
+import type { LaneSelection, SelectionAction } from '@/features/backlog';
 
 export interface LaneProps {
   column: ColumnName;

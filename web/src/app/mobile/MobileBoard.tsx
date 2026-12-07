@@ -4,14 +4,13 @@ import { BoardMessage } from '../../pages/board/ui/BoardMessage';
 import { MonitorScreen } from '../../pages/monitor/MonitorProject';
 import type { BuildReloadHook } from '../../pages/monitor/MonitorProject';
 import type { MonitorHeaderProps } from '../../pages/monitor/contracts';
-import { ProjectSwitcher } from '../../features/projects/switcher/ProjectSwitcher';
+import { ProjectSwitcher } from '@/features/projects';
 import { Header } from '../../shared/ui/app-header/Header';
-import type { PhoneGuideLink } from '../../features/onboarding/model/phoneGuideLink';
+import type { PhoneGuideLink } from '@/features/onboarding';
 import { isProjectId } from '../model/projectSession';
 import type { AppControllerModel, AppWorkspaceActions } from '../contracts';
 import { boardEnvironment } from './boardEnvironment';
 import '../../shared/styles/modal.css';
-import '../../features/messages/answer/decision-answer.css';
 import '../../pages/monitor/monitor-screen.css';
 
 // The board reloads for a new build itself (`useAppController`), holding for what this screen holds.

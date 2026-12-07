@@ -4,6 +4,7 @@
 // feature or page, or in a lower layer. `shared` imports nothing above itself, one feature never
 // imports another, and one page never imports another. Static imports, `import type`, re-exports
 // and `import()` are all followed, so a type-only or lazy reference does not hide a dependency.
+// `app` and `pages` enter a feature through its `index.ts` only (see `entryViolation`).
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -39,6 +40,19 @@ export function violation(from, to) {
   if (a.layer === b.layer && a.slice !== b.slice)
     return `${a.layer}/${a.slice} must not import ${b.layer}/${b.slice}`;
   return null;
+}
+
+/**
+ * The rule a file in `app` or `pages` breaks by importing a TypeScript module from inside a feature:
+ * a feature is entered through its `index.ts` only (stylesheets are not entered this way, so they may
+ * be imported by path). Stories and tests of `app` and `pages` follow the rule too.
+ */
+export function entryViolation(from, to) {
+  const a = placeOf(from);
+  const b = placeOf(to);
+  if (!a || !b || b.layer !== 'features' || (a.layer !== 'app' && a.layer !== 'pages')) return null;
+  if (!/\.(ts|tsx)$/.test(to) || to === `src/features/${b.slice}/index.ts`) return null;
+  return `${a.layer} must import features/${b.slice} through its index.ts`;
 }
 
 // `shared/data` is loaded at start-up, so it stays free of the heavy rendering libraries and of the
@@ -135,7 +149,8 @@ export function analyze(sources) {
         continue;
       }
       if (/\.(ts|tsx)$/.test(target)) graph.get(path).push(target);
-      const broken = violation(path, target) ?? dataViolation(path, '', target);
+      const broken =
+        violation(path, target) ?? dataViolation(path, '', target) ?? entryViolation(path, target);
       if (broken) problems.push(`${path}: imports ${target}: ${broken}`);
     }
   }

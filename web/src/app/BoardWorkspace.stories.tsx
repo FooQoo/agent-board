@@ -7,13 +7,13 @@ import {
   sampleMessages,
   sampleMessagesApi,
   sampleSummaries,
-} from '../features/messages/center/messageSamples';
-import { firstQuestionOfTask } from '../features/messages/center/model/messages';
-import { useMessagesPanel } from '../features/messages/center/useMessagesPanel';
+  firstQuestionOfTask,
+  useMessagesPanel,
+} from '@/features/messages';
 import type { Message } from '../shared/data/api/contracts';
 import { initSession } from './model/projectSession';
 import type { AppControllerModel, AppView } from './contracts';
-import { detailFixtureOf, withDetailFixture } from '../features/tasks/detail/detailFixture';
+import { detailFixtureOf, withDetailFixture } from '@/features/tasks';
 import { BoardWorkspace } from './BoardWorkspace';
 
 const project = makeProject({ name: 'agent-board' });

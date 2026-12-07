@@ -1,8 +1,6 @@
 import { type RefObject, useEffect, useRef, useState } from 'react';
 import { ArchiveXIcon, ListChecksIcon } from 'lucide-react';
-import { BacklogSheet } from '../../../features/backlog/BacklogSheet';
-import { useLaneSelection } from '../../../features/backlog/useSelection';
-import { movingIds } from '../../../features/backlog/epicSelection';
+import { BacklogSheet, useLaneSelection, movingIds } from '@/features/backlog';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shared/ui/button';
 import type { MonitorTask as MonitorTaskModel, MonitorViewProps } from '../contracts';

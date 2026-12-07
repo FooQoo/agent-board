@@ -8,13 +8,13 @@ import { TransientNotice } from '../shared/ui/transient-notice/TransientNotice';
 import { StalePageNotice } from '../shared/ui/stale-page-notice/StalePageNotice';
 import { NARROW_VIEWPORT_QUERY, useNarrowViewport } from '../shared/lib/viewport/useNarrowViewport';
 import { preloadable } from '../shared/lib/lazy/preloadable';
-import { createPhoneGuideLink } from '../features/onboarding/model/phoneGuideLink';
+import { createPhoneGuideLink } from '@/features/onboarding';
 import { guideLayer } from './onboarding/lazyGuide';
 import { NotificationDialogHost } from './notificationSlot';
 import { isProjectId } from './model/projectSession';
-import { RunLogHost } from '../features/runs/RunLogHost';
-import { useAwaitingAnswer } from '../features/messages/center/useAwaitingAnswer';
-import { SendConfirm } from '../features/backlog/SendConfirm';
+import { RunLogHost } from '@/features/runs';
+import { useAwaitingAnswer } from '@/features/messages';
+import { SendConfirm } from '@/features/backlog';
 
 /** The phone layout loads when the window is first narrow, so the PC board's first load stays as it was. */
 const MobileBoard = lazy(() => import('./mobile/MobileBoard'));

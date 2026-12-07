@@ -1,8 +1,7 @@
 import { useCallback, useState, type ReactNode } from 'react';
-import { EditDialog } from '../../features/tasks/editor/EditDialog';
-import { setDraft } from '../../features/tasks/api/edit';
+import { EditDialog, setDraft } from '@/features/tasks';
 import type { ChangeSubscription } from '../../shared/ui/editor/useFollowLatest';
-import type { ActionDialogData } from '../../features/tasks/model/actionData';
+import type { ActionDialogData } from '@/features/tasks';
 import type { EpicRef, ProjectId, Task } from '../../shared/model/types';
 import type { RenderPlanField } from '../../shared/ui/editor/planField';
 
