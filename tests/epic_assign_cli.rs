@@ -108,7 +108,13 @@ impl Fx {
 
     fn give(&self, id: i64, agent: &str) {
         self.store
-            .assign_task_agent(&self.project, id, Some(agent), t0())
+            .assign_task_agent(
+                &self.project,
+                id,
+                Some(agent),
+                &board_core::system::runs::state::overlay_tasks,
+                t0(),
+            )
             .unwrap();
     }
 
@@ -333,16 +339,24 @@ fn a_card_that_finished_meanwhile_is_skipped_and_the_others_still_move() {
     let late = fx.task("finishes during the batch", Column::Todo, true);
     let report = fx
         .store
-        .assign_epic_agent_with(&fx.project, &fx.epic, &fx.b, false, Utc::now(), &|ids| {
-            assert!(ids.contains(&late));
-            let ctx = ChangeContext {
-                actor: Actor::Human,
-                reason: String::new(),
-            };
-            fx.store
-                .move_work_task_for_user(&fx.project, late, Column::Done, ctx, t0())
-                .unwrap();
-        })
+        .assign_epic_agent_with(
+            &fx.project,
+            &fx.epic,
+            &fx.b,
+            false,
+            &board_core::system::runs::state::overlay_tasks,
+            Utc::now(),
+            &|ids| {
+                assert!(ids.contains(&late));
+                let ctx = ChangeContext {
+                    actor: Actor::Human,
+                    reason: String::new(),
+                };
+                fx.store
+                    .move_work_task_for_user(&fx.project, late, Column::Done, ctx, t0())
+                    .unwrap();
+            },
+        )
         .unwrap();
     let rows = |id: i64| report.tasks.iter().find(|t| t.id == id).unwrap();
     let conflict = rows(late);

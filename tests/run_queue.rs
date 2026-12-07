@@ -83,7 +83,13 @@ impl Board {
             };
             let id = store.create_task(&project, task, now()).unwrap().id;
             store
-                .assign_task_agent(&project, id, Some(&agent.id), now())
+                .assign_task_agent(
+                    &project,
+                    id,
+                    Some(&agent.id),
+                    &board_core::system::runs::state::overlay_tasks,
+                    now(),
+                )
                 .unwrap();
             store
                 .move_work_task_for_user(

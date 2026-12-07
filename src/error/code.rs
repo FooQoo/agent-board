@@ -35,6 +35,7 @@ impl CliError {
             CliError::SendWithOpenQuestions { .. } => "send_with_open_questions",
             CliError::NotConnected => "not_connected",
             CliError::NotAssignee { .. } => "not_assignee",
+            CliError::CardRunning { .. } => "card_running",
             CliError::EpicCardRunning { .. } => "epic_card_running",
             CliError::AgentInUse { .. } => "agent_in_use",
             CliError::AgentNotFound { .. } => "agent_not_found",

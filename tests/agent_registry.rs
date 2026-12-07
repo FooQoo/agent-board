@@ -88,7 +88,13 @@ impl Fx {
             != Some("A-1")
         {
             self.store
-                .assign_task_agent(&self.project, id, Some("A-1"), t0())
+                .assign_task_agent(
+                    &self.project,
+                    id,
+                    Some("A-1"),
+                    &board_core::system::runs::state::overlay_tasks,
+                    t0(),
+                )
                 .unwrap();
         }
         self.store
@@ -144,7 +150,13 @@ fn a_rename_and_a_role_edit_keep_the_agent_id_on_cards() {
     assert_eq!(agent.id, "A-1");
     let id = fx.doing_task();
     fx.store
-        .assign_task_agent(&fx.project, id, Some("A-1"), t0())
+        .assign_task_agent(
+            &fx.project,
+            id,
+            Some("A-1"),
+            &board_core::system::runs::state::overlay_tasks,
+            t0(),
+        )
         .unwrap();
     let renamed = fx
         .store
@@ -364,14 +376,26 @@ fn an_agent_with_a_doing_card_or_a_connection_cannot_be_deleted() {
         .unwrap();
     let secret = fx.connect("A-1", t0()).unwrap();
     assert!(matches!(
-        fx.store.archive_agent(&fx.project, "A-1", t0()),
+        fx.store.archive_agent(
+            &fx.project,
+            "A-1",
+            &board_core::system::runs::state::overlay_tasks,
+            t0()
+        ),
         Err(CliError::AgentInUse { .. })
     ));
     // After the user switches it away and nothing is Doing, an unconnected agent can go.
     fx.store
         .register_agent(&fx.project, "CLI", AgentRoles::NONE, None, t0())
         .unwrap();
-    fx.store.archive_agent(&fx.project, "A-2", t0()).unwrap();
+    fx.store
+        .archive_agent(
+            &fx.project,
+            "A-2",
+            &board_core::system::runs::state::overlay_tasks,
+            t0(),
+        )
+        .unwrap();
     let _ = secret;
     assert!(matches!(
         fx.connect("A-2", t0()),
@@ -414,7 +438,16 @@ fn an_unreadable_task_stops_the_deletion_of_an_agent() {
         .join(id.to_string())
         .join("task.json");
     std::fs::write(&path, "{").unwrap();
-    assert!(fx.store.archive_agent(&fx.project, "A-1", t0()).is_err());
+    assert!(
+        fx.store
+            .archive_agent(
+                &fx.project,
+                "A-1",
+                &board_core::system::runs::state::overlay_tasks,
+                t0()
+            )
+            .is_err()
+    );
     assert!(fx.connect("A-1", t0()).is_ok());
 }
 
@@ -659,16 +692,35 @@ fn a_card_of_an_archived_agent_cannot_enter_doing_until_it_is_reassigned() {
         .move_work_task_for_user(&fx.project, id, Column::Todo, ctx(Actor::Human), t0())
         .ok();
     fx.store
-        .assign_task_agent(&fx.project, id, Some("A-1"), t0())
+        .assign_task_agent(
+            &fx.project,
+            id,
+            Some("A-1"),
+            &board_core::system::runs::state::overlay_tasks,
+            t0(),
+        )
         .unwrap();
-    fx.store.archive_agent(&fx.project, "A-1", t0()).unwrap();
+    fx.store
+        .archive_agent(
+            &fx.project,
+            "A-1",
+            &board_core::system::runs::state::overlay_tasks,
+            t0(),
+        )
+        .unwrap();
     assert!(matches!(
         fx.store
             .move_work_task_for_user(&fx.project, id, Column::Doing, ctx(Actor::Human), t0()),
         Err(CliError::AgentNotFound { .. })
     ));
     fx.store
-        .assign_task_agent(&fx.project, id, Some("A-2"), t0())
+        .assign_task_agent(
+            &fx.project,
+            id,
+            Some("A-2"),
+            &board_core::system::runs::state::overlay_tasks,
+            t0(),
+        )
         .unwrap();
     fx.store
         .move_work_task_for_user(&fx.project, id, Column::Doing, ctx(Actor::Human), t0())
@@ -750,7 +802,13 @@ fn a_task_resolves_to_the_tool_of_its_agent() {
         )
         .unwrap();
     fx.store
-        .assign_task_agent(&fx.project, first, Some(&coder.id), t0())
+        .assign_task_agent(
+            &fx.project,
+            first,
+            Some(&coder.id),
+            &board_core::system::runs::state::overlay_tasks,
+            t0(),
+        )
         .unwrap();
     assert_eq!(task_agent_tool(&fx, first).as_deref(), Some("claude-code"));
     // Changing the agent's tool changes the answer for every card it holds.
@@ -887,7 +945,13 @@ fn a_task_that_is_waiting_or_was_handed_over_is_left_alone() {
     fx.run(moved, &secret, t0()).unwrap();
     let handed = t0() + Duration::minutes(IDLE - 1);
     fx.store
-        .assign_task_agent(&fx.project, moved, Some("A-2"), handed)
+        .assign_task_agent(
+            &fx.project,
+            moved,
+            Some("A-2"),
+            &board_core::system::runs::state::overlay_tasks,
+            handed,
+        )
         .unwrap();
     let check = t0() + Duration::minutes(IDLE * 3);
     let released = fx.store.release_idle_runs(&fx.project, check).unwrap();
@@ -1197,10 +1261,20 @@ fn any_role_can_be_taken_from_any_agent_and_any_agent_can_be_deleted() {
         )
         .unwrap();
     fx.store
-        .archive_agent(&fx.project, &first.id, t0())
+        .archive_agent(
+            &fx.project,
+            &first.id,
+            &board_core::system::runs::state::overlay_tasks,
+            t0(),
+        )
         .unwrap();
     fx.store
-        .archive_agent(&fx.project, &other.id, t0())
+        .archive_agent(
+            &fx.project,
+            &other.id,
+            &board_core::system::runs::state::overlay_tasks,
+            t0(),
+        )
         .unwrap();
     assert_eq!(picked(&fx), (None, None));
     let file: board_core::business::store::AgentsFile =

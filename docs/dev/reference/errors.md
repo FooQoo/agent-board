@@ -54,7 +54,7 @@ The tables below give the status of each code.
 | `human_only` | An agent withdraws a request, confirms a send with open questions (`--force`), runs `mv ... backlog`, or moves a task from Doing back to Todo ("moving a task from Doing back to Todo is for a person only."). Only a person can. | 1 | 403 |
 | `not_connected` | The session has no connection to an agent: the board did not start it, or its connection ended. Starting or changing an AI task from Doing onward needs one. | 1 | 403 |
 | `not_assignee` | The task belongs to another agent or to a person. | 1 | 403 |
-| `agent_in_use` | The agent still has a Doing task or an active connection, so it cannot be deleted. | 1 | 409 |
+| `agent_in_use` | The agent still has a Doing task, a card the board runs and shows Running, or an active connection, so it cannot be deleted. | 1 | 409 |
 | `no_agent_for_role` | No live agent has the role that the work needs: "No agent has the planning role." or "No agent has the execution role." Give an agent that role in settings. | 1 | 409 |
 | `agent_not_found` | No live agent has this ID. | 1 | 404 |
 | `agent_name_taken` | Another live agent of the project has this name. | 1 | 409 |
@@ -91,7 +91,8 @@ The tables below give the status of each code.
 | `choice_unknown` | The answer names a choice that is not in the question. | 2 | 422 |
 | `content_language_mismatch` | The board has a saved language (`ja` or `en`), and a line of the new text an agent wrote (`--actor ai`, `history add`, `message ask`, `epic edit`, `edit`) is in the other language. Nothing is written; the reason names the saved language and the offending line. The agent rewrites the new text in that language, keeping quotes, names, code, and identifiers, and runs the command again. Only new or changed lines are checked, and the web API and `--actor human` are not. See [Agents](../concepts/agents.md#language-of-agent-text). | 2 | 422 |
 | `task_status_changed` | A move named the status it started from (`fromStatus`), and the task is no longer in it. Nothing is written; the body adds `currentStatus`. | 1 | 409 |
-| `epic_card_running` | A change of a card's agent would change every open card of its epic, and one of them is running. Nothing is written; the message names the running card. | 1 | 409 |
+| `card_running` | A change of a card's agent named a card the board runs and shows Running (the derived state, `TaskView::effective_state`). Nothing is written; stop the run, then change the agent. A card the board does not run is judged by its stored state and goes back to waiting instead. `epic assign` reports the card as skipped with this code. | 1 | 409 |
+| `epic_card_running` | A change of a card's agent would change every open card of its epic, and one of them is running: the board runs it and shows Running, or a session reported Running. Nothing is written; the message names the running card. | 1 | 409 |
 | `planned_version_changed` | A planned-version change named the version the page showed (`expectedPlannedVersion`), and the task has another one now. Nothing is written; the body adds `currentPlannedVersion`. | 1 | 409 |
 
 ## Runs

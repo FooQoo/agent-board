@@ -53,7 +53,8 @@ impl FileStore {
     /// Give the open cards of an epic to one agent, each saved on its own with the same
     /// change as [`FileStore::assign_task_agent`] makes to one card: a card that fails is reported as skipped and the
     /// others go on. `agent` is an agent ID or the exact name of a live agent. Done, archived,
-    /// and person cards are skipped. With `dry_run`, nothing is written. A person's action: the
+    /// and person cards are skipped, and so is a card the board runs and shows Running
+    /// (`card_running`). With `dry_run`, nothing is written. A person's action: the
     /// caller must have confirmed it with a person.
     pub fn assign_epic_agent(
         &self,
@@ -61,20 +62,23 @@ impl FileStore {
         epic: &EpicId,
         agent: &str,
         dry_run: bool,
+        put_run_state: PutRunState<'_>,
         now: DateTime<Utc>,
     ) -> Result<EpicAssignReport, CliError> {
-        self.assign_epic_agent_with(project, epic, agent, dry_run, now, &|_| {})
+        self.assign_epic_agent_with(project, epic, agent, dry_run, put_run_state, now, &|_| {})
     }
 
     /// [`Self::assign_epic_agent`] with a callback that runs after the card list is read and
     /// before the first save, so a test can change a card in between.
     #[doc(hidden)]
+    #[allow(clippy::too_many_arguments)]
     pub fn assign_epic_agent_with(
         &self,
         project: &ProjectId,
         epic: &EpicId,
         agent: &str,
         dry_run: bool,
+        put_run_state: PutRunState<'_>,
         now: DateTime<Utc>,
         after_plan: &dyn Fn(&[i64]),
     ) -> Result<EpicAssignReport, CliError> {
@@ -149,10 +153,23 @@ impl FileStore {
             } else if from.as_ref().map(|f| f.id.as_str()) == Some(to.id.as_str()) {
                 row.state = EpicAssignState::Already;
             } else if dry_run {
-                row.state = EpicAssignState::Reassigned;
-                row.to_agent = Some(to.clone());
+                // The preview names the cards the change would refuse, without taking the lock.
+                if running_on_board(self.shared_dir(), project, [task.id], put_run_state).is_empty()
+                {
+                    row.state = EpicAssignState::Reassigned;
+                    row.to_agent = Some(to.clone());
+                } else {
+                    let error = CliError::CardRunning { id: task.id };
+                    skip(&mut row, error.code(), &error.message());
+                }
             } else {
-                match self.assign_task_agent_inner(project, task.id, Some(&to.id), now) {
+                match self.assign_task_agent_inner(
+                    project,
+                    task.id,
+                    Some(&to.id),
+                    put_run_state,
+                    now,
+                ) {
                     Ok(_) => {
                         row.state = EpicAssignState::Reassigned;
                         row.to_agent = Some(to.clone());

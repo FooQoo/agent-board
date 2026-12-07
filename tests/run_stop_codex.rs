@@ -104,7 +104,13 @@ impl Board {
             .unwrap()
             .id;
         store
-            .assign_task_agent(&project, card, Some(&agent.id), Utc::now())
+            .assign_task_agent(
+                &project,
+                card,
+                Some(&agent.id),
+                &board_core::system::runs::state::overlay_tasks,
+                Utc::now(),
+            )
             .unwrap();
         store
             .move_work_task_for_user(&project, card, Column::Doing, human(""), Utc::now())

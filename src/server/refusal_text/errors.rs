@@ -193,6 +193,10 @@ pub(super) const ENTRIES: &[(&str, &str)] = &[
         "別の変更が先にタスクを移動しました。今の状態を確かめて、もう一度移動してください。",
     ),
     (
+        "The board is running this card. Stop the run, then change the agent again.",
+        "Agent Board がこのカードを実行中です。実行を止めてから、もう一度エージェントを変えてください。",
+    ),
+    (
         "The cards of an epic share one agent. Stop the running card, then change the agent again.",
         "エピックのカードは 1 つのエージェントを共有します。実行中のカードを止めてから、もう一度エージェントを変えてください。",
     ),

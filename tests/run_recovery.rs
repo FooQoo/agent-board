@@ -145,7 +145,13 @@ impl Board {
         let claude = register("Claude coder", "claude-code");
         let codex = with_codex.then(|| register("Codex coder", "codex"));
         store
-            .assign_task_agent(&project, card, Some(&claude), Utc::now())
+            .assign_task_agent(
+                &project,
+                card,
+                Some(&claude),
+                &board_core::system::runs::state::overlay_tasks,
+                Utc::now(),
+            )
             .unwrap();
         store
             .move_work_task_for_user(

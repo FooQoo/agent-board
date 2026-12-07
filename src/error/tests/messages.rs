@@ -150,6 +150,10 @@ fn messages_and_reasons_follow_the_design_table() {
             "Another change moved the task first. Check its current status and move it again.",
         ),
         (
+            "Card #5 is running on the board.",
+            "The board is running this card. Stop the run, then change the agent again.",
+        ),
+        (
             "Card #5 is running.",
             "The cards of an epic share one agent. Stop the running card, then change the agent again.",
         ),

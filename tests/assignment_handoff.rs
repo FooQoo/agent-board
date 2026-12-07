@@ -100,7 +100,13 @@ impl Fx {
 
     fn give(&self, id: i64, agent: &str) {
         self.store
-            .assign_task_agent(&self.project, id, Some(agent), Utc::now())
+            .assign_task_agent(
+                &self.project,
+                id,
+                Some(agent),
+                &board_core::system::runs::state::overlay_tasks,
+                Utc::now(),
+            )
             .unwrap();
     }
 

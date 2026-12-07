@@ -322,7 +322,7 @@ Each card is saved on its own, so a failure part way leaves the earlier cards ch
 
 ### Give an epic's cards to another agent {#epic-assign}
 
-A person hands every open card of an epic to one agent with `epic assign`. Changing one card's agent on the board already changes every open card of its epic, but refuses while a card runs; `epic assign` goes card by card instead and lists each one. Each card stays in its lane, gets one history entry that names the old and the new agent, and a card that was running goes back to waiting.
+A person hands every open card of an epic to one agent with `epic assign`. Changing one card's agent on the board already changes every open card of its epic, but refuses while a card runs; `epic assign` goes card by card instead and lists each one. Each card stays in its lane and gets one history entry that names the old and the new agent. A card the board runs and shows Running keeps its agent and is skipped; a card that an agent you started yourself reported Running goes back to waiting.
 
 ```sh
 agboard --project "My project" epic assign LAUNCH --agent Reviewer --dry-run
@@ -332,7 +332,7 @@ agboard --project "My project" epic assign LAUNCH --agent A-2 --json
 
 `--agent` takes an agent ID (see `agboard agent ls`) or the exact name of an agent that is not deleted. `--dry-run` prints the list and saves nothing. Without it, the command prints the list, asks you to confirm at the terminal, and then saves each card on its own. Cards that are Done or archived, and cards that are yours rather than an agent's, are skipped.
 
-The result lists every card of the epic with its lane, its old and new agent, and one of three outcomes: `reassigned`, `already` (the card was on that agent), or `skipped` with a `code` and a `reason`. A card that changed while the command ran, for example one that was finished a moment before its turn, is skipped with `task_status_changed`; a failure on one card never stops or undoes the others, and running the command again finishes what is left. `--json` returns the same list as `tasks`, with `epic`, `agent`, and `dryRun`.
+The result lists every card of the epic with its lane, its old and new agent, and one of three outcomes: `reassigned`, `already` (the card was on that agent), or `skipped` with a `code` and a `reason`. A card that changed while the command ran, for example one that was finished a moment before its turn, is skipped with `task_status_changed`, and a card the board is running is skipped with `card_running`, in the dry run too; a failure on one card never stops or undoes the others, and running the command again finishes what is left. `--json` returns the same list as `tasks`, with `epic`, `agent`, and `dryRun`.
 
 This command is for people only. It needs a terminal, so an agent, or an answer piped in, is refused with `confirmation_required` and nothing changes, even in a session connected to one of the agents. An agent that is asked to move an epic to another agent tells you to run the command yourself.
 

@@ -62,7 +62,13 @@ fn a_queued_card_run_waits_for_a_slot_of_the_agent_its_card_has_now() {
         .unwrap()
         .id;
     db.files
-        .assign_task_agent(&db.project, card, Some(&other), now)
+        .assign_task_agent(
+            &db.project,
+            card,
+            Some(&other),
+            &crate::system::runs::state::overlay_tasks,
+            now,
+        )
         .unwrap();
     assert_eq!(
         derived(&db.facts(1), card),
@@ -87,7 +93,12 @@ fn the_session_limit_is_read_in_one_place_and_an_archived_agent_keeps_it() {
     // An agent archived while a run of it waits keeps its limit, so the run waits for a slot
     // and then starts: it holds no other run up.
     db.files
-        .archive_agent(&db.project, &db.agent, crate::clock::now())
+        .archive_agent(
+            &db.project,
+            &db.agent,
+            &crate::system::runs::state::overlay_tasks,
+            crate::clock::now(),
+        )
         .unwrap();
     assert_eq!(full(&db.agent).map(|limit| limit.limit), Some(1));
     assert_eq!(

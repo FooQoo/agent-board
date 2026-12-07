@@ -8,6 +8,7 @@
 
 mod assign;
 mod board_connect;
+mod board_running;
 mod connect;
 mod epic_assign;
 mod epic_start;
@@ -41,6 +42,8 @@ use super::{
 use crate::domain::{Assignee, Column, ProjectId, RunState};
 use crate::error::CliError;
 
+pub use board_running::PutRunState;
+use board_running::running_on_board;
 pub(in crate::business) use connect::fresh_connection_locked;
 pub use epic_assign::{AgentRef, EpicAssignReport, EpicAssignRow, EpicAssignState};
 pub use guard::{SessionWrites, enter_session_writes};

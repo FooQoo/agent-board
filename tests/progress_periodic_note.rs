@@ -132,7 +132,13 @@ fn a_former_assignee_is_not_nudged_after_the_hand_over() {
     // A hand-over pauses the run and writes a history entry; the new agent then resumes it.
     let handed = t0() + Duration::minutes(91);
     fx.store
-        .assign_task_agent(&fx.project, fx.id, Some(&fx.b), handed)
+        .assign_task_agent(
+            &fx.project,
+            fx.id,
+            Some(&fx.b),
+            &board_core::system::runs::state::overlay_tasks,
+            handed,
+        )
         .unwrap();
     assert_eq!(fx.nudges(&fx.a, handed), 0, "paused by the hand-over");
     fx.store

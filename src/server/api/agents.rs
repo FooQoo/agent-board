@@ -168,8 +168,8 @@ pub(super) async fn update_agent(
     }
 }
 
-/// `DELETE .../agents/{agent_id}`: delete (archive) an agent that has no Doing card and no
-/// active connection.
+/// `DELETE .../agents/{agent_id}`: delete (archive) an agent that has no Doing card, no card the
+/// board runs and shows Running, and no active connection.
 pub(super) async fn archive_agent(
     headers: HeaderMap,
     State(state): State<Arc<AppState>>,
@@ -177,7 +177,12 @@ pub(super) async fn archive_agent(
 ) -> Response {
     let project = project_of!(raw_project);
     let saved = with_request_files(&state, &headers, move |files| {
-        files.archive_agent(&project, &agent_id, SystemClock.now())
+        files.archive_agent(
+            &project,
+            &agent_id,
+            &crate::system::runs::state::overlay_tasks,
+            SystemClock.now(),
+        )
     })
     .await;
     match saved {
@@ -196,8 +201,9 @@ pub(super) struct AssignInput {
     agent_id: Option<String>,
 }
 
-/// `PUT .../tasks/{id}/agent`: give a task to an agent. The generation goes up and a running
-/// task goes back to waiting.
+/// `PUT .../tasks/{id}/agent`: give a task to an agent. The generation goes up and a task a
+/// session reported running goes back to waiting; a card the board runs and shows Running is
+/// refused with `card_running`.
 pub(super) async fn assign_task_agent(
     headers: HeaderMap,
     State(state): State<Arc<AppState>>,
@@ -214,7 +220,13 @@ pub(super) async fn assign_task_agent(
     let held = super::agent_change::hold_waiting_runs(&state, &project, id);
     let assigned = project.clone();
     let saved = with_request_files(&state, &headers, move |files| {
-        files.assign_task_agent(&assigned, id, input.agent_id.as_deref(), SystemClock.now())
+        files.assign_task_agent(
+            &assigned,
+            id,
+            input.agent_id.as_deref(),
+            &crate::system::runs::state::overlay_tasks,
+            SystemClock.now(),
+        )
     })
     .await;
     super::agent_change::follow_agent_change(&state, &headers, &project, id, held).await;

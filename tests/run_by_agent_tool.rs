@@ -172,14 +172,26 @@ fn run_now_uses_the_tool_of_the_tasks_agent_and_refuses_without_one() {
         .unwrap()
         .id;
     store
-        .assign_task_agent(project, plain_task, Some(&plain.id), now())
+        .assign_task_agent(
+            project,
+            plain_task,
+            Some(&plain.id),
+            &board_core::system::runs::state::overlay_tasks,
+            now(),
+        )
         .unwrap();
     let coder_task = store
         .create_task(project, new_task("coder"), now())
         .unwrap()
         .id;
     store
-        .assign_task_agent(project, coder_task, Some(&coder.id), now())
+        .assign_task_agent(
+            project,
+            coder_task,
+            Some(&coder.id),
+            &board_core::system::runs::state::overlay_tasks,
+            now(),
+        )
         .unwrap();
 
     // No agent has the execution role, so the unassigned card is refused with `no_agent_for_role`.
@@ -263,9 +275,22 @@ fn run_now_distinguishes_missing_execution_role_archived_agent_and_person() {
         .unwrap()
         .id;
     store
-        .assign_task_agent(project, orphaned, Some(&doomed.id), now())
+        .assign_task_agent(
+            project,
+            orphaned,
+            Some(&doomed.id),
+            &board_core::system::runs::state::overlay_tasks,
+            now(),
+        )
         .unwrap();
-    store.archive_agent(project, &doomed.id, now()).unwrap();
+    store
+        .archive_agent(
+            project,
+            &doomed.id,
+            &board_core::system::runs::state::overlay_tasks,
+            now(),
+        )
+        .unwrap();
     store
         .update_agent(project, &planner.id, None, Some(roles_exec), None, None)
         .unwrap();
@@ -330,9 +355,22 @@ fn run_now_accepts_a_card_whose_deleted_agent_was_replaced() {
         .unwrap()
         .id;
     store
-        .assign_task_agent(project, orphaned, Some(&doomed.id), now())
+        .assign_task_agent(
+            project,
+            orphaned,
+            Some(&doomed.id),
+            &board_core::system::runs::state::overlay_tasks,
+            now(),
+        )
         .unwrap();
-    store.archive_agent(project, &doomed.id, now()).unwrap();
+    store
+        .archive_agent(
+            project,
+            &doomed.id,
+            &board_core::system::runs::state::overlay_tasks,
+            now(),
+        )
+        .unwrap();
     let executor = store
         .register_agent(
             project,
@@ -346,7 +384,13 @@ fn run_now_accepts_a_card_whose_deleted_agent_was_replaced() {
         )
         .unwrap();
     store
-        .assign_task_agent(project, orphaned, Some(&executor.id), now())
+        .assign_task_agent(
+            project,
+            orphaned,
+            Some(&executor.id),
+            &board_core::system::runs::state::overlay_tasks,
+            now(),
+        )
         .unwrap();
     let (status, body) = board.run(orphaned);
     assert_eq!(status, 202, "{body}");
@@ -380,7 +424,13 @@ fn sending_to_todo_queues_no_work_even_when_the_agent_has_a_tool() {
         .unwrap()
         .id;
     store
-        .assign_task_agent(project, with, Some(&coder.id), now())
+        .assign_task_agent(
+            project,
+            with,
+            Some(&coder.id),
+            &board_core::system::runs::state::overlay_tasks,
+            now(),
+        )
         .unwrap();
     let (status, _) = board.send(with);
     assert_eq!(status, 200);
@@ -419,7 +469,13 @@ impl Board {
             .unwrap()
             .id;
         self.store
-            .assign_task_agent(&self.project, id, Some(&coder.id), now())
+            .assign_task_agent(
+                &self.project,
+                id,
+                Some(&coder.id),
+                &board_core::system::runs::state::overlay_tasks,
+                now(),
+            )
             .unwrap();
         id
     }

@@ -172,7 +172,13 @@ impl Board {
                 .id;
             if index == 1 {
                 store
-                    .assign_task_agent(&project, id, Some(&other.id), Utc::now())
+                    .assign_task_agent(
+                        &project,
+                        id,
+                        Some(&other.id),
+                        &board_core::system::runs::state::overlay_tasks,
+                        Utc::now(),
+                    )
                     .unwrap();
             }
             store

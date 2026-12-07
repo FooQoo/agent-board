@@ -12,11 +12,18 @@ impl FileStore {
     /// card belongs to an epic and is not Done, every open AI card of the epic (not Done, not
     /// archived) takes the same agent, in one change under the project lock. While any of them
     /// runs, nothing changes and the change is refused with `epic_card_running`.
+    ///
+    /// Whether a card runs is the state the board shows: `put_run_state` puts the state derived
+    /// from the board's runs on the cards, under the lock. A card the board runs and shows Running
+    /// keeps its agent: the change is refused with `card_running` (`epic_card_running` for an
+    /// epic). A card the board does not run is judged by its stored state, so a card a session
+    /// reported Running goes back to waiting.
     pub fn assign_task_agent(
         &self,
         project: &ProjectId,
         id: i64,
         agent_id: Option<&str>,
+        put_run_state: PutRunState<'_>,
         now: DateTime<Utc>,
     ) -> Result<crate::business::store::model::TaskView, CliError> {
         let shared = self.shared_dir();
@@ -30,6 +37,9 @@ impl FileStore {
             .filter(|_| task.task_status != Column::Done);
         let Some(epic) = epic else {
             if task.agent_id.as_deref() != Some(to) {
+                if !running_on_board(shared, project, [id], put_run_state).is_empty() {
+                    return Err(CliError::CardRunning { id });
+                }
                 let mut task = task;
                 self.reassign(project, &agents, &mut task, to, Note::Direct, now)?;
                 save_task(shared, &dir, &task)?;
@@ -59,9 +69,15 @@ impl FileStore {
         {
             return reader::read_task_locked(shared, project, id);
         }
+        let on_board = running_on_board(
+            shared,
+            project,
+            cards.iter().map(|card| card.id),
+            put_run_state,
+        );
         if let Some(running) = cards
             .iter()
-            .filter(|card| card.agent_status == RunState::Running)
+            .filter(|card| card.agent_status == RunState::Running || on_board.contains(&card.id))
             .map(|card| card.id)
             .min()
         {
@@ -92,12 +108,14 @@ impl FileStore {
 
     /// Give one card alone to an agent, for a bulk change that goes card by card: under the same
     /// lock, a task that is Done by now is refused with `task_status_changed`, so a card that
-    /// finished while the batch ran is left alone.
+    /// finished while the batch ran is left alone, and a card the board runs and shows Running is
+    /// refused with `card_running`.
     pub(super) fn assign_task_agent_inner(
         &self,
         project: &ProjectId,
         id: i64,
         agent_id: Option<&str>,
+        put_run_state: PutRunState<'_>,
         now: DateTime<Utc>,
     ) -> Result<crate::business::store::model::TaskView, CliError> {
         let shared = self.shared_dir();
@@ -111,6 +129,9 @@ impl FileStore {
         }
         let to = checked_agent(shared, &dir, &task, agent_id)?;
         if task.agent_id.as_deref() != Some(to) {
+            if !running_on_board(shared, project, [id], put_run_state).is_empty() {
+                return Err(CliError::CardRunning { id });
+            }
             let agents: AgentsFile = load(shared, &agents_path(&dir))?;
             self.reassign(project, &agents, &mut task, to, Note::Direct, now)?;
             save_task(shared, &dir, &task)?;
@@ -186,6 +207,9 @@ impl FileStore {
     /// Pause the running tasks that `select` picks, with one history entry each. The project
     /// lock is held by the caller. `reason` is the English and the Japanese sentence; each task
     /// gets the one in its history language. Returns the IDs.
+    ///
+    /// It reads the stored state on purpose: it writes the stored state, and a card the board runs
+    /// never stores Running, since its state follows the run, which the board stops itself.
     pub(super) fn pause_runs_locked(
         &self,
         project: &ProjectId,

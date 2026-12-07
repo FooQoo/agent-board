@@ -238,7 +238,13 @@ pub(crate) fn start_card_run_with(
         && options.recovery.is_none()
         && task.agent_id.as_deref() != Some(agent_id.as_str())
     {
-        let _ = files.assign_task_agent(project, task_id, Some(&agent_id), crate::clock::now());
+        let _ = files.assign_task_agent(
+            project,
+            task_id,
+            Some(&agent_id),
+            &crate::system::runs::state::overlay_tasks,
+            crate::clock::now(),
+        );
     }
     // The run that waits gives way to this one. One that started meanwhile keeps the card, so a
     // second run is never queued beside it.
