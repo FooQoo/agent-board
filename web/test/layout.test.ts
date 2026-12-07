@@ -61,7 +61,7 @@ describe('dialogs and sheets with a software keyboard', () => {
   const sheets = [
     'src/shared/styles/modal.css',
     'src/shared/styles/editor.css',
-    'src/features/tasks/answer/decision-answer.css',
+    'src/features/messages/answer/decision-answer.css',
     'src/features/tasks/acceptance/conditions-dock.css',
     'src/features/docs/ui/shell/docs-shell.css',
     'src/features/onboarding/ui/onboarding.css',
@@ -109,7 +109,7 @@ describe('touch screens', () => {
 
   it('lets the card header and the answer button wrap in a narrow lane, never cutting the label', () => {
     expect(rule(app, '.card__top')).toMatch(/flex-wrap:\s*wrap/);
-    const answer = read('src/features/tasks/answer/decision-answer.css');
+    const answer = read('src/features/messages/answer/decision-answer.css');
     expect(rule(answer, '.decision-answer-button')).toMatch(/white-space:\s*normal/);
     expect(rule(answer, '.decision-answer-button')).toMatch(/height:\s*auto/);
     expect(rule(answer, '.decision-answer-button__label')).not.toMatch(/text-overflow:\s*ellipsis/);

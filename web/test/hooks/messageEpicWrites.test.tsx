@@ -9,8 +9,8 @@ vi.mock('../../src/features/epics/api', async (importOriginal) => ({
 }));
 
 import { useEpicWrites } from '../../src/features/epics/editor/epicApi';
-import { useMessageWrites } from '../../src/features/tasks/messages/useMessageWrites';
-import type { MessagesApi } from '../../src/features/tasks/messages/model/messages';
+import { useMessageWrites } from '../../src/features/messages/center/useMessageWrites';
+import type { MessagesApi } from '../../src/features/messages/center/model/messages';
 import { HttpError } from '../../src/shared/api/errors';
 
 beforeEach(() => vi.resetAllMocks());

@@ -3,8 +3,8 @@
 // tells the guide to go on.
 
 import { useMemo } from 'react';
-import { MessagesSurface } from '../../features/tasks/messages/MessagesSurface';
-import type { MessagesApi } from '../../features/tasks/messages/model/messages';
+import { MessagesSurface } from '../../features/messages/center/MessagesSurface';
+import type { MessagesApi } from '../../features/messages/center/model/messages';
 import type { Message } from '../../shared/data/api/contracts';
 import { type GuideLocale, sampleQuestion } from './guideSamples';
 

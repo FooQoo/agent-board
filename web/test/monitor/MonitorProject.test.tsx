@@ -5,7 +5,7 @@ import { HttpError } from '../../src/shared/api/http';
 import { unconnectedMonitorReadResolvers } from '../../src/pages/monitor/contracts';
 import { MonitorProject } from '../../src/pages/monitor/MonitorProject';
 import { selectLocale } from '../../src/shared/i18n';
-import type { MessageDetail, MessagesApi } from '../../src/features/tasks/messages/model/messages';
+import type { MessageDetail, MessagesApi } from '../../src/features/messages/center/model/messages';
 import {
   changed,
   FakeAdapter,

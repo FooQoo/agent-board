@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { MessageCenter } from '../../src/features/tasks/messages/MessageCenter';
+import { MessageCenter } from '../../src/features/messages/center/MessageCenter';
 import {
   canSendAnswer,
   countMessages,
@@ -9,8 +9,8 @@ import {
   type MessageDetail,
   type MessagesApi,
   parseMessageDetail,
-} from '../../src/features/tasks/messages/model/messages';
-import { useMessagesPanel } from '../../src/features/tasks/messages/useMessagesPanel';
+} from '../../src/features/messages/center/model/messages';
+import { useMessagesPanel } from '../../src/features/messages/center/useMessagesPanel';
 import type { Message } from '../../src/shared/data/api/contracts';
 import { selectLocale } from '../../src/shared/i18n';
 import { HttpError } from '../../src/shared/api/errors';

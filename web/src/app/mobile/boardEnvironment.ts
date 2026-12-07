@@ -1,7 +1,7 @@
 import type { ProjectId } from '../../shared/api/contracts';
 import { projectPath } from '../../shared/api/http';
 import type { MonitorEnvironment } from '../../pages/monitor/MonitorProject';
-import { messagesApi } from '../../features/tasks/messages/api';
+import { messagesApi } from '../../features/messages/center/api';
 import { setAcceptance } from '../../features/tasks/api/edit';
 import type { PreferencesEndpoint } from '../../shared/preferences';
 import { phoneSettingsSlot } from './phoneSettingsSlot';

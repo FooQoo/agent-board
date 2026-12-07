@@ -5,7 +5,7 @@ import { formatDateTime } from '../../../shared/lib/time/formatTime';
 import { TaskCardContent, waitsOnQuestion } from '../../../features/tasks/card/TaskCard';
 import { StatusLabel } from '../../../features/tasks/status/StatusLabel';
 import { AcceptanceProgress } from '../../../features/tasks/acceptance/AcceptanceProgress';
-import { DecisionAnswerButton } from '../../../features/tasks/answer/DecisionAnswerButton';
+import { DecisionAnswerButton } from '../../../features/messages/answer/DecisionAnswerButton';
 import { AssigneeLabel } from '../../../features/tasks/assignee/AssigneeLabel';
 import { EpicLabel } from '../../../features/epics/label/EpicLabel';
 import { PlanTag } from '../../../features/versions/ui/PlanContext';

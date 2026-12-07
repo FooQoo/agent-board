@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { type ReactNode, useLayoutEffect, useMemo, useState } from 'react';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
-import { SAMPLE_PROJECT, sampleMessagesApi } from '../../features/tasks/messages/messageSamples';
+import { SAMPLE_PROJECT, sampleMessagesApi } from '../../features/messages/center/messageSamples';
 import type { Message } from '../../shared/data/api/contracts';
 import { unconnectedMonitorReadResolvers } from './contracts';
 import { withMonitorFixtureData } from './fixture-provider';

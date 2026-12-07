@@ -3,7 +3,7 @@ import { projectPath } from '../../shared/api/http';
 import type { PreferencesEndpoint } from '../../shared/preferences';
 import type { PhoneGuideLink } from '../../features/onboarding/model/phoneGuideLink';
 import type { HeaderProps, HeaderSettings } from '../../shared/ui/app-header/Header';
-import type { MessagesApi } from '../../features/tasks/messages/model/messages';
+import type { MessagesApi } from '../../features/messages/center/model/messages';
 import type { ResultLinkTarget } from '../../shared/lib/result-link/resultLink';
 import type { Message } from '../../shared/data/api/contracts';
 

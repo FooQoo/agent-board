@@ -113,7 +113,7 @@ describe('source rules', () => {
 
 describe('message list tabs', () => {
   it('lets a hidden tab page add no height, so each tab is as tall as its own content', () => {
-    const css = read('src/features/tasks/messages/messages.css');
+    const css = read('src/features/messages/center/messages.css');
     expect(css).toMatch(/\.message-list__page\[aria-hidden="true"\]\s*\{[^}]*contain:\s*size/);
   });
 });

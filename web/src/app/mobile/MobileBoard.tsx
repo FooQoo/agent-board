@@ -11,7 +11,7 @@ import { isProjectId } from '../model/projectSession';
 import type { AppControllerModel, AppWorkspaceActions } from '../contracts';
 import { boardEnvironment } from './boardEnvironment';
 import '../../shared/styles/modal.css';
-import '../../features/tasks/answer/decision-answer.css';
+import '../../features/messages/answer/decision-answer.css';
 import '../../pages/monitor/monitor-screen.css';
 
 // The board reloads for a new build itself (`useAppController`), holding for what this screen holds.
