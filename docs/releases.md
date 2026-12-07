@@ -2,6 +2,82 @@
 
 What changed in each published version of Agent Board, newest first. The product was called Agent Project in v2.0.0. Each version also has a [GitHub Release](https://github.com/FooQoo/agent-board/releases) with its downloads.
 
+## v3.1.0
+
+Agent Board v3.1.0 shows what each run used, lets an ordinary chat report its work to a card, and keeps the cards of a planned epic in the epic's run.
+
+### Changes
+
+**Seeing what runs use**
+
+- **Token usage of cards, epics, and runs.** The History tab of a card shows its total tokens, the cost when the provider reported one, and a breakdown per run. The Epic tab and the epic's progress panel show the epic's total, and each run in the execution log shows its own. `agboard ls --json` and `agboard show` include the usage too. No cost is ever estimated; a run that reported nothing reads "Not recorded".
+
+**Work done off the board**
+
+- **Report a chat's work to a card.** In a Claude Code or Codex chat you opened yourself, ask in one sentence to report the work to a card, or call `/return` (`$return` in Codex). The chat saves one report on the card with `agboard result return <id>` and asks you only when the card or the request is unclear. With `--final` the report becomes the card's final result when every condition is met, and the card then moves to Done as usual.
+
+**Epics**
+
+- **A planned epic's cards run in the epic's run.** Run now, a note, an answer, and the automatic recovery no longer start such a card on its own. An orchestrator chat can still run one card alone with `agboard orchestrate run <id> --force` when you ask for it.
+- **BUG and ENHANCEMENT run card by card.** Their cards show Run now and their own execution log, and never wait for another card of the epic. The two epics can no longer be deleted; their names and colors still change.
+
+**Orchestrator chats**
+
+- **Questions stay in the chat.** An approved orchestrator chat asks its own questions in the chat instead of on the board. The questions of the cards' agents still go on the board.
+- **Tasks that could not be loaded.** A task folder that another program places in a project is loaded only when its `TASK.md` lists at least one valid acceptance condition. An orchestrator chat of the project is told which new tasks were left out and why.
+
+**The screen**
+
+- **Sending one Backlog card sends only that card.** A drag, a phone swipe, or Send to Todo in the details moves just that card, as `agboard mv <id> todo` does. A selection and an epic send still take the rest of the epic along.
+- **Plan a version on the phone.** The version tag under a card's title in the phone's details opens a sheet with the project's versions.
+- **Version names.** Typing `3.2.0` in the version menu lists it as `v3.2.0`.
+- **Sleep times on the PC.** The daily sleep times are typed as `HH:mm`.
+- **Only enlarged images zoom on the phone.** The page no longer zooms with a pinch, a double tap, or when a text field gets the focus.
+- **The board language everywhere.** When the board language is Japanese, the reasons for a refused operation, the lines the board writes in the execution log, the history notes it writes, and the orchestrator approval question are in Japanese too.
+- **Release-work cards are ready to send.** The card that `agboard version add` creates comes with acceptance conditions and a planned final result.
+
+### Fixes
+
+- Runs that wait for a slot start in the order of their cards on the board, also after you reorder the cards.
+- A server restart while a run starts no longer leaves a second agent process working in the same folder.
+- Changing a card's agent hands its waiting run to the new agent. Changing the agent of a running card, or deleting an agent whose card is running, is refused.
+- A card in Backlog, in Done, or archived can no longer be started by an orchestrator chat.
+- A waiting run whose folder was removed no longer keeps every other run from starting.
+- The board stays readable while a long write holds the project, and a card that met its conditions during that time still moves to Done.
+- `agboard message answer` goes through the board, so stopping a held final result and a notice's Redo and Stop work from the command line too.
+- A person can edit the title and text of a Done card.
+- Archiving several Done cards archives all of them or none.
+- Only the card's agent can accept a note to the card.
+- A failed stop and a Redo note that could not be sent are noted on the card.
+- Opening a card's full-screen preview is fast on a large project.
+- A card of an epic that runs alone shows its own execution log.
+- Deleting a task, including one whose files are broken, never leaves half of it behind.
+- On the phone, a card moved back from Doing no longer offers Backlog, and a card whose conditions cannot be read says so.
+- Dropping a Backlog card twice no longer moves it back on the screen.
+
+### Breaking changes
+
+- **The run database of v3.0.0 is not opened.** v3.1.0 keeps `agboard.db` at a new schema version and does not convert the v3.0.0 database; the board refuses to start until it is moved aside. Your cards, epics, history, results, and agents are in files and are kept. The records of earlier runs, including their execution logs and the sessions a stopped card resumes, stay in the moved file and are not shown.
+- **Files in old forms are invalid.** Fields and files that only earlier development builds wrote, such as `request.json`, are no longer read.
+- **A planned epic's card needs `--force` to run alone.** `agboard orchestrate run <id>` for such a card is refused with `epic_run_required`.
+- **Task folders placed by other programs need an acceptance condition.** Without one the task is listed as a problem instead of being loaded.
+
+### Required update steps
+
+Stop the board, upgrade, and move the run database aside before you start it again:
+
+```sh
+agboard stop
+brew upgrade fooqoo/tap/agboard
+mv ~/.agent-board/agboard.db ~/.agent-board/agboard.db.v3.0.0
+mv ~/.agent-board/agboard.db.objects ~/.agent-board/agboard.db.objects.v3.0.0
+agboard serve
+```
+
+A card you run again starts a new session and picks up its existing worktree and branch. The board no longer cleans up the worktrees that earlier runs left under `~/.agent-board/worktrees/`; remove the ones you no longer need with `git worktree remove`.
+
+`agboard update` is not needed for this release. The plugin updates itself at the next agent session and brings the new `return` skill.
+
 ## v3.0.0
 
 Agent Board v3.0.0 brings the name Agent Board and the `agboard` command back, and changes how you work with agents: the board starts every run, and you watch it and step in from one request screen.
