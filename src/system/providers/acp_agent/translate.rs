@@ -7,6 +7,8 @@ use std::path::PathBuf;
 
 use serde_json::Value;
 
+pub use crate::system::runs::usage::Tokens;
+
 /// What a session is opened with.
 #[derive(Clone, Debug)]
 pub struct Open {
@@ -97,6 +99,9 @@ pub enum Event {
         id: u64,
         ok: bool,
     },
+    /// The usage of the turn that ends next, sent with its end (`usage` of the reply, or the
+    /// error's `data.usage`). Subagents count with the turn they ran in.
+    TurnUsage(Tokens),
     TurnEnd(TurnEnd),
 }
 

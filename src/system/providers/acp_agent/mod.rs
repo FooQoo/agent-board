@@ -23,6 +23,7 @@ mod denied;
 mod server;
 mod stdio;
 mod translate;
+mod turn_end;
 
 #[cfg(test)]
 mod tests;

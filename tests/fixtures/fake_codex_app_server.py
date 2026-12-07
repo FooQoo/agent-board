@@ -31,6 +31,14 @@ def notify(method, params):
 
 
 def finish(status="completed", error=None):
+    if status == "completed":
+        # The thread's totals, which grow with every turn, as the real app-server reports them.
+        state["turns"] = state.get("turns", 0) + 1
+        n = state["turns"]
+        total = {"totalTokens": 130 * n, "inputTokens": 120 * n, "cachedInputTokens": 100 * n,
+                 "cacheWriteInputTokens": 0, "outputTokens": 10 * n, "reasoningOutputTokens": n}
+        notify("thread/tokenUsage/updated", {"threadId": state["thread"], "turnId": "U1", "tokenUsage": {
+            "total": total, "last": total, "modelContextWindow": 200000}})
     turn = {"id": "U1", "items": [], "status": status, "error": error}
     notify("turn/completed", {"threadId": state["thread"], "turn": turn})
     state["waiting"] = None

@@ -21,6 +21,7 @@ mod launch_tests;
 mod subagent_tests;
 #[cfg(test)]
 mod tests;
+mod usage;
 
 use std::collections::HashMap;
 
@@ -101,6 +102,7 @@ struct Codex {
     asks: HashMap<String, Value>,
     ask_seq: u64,
     reset: Option<i64>,
+    usage: usage::Usage,
 }
 
 impl Codex {
@@ -175,6 +177,7 @@ impl Codex {
             },
             Some(Pending::Turn) => match error {
                 Some(message) => {
+                    step.events.extend(self.usage.turn_ended());
                     step.events
                         .push(Event::TurnEnd(TurnEnd::Failed(Failure::new(message))));
                 }
@@ -291,6 +294,10 @@ impl Codex {
                 let content = json!({"type": "text", "text": params["delta"]});
                 update(json!({"sessionUpdate": "agent_thought_chunk", "content": content}));
             }
+            "thread/tokenUsage/updated" => {
+                let parent = self.thread.as_deref();
+                step.events.extend(self.usage.updated(params, parent));
+            }
             "account/rateLimits/updated" => self.reset = items::reset_of(params).or(self.reset),
             "turn/started" => {
                 if let Some(turn) = params["turn"]["id"].as_str() {
@@ -302,6 +309,7 @@ impl Codex {
                 if self.turn.as_deref().is_none_or(|t| turn["id"] == t) {
                     self.turn = None;
                     self.asks.clear();
+                    step.events.extend(self.usage.turn_ended());
                     step.events
                         .push(Event::TurnEnd(items::turn_end(turn, self.reset)));
                 }
@@ -360,6 +368,7 @@ impl Translator for Codex {
                 json!({"type": "workspaceWrite"})
             };
         }
+        self.usage.turn_started();
         vec![self.request("turn/start", params, Pending::Turn)]
     }
 
