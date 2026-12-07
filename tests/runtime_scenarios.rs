@@ -35,7 +35,11 @@ impl MatrixAdapter {
 }
 
 impl ProviderAdapter for MatrixAdapter {
-    fn start_session(&self, _request: &LaunchRequest) -> Result<LaunchHandle, AdapterError> {
+    fn start_session(
+        &self,
+        _request: &LaunchRequest,
+        _: board_core::system::scheduler::Spawned<'_>,
+    ) -> Result<LaunchHandle, AdapterError> {
         self.next_start.borrow().clone()
     }
 

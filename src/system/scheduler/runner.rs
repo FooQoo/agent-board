@@ -43,8 +43,23 @@ pub enum ProbeState {
     Unknown,
 }
 
+/// Called by [`ProviderAdapter::start_session`] as soon as the child process exists, before
+/// anything slow such as the protocol handshake, so that the process is recorded durably while
+/// the start is still going on. A server that crashes after this point finds the child again
+/// from that record and stops it, instead of starting a second agent in the same workspace.
+///
+/// An error means the process could not be recorded: the adapter stops the child it just
+/// started and fails the start with that error.
+pub type Spawned<'a> = &'a dyn Fn(&ProcessIdentity) -> Result<(), AdapterError>;
+
 pub trait ProviderAdapter {
-    fn start_session(&self, request: &LaunchRequest) -> Result<LaunchHandle, AdapterError>;
+    /// Start the session `request` asks for. An adapter that starts a process calls `spawned`
+    /// with it as soon as it exists (see [`Spawned`]).
+    fn start_session(
+        &self,
+        request: &LaunchRequest,
+        spawned: Spawned<'_>,
+    ) -> Result<LaunchHandle, AdapterError>;
     fn probe_session(&self, claim: &Claim, process: Option<&ProcessIdentity>) -> ProbeState;
 
     /// Allocate the connection a session started from the board works under, and return its
@@ -139,17 +154,27 @@ impl<'a> RuntimeRunner<'a> {
             return Ok(None);
         }
 
+        // The process is recorded the moment it exists, not after the start returns: the start
+        // can take seconds, and a crash meanwhile must not leave a running child unrecorded.
+        let record = |process: &ProcessIdentity| {
+            self.scheduler
+                .record_process(&claim, process, None)
+                .map_err(|error| AdapterError::Failed(error.to_string()))
+        };
         let started = self
             .adapter
             .allocate_connection(&claim)
             .and_then(|connection_secret| {
                 self.adapter
-                    .start_session(&LaunchRequest {
-                        claim: claim.clone(),
-                        contract_document,
-                        is_direct_execution,
-                        connection_secret,
-                    })
+                    .start_session(
+                        &LaunchRequest {
+                            claim: claim.clone(),
+                            contract_document,
+                            is_direct_execution,
+                            connection_secret,
+                        },
+                        &record,
+                    )
                     // A session that did not start gives its connection back, whichever step
                     // of the start failed. One that may have started keeps it until a probe
                     // finds out how it ended.
@@ -267,7 +292,7 @@ impl<'a> RuntimeRunner<'a> {
 
 #[cfg(test)]
 mod tests {
-    use std::cell::RefCell;
+    use std::cell::{Cell, RefCell};
     use std::collections::HashMap;
     use std::fs;
 
@@ -279,6 +304,10 @@ mod tests {
         next_start: RefCell<Result<LaunchHandle, AdapterError>>,
         probes: RefCell<HashMap<i64, ProbeState>>,
         released: RefCell<Vec<i64>>,
+        /// Panic right after the process is reported, as a server that dies mid-start.
+        crash_after_spawn: Cell<bool>,
+        /// The process each probe was given.
+        probed: RefCell<Vec<Option<ProcessIdentity>>>,
     }
 
     impl FakeAdapter {
@@ -294,17 +323,31 @@ mod tests {
                 })),
                 probes: RefCell::new(HashMap::new()),
                 released: RefCell::new(Vec::new()),
+                crash_after_spawn: Cell::new(false),
+                probed: RefCell::new(Vec::new()),
             }
         }
     }
 
     impl ProviderAdapter for FakeAdapter {
-        fn start_session(&self, request: &LaunchRequest) -> Result<LaunchHandle, AdapterError> {
+        fn start_session(
+            &self,
+            request: &LaunchRequest,
+            spawned: Spawned<'_>,
+        ) -> Result<LaunchHandle, AdapterError> {
             self.launches.borrow_mut().push(request.clone());
-            self.next_start.borrow().clone()
+            let next = self.next_start.borrow().clone();
+            if let Ok(handle) = &next {
+                spawned(&handle.process)?;
+                if self.crash_after_spawn.get() {
+                    panic!("the server crashed while the session was starting");
+                }
+            }
+            next
         }
 
-        fn probe_session(&self, claim: &Claim, _process: Option<&ProcessIdentity>) -> ProbeState {
+        fn probe_session(&self, claim: &Claim, process: Option<&ProcessIdentity>) -> ProbeState {
+            self.probed.borrow_mut().push(process.cloned());
             self.probes
                 .borrow()
                 .get(&claim.attempt_id.0)
@@ -684,5 +727,41 @@ mod tests {
             None
         );
         assert_eq!(adapter.released.borrow().len(), 1);
+    }
+
+    #[test]
+    fn a_crash_while_the_session_starts_leaves_the_process_recorded() {
+        let (_root, store, scheduler, work) = setup();
+        scheduler
+            .configure_work(work, Provider::ClaudeCode, false)
+            .unwrap();
+        store
+            .authorize_direct_execution(work, b"brief", "human", 10)
+            .unwrap();
+        let adapter = FakeAdapter::new();
+        adapter.crash_after_spawn.set(true);
+        let runner = RuntimeRunner::new(&store, &scheduler, &adapter);
+
+        // The child exists, but the server dies before the start returns.
+        let crashed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            runner.dispatch_work_now(work, 11, &[Provider::ClaudeCode])
+        }));
+        assert!(crashed.is_err());
+
+        // After the restart the dispatch carries the child, so the probe can find and stop it
+        // before a retry starts another agent in the same workspace.
+        let in_flight = scheduler.in_flight().unwrap();
+        assert_eq!(in_flight.len(), 1);
+        assert!(in_flight[0].started);
+        let child = ProcessIdentity {
+            pid: 4000,
+            fingerprint: "fp-4000".into(),
+        };
+        assert_eq!(in_flight[0].process.as_ref(), Some(&child));
+        let restarted = FakeAdapter::new();
+        RuntimeRunner::new(&store, &scheduler, &restarted)
+            .reconcile()
+            .unwrap();
+        assert_eq!(*restarted.probed.borrow(), vec![Some(child)]);
     }
 }

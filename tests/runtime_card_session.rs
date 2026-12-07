@@ -15,7 +15,11 @@ use board_core::system::{
 struct Stand;
 
 impl ProviderAdapter for Stand {
-    fn start_session(&self, request: &LaunchRequest) -> Result<LaunchHandle, AdapterError> {
+    fn start_session(
+        &self,
+        request: &LaunchRequest,
+        _: board_core::system::scheduler::Spawned<'_>,
+    ) -> Result<LaunchHandle, AdapterError> {
         let pid = 5000 + u32::try_from(request.claim.work_id.0).unwrap();
         Ok(LaunchHandle {
             process: ProcessIdentity {

@@ -11,7 +11,9 @@ use super::acp::AcpDriver;
 use super::driver::Attach;
 use super::live::LiveHub;
 use super::output::{Observed, error_path, follow_with, output_path, session_id_in};
-use super::runner::{AdapterError, LaunchHandle, LaunchRequest, ProbeState, ProviderAdapter};
+use super::runner::{
+    AdapterError, LaunchHandle, LaunchRequest, ProbeState, ProviderAdapter, Spawned,
+};
 use super::{CardNotes, Claim, ProcessIdentity};
 use crate::business::store::session_secret::SECRET_ENV;
 use crate::foundation::process::{STOP_GRACE, fingerprint_of, is_alive_as, stop_group};
@@ -104,7 +106,11 @@ impl CliProviderAdapter {
 }
 
 impl ProviderAdapter for CliProviderAdapter {
-    fn start_session(&self, request: &LaunchRequest) -> Result<LaunchHandle, AdapterError> {
+    fn start_session(
+        &self,
+        request: &LaunchRequest,
+        spawned: Spawned<'_>,
+    ) -> Result<LaunchHandle, AdapterError> {
         // A start that fails at any step returns an error, and the runner releases the
         // connection allocated for it (see `ProviderAdapter::release_connection`).
         if let Some(reason) = super::acp::external_refusal(request) {
@@ -174,6 +180,14 @@ impl ProviderAdapter for CliProviderAdapter {
             pid,
             fingerprint: fingerprint_of(pid),
         };
+        // Recorded before the handshake, which can take seconds: a server that dies meanwhile
+        // finds this child again after the restart and stops it, instead of starting a second
+        // agent in the same workspace. A child that cannot be recorded is stopped at once.
+        if let Err(error) = spawned(&process) {
+            stop_group(pid, &process.fingerprint, self.stop_grace);
+            let _ = child.wait();
+            return Err(error);
+        }
         let observed = Observed::default();
         observed.set_native_id(request.claim.native_id.clone());
         let done = Arc::new(AtomicBool::new(false));

@@ -27,7 +27,7 @@ pub use finished::OpenCardWork;
 pub use lifecycle::{InFlight, ProcessIdentity};
 pub use runner::{
     AdapterError, LaunchHandle, LaunchRequest, ProbeState, ProviderAdapter, ReconcileReport,
-    RuntimeRunner,
+    RuntimeRunner, Spawned,
 };
 pub use sweep::spawn_sweeps;
 pub use transitions::StoppedOutcome;

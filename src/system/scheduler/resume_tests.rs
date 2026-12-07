@@ -18,7 +18,11 @@ struct ScriptedClaudeAdapter {
 }
 
 impl ProviderAdapter for ScriptedClaudeAdapter {
-    fn start_session(&self, request: &LaunchRequest) -> Result<LaunchHandle, AdapterError> {
+    fn start_session(
+        &self,
+        request: &LaunchRequest,
+        _: crate::system::scheduler::runner::Spawned<'_>,
+    ) -> Result<LaunchHandle, AdapterError> {
         self.launches
             .borrow_mut()
             .push((request.claim.phase, request.claim.native_id.clone()));
