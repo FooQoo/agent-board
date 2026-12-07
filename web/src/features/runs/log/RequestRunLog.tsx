@@ -1,13 +1,19 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ProjectId } from '../../../shared/api/contracts';
-import { RunLogDialog } from '../runlog/RunLogDialog';
-import { useRunAgents } from '../runlog/useRunAgents';
-import { useRunLog } from '../runlog/useRunLog';
-import { useRunSummary } from '../runlog/useRunSummary';
-import { fetchMessage } from './api';
-import { useMessageDetail } from './useMessageDetail';
+import { RunLogDialog } from './RunLogDialog';
+import { useRunAgents } from './useRunAgents';
+import { useRunLog } from './useRunLog';
+import { useRunSummary } from './useRunSummary';
 import { resumeRequestRun, stopRequestRun } from './requestRunApi';
+
+/**
+ * Tells whether the plan of a request waits for the answer to a question it left. The screen that
+ * hosts the log supplies it, as the message the answer belongs to is not the log's.
+ */
+export type AwaitingAnswerHook = (projectId: ProjectId, requestId: string) => boolean;
+
+const neverAwaiting: AwaitingAnswerHook = () => false;
 
 /**
  * The run log of a request's planning run, with the same bar under it as a card's: while the plan
@@ -24,6 +30,7 @@ export function RequestRunLog({
   title,
   exclusive = true,
   restoreToBoard,
+  useAwaitingAnswer = neverAwaiting,
   onClose,
 }: {
   kind?: 'dialog' | 'sheet';
@@ -33,6 +40,7 @@ export function RequestRunLog({
   title: string;
   exclusive?: boolean;
   restoreToBoard?: boolean;
+  useAwaitingAnswer?: AwaitingAnswerHook;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -46,8 +54,7 @@ export function RequestRunLog({
   const { run, refresh } = useRunSummary(projectId, 0, `${log.live}:${followKey}`, requestId);
   const agents = useRunAgents(projectId);
   // The request's plan can wait for the answer to a question it left: that is not a stop to resume.
-  const { detail } = useMessageDetail(fetchMessage, projectId, requestId);
-  const awaitingAnswer = detail?.planning?.state === 'awaiting';
+  const awaitingAnswer = useAwaitingAnswer(projectId, requestId);
   // A queued run becomes a running one without the log changing, so it is looked at again.
   const queued = run?.state === 'queued';
   useEffect(() => {

@@ -1,8 +1,8 @@
-import type { ProjectId } from '../../../shared/api/contracts';
-import { RequestRunLog } from '../messages/RequestRunLog';
-import { EpicRunLog } from '../runlog/EpicRunLog';
+import type { ProjectId } from '../../shared/api/contracts';
+import { type AwaitingAnswerHook, RequestRunLog } from './log/RequestRunLog';
+import { EpicRunLog } from './log/EpicRunLog';
 import { RunTaskLog } from './RunTaskLog';
-import type { LogTarget } from './runLogTarget';
+import type { LogTarget } from '@/shared/lib/run-log/openRunLog';
 
 /**
  * Lazy-loaded switcher that mounts whichever run log dialog or sheet `RunLogHost` holds.
@@ -11,10 +11,12 @@ import type { LogTarget } from './runLogTarget';
 export function RunLogDialogs({
   kind,
   target,
+  useAwaitingAnswer,
   onClose,
 }: {
   kind: 'dialog' | 'sheet';
   target: LogTarget;
+  useAwaitingAnswer?: AwaitingAnswerHook;
   onClose: () => void;
 }) {
   if (target.kind === 'request') {
@@ -26,6 +28,7 @@ export function RunLogDialogs({
         title={target.title}
         exclusive={false}
         restoreToBoard
+        useAwaitingAnswer={useAwaitingAnswer}
         onClose={onClose}
       />
     );

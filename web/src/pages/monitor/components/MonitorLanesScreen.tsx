@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Header } from '../../../shared/ui/app-header/Header';
 import { sheetSettingsSlot } from '../../../features/settings/ui/settingsSlot';
-import { RunLogHost } from '../../../features/tasks/detail/RunLogHost';
+import { RunLogHost } from '../../../features/runs/RunLogHost';
+import { useAwaitingAnswer } from '../../../features/tasks/messages/useAwaitingAnswer';
 import { MessagesSurface } from '../../../features/tasks/messages/MessagesSurface';
 import {
   countMessages,
@@ -87,7 +88,7 @@ export function MonitorLanesScreen({
   }, []);
   const close = () => setPending(null);
   return (
-    <RunLogHost kind="sheet" projectId={projectId ?? null}>
+    <RunLogHost kind="sheet" projectId={projectId ?? null} useAwaitingAnswer={useAwaitingAnswer}>
       <main className="monitor-shell">
         <Header {...header} withSettings={false} />
         {panel.target !== null && messagesApi && projectId && messages && (

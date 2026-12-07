@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { Agent } from '../../../shared/api/agents';
 import { Surface } from '../../../shared/ui/surface/Surface';
 import { ChatComposer, type ComposerMode } from './ChatComposer';
-import { isRunActive } from '../detail/runApi';
+import { isRunActive } from '../runApi';
 import { RunLogView } from './RunLogView';
 import { RunStartBar } from './RunStartBar';
 import { isAgentWorking } from './conversationModel';

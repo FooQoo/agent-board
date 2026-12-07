@@ -12,7 +12,9 @@ import { ArchiveList } from '../pages/archive/ui/ArchiveList';
 import { EpicList } from '../pages/epics/ui/EpicList';
 import { EpicDetailPanel, EpicDetailPlaceholder } from '../pages/epics/ui/EpicDetailPanel';
 import { DetailPanel } from '../features/tasks/detail/DetailPanel';
-import { RunLogHost } from '../features/tasks/detail/RunLogHost';
+import { RunLogHost } from '../features/runs/RunLogHost';
+import { renderRunTaskButton } from '../features/runs/renderRunTaskButton';
+import { useAwaitingAnswer } from '../features/tasks/messages/useAwaitingAnswer';
 import { useEmptyDetailHidden } from './useEmptyDetailHidden';
 import { ResizeHandle } from '../shared/ui/resize-handle/ResizeHandle';
 import { StatusBar } from '../shared/ui/status-bar/StatusBar';
@@ -126,7 +128,7 @@ export function BoardWorkspace({
   return (
     // The run log is hosted here (or delegated to AppScreen). The card detail panel stays open
     // behind it, so closing the log returns to the same card.
-    <RunLogHost kind="dialog" projectId={activeId}>
+    <RunLogHost kind="dialog" projectId={activeId} useAwaitingAnswer={useAwaitingAnswer}>
       {stalePage ? <StalePageNotice /> : null}
       <Header
         menu
@@ -220,6 +222,7 @@ export function BoardWorkspace({
           <>
             <ResizeHandle startDrag={startDrag} moveDrag={moveDrag} endDrag={endDrag} />
             <DetailPanel
+              renderRunButton={renderRunTaskButton}
               projectId={known ? activeId : null}
               task={archiveVisible ? archivedSelected : selected}
               variant={

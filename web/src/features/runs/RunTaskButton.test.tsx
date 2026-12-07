@@ -1,11 +1,11 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { TaskSummary } from '../../../shared/api/contracts';
-import type { EpicRun } from '../../../shared/api/epicRun';
+import type { TaskSummary } from '../../shared/api/contracts';
+import type { EpicRun } from './epicRun';
 import { useState } from 'react';
 import { type BoardRun, RunTaskButton, runOutcomeNote } from './RunTaskButton';
 import { RunLogHost } from './RunLogHost';
-import { useExclusiveModal } from '../../../shared/lib/modals/useExclusiveModal';
+import { useExclusiveModal } from '../../shared/lib/modals/useExclusiveModal';
 
 afterEach(() => {
   cleanup();

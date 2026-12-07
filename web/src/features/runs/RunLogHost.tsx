@@ -1,29 +1,12 @@
-import {
-  type ReactNode,
-  Suspense,
-  createContext,
-  lazy,
-  useCallback,
-  useContext,
-  useEffect,
-  useState,
-} from 'react';
-import { switchModal } from '../../../shared/lib/modals/modalSwitch';
-import { useExclusiveModal } from '../../../shared/lib/modals/useExclusiveModal';
-import type { LogTarget } from './runLogTarget';
-
-export type { LogTarget } from './runLogTarget';
+import { type ReactNode, Suspense, lazy, useCallback, useEffect, useState } from 'react';
+import { switchModal } from '../../shared/lib/modals/modalSwitch';
+import { useExclusiveModal } from '../../shared/lib/modals/useExclusiveModal';
+import { type LogTarget, RunLogContext, useOpenRunLog } from '../../shared/lib/run-log/openRunLog';
+import type { AwaitingAnswerHook } from './log/RequestRunLog';
 
 const RunLogDialogs = lazy(() =>
   import('./RunLogDialogs').then((module) => ({ default: module.RunLogDialogs })),
 );
-
-const RunLogContext = createContext<((target: LogTarget) => void) | null>(null);
-
-/** Opens the run log in the screen's host, when there is one; `null` where the button hosts it. */
-export function useOpenRunLog() {
-  return useContext(RunLogContext);
-}
 
 function targetKey(target: LogTarget): string {
   if (target.kind === 'request') return `request:${target.projectId}:${target.requestId}`;
@@ -40,16 +23,23 @@ function targetKey(target: LogTarget): string {
 function RunLogSlot({
   kind,
   target,
+  useAwaitingAnswer,
   onClose,
 }: {
   kind: 'dialog' | 'sheet';
   target: LogTarget;
+  useAwaitingAnswer?: AwaitingAnswerHook;
   onClose: () => void;
 }) {
   useExclusiveModal(true, { onClose });
   return (
     <Suspense fallback={null}>
-      <RunLogDialogs kind={kind} target={target} onClose={onClose} />
+      <RunLogDialogs
+        kind={kind}
+        target={target}
+        useAwaitingAnswer={useAwaitingAnswer}
+        onClose={onClose}
+      />
     </Suspense>
   );
 }
@@ -63,11 +53,14 @@ function RunLogSlot({
 export function RunLogHost({
   kind,
   projectId,
+  useAwaitingAnswer,
   children,
 }: {
   kind: 'dialog' | 'sheet';
   /** Closes an open run log when the active project changes. */
   projectId?: string | null;
+  /** Tells whether a request's plan waits for the answer to a question it left (see `RequestRunLog`). */
+  useAwaitingAnswer?: AwaitingAnswerHook;
   children: ReactNode;
 }) {
   const parent = useOpenRunLog();
@@ -98,7 +91,13 @@ export function RunLogHost({
     <RunLogContext.Provider value={open}>
       {children}
       {target !== null ? (
-        <RunLogSlot key={targetKey(target)} kind={kind} target={target} onClose={close} />
+        <RunLogSlot
+          key={targetKey(target)}
+          kind={kind}
+          target={target}
+          useAwaitingAnswer={useAwaitingAnswer}
+          onClose={close}
+        />
       ) : null}
     </RunLogContext.Provider>
   );

@@ -1,5 +1,5 @@
-import { refusalOf } from '../../../shared/api/errors';
-import { getJson, projectPath, writeJson } from '../../../shared/api/http';
+import { refusalOf } from '../../shared/api/errors';
+import { getJson, projectPath, writeJson } from '../../shared/api/http';
 
 export interface AgentLimit {
   name: string;

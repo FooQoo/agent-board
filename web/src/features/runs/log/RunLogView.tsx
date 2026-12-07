@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shared/ui/button';
 import { SpinnerIcon } from '@/shared/ui/spinner/Spinner';
-import { observeRectWithFallback } from '../model/useLoadMoreAtEnd';
+import { observeRectWithFallback } from '@/shared/lib/scroll/useLoadMoreAtEnd';
 import { ActivityIndicator } from './ChatMessage';
 import { RunLogRow, rowKey } from './RunLogRow';
 import { estimateRow, useChat } from './chatRows';

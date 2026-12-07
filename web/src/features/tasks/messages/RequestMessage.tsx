@@ -1,17 +1,14 @@
 import { Trash2Icon } from 'lucide-react';
-import { type ReactNode, useState } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { ProjectId } from '@/shared/api/contracts';
+import { useOpenRunLog } from '@/shared/lib/run-log/openRunLog';
 import { Button } from '@/shared/ui/button';
+import { NoteImages, type NoteImage } from '@/shared/ui/note-images/NoteImages';
 import { SpinnerIcon } from '@/shared/ui/spinner/Spinner';
 import { DecisionQuestion } from '../answer/DecisionQuestion';
 import { RequestProgress } from './MessageDetailParts';
 import { PlanOutcome } from './PlanOutcome';
-import { RequestRunLog } from './RequestRunLog';
-import { useOpenRunLog } from '../detail/RunLogHost';
 import type { MessageDetail } from './model/messages';
-import { NoteImages } from '../runlog/NoteImages';
-import type { NoteImage } from '../runlog/taskNotes';
 
 /**
  * The images sent with a request that its text does not already show: the request screen sends
@@ -34,7 +31,6 @@ function sentImages(
 export function RequestMessage({
   detail,
   back,
-  kind = 'dialog',
   projectId,
   resolveAttachment,
   resolveImage,
@@ -47,8 +43,6 @@ export function RequestMessage({
 }: {
   detail: MessageDetail;
   back: ReactNode;
-  /** A modal on the PC, a bottom sheet on a phone: the log opens the same way. */
-  kind?: 'dialog' | 'sheet';
   projectId: string;
   resolveAttachment?: (id: string) => string | null;
   resolveImage?: (src: string) => string | null;
@@ -62,18 +56,12 @@ export function RequestMessage({
   onOpenQuestion?: (questionId: string) => void;
 }) {
   const { t } = useTranslation();
-  // When hosted inside the board's RunLogHost, opening the log closes the messages modal/sheet so
-  // only the log stays on screen; standalone stories fall back to local state.
+  // The run log is hosted by the screen (RunLogHost): opening it closes the messages modal/sheet so
+  // only the log stays on screen. Where there is no host, a log cannot be opened from here.
   const openRunLog = useOpenRunLog();
-  const [logOpen, setLogOpen] = useState(false);
   const logTitle = detail.body.split('\n')[0]?.slice(0, 60) ?? detail.id;
-  const openLog = () => {
-    if (openRunLog) {
-      openRunLog({ kind: 'request', projectId, requestId: detail.id, title: logTitle });
-    } else {
-      setLogOpen(true);
-    }
-  };
+  const openLog = () =>
+    openRunLog?.({ kind: 'request', projectId, requestId: detail.id, title: logTitle });
   return (
     <div className="message-detail">
       {back}
@@ -83,7 +71,7 @@ export function RequestMessage({
           projectId={projectId}
           busy={busy}
           reason={detail.planning.reason}
-          onOpenLog={detail.planning.hasRun ? openLog : undefined}
+          onOpenLog={detail.planning.hasRun && openRunLog ? openLog : undefined}
           onResend={onResend}
           onOpenQuestion={onOpenQuestion}
         />
@@ -118,15 +106,6 @@ export function RequestMessage({
             {t('messages.detail.withdraw')}
           </Button>
         </div>
-      )}
-      {logOpen && (
-        <RequestRunLog
-          kind={kind}
-          projectId={projectId as ProjectId}
-          requestId={detail.id}
-          title={detail.body.split('\n')[0]?.slice(0, 60) ?? detail.id}
-          onClose={() => setLogOpen(false)}
-        />
       )}
     </div>
   );

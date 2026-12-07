@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TaskAgentRun } from '../../../features/tasks/detail/TaskAgentRun';
-import { runSeedFrom } from '../../../features/tasks/detail/useRunTaskReads';
+import { renderRunTaskButton } from '../../../features/runs/renderRunTaskButton';
 import { setTaskPlannedVersion, type VersionChoice } from '../../../features/versions/api/versions';
 import { PlanTagPicker } from '../../../features/versions/ui/PlanTagPicker';
 import { useDataCore, useTaskDetail } from '../../../shared/data/react';
@@ -49,7 +49,7 @@ function MonitorAgentRun({ projectId, task }: { projectId: string; task: Monitor
       projectId={projectId}
       task={task}
       compact
-      runSeed={runSeedFrom(detail.document)}
+      runButton={renderRunTaskButton({ projectId, task, compact: true, document: detail.document })}
     />
   );
 }

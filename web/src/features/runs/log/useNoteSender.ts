@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ProjectId } from '../../../shared/api/contracts';
 import type { EditorAttachment } from '../../../shared/ui/editor/attachmentTypes';
-import { withdrawMessage } from '../messages/api';
+import { withdrawMessage } from '../../../shared/api/messageRequest';
 import type { LocalNote } from './noteDelivery';
 import { type SendOutcome, sendNote } from './sendNote';
 

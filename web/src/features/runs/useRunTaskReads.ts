@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { loadAgents } from '../../../shared/api/agents';
-import { type EpicRun, fetchRun, toEpicRun } from '../../../shared/api/epicRun';
-import type { DetailRunWire } from '../../../shared/data/api/contracts';
-import type { SectionSnapshot } from '../../../shared/data/core/types';
+import { loadAgents } from '../../shared/api/agents';
+import { type EpicRun, fetchRun, toEpicRun } from './epicRun';
+import type { DetailRunWire } from '../../shared/data/api/contracts';
+import type { SectionSnapshot } from '../../shared/data/core/types';
 import { type BoardRun, NO_RUN, fetchBoardRun, isRunActive, toBoardRun } from './runApi';
 
 /**

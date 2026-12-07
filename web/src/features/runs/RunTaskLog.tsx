@@ -1,5 +1,5 @@
-import type { ProjectId } from '../../../shared/api/contracts';
-import { RunLogModal } from '../runlog/RunLogModal';
+import type { ProjectId } from '../../shared/api/contracts';
+import { RunLogModal } from './log/RunLogModal';
 import { startBoardRun, stopBoardRun } from './runApi';
 
 /**

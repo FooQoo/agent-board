@@ -10,7 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { MarkdownView } from '@/shared/markdown/MarkdownView';
-import { NoteImages } from './NoteImages';
+import { NoteImages } from '@/shared/ui/note-images/NoteImages';
 import type { Bubble, NoteStage } from './noteDelivery';
 import type { LogEvent } from './runLogModel';
 
