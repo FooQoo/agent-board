@@ -9,7 +9,9 @@ mod final_gate_answer;
 mod result;
 mod result_record;
 mod result_return;
+mod result_return_rules;
 mod result_text;
 
 pub use result::{MAX_RESULTS, RecordedResult, ResultInput};
-pub use result_return::{ReportOnly, ReturnInput, ReturnedResult};
+pub use result_return::{ReturnInput, ReturnedResult};
+pub use result_return_rules::ReportOnly;
