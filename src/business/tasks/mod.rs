@@ -118,18 +118,54 @@ impl FileStore {
     }
 
     /// Append a note the board writes, in the language of the task's history.
-    pub fn add_localized_history(
+    ///
+    /// The board is not the AI: its notes reach a card a person has already moved to
+    /// Done. An archived card, a person's draft, and a card that is gone take no note,
+    /// and come back as `Ok(None)`, so a caller can tell a skipped note from a failure.
+    pub fn add_board_history(
         &self,
         project: &ProjectId,
         id: i64,
         english: &str,
         japanese: &str,
         now: DateTime<Utc>,
-    ) -> Result<TaskView, CliError> {
-        let task = reader::read_task_strict(self.shared_dir(), project, id)?;
+    ) -> Result<Option<TaskView>, CliError> {
+        let skipped = |error: &CliError| {
+            matches!(
+                error,
+                CliError::TaskArchived { .. }
+                    | CliError::TaskIsDraft { .. }
+                    | CliError::TaskNotFound { .. }
+            )
+        };
+        let task = match reader::read_task_strict(self.shared_dir(), project, id) {
+            Ok(task) => task,
+            Err(error) if skipped(&error) => return Ok(None),
+            Err(error) => return Err(error),
+        };
         let language = self.history_language(project, &task)?;
         let reason = language.text(english, japanese).to_owned();
-        self.add_history(project, id, Some(&reason), now)
+        match self.append_history(project, id, Some(&reason), now, Actor::Human) {
+            Ok(view) => Ok(Some(view)),
+            Err(error) if skipped(&error) => Ok(None),
+            Err(error) => Err(error),
+        }
+    }
+
+    /// Append a board note where nothing waits on it: the work it describes goes on either
+    /// way. A card that takes no note is skipped (see `add_board_history`); any other failure
+    /// is logged rather than dropped.
+    pub fn note_board_history(
+        &self,
+        project: &ProjectId,
+        id: i64,
+        english: &str,
+        japanese: &str,
+        now: DateTime<Utc>,
+    ) {
+        if let Err(error) = self.add_board_history(project, id, english, japanese, now) {
+            eprintln!("board history on task #{id} of {project}: {error}");
+        }
     }
 
     /// Append an AI work note using the same immutable/draft/archive guards as editing.
@@ -140,13 +176,24 @@ impl FileStore {
         reason: Option<&str>,
         now: DateTime<Utc>,
     ) -> Result<TaskView, CliError> {
+        self.append_history(project, id, reason, now, Actor::Ai)
+    }
+
+    fn append_history(
+        &self,
+        project: &ProjectId,
+        id: i64,
+        reason: Option<&str>,
+        now: DateTime<Utc>,
+        actor: Actor,
+    ) -> Result<TaskView, CliError> {
         let shared = self.shared_dir();
         let (project_dir, _lock) = lock_project(shared, project)?;
         let mut task = reader::read_task_strict(shared, project, id)?;
         if task.archived_at.is_some() {
             return Err(CliError::TaskArchived { id });
         }
-        crate::domain::ensure_ai_task_not_done(task.id, task.task_status, Actor::Ai)?;
+        crate::domain::ensure_ai_task_not_done(task.id, task.task_status, actor)?;
         if task.draft == Some(crate::domain::Draft::Human) {
             return Err(CliError::TaskIsDraft { id });
         }

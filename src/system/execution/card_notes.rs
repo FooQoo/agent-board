@@ -38,7 +38,7 @@ impl CardNotes {
         let Ok(project) = project_id.parse::<ProjectId>() else {
             return;
         };
-        let _ = self.files.add_localized_history(
+        self.files.note_board_history(
             &project,
             task_id,
             english,

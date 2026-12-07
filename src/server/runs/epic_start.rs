@@ -285,7 +285,7 @@ pub(crate) fn start(
     )?;
     if let Some(note) = &resume {
         // The run is the epic's, which has no history of its own: its first open card says it.
-        let _ = files.add_localized_history(
+        files.note_board_history(
             project,
             first,
             &note.english,

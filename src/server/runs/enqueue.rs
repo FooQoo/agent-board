@@ -171,7 +171,7 @@ pub(crate) fn enqueue_prepared(
     let explained = run.note.is_some_and(|note| note.replaces_fresh);
     if let (SessionChoice::Fresh(Some(cause)), false) = (choice, explained) {
         // The run starts either way; a card that cannot take a note keeps its history as is.
-        let _ = files.add_localized_history(
+        files.note_board_history(
             run.project,
             run.task_id,
             &cause.english(),
@@ -180,7 +180,7 @@ pub(crate) fn enqueue_prepared(
         );
     }
     if let Some(note) = run.note {
-        let _ = files.add_localized_history(
+        files.note_board_history(
             run.project,
             run.task_id,
             &note.english,

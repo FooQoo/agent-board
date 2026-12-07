@@ -128,7 +128,7 @@ fn say(state: &AppState, project: &ProjectId, epic: &EpicId, english: &str, japa
     if let Ok(facts) = gather_from(&snapshot, epic)
         && let Some(card) = facts.remaining().first()
     {
-        let _ = files.add_localized_history(project, *card, english, japanese, crate::clock::now());
+        files.note_board_history(project, *card, english, japanese, crate::clock::now());
     }
 }
 
