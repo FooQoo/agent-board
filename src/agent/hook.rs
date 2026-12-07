@@ -158,6 +158,14 @@ fn hook_output(
     let context = match progress_context(shared, project, folder, include) {
         Ok(Some(found)) => {
             *board = Some(found.project.clone());
+            // The planning session the board launched for a request runs without the board's
+            // hooks: its first message carries the progress table once, and nothing is added
+            // after it, not even the plugin's update notice.
+            let store = crate::business::store::FileStore::open(shared);
+            if super::stop::in_planning_session(&store, &found.project) {
+                *seen_event = None;
+                return None;
+            }
             // Only a session with an ID can be remembered; any other gets every table.
             let session = input
                 .session_id

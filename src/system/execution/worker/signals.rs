@@ -30,9 +30,47 @@ impl CliProviderAdapter {
             .flatten()
     }
 
+    /// The first message of a request's planning run: its brief, and, for a session that starts
+    /// new, the project's progress table after it. The planning session runs without the board's
+    /// hooks and is not given the table with each message, so this is the one time it gets it;
+    /// a saved session resumed with the answers already read it.
+    pub(super) fn request_plan_prompt(&self, claim: &Claim) -> Option<String> {
+        let brief = self.request_plan_brief(claim)?;
+        if claim.native_id.is_some() {
+            return Some(brief);
+        }
+        match self.request_plan_table(claim) {
+            Some(table) if !table.is_empty() => Some(format!(
+                "{}\n\n## The progress table\n\n{table}\n",
+                brief.trim_end()
+            )),
+            _ => Some(brief),
+        }
+    }
+
+    /// The framed progress table of the project a request's planning run plans for.
+    fn request_plan_table(&self, claim: &Claim) -> Option<String> {
+        let shared = self.data_dir.clone()?;
+        let Ok(Some(BoardRunLink::Request { project_id, .. })) =
+            self.store.as_ref()?.board_run_link_of(claim.work_id)
+        else {
+            return None;
+        };
+        let project = FileStore::open(&shared)
+            .projects()
+            .ok()?
+            .into_iter()
+            .find(|meta| meta.id.as_str() == project_id)?;
+        Some(crate::system::runs::board_context::progress_for(
+            &shared,
+            &project.name,
+        ))
+    }
+
     /// The board an external provider's session works on, whose progress table and `agboard` usage
     /// the client adds to each message: the provider has no hook of its own. `None` for any
-    /// other provider, and for a work item that was not started from the board.
+    /// other provider, for a request's planning run, and for a work item that was not started
+    /// from the board.
     pub(super) fn board_turn(&self, claim: &Claim) -> Option<BoardTurn> {
         claim.provider.external()?;
         let shared = self.data_dir.clone()?;
@@ -41,7 +79,8 @@ impl CliProviderAdapter {
                 project_id,
                 task_id,
             })) => (project_id, Some(task_id).filter(|id| !is_run_key(*id))),
-            Ok(Some(BoardRunLink::Request { project_id, .. })) => (project_id, None),
+            // A request's planning run gets the table once, in its first message (see
+            // `request_plan_prompt`), as a hooked provider's planning session does.
             _ => return None,
         };
         let project = FileStore::open(&shared)

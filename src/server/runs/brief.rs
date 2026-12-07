@@ -212,9 +212,7 @@ pub(crate) fn plan_brief(project: &str, request_id: &str, text: &str, implement:
          above: they write only to the board's data area, outside the repository, and they are \
          exactly what this request expects, so run them. Do not write a plan file, and do not \
          wait for plan mode to end.\n\
-         6. The progress hook may say you edited files or suggest picking up a task. Ignore it: \
-         this session is not a card.\n\
-         7. Finish by stating which card, or which epic and cards, you created, then stop.\n"
+         6. Finish by stating which card, or which epic and cards, you created, then stop.\n"
     )
 }
 
@@ -225,8 +223,11 @@ fn plan_brief_backlog(project: &str, request_id: &str, text: &str) -> String {
          so you plan it here and you do not carry it out.\n\n\
          ## The request\n\n{text}\n\n---\n\n\
          ## What to do\n\n\
-         The project's progress table is added to this session by the Agent Board hook; read it \
-         first, then the epics and tasks the request touches, so the plan reuses what exists.\n\n\
+         The first message of this session ends with the project's progress table as it was \
+         when the session started; read it first, then the epics and tasks the request touches, so the plan \
+         reuses what exists. The Agent Board hooks do not run in this session, so the table is \
+         not shown again: when you need the board as it is now, for example after answers \
+         resume the session, run `agboard --project \"{project}\" progress --json`.\n\n\
          1. If anything is unclear, ask the person with `agboard --project \"{project}\" message ask \
          --actor ai --no-wait --kind decision --questions-json '<JSON>'` (choices and a \
          recommendation where you can; ask everything you need at once). Do not guess, and do \
@@ -255,9 +256,7 @@ fn plan_brief_backlog(project: &str, request_id: &str, text: &str) -> String {
          they write only to the board's data area, outside the repository, and they are exactly \
          what this request expects, so run them. The epic and tasks you register are the plan; do \
          not write a plan file, and do not wait for plan mode to end.\n\
-         6. The progress hook may say you edited files or suggest picking up a task. Ignore it: \
-         this session is not a card.\n\
-         7. Finish by stating which epic and which tasks you created, then stop.\n"
+         6. Finish by stating which epic and which tasks you created, then stop.\n"
     )
 }
 
@@ -470,6 +469,29 @@ mod tests {
                 "{brief}"
             );
             assert!(!brief.contains("and wait for the answer"), "{brief}");
+        }
+    }
+
+    #[test]
+    fn a_planning_session_reads_the_table_of_its_first_message_and_runs_without_hooks() {
+        for implement in [false, true] {
+            let brief = plan_brief("demo", "Q-9", "Build the export.", implement);
+            assert!(
+                brief.contains(
+                    "The first message of this session ends with the project's progress table"
+                ),
+                "{brief}"
+            );
+            assert!(
+                brief.contains("hooks do not run in this session"),
+                "{brief}"
+            );
+            assert!(
+                brief.contains("agboard --project \"demo\" progress --json"),
+                "{brief}"
+            );
+            assert!(!brief.contains("progress hook"), "{brief}");
+            assert!(!brief.contains("added to this session by"), "{brief}");
         }
     }
 
