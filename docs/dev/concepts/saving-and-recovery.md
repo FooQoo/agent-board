@@ -104,6 +104,14 @@ The product never repairs files on its own. It reports what is wrong, keeps show
 
 While a project has defects, the `serve` index keeps the last good view and returns the defect as an error. Once the file is fixed by hand, the next read shows it normally.
 
+### New task folders {#new-task-folders}
+
+Another program can add a task by placing a `tasks/<task-id>/` folder with `task.json` and `TASK.md` in the project; the watcher reads it like any other change (see [Change notifications](./notifications.md#from-a-file-change-to-a-notification)). Every save of the board writes the digest of `TASK.md` into `task.json` (`contentDigest`), so a `task.json` without one belongs to a task the board has never saved.
+
+- **Registration needs a condition.** Such a task is loaded only when its `TASK.md` lists at least one valid acceptance condition. With `acceptance` left out, `null`, an empty list, or a list that fails the usual checks, the lenient read (`read_task_lenient` in `src/business/store/reader/task.rs`) leaves the task out of `tasks` and lists it in `problems` with the field `acceptance`. Saving one valid condition loads it at the next reload, and the automatic completion pass that runs before each reload writes its digest (`src/business/completion/mod.rs`), so from then on it is a registered task and later edits are judged like any other.
+- **Out of scope.** Tasks the board created or saved, from the board, the CLI, or an agent, keep their own creation rules. Removing the conditions of a registered task, or breaking its `task.json`, is an edit of an existing task, handled by the table above.
+- **Telling the orchestrator.** The progress context lists the new tasks the read left out (`new_task_load_errors` in `src/business/store/reader/load_errors.rs`): problems of task folders that are not in `tasks` and whose `task.json` carries no digest. The hook hands them to an approved orchestrator chat (see [Hook output](../reference/agent-output.md#hook-output)). A reload that waited too long for the lock reads nothing, so it reports nothing; a folder still being written is not reported until it has been left alone for 3 seconds.
+
 ## The first-run guide's state
 
 The first-run guide runs in the web UI. The server keeps one fact for the whole shared directory: whether this data area has already seen the guide. It is stored in `shared/.internal/onboarding.json` as `{ "formatVersion": 2, "status": "unseen" | "completed" | "skipped" }`.

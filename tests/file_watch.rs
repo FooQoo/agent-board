@@ -282,3 +282,78 @@ fn a_project_folder_that_is_deleted_leaves_the_index() {
     assert!(index.reload_all(&shared).unwrap());
     assert!(index.entry(&project).is_none());
 }
+
+/// Wait up to five seconds for `check` to hold on the project's read view.
+async fn view_holds(
+    fx: &Fixture,
+    check: impl Fn(&board_core::business::store::reader::ProjectSnapshot) -> bool,
+) -> bool {
+    for _ in 0..50 {
+        {
+            let index = fx.index.read().unwrap();
+            if let Some(ProjectEntry::Ready { view, .. }) = index.entry(&fx.project)
+                && check(view)
+            {
+                return true;
+            }
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    false
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_task_placed_without_acceptance_is_registered_only_once_it_lists_one() {
+    let fx = Fixture::start().await;
+    let project_dir = fx.shared.join("projects").join(fx.project.as_str());
+    let source = project_dir.join("tasks/1/task.json");
+    let mut json: serde_json::Value = serde_json::from_slice(&fs::read(&source).unwrap()).unwrap();
+    let map = json.as_object_mut().unwrap();
+    map.remove("contentDigest");
+    map.remove("acceptanceDigest");
+    map.insert("id".into(), 7.into());
+    map.insert("title".into(), "Placed".into());
+    let dir = project_dir.join("tasks/7");
+    fs::create_dir_all(&dir).unwrap();
+    fs::write(dir.join("task.json"), serde_json::to_vec(&json).unwrap()).unwrap();
+    fs::write(
+        dir.join("TASK.md"),
+        "---\nacceptance: []\n---\n\nNo conditions.\n",
+    )
+    .unwrap();
+
+    // The watcher reads it, and leaves it off the board with the reason.
+    assert!(
+        view_holds(&fx, |view| view.problems.iter().any(|p| {
+            p.file.ends_with("tasks/7/TASK.md")
+                && p.reason == board_core::business::store::reader::UNREGISTERED_REASON
+        }))
+        .await,
+        "the placed task is not reported"
+    );
+    assert!(view_holds(&fx, |view| view.tasks.iter().all(|t| t.id != 7)).await);
+
+    // A registered task that loses its conditions stays on the board.
+    fs::write(fx.task_md(), "No conditions any more.\n").unwrap();
+    assert!(
+        view_holds(&fx, |view| view.tasks.iter().any(
+            |t| t.id == 1 && t.description.contains("No conditions any more")
+        ))
+        .await
+    );
+
+    // Saving one valid condition registers it.
+    fs::write(
+        dir.join("TASK.md"),
+        "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n\nFixed.\n",
+    )
+    .unwrap();
+    assert!(
+        view_holds(&fx, |view| view.tasks.iter().any(|t| t.id == 7)
+            && view.problems.iter().all(|p| {
+                p.reason != board_core::business::store::reader::UNREGISTERED_REASON
+            }))
+        .await,
+        "the fixed task is not registered"
+    );
+}

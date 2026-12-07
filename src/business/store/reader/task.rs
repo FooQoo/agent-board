@@ -112,13 +112,16 @@ pub(crate) fn read_task_lenient(
         }
         Err(error) => (String::new(), vec![problem_of(error)], Vec::new(), None),
     };
+    let registered = task.content_digest.is_some();
     let mut joined = task;
     joined.history = history;
     joined.planned_version = planned_version;
-    Ok(TaskLoad {
-        view: task_view(joined, description, file_time(&md_path)),
-        problems,
-    })
+    let view = task_view(joined, description, file_time(&md_path));
+    // A task the board never saved is registered only with a valid list of conditions.
+    match super::registration::unregistered(registered, &view, &md_label) {
+        Some(problem) => Err(problems.into_iter().chain([problem]).collect()),
+        None => Ok(TaskLoad { view, problems }),
+    }
 }
 
 /// Build the task view from its two files. `updatedAt` is the newer of the
