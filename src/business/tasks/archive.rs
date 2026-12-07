@@ -12,6 +12,7 @@ use crate::domain::{Changed, Column, ProjectId, RunState};
 use crate::error::CliError;
 
 use super::view;
+use crate::business::store::ops::save::{save_changes, task_pair_changes};
 use crate::business::store::ops::{
     HistoryKind, Transition, lane_end, lock_project, save_task, stamp, transition_event,
 };
@@ -161,6 +162,8 @@ impl FileStore {
         }
         let at = stamp(now);
         let mut archived_count = 0;
+        // One batch: the cards are archived together or not at all.
+        let mut changes = Vec::new();
         for mut task in targets {
             if task.archived_at.is_some() {
                 continue;
@@ -187,8 +190,11 @@ impl FileStore {
                 task.agent_status_changed_at = at;
             }
             task.history.push(event);
-            save_task(shared, &project_dir, &task)?;
+            changes.extend(task_pair_changes(shared, &project_dir, &task, None)?);
             archived_count += 1;
+        }
+        if !changes.is_empty() {
+            save_changes(&project_dir, changes)?;
         }
         let tasks = ids
             .iter()
