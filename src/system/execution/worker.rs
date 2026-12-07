@@ -18,7 +18,7 @@ use super::{CardNotes, Claim, ProcessIdentity};
 use crate::business::store::session_secret::SECRET_ENV;
 use crate::foundation::process::{STOP_GRACE, fingerprint_of, is_alive_as, stop_group};
 use crate::system::resources::RunConnections;
-use crate::system::{store::RuntimeStore, store::SessionPhase};
+use crate::system::store::RuntimeStore;
 
 mod command;
 mod denial;
@@ -116,18 +116,7 @@ impl ProviderAdapter for CliProviderAdapter {
         if let Some(reason) = super::acp::external_refusal(request) {
             return Err(AdapterError::Failed(reason));
         }
-        let prompt = match request.claim.phase {
-            SessionPhase::Planning => {
-                "Create a concise implementation plan for this task. Do not modify files."
-                    .to_owned()
-            }
-            SessionPhase::Execution => request
-                .contract_document
-                .as_deref()
-                .map(|bytes| String::from_utf8_lossy(bytes).into_owned())
-                .unwrap_or_else(|| "Execute the approved task.".to_owned()),
-        };
-        let prompt = self.with_resume_fallback(&request.claim, prompt);
+        let prompt = self.with_resume_fallback(&request.claim, command::base_prompt(request));
         let new_session_prompt = self.new_session_prompt(&request.claim, &prompt);
         let attempt = request.claim.attempt_id.0;
         std::fs::create_dir_all(&self.log_dir).map_err(|e| AdapterError::Failed(e.to_string()))?;
@@ -180,9 +169,8 @@ impl ProviderAdapter for CliProviderAdapter {
             pid,
             fingerprint: fingerprint_of(pid),
         };
-        // Recorded before the handshake, which can take seconds: a server that dies meanwhile
-        // finds this child again after the restart and stops it, instead of starting a second
-        // agent in the same workspace. A child that cannot be recorded is stopped at once.
+        // Recorded before the handshake, which can take seconds, so a restart finds and stops
+        // this child (see `runner::Spawned`). A child that cannot be recorded is stopped now.
         if let Err(error) = spawned(&process) {
             stop_group(pid, &process.fingerprint, self.stop_grace);
             let _ = child.wait();

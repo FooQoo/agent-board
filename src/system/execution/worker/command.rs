@@ -7,6 +7,7 @@ use crate::system::execution::acp::Permissions;
 use crate::system::execution::driver::{runs_live, select};
 use crate::system::execution::providers::ProviderCommand;
 use crate::system::scheduler::LaunchRequest;
+use crate::system::store::SessionPhase;
 
 /// How a child is started: its command, whether it is registered as a live session of the
 /// server, and the driver that reads its output and opens its channel.
@@ -23,6 +24,21 @@ pub(super) struct Launch {
     /// The permission table's inputs, read once for the launch: the child's flags (`env`) and
     /// the verdicts on its requests both come from them.
     pub(super) permissions: Permissions,
+}
+
+/// The first message of a session started for `request`, before the resume fallback: a plan
+/// request for a planning session, the brief for an execution session.
+pub(super) fn base_prompt(request: &LaunchRequest) -> String {
+    match request.claim.phase {
+        SessionPhase::Planning => {
+            "Create a concise implementation plan for this task. Do not modify files.".to_owned()
+        }
+        SessionPhase::Execution => request
+            .contract_document
+            .as_deref()
+            .map(|bytes| String::from_utf8_lossy(bytes).into_owned())
+            .unwrap_or_else(|| "Execute the approved task.".to_owned()),
+    }
 }
 
 impl CliProviderAdapter {
