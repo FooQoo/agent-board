@@ -4,6 +4,7 @@
 use std::path::Path;
 use std::str::FromStr;
 
+use super::order::ORDER_COLUMNS;
 use super::{Provider, RuntimeRunner, SchedulerStore};
 use crate::business::store::FileStore;
 use crate::domain::ProjectId;
@@ -29,12 +30,11 @@ impl SchedulerStore {
         })
     }
 
-    /// The board runs that were accepted but hold no session yet, in board order. A run that
-    /// ended, was stopped by a person, or waits for a retry is not listed.
+    /// The board runs that were accepted but hold no session yet, in the board's order now. A run
+    /// that ended, was stopped by a person, or waits for a retry is not listed.
     fn queued_board_runs(&self) -> Result<Vec<WorkId>, crate::system::store::RuntimeError> {
-        self.store.read(|connection| {
-            let mut statement = connection.prepare(
-                "SELECT w.id FROM work_items w
+        let sql = format!(
+            "SELECT {ORDER_COLUMNS} FROM work_items w
                  JOIN board_runs b ON b.work_id = w.id
                  JOIN scheduler_work sw ON sw.work_id = w.id
                  WHERE b.ended_at IS NULL AND b.stopped_at IS NULL
@@ -43,12 +43,10 @@ impl SchedulerStore {
                            AND sw.planning_authorized = 1))
                    AND sw.waiting_reason IS NULL
                    AND NOT EXISTS (SELECT 1 FROM scheduler_dispatches d
-                                   WHERE d.work_id = w.id AND d.state != 'released')
-                 ORDER BY w.rank, w.id",
-            )?;
-            let ids = statement.query_map([], |row| Ok(WorkId(row.get(0)?)))?;
-            Ok(ids.collect::<Result<Vec<_>, _>>()?)
-        })
+                                   WHERE d.work_id = w.id AND d.state != 'released')"
+        );
+        self.store
+            .read(|connection| self.in_board_order(connection, &sql, []))
     }
 }
 
@@ -514,6 +512,54 @@ mod tests {
             fx.store.attempt_agent(claim.attempt_id).unwrap().as_deref(),
             Some(other.as_str())
         );
+    }
+
+    #[test]
+    fn queued_runs_start_in_the_order_a_person_gives_their_cards_while_they_wait() {
+        let fx = Fixture::new();
+        let adapter = Fake::default();
+        let runner = RuntimeRunner::new(&fx.store, &fx.scheduler, &adapter);
+        let card = |title: &str| {
+            fx.files
+                .create_task(
+                    &fx.project,
+                    crate::domain::NewTask {
+                        title: title.into(),
+                        description:
+                            "---\nacceptance:\n  - id: AC-1\n    text: Works\n    done: false\n---\n\nx\n"
+                                .into(),
+                        assignee: crate::domain::Assignee::Ai,
+                        actor: crate::domain::Actor::Human,
+                        draft: None,
+                    },
+                    crate::clock::now(),
+                )
+                .unwrap()
+                .id
+        };
+        let (first, second) = (card("First"), card("Second"));
+        // The agent's one slot is taken, so both runs wait, queued in the cards' order.
+        let busy = fx.work(2, false, Some(first + 100));
+        let claim = runner.dispatch_work_now(busy, 10, &P).unwrap().unwrap();
+        let first_run = fx.work_for_card(0, first);
+        let second_run = fx.work_for_card(1, second);
+        assert_eq!(
+            fx.scheduler.queued_board_runs().unwrap(),
+            vec![first_run, second_run]
+        );
+
+        fx.files
+            .reorder_task(&fx.project, second, Some(first))
+            .unwrap();
+        assert_eq!(
+            fx.scheduler.queued_board_runs().unwrap(),
+            vec![second_run, first_run]
+        );
+        fx.scheduler
+            .confirm_stopped(&claim, StoppedOutcome::Verify)
+            .unwrap();
+        dispatch_queued(&fx.scheduler, &runner, 11, &P);
+        assert_eq!(fx.scheduler.queued_board_runs().unwrap(), vec![first_run]);
     }
 
     #[test]
