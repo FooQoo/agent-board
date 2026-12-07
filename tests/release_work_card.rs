@@ -1,4 +1,4 @@
-//! The release-work card that `version add` issues: its title and to-do, and the release version
+//! The release-work card that `version add` issues: its title, conditions and planned result, and the release version
 //! moving to the next listed version when the card reaches Done. Store, CLI and web paths.
 
 mod common;
@@ -7,7 +7,6 @@ use std::fs;
 use std::path::PathBuf;
 
 use board_core::business::store::FileStore;
-use board_core::business::store::frontmatter::AcceptanceItem;
 use board_core::business::store::history_language::HistoryLanguage;
 use board_core::domain::{Actor, Assignee, ChangeContext, Column, ProjectId};
 use chrono::{DateTime, TimeZone, Utc};
@@ -56,16 +55,6 @@ impl Fixture {
             .id
     }
 
-    /// Give the card a condition, which an AI card needs before it can enter Todo or Doing.
-    fn add_condition(&self, id: i64) {
-        let items = [AcceptanceItem {
-            id: "AC-1".into(),
-            text: "The release is published.".into(),
-            done: false,
-        }];
-        common::set_acceptance(&self.store, &self.project, id, &items, at(6));
-    }
-
     fn done(&self, id: i64) {
         self.store
             .move_work_task_for_user(&self.project, id, Column::Done, human("Released."), at(9))
@@ -91,10 +80,44 @@ fn ac1_the_card_is_a_release_work_card_in_english() {
     assert_eq!(task.title, "Release v1.8.0");
     assert_eq!(task.assignee, Assignee::Ai);
     assert_eq!(task.task_status, Column::Backlog);
-    assert!(task.body.contains("docs/release/v1.8.0.md"));
-    assert!(task.body.contains("docs/release/TEMPLATE.md"));
-    assert!(task.body.contains("publish the release"));
+    assert!(task.body.starts_with("Do the release work for v1.8.0."));
     assert!(task.body.contains("sends it to Todo"));
+    assert!(task.body.contains("release version moves"));
+    assert!(!task.body.contains("- [ ]"));
+    assert!(!task.acceptance_error);
+    let conditions: Vec<(&str, &str, bool)> = task
+        .acceptance
+        .iter()
+        .map(|c| (c.id.as_str(), c.text.as_str(), c.done))
+        .collect();
+    assert_eq!(
+        conditions,
+        [
+            (
+                "AC-1",
+                "The release notes in `docs/release/v1.8.0.md` are written from the template `docs/release/TEMPLATE.md`.",
+                false
+            ),
+            (
+                "AC-2",
+                "The release is published, and it is confirmed that it reached users.",
+                false
+            ),
+        ]
+    );
+    assert!(!task.result_plans_error);
+    assert_eq!(task.result_plans.len(), 1);
+    let plan = &task.result_plans[0].plan;
+    assert_eq!(plan.id, "RP-1");
+    assert_eq!(
+        plan.content,
+        "A report of the published release, with a link to it"
+    );
+    assert_eq!(
+        plan.condition,
+        "When the release is published and confirmed to have reached users"
+    );
+    assert!(plan.is_final);
 }
 
 #[test]
@@ -103,9 +126,37 @@ fn ac1_the_card_is_a_release_work_card_in_japanese() {
     f.store.add_version(&f.project, "v1.8.0", at(5)).unwrap();
     let task = f.store.task(&f.project, f.card("v1.8.0")).unwrap();
     assert_eq!(task.title, "v1.8.0 をリリースする");
-    assert!(task.body.contains("docs/release/v1.8.0.md"));
-    assert!(task.body.contains("リリースを公開し"));
+    assert!(task.body.starts_with("v1.8.0 のリリース作業をする。"));
     assert!(task.body.contains("Todo に送ってから"));
+    assert!(!task.body.contains("- [ ]"));
+    let texts: Vec<&str> = task.acceptance.iter().map(|c| c.text.as_str()).collect();
+    assert_eq!(
+        texts,
+        [
+            "`docs/release/v1.8.0.md` のリリースノートが、テンプレート `docs/release/TEMPLATE.md` をもとに書かれている。",
+            "リリースが公開され、利用者に届いたことが確かめられている。",
+        ]
+    );
+    assert_eq!(task.result_plans.len(), 1);
+    let plan = &task.result_plans[0].plan;
+    assert_eq!(
+        plan.content,
+        "公開したリリースの報告と、そのリリースへのリンク"
+    );
+    assert_eq!(
+        plan.condition,
+        "リリースを公開し、利用者に届いたことを確かめたとき"
+    );
+    assert!(plan.is_final);
+}
+
+#[test]
+fn ac1_a_quote_in_the_version_name_stays_in_the_conditions() {
+    let f = fixture(None);
+    f.store.add_version(&f.project, "v1'rc", at(5)).unwrap();
+    let task = f.store.task(&f.project, f.card("v1'rc")).unwrap();
+    assert!(!task.acceptance_error);
+    assert!(task.acceptance[0].text.contains("docs/release/v1'rc.md"));
 }
 
 #[test]
@@ -179,7 +230,6 @@ fn ac3_nothing_changes_for_another_release_version_another_lane_or_a_second_done
     assert!(!f.reasons(id).iter().any(|r| r.contains("Release version")));
     // The card moves to a lane other than Done.
     let other = f.card("v1.9.0");
-    f.add_condition(other);
     f.store
         .move_work_task_for_user(&f.project, other, Column::Todo, human("Send."), at(7))
         .unwrap();
@@ -206,7 +256,6 @@ fn ac3_only_the_first_completion_can_move_the_release_version() {
         .set_release_version(&f.project, Some("v1.8.0"), at(6))
         .unwrap();
     let id = f.card("v1.8.0");
-    f.add_condition(id);
     // 1. Done with no newer version: the release version stays.
     f.done(id);
     assert_eq!(f.release().as_deref(), Some("v1.8.0"));
