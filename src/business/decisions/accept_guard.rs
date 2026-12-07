@@ -63,4 +63,28 @@ impl FileStore {
         }
         Ok(())
     }
+
+    /// A note to a card (`target`) is the card's to take in, as with `message ack`: every
+    /// session but the card's agent is refused before anything is written. A note whose card
+    /// was deleted has no agent left to keep it for.
+    pub(super) fn ensure_note_session_may_write(
+        &self,
+        project: &ProjectId,
+        project_dir: &Path,
+        target: Option<i64>,
+    ) -> Result<(), CliError> {
+        let Some(target) = target else {
+            return Ok(());
+        };
+        let shared = self.shared_dir();
+        match reader::read_task_strict(shared, project, target) {
+            Ok(task) => crate::business::store::ops::assignment::ensure_session_may_write(
+                shared,
+                project_dir,
+                &task,
+            ),
+            Err(CliError::TaskNotFound { .. }) => Ok(()),
+            Err(error) => Err(error),
+        }
+    }
 }
