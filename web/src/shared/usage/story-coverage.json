@@ -1,0 +1,131 @@
+{
+  "schemaVersion": 1,
+  "owner": "U6",
+  "files": [
+    {
+      "file": "shared/usage/TaskUsage.tsx",
+      "exports": [
+        {
+          "name": "TaskUsageView",
+          "stories": [
+            {
+              "id": "shared-usage-sections--recorded-with-cost",
+              "states": ["total", "token split", "cost", "per-run disclosure"],
+              "interaction": true
+            },
+            {
+              "id": "shared-usage-sections--tokens-only",
+              "states": ["no cost reported", "one run"],
+              "interaction": false
+            },
+            {
+              "id": "shared-usage-sections--partly-recorded",
+              "states": ["run not recorded", "unrecorded note"],
+              "interaction": true
+            },
+            {
+              "id": "shared-usage-sections--not-recorded",
+              "states": ["all runs not recorded"],
+              "interaction": false
+            },
+            {
+              "id": "shared-usage-sections--never-ran",
+              "states": ["never ran", "nothing drawn"],
+              "interaction": true
+            },
+            {
+              "id": "shared-usage-sections--load-failed",
+              "states": ["load failure", "retry"],
+              "interaction": true
+            },
+            {
+              "id": "shared-usage-sections--phone-recorded-japanese-dark",
+              "states": ["phone", "Japanese", "dark theme", "run not recorded"],
+              "interaction": false
+            },
+            {
+              "id": "shared-usage-sections--recorded-japanese-light",
+              "states": ["Japanese", "light theme"],
+              "interaction": false
+            }
+          ]
+        },
+        {
+          "name": "TaskUsageSection",
+          "stories": [
+            {
+              "id": "shared-usage-sections--task-section-reads",
+              "states": ["reads the usage of the card", "cost"],
+              "interaction": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "shared/usage/EpicUsage.tsx",
+      "exports": [
+        {
+          "name": "EpicUsageView",
+          "stories": [
+            {
+              "id": "shared-usage-sections--epic-split",
+              "states": ["total", "cards", "epic run", "two currencies"],
+              "interaction": true
+            },
+            {
+              "id": "shared-usage-sections--epic-split-phone-japanese-dark",
+              "states": ["phone", "Japanese", "dark theme"],
+              "interaction": false
+            }
+          ]
+        },
+        {
+          "name": "EpicUsageSection",
+          "stories": [
+            {
+              "id": "shared-usage-sections--epic-section-reads",
+              "states": ["reads the usage of the epic"],
+              "interaction": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "shared/usage/UsageTotal.tsx",
+      "exports": [
+        {
+          "name": "UsageTotal",
+          "stories": [
+            {
+              "id": "shared-usage-sections--recorded-with-cost",
+              "states": ["label", "headline", "split"],
+              "interaction": true
+            },
+            {
+              "id": "shared-usage-sections--partly-recorded",
+              "states": ["unrecorded note"],
+              "interaction": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "shared/usage/UsageRetry.tsx",
+      "exports": [
+        {
+          "name": "UsageRetry",
+          "stories": [
+            {
+              "id": "shared-usage-sections--load-failed",
+              "states": ["message", "retry button"],
+              "interaction": true
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

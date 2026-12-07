@@ -59,6 +59,8 @@ agboard --project "My project" snapshot --json
 
 `--assignee` names the owner. `--actor` names who makes the change and controls permissions: use `human` for a person and `ai` for an agent. `snapshot` returns the complete board and history, including epics and any file problems.
 
+`ls --json` gives every task a `usage` field: the tokens and the provider-reported cost of all its runs, or `null` when no run recorded any. `show` prints a **Usage** section for a card that has run, with the total and one line per run (`not recorded` for a run that reported nothing), and `show --json` adds `usage` and `usageByRun` (`[{run, workId, startedAt, endedAt, usage}]`, in the order of the run log). A cost appears only when the provider reported one; the board never estimates it, and a run that reported nothing is not counted as zero. When the board's database cannot be read, the usage is `null` and the commands still succeed. See [Web API](../../dev/reference/web-api.md) for the usage object.
+
 `add` and `edit` can set the epic (`--epic`) and the planned version (`--planned-version`) together with the title and the text. The change is saved at once or not at all: a wrong epic or version leaves the board as it was. The commands that change a task (`add`, `edit`, `rm`, `state`, `epic send`) follow the same rules as the same operation on the board.
 
 ## Report work

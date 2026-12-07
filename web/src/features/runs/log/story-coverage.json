@@ -105,7 +105,14 @@
             },
             {
               "id": "task-runlog-runlogview--multi-run-history",
-              "states": ["three runs", "separators", "resumed runs", "failed run"],
+              "states": [
+                "three runs",
+                "separators",
+                "resumed runs",
+                "failed run",
+                "usage with cost",
+                "not recorded"
+              ],
               "interaction": true
             },
             {
@@ -606,7 +613,7 @@
           "stories": [
             {
               "id": "task-runlog-runlogview--multi-run-history",
-              "states": ["separator", "resumed", "failed", "finished"],
+              "states": ["separator", "resumed", "failed", "finished", "usage", "not recorded"],
               "interaction": true
             },
             {

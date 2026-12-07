@@ -77,6 +77,9 @@ pub struct RunBoundary {
     pub resumed: bool,
     /// The user stopped the run.
     pub stopped: bool,
+    /// What the run used (see `system::runs::usage::view`), absent when no attempt recorded it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub usage: Option<serde_json::Value>,
 }
 
 /// One event of the conversation. Only the fields of its `kind` are present.

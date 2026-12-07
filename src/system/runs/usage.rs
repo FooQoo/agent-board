@@ -137,6 +137,19 @@ impl UsageTotal {
             }
         }
     }
+
+    /// Add another total, as the usage of several runs or cards is added up.
+    pub fn merge(&mut self, other: &UsageTotal) {
+        self.tokens.add(&other.tokens);
+        self.recorded += other.recorded;
+        self.unrecorded += other.unrecorded;
+        for cost in &other.costs {
+            match self.costs.iter_mut().find(|c| c.currency == cost.currency) {
+                Some(sum) => sum.amount += cost.amount,
+                None => self.costs.push(cost.clone()),
+            }
+        }
+    }
 }
 
 /// The usage of one attempt of an owner's runs.
@@ -161,6 +174,10 @@ pub fn total(attempts: &[AttemptUsage]) -> UsageTotal {
 }
 
 mod store;
+pub mod view;
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod view_tests;

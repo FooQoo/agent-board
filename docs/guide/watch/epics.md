@@ -88,6 +88,10 @@ The epic editor shows the outline on the left, the name and the "Epic details (M
 - While a person has an epic in draft, `agboard epic edit` refuses changes to its details and task order with `epic_is_draft`. Attachments and a task's membership in the epic still change.
 - If a draft is left behind, choose **Finalize** in the epic's details to release it.
 
+## Epic usage {#epic-usage}
+
+The **Epic** tab of a card and the **Progress** panel of the epic editor show how many tokens the epic used, and the cost when the provider reported one. **Total** is split into **Cards**, with the number of cards, and **Epic run**, the run of the epic itself. Nothing is shown until something has been recorded. **Not recorded** and the cost rules are the same as for a card (see [Read the usage](./board#read-the-usage)); a cost is never estimated.
+
 ## Run an epic {#run-in-order}
 
 One epic is one session. The session works through the epic's cards, and the run belongs to the epic, not to a card. The agent gets the plan (the cards, their acceptance conditions, their planned results, and their order) and where the run stands, and chooses how to work: it may do the cards itself or hand some to subagents. The whole epic is worked on one branch. The agent pushes the branch and merges the latest main into it at each checkpoint, when a card's acceptance conditions are checked or a result is registered, and opens a pull request only when a planned result says so. You start the run from the **Run epic** button of any of the epic's cards (see the next section). There is no confirmation: the press is your go-ahead.

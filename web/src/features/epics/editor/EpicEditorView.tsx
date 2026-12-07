@@ -10,6 +10,7 @@ import { EditorShell } from '../../../shared/ui/editor/EditorShell';
 import { EditorStatus, type EditorStatusLine } from '../../../shared/ui/editor/EditorStatus';
 import { StateChip } from '../../../shared/ui/editor/StateChip';
 import { CollapsibleSection } from '../../../shared/ui/editor/CollapsibleSection';
+import { EpicUsageSection } from '../../../shared/usage/EpicUsage';
 import { EpicProgressList, type ProgressTaskRenderer } from './EpicProgressList';
 import { EpicColorPicker } from './EpicColorPicker';
 import { ListOrderedIcon, TagIcon } from 'lucide-react';
@@ -28,11 +29,14 @@ export function EpicEditorView({
   state,
   renderTask,
   renderPlan,
+  projectId = '',
 }: {
   epic: Epic;
   state: EpicEditorState;
   renderTask: ProgressTaskRenderer;
   renderPlan?: RenderPlanField;
+  /** The epic's project; its usage is read only with it. */
+  projectId?: string;
 }) {
   const { t, i18n } = useTranslation();
   // The planned versions fold, like the progress and the images, so they leave the column its height.
@@ -180,6 +184,13 @@ export function EpicEditorView({
                 />
               }
             >
+              {projectId !== '' && (
+                <EpicUsageSection
+                  projectId={projectId}
+                  epicId={epic.id}
+                  active={panel === 'progress'}
+                />
+              )}
               <EpicProgressList
                 waves={waveRows}
                 unlisted={unlisted}

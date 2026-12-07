@@ -31,6 +31,13 @@ export const worker = setupWorker(
       modeReason: null,
     }),
   ),
+  // The usage of a card and of an epic: none has run.
+  http.get('/api/projects/:projectId/tasks/:taskId/usage', () =>
+    HttpResponse.json({ usage: null, runs: [] }),
+  ),
+  http.get('/api/projects/:projectId/epics/:epicId/usage', () =>
+    HttpResponse.json({ total: null, cards: null, run: null, cardCount: 0 }),
+  ),
   http.get('/api/projects/:projectId/agents', () => HttpResponse.json({ agents: [] })),
   // A card's detail asks whether a run is queued; no card has run.
   http.get('/api/projects/:projectId/tasks/:taskId/run', () =>

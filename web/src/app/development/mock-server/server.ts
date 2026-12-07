@@ -1,6 +1,7 @@
 import type { Task } from '../../../shared/model/types.ts';
 import type { Change, ChangedEvent } from '../../../shared/data/api/contracts.ts';
 import { acceptanceRoutes } from './acceptance.ts';
+import { usageRoutes } from './usage.ts';
 import { versionRoutes } from './versions.ts';
 import { SAMPLE_IMAGE, sampleBoards, sampleProjects, type MockBoard } from './boards.ts';
 import { completedTasks } from './completion.ts';
@@ -151,6 +152,7 @@ export function createMockServer(options: MockServerOptions): MockServer {
     versionRoutes,
     reorderRoutes,
     readRoutes,
+    usageRoutes,
     docsRoutes,
     lifecycleRoutes,
   ];

@@ -1,3 +1,5 @@
+import type { Usage } from '../../../shared/usage/types';
+
 /** The provider-neutral events of a run's log, as `GET …/run/log` sends them. */
 export type LogKind = 'assistant_text' | 'tool_call' | 'tool_result' | 'status' | 'user_note';
 export type LogStatus =
@@ -22,6 +24,8 @@ export interface RunBoundary {
   resumed: boolean;
   /** The user stopped the run. */
   stopped: boolean;
+  /** What the provider reported for the run; absent when nothing was recorded. */
+  usage?: Usage;
 }
 
 export interface LogEvent {
@@ -59,6 +63,8 @@ export interface LogEvent {
 export interface RunLogEnd {
   exitCode: number | null;
   endedAt: number | null;
+  /** The usage of the run that was live, when the provider reported one. */
+  usage?: Usage;
 }
 
 export interface RunLogState {

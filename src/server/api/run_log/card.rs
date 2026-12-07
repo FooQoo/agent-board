@@ -26,7 +26,14 @@ fn time(seconds: i64) -> Option<String> {
     DateTime::from_timestamp(seconds, 0).map(|at| at.to_rfc3339_opts(SecondsFormat::Secs, true))
 }
 
-fn boundary_event(run: &CardRun) -> LogEvent {
+/// The usage of one run as the log shows it; absent when nothing was recorded or it cannot be read.
+pub(super) fn run_usage(store: &RuntimeStore, work_id: i64) -> Option<serde_json::Value> {
+    let total = store.work_usage(work_id).ok()?;
+    let json = crate::system::runs::usage::view::usage_json(&total);
+    (!json.is_null()).then_some(json)
+}
+
+fn boundary_event(store: &RuntimeStore, run: &CardRun) -> LogEvent {
     let mut event = LogEvent::new(LogKind::Status, time(run.started_at).as_deref());
     event.seq = base_of(run.work_id);
     event.status = Some(LogStatus::RunBoundary);
@@ -38,6 +45,7 @@ fn boundary_event(run: &CardRun) -> LogEvent {
         exit_code: run.exit_code,
         resumed: run.resumed,
         stopped: run.stopped,
+        usage: run_usage(store, run.work_id),
     });
     event
 }
@@ -51,7 +59,7 @@ fn read_run(
     ring: &mut Ring,
 ) -> Follower {
     let base = base_of(run.work_id);
-    let boundary = boundary_event(run);
+    let boundary = boundary_event(&ctx.store, run);
     if wanted(&boundary) {
         ring.push(boundary);
     }
@@ -218,7 +226,10 @@ pub(super) fn follow_card(ctx: &Ctx, after: Option<u64>, tx: &Out) {
             return;
         }
     }
-    let end = serde_json::json!({ "exitCode": run.exit_code, "endedAt": run.ended_at });
+    let mut end = serde_json::json!({ "exitCode": run.exit_code, "endedAt": run.ended_at });
+    if let Some(usage) = run_usage(&ctx.store, run.work_id) {
+        end["usage"] = usage;
+    }
     send(tx, "end", None, &end);
 }
 

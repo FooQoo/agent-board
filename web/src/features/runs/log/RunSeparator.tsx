@@ -1,6 +1,7 @@
 import { PlayIcon, RotateCcwIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { formatDateTime, formatTime } from '../../../shared/lib/time/formatTime';
+import { useUsageText } from '../../../shared/usage/useUsageText';
 import type { LogEvent } from './runLogModel';
 
 /** The start of a run as a person reads it: the time, with the day when it is not today. */
@@ -22,6 +23,7 @@ function startedAt(ts: string | undefined): string | null {
  */
 export function RunSeparator({ event, running }: { event: LogEvent; running: boolean }) {
   const { t } = useTranslation();
+  const usageText = useUsageText();
   const boundary = event.boundary;
   if (!boundary) return null;
   const outcome = (() => {
@@ -37,6 +39,8 @@ export function RunSeparator({ event, running }: { event: LogEvent; running: boo
     boundary.resumed ? t('runLog.runResumed') : null,
     startedAt(boundary.startedAt ?? event.ts),
     outcome,
+    // A run that is going shows its usage once there is some; one that ended says when there is none.
+    boundary.usage ? usageText.headline(boundary.usage) : running ? null : t('usage.notRecorded'),
   ].filter((part): part is string => part !== null);
   const failed = !running && !boundary.stopped && (boundary.exitCode ?? 0) !== 0;
   return (

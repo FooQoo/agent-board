@@ -26,7 +26,7 @@ const OVERSCAN = 8;
 
 /**
  * The rows with the newest run's separator told how that run stands: going, or ended with what the
- * end frame says. Only that one row is replaced; every other row keeps its identity.
+ * end frame says (its exit code and its usage). Only that one row is replaced; every other row keeps its identity.
  */
 function withCurrentRun(rows: ChatRow[], live: boolean, end: RunLogEnd | null): ChatRow[] {
   let at = rows.length - 1;
@@ -36,8 +36,22 @@ function withCurrentRun(rows: ChatRow[], live: boolean, end: RunLogEnd | null): 
   const boundary = row.event.boundary;
   let next: ChatRow = row;
   if (live) next = { ...row, running: true };
-  else if (end && end.exitCode !== null && boundary.exitCode === undefined) {
-    next = { ...row, event: { ...row.event, boundary: { ...boundary, exitCode: end.exitCode } } };
+  else if (end) {
+    // The end frame carries the exit code and the usage of the run that was live.
+    const exitCode = end.exitCode !== null && boundary.exitCode === undefined ? end.exitCode : null;
+    const usage = end.usage && !boundary.usage ? end.usage : null;
+    if (exitCode !== null || usage !== null)
+      next = {
+        ...row,
+        event: {
+          ...row.event,
+          boundary: {
+            ...boundary,
+            ...(exitCode !== null && { exitCode }),
+            ...(usage !== null && { usage }),
+          },
+        },
+      };
   }
   return next === row ? rows : rows.map((each, index) => (index === at ? next : each));
 }
