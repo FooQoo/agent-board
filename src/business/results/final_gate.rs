@@ -243,7 +243,9 @@ impl FileStore {
     /// Link the question just filed for the held final result of card `id`, which was filed
     /// outside the lock. When a concurrent attempt linked its own question first, or the held
     /// result went meanwhile, the question just filed is moot and is withdrawn, so the card
-    /// does not wait for an answer that changes nothing.
+    /// does not wait for an answer that changes nothing. With no held result left, the agent is
+    /// still told the question it filed: its wait ends as withdrawn, and the agent reads the card
+    /// again before it records the result again.
     fn link_gate_question(
         &self,
         project: &ProjectId,
@@ -271,10 +273,7 @@ impl FileStore {
                 if let Err(error) = self.withdraw_message(project, question, Actor::Ai, now) {
                     eprintln!("final result gate: {question} of card #{id} stays open: {error}");
                 }
-                match other {
-                    Some(other) => Ok(held(id, &other, unmet)),
-                    None => Err(CliError::TaskNotFound { id }),
-                }
+                Ok(held(id, other.as_deref().unwrap_or(question), unmet))
             }
         }
     }
@@ -410,9 +409,11 @@ mod link_tests {
             save_task(shared, &project_dir, &task).unwrap();
         }
 
-        let linked = store.link_gate_question(&project, id, &late, Vec::new(), now);
+        let linked = store
+            .link_gate_question(&project, id, &late, Vec::new(), now)
+            .unwrap();
         assert!(
-            matches!(linked, Err(CliError::TaskNotFound { .. })),
+            matches!(&linked, CliError::FinalResultHeld { question_id, .. } if *question_id == late),
             "{linked:?}"
         );
         let question = store.question(&project, &late).unwrap();

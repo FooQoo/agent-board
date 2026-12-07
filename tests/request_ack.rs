@@ -221,3 +221,39 @@ fn only_the_cards_agent_accepts_a_note_to_the_card() {
     let secret = connect_default_agent(home, "Demo");
     assert_eq!(accept(&secret), (0, None));
 }
+
+#[test]
+fn a_note_whose_card_was_deleted_can_still_be_accepted() {
+    let home = tempfile::tempdir().unwrap();
+    let home = home.path();
+    demo_project(home);
+    let id = send(home, &["--task", "1", "--text", "Use the new API."])["request"]["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let s = store(home);
+    let project = s.project_by_name("Demo").unwrap().id;
+    s.delete_task(
+        &project,
+        1,
+        board_core::business::tasks::DeleteScope::Confirmed,
+    )
+    .unwrap();
+
+    let secret = connect_default_agent(home, "Demo");
+    let (code, _, err) = run_cli_with_connection(
+        home,
+        &secret,
+        &[
+            "--json",
+            "--project",
+            "Demo",
+            "message",
+            "accept",
+            &id,
+            "--actor",
+            "ai",
+        ],
+    );
+    assert_eq!(code, 0, "{err}");
+}
