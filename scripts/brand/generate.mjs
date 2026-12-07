@@ -40,6 +40,7 @@ const FILES = [
   ['plugin/skills/remote/SKILL.md', 'plugins/@@plugin@@/skills/remote/SKILL.md'],
   ['plugin/skills/orchestrate/SKILL.md', 'plugins/@@plugin@@/skills/orchestrate/SKILL.md'],
   ['plugin/skills/return/SKILL.md', 'plugins/@@plugin@@/skills/return/SKILL.md'],
+  ['plugin/skills/current-spec/SKILL.md', 'plugins/@@plugin@@/skills/current-spec/SKILL.md'],
   ['claude-marketplace.json', '.claude-plugin/marketplace.json'],
   ['codex-marketplace.json', '.agents/plugins/marketplace.json'],
   ['docs-repo.ts', 'docs/.vitepress/repo.ts'],

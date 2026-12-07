@@ -263,6 +263,11 @@ impl CliError {
                 "Choose a folder bound to project {project} (see \"agboard project ls\"), or bind it with \"agboard project bind\"."
             ),
             CliError::SpecGitFailed { reason } => reason.clone(),
+            CliError::SpecPathExcluded { .. } => "Files that hold secrets, dependencies, generated output, binaries, or more than 1 MiB are never read. Name a source file, test, or document instead.".to_string(),
+            CliError::SpecPathNotFound { .. } => "Only files committed at the commit can be read; uncommitted and untracked files are not. Check the path with git ls-tree, or give another commit with --commit.".to_string(),
+            CliError::SpecLinesOutOfRange { .. } => "Give lines inside the file, as FILE:START-END with 1 <= START <= END <= the number of lines, or leave the range out to read the whole file.".to_string(),
+            CliError::SpecReadTooLarge { .. } => "Narrow the targets: name fewer files or folders, or give line ranges with FILE:START-END. One read is at most 100 files and 1 MiB.".to_string(),
+            CliError::SpecDraftInvalid { reason } => reason.clone(),
         }
     }
 }

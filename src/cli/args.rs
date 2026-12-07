@@ -137,7 +137,7 @@ pub enum Command {
     Version(VersionArgs),
     /// Generate the release document of a version in docs/release/
     Release(ReleaseArgs),
-    /// Show what a current-spec job would cover, before any code is read
+    /// Preview, read, and check the material of a current-spec job
     Spec(SpecArgs),
 }
 

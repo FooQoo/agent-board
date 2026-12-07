@@ -24,7 +24,7 @@ Use the browser to review and edit work, and `agboard` for agent updates and pro
 | Deliver a result to the requester | `result add`, `result return`, `result ls` |
 | Group and order tasks | `epic`, `progress` |
 | Manage projects and folders | `project`, `workspace` |
-| See what a current spec would cover before any code is read | `spec scope` |
+| See what a current spec would cover before any code is read, read files at the commit, and check a draft's evidence | `spec scope`, `spec read`, `spec check` |
 | Open the board in the browser | `open` |
 | Get the phone address and passcode, or see the remote access settings | `show remote` |
 | Save the remote access settings (ngrok or Tailscale, domain, token) | `setup remote` |
@@ -439,6 +439,79 @@ The folder rules look at the folders of a path, not at the file name. An entry t
 The text output shows the project, the feature (ID, title, and whether it came from the catalog or was named by hand), the catalog path, the entries and warnings, the repository root, the commit, the uncommitted-change note, the destination (and whether it will be overwritten), the number of included files, and the number of excluded files for each reason with a few example paths. With `--json`, the output also lists every included file (`path`, `size`) and every excluded file (`path`, `reason`).
 
 Failures use these codes: `spec_feature_invalid`, `spec_entry_required`, `spec_entry_not_found`, `spec_commit_not_found`, `spec_not_a_repository`, `spec_folder_not_bound`, `spec_git_failed`, and `project_has_no_folder`. See [Errors](../../dev/reference/errors).
+
+## Read files at the commit {#spec-read}
+
+`spec read` prints files, folders, or lines as they are in one commit, so that a job that writes the current spec of a feature reads only what the [scope](#spec-scope) rules include. It is read-only. The content comes from the git objects of the commit, never from the working tree: an uncommitted edit is not shown, and a file that exists only in the working tree is not found.
+
+```sh
+agboard --project "My project" spec read src/auth/login.rs:10-40
+agboard --project "My project" spec read src/auth tests/auth.rs --commit v1.2.0
+agboard --project "My project" spec read src/auth/login.rs --json
+```
+
+| Argument or option | Meaning |
+| --- | --- |
+| `TARGET` | One or more targets, required: a repository-relative file, a folder, `FILE:LINE`, or `FILE:START-END` (1-based, inclusive). |
+| `--commit REV` | The commit, tag, or branch to read. The default is `HEAD`. The output names the full and the short commit id. |
+| `--folder PATH` | Which bound folder's repository to read, as in `spec scope`. |
+
+Rules:
+
+- Every file must be tracked at the commit and included by the scope rules. A file the rules exclude fails with `spec_path_excluded`, naming the path and the reason; a file or folder that is not tracked at the commit fails with `spec_path_not_found`.
+- A folder expands to its included files in path order. Excluded files under it are skipped and counted, and a folder whose files are all excluded fails with `spec_path_excluded`.
+- A line range needs `1 <= START <= END`. A range past the end of the file fails with `spec_lines_out_of_range`, which says how many lines the file has. A range on a folder is not found.
+- One read prints at most 100 files and 1 MiB of content. Beyond that it fails with `spec_read_too_large`: narrow the targets or give line ranges.
+- Content is decoded as UTF-8, with replacement characters for invalid bytes, and line breaks are shown as `\n`. Control characters other than the line break and the tab are shown escaped (`\u{1b}`), so repository content cannot send terminal escape sequences.
+
+The text output starts with `Commit: SHA (SHORT, from REQUESTED)`. Each file then has a header `==> PATH (lines A-B of N)` followed by its lines, each as a right-aligned line number and the text. When a folder skipped excluded files, the last line is `Skipped excluded files: N`. With `--json`, the output is `commit` (`sha`, `shortSha`, `requested`), `files` (each with `path`, `startLine`, `endLine`, `totalLines`, and `content`, the lines joined with `\n`), and `skippedExcluded`. An empty file has `startLine` and `endLine` of 0.
+
+Failures use these codes: `spec_path_excluded`, `spec_path_not_found`, `spec_lines_out_of_range`, `spec_read_too_large`, `spec_commit_not_found`, `spec_not_a_repository`, `spec_folder_not_bound`, `spec_git_failed`, and `invalid_value` for a malformed target. See [Errors](../../dev/reference/errors).
+
+## Check a current-spec draft {#spec-check}
+
+`spec check` verifies the evidence of a Markdown draft of a feature's current spec against one commit. It reads the draft and the commit's git objects only, never the working tree, and writes nothing.
+
+```sh
+agboard --project "My project" spec check draft.md
+agboard --project "My project" spec check draft.md --commit v1.2.0 --json
+cat draft.md | agboard --project "My project" spec check -
+```
+
+| Argument or option | Meaning |
+| --- | --- |
+| `DRAFT` | The path of a local Markdown file, or `-` for standard input. Up to 2 MiB of UTF-8 text; otherwise the command fails with `spec_draft_invalid`. |
+| `--commit REV` | The commit to check against. Without it, the draft's front matter `source_commit` is used. With neither, the command fails with `spec_draft_invalid`. |
+| `--folder PATH` | Which bound folder's repository to read, as in `spec scope`. |
+
+The draft has the front matter of a feature `SPEC.md` (`id`, `kind: feature`, `title`, `summary`, `code_refs`) plus `source_commit: SHA`. When `--commit` and `source_commit` name different commits, `--commit` wins and the report carries a note.
+
+### Items, tags, and references
+
+Outside fenced code blocks and HTML comments, the body is split into items: each list item (`-`, `*`, `+`, `1.`, or `1)`, with its indented continuation lines; a nested list item is its own item) and each paragraph. Headings are not items, and neither is a paragraph that only holds images. Items under a heading named `関連情報`, `Related`, or `Related information` are skipped, until the next heading of the same or a higher level.
+
+Each item carries exactly one status tag in square brackets, anywhere in the item and outside inline code:
+
+| Tag | Japanese alias | Meaning |
+| --- | --- | --- |
+| `[confirmed]` | `[確認済み]` | The code or a test shows it. |
+| `[unverified]` | `[未確認]` | Not confirmed from the code. Needs no reference. |
+| `[conflict]` | `[矛盾]` | The code differs from the existing spec. |
+| `[test-read]` | `[テスト未実行]` | A test states it, but the test was not run. |
+| `[test-passed]` | `[テスト成功]` | A test states it and the test passed. |
+| `[test-failed]` | `[テスト失敗]` | A test states it and the test failed. |
+
+A reference is an inline code span (single backticks) whose whole content is `PATH:START` or `PATH:START-END`, optionally followed by `#SYMBOL`. Any other inline code is ordinary code and ignored. A reference is broken when the file is not tracked at the commit or is excluded by the scope rules (`not_in_scope`), when lines do not satisfy `1 <= START <= END <= the file's line count` (`bad_lines`), or when the symbol does not occur as text in those lines (`symbol_not_found`).
+
+An item has a problem when it has no tag (`unmarked`), more than one tag (`several_statuses`), or a tag other than `[unverified]` and no reference (`no_evidence`).
+
+### Report
+
+The command exits 0 whether or not it found problems; `ok` says which. The text report shows `Draft`, `Commit`, a note when there is one, the counts of statements (by tag) and references, the items that conflict with the existing spec, are unverified, have tests that were read but not run, or have failed tests (each with its line and the first 80 characters, tags removed; empty sections are left out), the problems (`- L12 bad_lines: ...`), and `Result: OK` or `Result: N problem(s) found`. Control characters are escaped as in `spec read`.
+
+With `--json`, the output has `ok`, `draft` (the path, or `stdin`), `commit` (`sha`, `shortSha`), `note` when present, `counts` (`statements`, `confirmed`, `unverified`, `conflict`, `testRead`, `testPassed`, `testFailed`, `references`, `brokenReferences`), `statements` (each with `line`, `status`, `text`, and `references` with `text`, `path`, `start`, `end`, `symbol`, and `problem`), and `problems` (`line`, `kind`, `detail`). Lines count from the first line of the draft file, front matter included. `status` is null for an item with no tag or several, and the counts by tag include only items with exactly one tag.
+
+Failures use these codes: `spec_draft_invalid`, `spec_commit_not_found`, `spec_not_a_repository`, `spec_folder_not_bound`, and `spec_git_failed`. See [Errors](../../dev/reference/errors).
 
 ## Projects
 

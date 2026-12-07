@@ -204,6 +204,21 @@ impl CliError {
                 format!("{folder} is not a bound folder of the project.")
             }
             CliError::SpecGitFailed { .. } => "git could not finish.".to_string(),
+            CliError::SpecPathExcluded { path, reason } => {
+                format!("{path} is excluded from the scope ({reason}).")
+            }
+            CliError::SpecPathNotFound { path, commit } => {
+                format!("{path} is not tracked at commit {commit}.")
+            }
+            CliError::SpecLinesOutOfRange {
+                path,
+                requested,
+                lines,
+            } => format!("{path} has {lines} lines; lines {requested} are out of range."),
+            CliError::SpecReadTooLarge { detail } => {
+                format!("too much to read at once: {detail}.")
+            }
+            CliError::SpecDraftInvalid { .. } => "the draft cannot be checked.".to_string(),
         }
     }
 }

@@ -100,6 +100,11 @@ impl CliError {
             CliError::SpecNotARepository { .. } => "spec_not_a_repository",
             CliError::SpecFolderNotBound { .. } => "spec_folder_not_bound",
             CliError::SpecGitFailed { .. } => "spec_git_failed",
+            CliError::SpecPathExcluded { .. } => "spec_path_excluded",
+            CliError::SpecPathNotFound { .. } => "spec_path_not_found",
+            CliError::SpecLinesOutOfRange { .. } => "spec_lines_out_of_range",
+            CliError::SpecReadTooLarge { .. } => "spec_read_too_large",
+            CliError::SpecDraftInvalid { .. } => "spec_draft_invalid",
             CliError::RequestInvalid { .. } => "invalid_request",
             CliError::RecordNotFound { .. } => "not_found",
             CliError::Refused { .. } => "conflict",
@@ -122,7 +127,8 @@ impl CliError {
             | CliError::InvalidValue { .. }
             | CliError::ContentLanguageMismatch { .. }
             | CliError::SpecFeatureInvalid { .. }
-            | CliError::SpecEntryRequired { .. } => 2,
+            | CliError::SpecEntryRequired { .. }
+            | CliError::SpecDraftInvalid { .. } => 2,
             CliError::NoteTargetClosed { .. } => 2,
             CliError::InvalidDomain => 2,
             CliError::InvalidStateForAssignee => 2,

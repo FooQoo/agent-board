@@ -33,7 +33,7 @@ impl From<GitFailure> for CliError {
 }
 
 fn run(dir: &Path, args: &[&str], timeout: Duration) -> Result<Vec<u8>, GitFailure> {
-    let command = args.last().copied().unwrap_or_default();
+    let command = args.first().copied().unwrap_or_default();
     let mut child = Command::new("git")
         .arg("-C")
         .arg(dir)
@@ -108,6 +108,12 @@ pub(super) fn resolve_commit(root: &Path, rev: &str) -> Result<Option<String>, G
         Err(GitFailure::Refused(_)) => Ok(None),
         Err(broken) => Err(broken),
     }
+}
+
+/// The content of the file `path` at the commit `sha`, from `git cat-file blob`.
+pub(super) fn blob(root: &Path, sha: &str, path: &str) -> Result<Vec<u8>, GitFailure> {
+    let object = format!("{sha}:{path}");
+    run(root, &["cat-file", "blob", &object], QUICK)
 }
 
 /// The number of paths `git status` reports as changed or untracked.

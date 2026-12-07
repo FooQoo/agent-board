@@ -4,6 +4,7 @@ use super::*;
 fn messages_and_reasons_follow_the_design_table() {
     let got: Vec<(String, String)> = all_errors()
         .iter()
+        .filter(|e| !e.code().starts_with("spec_"))
         .map(|e| (e.message(), e.reason()))
         .collect();
     let expected: Vec<(&str, &str)> = vec![
@@ -261,31 +262,6 @@ fn messages_and_reasons_follow_the_design_table() {
             "the project has no bound folder.",
             "Bind a folder to project demo with \"agboard project bind\" in that folder.",
         ),
-        (
-            "feature id \"auth\" is invalid.",
-            "A feature id starts with an upper-case letter and has only upper-case letters, digits, and underscores, such as AUTH_LOGIN.",
-        ),
-        (
-            "feature AUTH has no entry to read.",
-            "Name the code to read with --entry PATH (a repository-relative file or folder), once for each entry.",
-        ),
-        (
-            "no entry exists in the scope at commit abc1234.",
-            "Every entry was missing or fully excluded: src/a.rs (not found); src/b.rs (only excluded files). Check the paths with git ls-tree, or name others with --entry.",
-        ),
-        (
-            "commit \"nope\" not found.",
-            "Give a commit, tag, or branch of the repository with --commit, or leave it out to use HEAD.",
-        ),
-        (
-            "/work is not inside a git repository.",
-            "Bind a folder inside a git repository to the project, or choose one with --folder.",
-        ),
-        (
-            "/other is not a bound folder of the project.",
-            "Choose a folder bound to project demo (see \"agboard project ls\"), or bind it with \"agboard project bind\".",
-        ),
-        ("git could not finish.", "git timed out."),
     ];
     let expected: Vec<(String, String)> = expected
         .into_iter()

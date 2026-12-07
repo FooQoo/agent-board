@@ -25,6 +25,7 @@ use Cover::{NoRule, Rules};
 const READ_ONLY: Cover = NoRule("read-only");
 const SETS_UP: Cover = NoRule("a person sets up providers; nothing to forget");
 const PLANS_EPICS: Cover = NoRule("a person plans epics; nothing to forget");
+const PROJECT_ADMIN: Cover = NoRule("project administration by a person");
 const OWN_CHAT: Cover = NoRule("the user's own chat; the board checks it and the user decides");
 
 /// Commands as the path of subcommands (`message ask`). A command with
@@ -108,17 +109,11 @@ pub const COMMANDS: &[(&str, Cover)] = &[
     ("orchestrate send", OWN_CHAT),
     ("orchestrate stop", OWN_CHAT),
     ("orchestrate status", READ_ONLY),
-    ("project bind", NoRule("project administration by a person")),
-    (
-        "project create",
-        NoRule("project administration by a person"),
-    ),
+    ("project bind", PROJECT_ADMIN),
+    ("project create", PROJECT_ADMIN),
     ("project ls", READ_ONLY),
-    (
-        "project rename",
-        NoRule("project administration by a person"),
-    ),
-    ("project rm", NoRule("project administration by a person")),
+    ("project rename", PROJECT_ADMIN),
+    ("project rm", PROJECT_ADMIN),
     (
         "result add",
         Rules(&["final-result", "result-pr", "result-artifact"]),
@@ -137,6 +132,8 @@ pub const COMMANDS: &[(&str, Cover)] = &[
     ("show remote", READ_ONLY),
     ("skills", READ_ONLY),
     ("snapshot", READ_ONLY),
+    ("spec check", READ_ONLY),
+    ("spec read", READ_ONLY),
     ("spec scope", READ_ONLY),
     ("state", Rules(&["stale-running"])),
     ("agent ls", READ_ONLY),
