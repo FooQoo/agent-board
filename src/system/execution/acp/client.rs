@@ -36,6 +36,7 @@ use super::said::keep_text;
 use super::steer::steer;
 use super::told::Told;
 use super::transport::notice;
+use super::usage;
 use crate::system::execution::live::{LiveError, LiveInput, now_millis};
 use crate::system::execution::output::Observed;
 use crate::system::scheduler::now_secs;
@@ -71,6 +72,7 @@ pub(super) async fn run(
     } = wiring;
     let denied = observed.clone();
     let said = observed.clone();
+    let heard = observed.clone();
     let log = session.log.clone();
     let lang = session.lang;
     Client
@@ -79,6 +81,7 @@ pub(super) async fn run(
         .on_receive_notification(
             async move |update: SessionNotification, _cx| {
                 keep_text(&said, &update);
+                usage::hear_update(&heard, &update);
                 Ok(())
             },
             agent_client_protocol::on_receive_notification!(),
@@ -213,6 +216,7 @@ async fn drive(
                     .store(now_millis(), Ordering::SeqCst);
                 match response {
                     Ok(response) => {
+                        usage::turn_answered(observed, &response);
                         let cancelled = response.stop_reason == StopReason::Cancelled;
                         told.after_turn(
                             observed,
@@ -223,6 +227,7 @@ async fn drive(
                         observed.turns_ended.fetch_add(1, Ordering::SeqCst);
                     }
                     Err(error) => {
+                        usage::turn_failed(observed, &error);
                         if let Some(until) = usage_limit_until(&error, now_secs()) {
                             *observed
                                 .rate_limit_until

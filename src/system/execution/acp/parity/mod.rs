@@ -62,11 +62,41 @@ fn problems(scenario: &Scenario, outcome: &Outcome) -> Vec<String> {
             }
         }
     }
+    found.extend(usage_problems(scenario, outcome));
     if scenario.name == "denied-command"
         && scenario.provider == Provider::ClaudeCode
         && outcome.denied.is_empty()
     {
         found.push("the denied command was not recorded".to_owned());
+    }
+    found
+}
+
+/// What is wrong with the usage the board heard. Every recorded session that reached the model
+/// reports one, the cancelled turn included: Claude with the cost in USD, Codex without a cost.
+/// A session refused at the usage limit reports none, and the attempt simply has no usage. A resumed Codex thread counts only what this session used, not the earlier sessions'.
+fn usage_problems(scenario: &Scenario, outcome: &Outcome) -> Vec<String> {
+    if scenario.name == "usage-limit" {
+        return Vec::new();
+    }
+    let Some(usage) = &outcome.usage else {
+        return vec!["no usage was heard".to_owned()];
+    };
+    let mut found = Vec::new();
+    if usage.tokens.total() == 0 {
+        found.push(format!("the usage counts no tokens: {usage:?}"));
+    }
+    let priced = usage.cost.as_ref().is_some_and(|c| c.currency == "USD");
+    if priced != (scenario.provider == Provider::ClaudeCode) {
+        found.push(format!(
+            "the cost is not as the provider reports it: {usage:?}"
+        ));
+    }
+    if scenario.provider == Provider::Codex && scenario.name == "resume" && usage.tokens.output != 7
+    {
+        found.push(format!(
+            "the resumed thread counts earlier sessions: {usage:?}"
+        ));
     }
     found
 }

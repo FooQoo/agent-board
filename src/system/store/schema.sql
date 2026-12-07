@@ -60,6 +60,23 @@ CREATE TABLE attempts (
     UNIQUE (session_id, epoch)
 );
 
+-- The usage of an attempt as the provider reported it over ACP (see `runs::usage`): the tokens
+-- of its turns added up, and the cost the provider gave for the session, when it gave one. An
+-- attempt that reported nothing has no row. `input_tokens` excludes the cache reads and writes;
+-- `thought_tokens` is the thinking part of `output_tokens`.
+CREATE TABLE attempt_usage (
+    attempt_id INTEGER PRIMARY KEY REFERENCES attempts (id) ON DELETE CASCADE,
+    input_tokens INTEGER NOT NULL DEFAULT 0 CHECK (input_tokens >= 0),
+    output_tokens INTEGER NOT NULL DEFAULT 0 CHECK (output_tokens >= 0),
+    cache_read_tokens INTEGER NOT NULL DEFAULT 0 CHECK (cache_read_tokens >= 0),
+    cache_write_tokens INTEGER NOT NULL DEFAULT 0 CHECK (cache_write_tokens >= 0),
+    thought_tokens INTEGER NOT NULL DEFAULT 0 CHECK (thought_tokens >= 0),
+    cost_amount REAL CHECK (cost_amount IS NULL OR cost_amount >= 0),
+    cost_currency TEXT CHECK (cost_currency IS NULL OR trim(cost_currency) <> ''),
+    updated_at INTEGER NOT NULL,
+    CHECK ((cost_amount IS NULL) = (cost_currency IS NULL))
+) STRICT;
+
 -- Documents and contracts ----------------------------------------------------------------------
 
 CREATE TABLE work_documents (
