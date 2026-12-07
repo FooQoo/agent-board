@@ -64,7 +64,10 @@ export function TaskAcceptanceTab({
     <MonitorSection snapshot={detail.document} onRetry={() => void detail.refresh()}>
       {(document) => (
         <AcceptanceTabView
-          task={{ acceptance: document.acceptance, acceptanceError: false }}
+          task={{
+            acceptance: document.acceptance,
+            acceptanceError: item.task.acceptanceError ?? false,
+          }}
           onToggle={toggle}
           resolveAttachment={attachmentResolver((id) =>
             resolvers.attachmentUrl(item.projectId, item.task.id, id),

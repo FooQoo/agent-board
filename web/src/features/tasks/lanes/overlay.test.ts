@@ -34,6 +34,13 @@ describe('lane overlay of a move', () => {
     expect(moved?.task.canReturnToBacklog).toBe(true);
   });
 
+  it('offers no way back to the Backlog for a card a person took back from Doing to Todo', () => {
+    const old = lanes('doing');
+    const overlay = { ...EMPTY_OVERLAY, moved: new Map([[1, 'todo' as const]]) };
+    const [moved] = applyOverlay(old, overlay, 'now').todo;
+    expect(moved?.task.canReturnToBacklog).toBe(false);
+  });
+
   it('keeps the card in the target lane against a read older than the save', () => {
     const old = lanes('todo');
     expect(applyOverlay(old, moving(old), 'now').doing).toHaveLength(1);

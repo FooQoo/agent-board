@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '../../shared/ui/badge';
 import { Button } from '../../shared/ui/button';
@@ -17,12 +17,19 @@ export function OrchestratorList({ projectId }: { projectId: string }) {
   const [revokeFailed, setRevokeFailed] = useState(false);
   const [revoking, setRevoking] = useState(false);
 
+  // Reads overlap (the first read, a focus, the read after a revoke, another project): only the
+  // latest one may show its list, so an older answer that arrives last never brings back chats
+  // of another project or from before a revoke.
+  const latest = useRef(0);
   const refresh = useCallback(async () => {
+    const read = ++latest.current;
     try {
-      setItems(await loadOrchestrators(projectId));
+      const list = await loadOrchestrators(projectId);
+      if (read !== latest.current) return;
+      setItems(list);
       setFailed(false);
     } catch {
-      setFailed(true);
+      if (read === latest.current) setFailed(true);
     }
   }, [projectId]);
 

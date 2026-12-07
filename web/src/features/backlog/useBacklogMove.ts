@@ -74,13 +74,15 @@ export function useBacklogMove(
     },
     onSettled: onDone,
   });
-  const { mutateAsync } = mutation;
+  const { mutateAsync, isWriting } = mutation;
   const run = useCallback(
     async (id: number, ack: boolean, to: BacklogTarget) => {
-      if (projectId === null) return;
+      // A second drop of a card still on its way would be refused, and its refusal would take
+      // back the move that went through, so it is ignored, as on the other lanes.
+      if (projectId === null || isWriting((move) => move.id === id)) return;
       await mutateAsync({ id, ack, to }).catch(() => {});
     },
-    [projectId, mutateAsync],
+    [projectId, mutateAsync, isWriting],
   );
 
   const request = useCallback(
