@@ -8,7 +8,7 @@
 | --- | --- |
 | `main.rs` | `cli::run()`を呼ぶ。 |
 | `cli` | 引数、コマンド、出力の整形、エラーの表示。 |
-| `business` | 事業の層。カードと、人やエージェントがカードに対して行うこと。`store/`は共有領域のデータ形式と読み書き全般で、ほかのモジュールは仕事の部分ごとの操作と規則を持つ（`tasks/`・`epics/`・`decisions/`・`results/`・`completion/`・`versions/`・`docs/`・`progress/`）。[`business`の中](#inside-business)を参照。 |
+| `business` | 事業の層。カードと、人やエージェントがカードに対して行うこと。`store/`は共有領域のデータ形式と読み書き全般で、ほかのモジュールは仕事の部分ごとの操作と規則を持つ（`tasks/`・`epics/`・`decisions/`・`results/`・`completion/`・`versions/`・`specs/`・`docs/`・`progress/`）。[`business`の中](#inside-business)を参照。 |
 | `domain` | 作業モデルの型（レーン、稼働状態、担当、下書き、成果、プロジェクト、バージョン）、入力の上限、稼働状態の規則（`run_state.rs`）、カードの操作の規則（`rules/`：移動、送付、稼働状態の報告、Doneのカードにエージェントが変えられること、Agent Boardが走らせているカードかどうかの判定）。<br>I/Oなし。 |
 | `foundation` | どの層にも属さない部品。Agent Boardが自分で書く文の言語と保存した言語（`lang.rs`）、保存した表示の設定（`preferences/`）、アプリ自身のファイルを本人だけが読める形で書く補助（`storage.rs`）、ファイルのロック（`lock.rs`：`write.lock`・`lifecycle.lock`・`autostart.lock`）、プロセスをIDを再利用した後のプロセスと区別する処理（`process.rs`）、ローカルのサーバーとそこへつなぐコマンドが共有するもの（`local_server.rs`）、文字列の補助（`text/`：本文のトップレベルのMarkdownブロック、平文のタイトル、成果のタイトル）。 |
 | `system` | システムの層。作業を動かすもの。`agboard.db`の実行の記録（`store/`）、実行とその操作（`runs/`）、スケジューラー（`scheduler/`）、セッションの実行（`execution/`）、実行が持つもの（`resources/`）、git worktree（`worktree/`）、実行のあとの片付け（`cleanup/`）、自動の復帰の台帳（`recovery.rs`）、実行ログ（`run_log/`）、プロバイダー（`providers/`）、許可の表（`permissions/`）、スリープモード（`mode/`）。[`system`の中](#inside-system)を参照。 |
@@ -74,6 +74,7 @@ flowchart LR
 | `results/` | 成果の登録（`result.rs`・`result_record.rs`）、ボードの外でした作業の既存カードへの返却（`result_return.rs`・`result_return_rules.rs`）と、保護されたカードへの報告1件のユーザーによる承認（`result_return_grant.rs`）、人による完了条件のチェック（`acceptance.rs`）、エージェントがDoneへ移す前に通る完了条件の検査（`acceptance_check.rs`）、完了条件が満たされるまで最終の成果を止める関門（`final_gate.rs`・`final_gate_answer.rs`）。 |
 | `completion/` | AIのカードの自動のDone。最終の成果が登録され、予定した成果がすべて届き、完了条件がすべてチェックされたとき。 |
 | `versions/` | プロジェクトのリリースバージョンと一覧にあるバージョン、タスクまたはエピックの全タスクのリリース予定のバージョン（`mod.rs`・`names.rs`・`plan.rs`）。`releases.rs`は`docs/release/*.md`からバージョンを一覧にし、バージョンの空ファイルを作る。`release_notes.rs`はリリース作業のカードを起票し、`release_doc.rs`と`release_text.rs`はリリースの文書を生成する。`TASK.md`の`plannedVersion`キーの読み書きは`store/frontmatter/planned.rs`。 |
+| `specs/` | 現行仕様の作業の対象範囲（`agboard spec scope`）。gitのメタデータだけで決める。`mod.rs`が機能・対象・結び付けたフォルダ・コミットを解決して報告を組み立て、`catalog.rs`がドキュメントから機能カタログを探し（読むのはフロントマターだけ）、`rules.rs`が追跡中のファイルを含めるか除外するかとその理由をモード・パス・サイズから決め、`git.rs`が読み取り専用のgit呼び出し（`rev-parse`・`ls-tree`・`status`）を制限時間付きで実行する（リポジトリの設定にあるファイルシステム監視は無効にする）。リポジトリのファイルは読まず、何も書かない。入口は`src/cli/commands/spec.rs`と`src/cli/args/spec.rs`。[現行仕様の対象範囲を事前に確認する](../../guide/reference/cli.md#spec-scope)を参照。 |
 | `docs/` | プロジェクトのドキュメント。パスの規則（`paths`）、共通の型（`model`）、ツリー・ファイル・画像の読み込み（`reader`）、ファイルの内容の`revision`の計算（`revision`）、新しい`docs/`に置くREADME（`templates`）。 |
 | `progress/` | `agboard progress`とHookが共有する進行表を組み立てる。エージェントが忘れがちなことのリマインダー（`nudge/`：規則と、それを動かす進行表とStopフックの読み手）も持つ。 |
 

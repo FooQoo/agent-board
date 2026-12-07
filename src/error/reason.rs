@@ -251,6 +251,18 @@ impl CliError {
             CliError::ProjectHasNoFolder { project } => format!(
                 "Bind a folder to project {project} with \"agboard project bind\" in that folder."
             ),
+            CliError::SpecFeatureInvalid { .. } => "A feature id starts with an upper-case letter and has only upper-case letters, digits, and underscores, such as AUTH_LOGIN.".to_string(),
+            CliError::SpecEntryRequired { .. } => "Name the code to read with --entry PATH (a repository-relative file or folder), once for each entry.".to_string(),
+            CliError::SpecEntryNotFound { entries, .. } => format!(
+                "Every entry was missing or fully excluded: {}. Check the paths with git ls-tree, or name others with --entry.",
+                entries.join("; ")
+            ),
+            CliError::SpecCommitNotFound { .. } => "Give a commit, tag, or branch of the repository with --commit, or leave it out to use HEAD.".to_string(),
+            CliError::SpecNotARepository { .. } => "Bind a folder inside a git repository to the project, or choose one with --folder.".to_string(),
+            CliError::SpecFolderNotBound { project, .. } => format!(
+                "Choose a folder bound to project {project} (see \"agboard project ls\"), or bind it with \"agboard project bind\"."
+            ),
+            CliError::SpecGitFailed { reason } => reason.clone(),
         }
     }
 }

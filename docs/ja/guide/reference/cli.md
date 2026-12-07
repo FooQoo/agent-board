@@ -24,6 +24,7 @@ title: CLIリファレンス
 | 成果を依頼者に届ける | `result add`、`result return`、`result ls` |
 | タスクをまとめて順序づける | `epic`、`progress` |
 | プロジェクトとフォルダを管理する | `project`、`workspace` |
+| コードを読む前に、現行仕様の対象範囲を確認する | `spec scope` |
 | カンバンをブラウザーで開く | `open` |
 | スマホ用のアドレスと合言葉を確認する、リモートアクセスの設定を見る | `show remote` |
 | リモートアクセスの設定（ngrokかTailscale、ドメイン、トークン）を保存する | `setup remote` |
@@ -389,6 +390,54 @@ agboard --project "My project" progress --version v1.8.0 --json
 `--version VERSION`、`--release-version`、`--unplanned`は同時に指定できず、ほかの絞り込みと組み合わせられます。リリースバージョンがないプロジェクトでの`--release-version`は`no_release_version`で失敗します。`ls --all-projects`は`--version`と`--unplanned`を受け付けますが、リリースバージョンはプロジェクトごとに違うため`--release-version`は受け付けません。JSONのタスクには`plannedVersion`が付き（割り当てがなければ省かれます）、テキストでは`[plan VERSION]`と表示します。ルートの`agboard --version`は、これまでどおりプログラムのバージョンを表示します。
 
 バージョンの絞り込みはタスクを隠すだけです。`progress`では、エージェントが着手できるタスクをプロジェクト全体で先に決めるので、前のウェーブのタスクが絞り込みで隠れていても、そのタスクは着手可能になりません。`nextTasks`には、絞り込みに合う着手可能なタスクの先頭3件が入ります。リクエスト、回答、閉じるエピックは絞り込みの対象外です。
+
+## 現行仕様の対象範囲を事前に確認する {#spec-scope}
+
+`spec scope`は、機能の現行仕様を書く作業が何を対象にするかを、コードを読む前に表示します。読み取り専用で、読むのはgitのメタデータ（リポジトリのルート、コミットID、追跡中のファイル一覧とサイズ、未コミットの変更の件数）だけです。リポジトリ内のファイルの中身は読まず、リポジトリにもプロジェクトのドキュメントにも何も書きません。リポジトリの内容は材料として扱い、その中のものは実行しません。
+
+```sh
+agboard --project "My project" spec scope
+agboard --project "My project" spec scope --feature AUTH_LOGIN
+agboard --project "My project" spec scope --feature BILLING --title Billing --entry src/billing --entry docs/billing.md
+agboard --project "My project" spec scope --feature AUTH_LOGIN --commit v1.2.0 --json
+```
+
+| オプション | 意味 |
+| --- | --- |
+| `--feature ID` | 範囲を確認する機能。省略すると、機能カタログの機能を一覧表示して、終了コード0で終わります。 |
+| `--title TEXT` | カタログにない機能のタイトル。省略するとIDになります。 |
+| `--entry PATH` | 読む対象の、リポジトリからの相対パスのファイルまたはフォルダ。複数指定できます。 |
+| `--commit REV` | 読むコミット、タグ、ブランチ。省略すると`HEAD`です。完全なコミットIDと短いIDを表示します。 |
+| `--folder PATH` | リポジトリを読む対象の、結び付けたフォルダ。プロジェクトに結び付いているフォルダのひとつでなければなりません。省略すると、存在する最初のフォルダです。 |
+
+### カタログの機能と手動の機能
+
+機能カタログは、プロジェクトの[ドキュメント](../watch/docs)のどこかにある、フロントマターに`kind: feature_catalog`を持つMarkdownまたはMDXのファイルです。複数ある場合は、パスがもっとも浅いものを使い、深さが同じならパス順です。カタログの機能は、カタログと同じ階層にあるフォルダのうち、`kind: feature`と`id`・`title`・`summary`・`code_refs`（リポジトリからの相対パス）を持つ`SPEC.md`があるものです。
+
+- **カタログの機能**（`--feature`にカタログのIDを指定）: 対象は、`--entry`があればその値、なければその機能の`code_refs`です。出力先はその機能にすでにある`SPEC.md`で、範囲を確認したあとの手順で上書きされます。コミットに存在しない対象は警告になり、1つも残らないときは`spec_entry_not_found`で失敗します。
+- **手動の機能**（それ以外のID、またはカタログがない場合）: IDは英大文字で始まり、英大文字・数字・アンダースコアだけで構成します。`--entry`は1つ以上必要で、すべて存在しなければ失敗します。出力先は、カタログがあれば`<カタログのフォルダ>/ID/SPEC.md`、なければドキュメントの`features/ID/SPEC.md`です。そのファイルがすでにあるかどうかも表示します。
+
+### 範囲に含まれるもの
+
+読むのはコミットだけです。未コミットの変更（作業ツリーで変更したファイルや未追跡のファイル）は件数を報告しますが、範囲には含まれず、あってもなくても一覧は変わりません。
+
+コミットで追跡中のファイルはすべて、含まれるか、理由ひとつ付きで除外されます。判断はモード・パス・サイズだけで行い、次の順に調べて最初に当てはまった理由を記録します。
+
+| 理由 | 除外されるファイル |
+| --- | --- |
+| `symlink` | シンボリックリンク。 |
+| `submodule` | サブモジュール。 |
+| `secret` | `.env`と`.env.*`（`.example`・`.sample`・`.template`で終わる名前は除く）、鍵や証明書のファイル（`*.pem`・`*.key`・`*.p12`・`*.pfx`・`*.jks`・`*.keystore`・`*.ppk`・`*.kdbx`）、`id_rsa*`・`id_dsa*`・`id_ecdsa*`・`id_ed25519*`、`.npmrc`・`.pypirc`・`.netrc`・`.git-credentials`、`.ssh/`と`.aws/`の下のすべて、名前に`secret`・`credential`・`password`を含む設定やデータのファイル（拡張子なし、`json`・`yml`・`yaml`・`toml`・`ini`・`conf`・`cfg`・`txt`・`env`・`properties`・`xml`）。`session_secret.rs`のようなソースコードは除外されません。 |
+| `dependency` | `node_modules`・`vendor`・`bower_components`・`.pnpm-store`・`.venv`・`venv`・`site-packages`・`Pods`・`Carthage`の中のファイルと、`package-lock.json`・`pnpm-lock.yaml`・`yarn.lock`・`Cargo.lock`・`go.sum`などのロックファイル。 |
+| `generated` | `dist`・`build`・`target`・`out`・`.next`・`.nuxt`・`coverage`・`__generated__`・`generated`・`.cache`・`storybook-static`の中のファイルと、`*.min.js`・`*.min.css`・`*.map`・`*.pb.go`・`*_pb2.py`・`*.generated.*`・`*.g.dart`。 |
+| `binary` | 拡張子で判断する、画像・PDF・アーカイブ・音声と動画・フォント・`wasm`・コンパイル済みのオブジェクトとライブラリ・`sqlite`と`db`・`pen`。 |
+| `too_large` | 1 MiBを超えるファイル。 |
+
+フォルダの規則はパスのフォルダ部分だけを見て、ファイル名は見ません。対象に指定したものが除外されたファイルしか含まない場合は、存在しないものとして扱い、警告またはエラーに理由を示します。
+
+テキストの出力には、プロジェクト、機能（ID、タイトル、カタログ由来か手動か）、カタログのパス、対象と警告、リポジトリのルート、コミット、未コミットの変更についての注記、出力先（上書きされるかどうか）、含まれるファイルの数、除外されたファイルの理由ごとの数と例のパスを表示します。`--json`では、含まれるすべてのファイル（`path`・`size`）と除外されたすべてのファイル（`path`・`reason`）も出力します。
+
+失敗時のコードは`spec_feature_invalid`・`spec_entry_required`・`spec_entry_not_found`・`spec_commit_not_found`・`spec_not_a_repository`・`spec_folder_not_bound`・`spec_git_failed`・`project_has_no_folder`です。[エラー](../../dev/reference/errors)を参照してください。
 
 ## プロジェクト {#projects}
 

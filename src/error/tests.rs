@@ -189,6 +189,32 @@ pub(super) fn all_errors() -> Vec<CliError> {
         CliError::ProjectHasNoFolder {
             project: "demo".into(),
         },
+        CliError::SpecFeatureInvalid {
+            feature: "auth".into(),
+        },
+        CliError::SpecEntryRequired {
+            feature: "AUTH".into(),
+        },
+        CliError::SpecEntryNotFound {
+            commit: "abc1234".into(),
+            entries: vec![
+                "src/a.rs (not found)".into(),
+                "src/b.rs (only excluded files)".into(),
+            ],
+        },
+        CliError::SpecCommitNotFound {
+            commit: "nope".into(),
+        },
+        CliError::SpecNotARepository {
+            folder: "/work".into(),
+        },
+        CliError::SpecFolderNotBound {
+            folder: "/other".into(),
+            project: "demo".into(),
+        },
+        CliError::SpecGitFailed {
+            reason: "git timed out.".into(),
+        },
     ]
 }
 
@@ -269,6 +295,13 @@ fn codes_and_exit_codes_follow_the_design_table() {
             ("keychain_unavailable", 1),
             ("browser_open_failed", 1),
             ("project_has_no_folder", 1),
+            ("spec_feature_invalid", 2),
+            ("spec_entry_required", 2),
+            ("spec_entry_not_found", 1),
+            ("spec_commit_not_found", 1),
+            ("spec_not_a_repository", 1),
+            ("spec_folder_not_bound", 1),
+            ("spec_git_failed", 1),
         ]
     );
 }

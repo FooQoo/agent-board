@@ -137,6 +137,7 @@ pub const COMMANDS: &[(&str, Cover)] = &[
     ("show remote", READ_ONLY),
     ("skills", READ_ONLY),
     ("snapshot", READ_ONLY),
+    ("spec scope", READ_ONLY),
     ("state", Rules(&["stale-running"])),
     ("agent ls", READ_ONLY),
     ("stop", NoRule("pauses the server by a person's choice")),

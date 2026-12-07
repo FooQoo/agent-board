@@ -93,6 +93,13 @@ impl CliError {
             CliError::KeychainUnavailable { .. } => "keychain_unavailable",
             CliError::BrowserOpenFailed { .. } => "browser_open_failed",
             CliError::ProjectHasNoFolder { .. } => "project_has_no_folder",
+            CliError::SpecFeatureInvalid { .. } => "spec_feature_invalid",
+            CliError::SpecEntryRequired { .. } => "spec_entry_required",
+            CliError::SpecEntryNotFound { .. } => "spec_entry_not_found",
+            CliError::SpecCommitNotFound { .. } => "spec_commit_not_found",
+            CliError::SpecNotARepository { .. } => "spec_not_a_repository",
+            CliError::SpecFolderNotBound { .. } => "spec_folder_not_bound",
+            CliError::SpecGitFailed { .. } => "spec_git_failed",
             CliError::RequestInvalid { .. } => "invalid_request",
             CliError::RecordNotFound { .. } => "not_found",
             CliError::Refused { .. } => "conflict",
@@ -113,7 +120,9 @@ impl CliError {
             CliError::ResultPlanDelivered { .. } | CliError::FinalResultHeld { .. } => 1,
             CliError::InvalidArgument { .. }
             | CliError::InvalidValue { .. }
-            | CliError::ContentLanguageMismatch { .. } => 2,
+            | CliError::ContentLanguageMismatch { .. }
+            | CliError::SpecFeatureInvalid { .. }
+            | CliError::SpecEntryRequired { .. } => 2,
             CliError::NoteTargetClosed { .. } => 2,
             CliError::InvalidDomain => 2,
             CliError::InvalidStateForAssignee => 2,
