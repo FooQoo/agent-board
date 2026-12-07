@@ -97,10 +97,23 @@ fn mentions_question_id(text: &str) -> bool {
     })
 }
 
+/// A call of this turn takes up a report from an ordinary chat: the `return` Skill, its
+/// instructions (`agboard skills return`), or the return itself.
+fn reports_from_chat(call: &Call) -> bool {
+    (call.name == "Skill" && (call.command == "return" || call.command.ends_with(":return")))
+        || runs_cli(
+            &call.command,
+            &[&["skills", "return"], &["result", "return"]],
+        )
+}
+
 /// The last reply is a question to the user and none was put on the board.
 pub fn question(facts: &Facts) -> Vec<Finding> {
-    // An orchestrator chat asks its own questions in the chat, not on the board.
-    if facts.orchestrator_session {
+    // An orchestrator chat asks its own questions in the chat, not on the board, and so does
+    // a chat the user opened when it confirms a report to a card.
+    if facts.orchestrator_session
+        || (!facts.board_session && facts.calls().iter().any(reports_from_chat))
+    {
         return Vec::new();
     }
     let Some(reply) = facts.reply() else {

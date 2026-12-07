@@ -110,7 +110,7 @@ Each result gets the next version number of the task (1, 2, and so on). Recordin
 
 ### Return work done off the board {#return-a-result}
 
-When a fix was made in an ordinary agent chat, outside the board, `result return` puts its outcome on an existing task as one result: what was changed (`--summary`), what was actually checked (`--checked`), and where the work is, such as the pull request (`--link`). The result is an ordinary result with the same history entry; the checked text follows the summary on a `Checked:` line (`確認したこと:` on a Japanese board).
+When a fix was made in an ordinary agent chat, outside the board, `result return` puts its outcome on an existing task as one result: what was changed (`--summary`), what was actually checked (`--checked`), and where the work is, such as the pull request (`--link`). The result is an ordinary result with the same history entry; the checked text follows the summary on a `Checked:` line (`確認したこと:` on a Japanese board). In a chat you do not type this command: ask the agent in one sentence and its `return` skill runs it (see [Return work from an ordinary chat](../delegate/agents#return-from-chat)).
 
 ```sh
 agboard --project "My project" result return 42 --summary "Fixed the date format" --checked "Unit tests pass" --link https://github.com/example/app/pull/7

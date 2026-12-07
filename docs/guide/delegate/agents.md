@@ -122,7 +122,7 @@ When the board launches the agent, it gives the session its connection to the bo
 
 A run started this way can run `agboard`, the build and test tools, and local commits without asking, and nothing else; see [Sessions the board starts](../../dev/concepts/security.md#sessions-the-board-starts). The board runs Claude Code and Codex through its own adapters for the Agent Client Protocol (ACP), the single path every run uses. Over this path an agent can search and read the repository with commands like `rg`, `grep`, `cat` and `git log`.
 
-A session you open yourself in a terminal is not connected to the board. It reads the progress table through the hook, but it cannot change the AI cards that are in Doing or Done. To manage the board from such a chat, approve it as an orchestrator (see [Manage the board from a chat](#orchestrator)).
+A session you open yourself in a terminal is not connected to the board. It reads the progress table through the hook, but it cannot change the AI cards that are in Doing or Done. To manage the board from such a chat, approve it as an orchestrator (see [Manage the board from a chat](#orchestrator)). To put the outcome of its work on a card, ask it in one sentence (see [Return work from an ordinary chat](#return-from-chat)).
 
 ### The run button of a card
 
@@ -330,6 +330,37 @@ A chat you opened yourself in a terminal, in Claude Code or Codex, can manage th
 4. The approved chat asks its own questions in the chat, not on the board: Claude Code shows them with its choice question, and Codex, which has none, writes the choices in its reply. Answer them in the chat. The questions of the cards' agents still come to **Messages** on the board, and you answer them there.
 
 The connection ends when the chat ends, when you choose **Revoke** next to it under **Settings → Agents → Orchestrators**, or when it has shown no activity for 12 hours. A chat you resume has to be approved again.
+
+### Return work from an ordinary chat {#return-from-chat}
+
+When a fix cannot wait for the board, ask an agent for it directly in an ordinary chat. Once it is done, one sentence puts the outcome on the card it belongs to, and the chat goes on as before.
+
+1. Work in the chat as usual. Nothing needs to be switched on first, and the board is not involved.
+2. Ask in your own words, for example "return this to #42" or "この結果を #42 に戻して". The agent picks the `return` skill from that sentence. If it does not, call the skill by name: `/return` in Claude Code, `$return` in Codex.
+3. The agent saves one report on card #42: what was changed, what it actually checked in the chat, and the link of the pull request when there is one. It asks you first only when the card, the part of the work, or the request itself is unclear, and it asks in the chat. If you cancel there, or answer with something else, nothing is saved.
+4. It answers with the card's number and title and what was saved. When you asked it to finish the card and the card cannot complete yet (a condition is unmet, a run or a question is in progress, or nothing was checked), it says so, and the report stays a report.
+
+After that the chat is an ordinary chat again: the next fix you ask for is not reported unless you ask again. A card number you mention in passing, such as "the same bug as #42", saves nothing.
+
+A card that an agent is working on (an AI card in Doing) is protected. For such a card the chat asks you to approve that one report on the board, with a match code, and waits; nothing is written until you choose **Approve** (see [A protected task](../reference/cli#return-approval)). If you move on to other work while it waits, the chat drops the report and does not send it later.
+
+How this differs from the other ways to work with an agent:
+
+| | Ordinary chat | Report from a chat | Orchestrator chat | Card run |
+| --- | --- | --- | --- | --- |
+| Who starts it | You | You, in an ordinary chat | You, then approve it on the board | The board |
+| What it writes to the board | Nothing | One report on the card you named | Board operations: run, stop, move, reassign | The card's history, results, and questions |
+| Approval | None | Only for a protected card, per report | Once for the chat | None |
+| Where it asks you | In the chat | In the chat | In the chat | On the board |
+| When it ends | — | Right after the report | When the chat ends or you revoke it | When the card completes or stops |
+
+Claude Code and Codex differ only in how they show it:
+
+| | Claude Code | Codex |
+| --- | --- | --- |
+| Calling the skill by name | `/return` | `$return` |
+| A question to you | A choice question in the chat | The choices written in its reply; answer in your next message |
+| While it waits for your approval | The command runs in the foreground; press Esc to stop waiting | The command runs in the foreground; interrupt it to stop waiting |
 
 ## Backlog and errors {#backlog-and-errors}
 

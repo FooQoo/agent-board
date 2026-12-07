@@ -10,6 +10,7 @@ Agent Boardは見守るすべての実行を自分で始めるので、起動し
 | --- | --- | --- |
 | スキル `agboard` | `src/skills/agboard.md`と`src/skills/topics/`。`agboard skills`が出力する。プラグインの`SKILL.md`はそのコマンドを実行するだけ | 判断。作業の選び方、進捗の報告、質問の出し方、下書きとDoneのタスクの扱い。 |
 | スキル`remote` | `plugins/agboard/skills/remote/SKILL.md` | `agboard --project "<名前>" show remote --json`のスマホ用アドレスと合言葉をユーザーに渡す。何も起動しない。 |
+| スキル`return` | `src/skills/topics/return.md`。`agboard skills return`が出力する。プラグインの`SKILL.md`はそのコマンドを実行するだけ | 普段のチャットの成果を、`result return`で既存のカードに報告1件として残し、チャットに戻る。 |
 | Hook |（`src/agent/hook.rs`） | 取得と整形。ツールの呼び出しの後に、現在の進行表をエージェントのコンテキストに添える。 |
 | 進行表 | `src/business/progress.rs` | 進められるタスクの一覧。`agboard progress`とHookが共有する。 |
 | `message ask`、`message wait` | `src/cli/commands/message/`、`src/agent/message_wait.rs` | ユーザーに質問し、開いている質問がなくなるまで待つ。 |
@@ -77,7 +78,7 @@ Hookは、入力の`cwd`（なければプロセスのcwd）に最も近い登�
 
 ルールは次のとおりです。
 
-  - **`question`**（Turn、TurnEnd、Check）。返信の最後の空でない行が`?`か`？`で終わり（閉じ括弧、引用符、Markdownの強調は無視します）、ターン中に`agboard ... message ask`または`message answer`を実行したツール呼び出しがないときに引き金が引かれます。リマインダーを2つ出します。質問がユーザーの回答を待つものか（そうなら`message ask`でカンバンに出し、チャットにも示す）、見た目に関するものか（そうなら画像を添付する）です。オーケストレーターとして承認されたチャット（`orchestrator_session`）では何も言いません。そのチャットは自分の質問をチャットで聞くからです（[orchestrator接続](#orchestrator-connection)を参照）。
+  - **`question`**（Turn、TurnEnd、Check）。返信の最後の空でない行が`?`か`？`で終わり（閉じ括弧、引用符、Markdownの強調は無視します）、ターン中に`agboard ... message ask`または`message answer`を実行したツール呼び出しがないときに引き金が引かれます。リマインダーを2つ出します。質問がユーザーの回答を待つものか（そうなら`message ask`でカンバンに出し、チャットにも示す）、見た目に関するものか（そうなら画像を添付する）です。オーケストレーターとして承認されたチャット（`orchestrator_session`）では何も言いません。そのチャットは自分の質問をチャットで聞くからです（[orchestrator接続](#orchestrator-connection)を参照）。Agent Boardが始めていないセッションで、チャットからの報告に入ったターンでも何も言いません。`return`の`Skill`呼び出し（会話記録の読み取りは、Skill呼び出しのスキル名をコマンドとして記録します）か、`agboard skills return`または`agboard result return`を実行したコマンドがあるターンです（[普段のチャットからの報告](#report-from-chat)を参照）。
   - **`question-images`**（Turn、TurnEnd、Check）。ターン中に画像を作り（`result-artifact`と同じ判定）、`agboard ... message ask`を実行したのに、質問に画像がない場合に引かれます。質問のJSONに`images`がなく、本文に`attachment:`の参照がなく、ターン中に`agboard attachment add`もありません。見た目に関する質問なら画像を添付するよう求めます。
   - **`question-in-chat`**（Turn、TurnEnd、Definite）。ターン中に実際の`message ask`（`--help`ではない）を実行したのに、最後の返信に`Q-<n>`の参照がない場合です。質問をQ-idつきでチャットにも示すよう求めます。返信を読めないときは何も言いません。
   - **`question-wait`**（Turn、TurnEnd、Definite）。ターン中に`message ask ... --no-wait --kind decision`を実行し、その後に`agboard message wait`がない場合です。`--no-wait`だけの呼び出しは通知なので、対象外です。`agboard message wait <Q-id>`をバックグラウンドで実行して回答を待つか、待たない理由を説明するよう求めます。Agent Boardがリクエストのために起動した計画セッションでは出しません（`Facts::planning_session`。セッションの接続の秘密がリクエストの計画の実行の接続を開くときに真）。そのセッションは待たずに質問して終わり、回答で再開するからです。
@@ -177,6 +178,12 @@ Hookは、入力の`cwd`（なければプロセスのcwd）に最も近い登�
 - **承認。** 同じ人専用のルートで回答します（`src/business/store/ops/assignment/orchestrator_approve.rs`の`approve_request`）。承認は質問を`approve`で閉じるだけで、接続は開きません。`approve_orchestrator`は報告の依頼を断ります。
 - **書き込み。** コマンドは`ReturnGrant`（依頼、チャットのプロセス、秘密値のダイジェスト）を`FileStore::return_result`に渡します。プロジェクトのロックの中で、`check_grant`（`src/business/results/result_return_grant.rs`）が、同じチャットの`result_return`の依頼が承認され、回答から10分未満で、カード・キー・内容が同じであることを確かめます。違えば何も書かず、`return_refused`の`not_approved`、`expired`、`changed`のいずれかで断ります。戻し自体の検査も、いまのカードに対してやり直します。Done、下書き、アーカイブ済みになったカードは断り、`reportOnly`も判定し直します。`asFinal: false`で承認された報告は報告のままです（`approved_as_report`）。そのうえで、この成果1件とこのカードの自動Doneにだけ、`exempt`で書き込みの制限を外します。この除外は呼び出しの終わりで消えます。
 - **1回だけ。** 成果のキーが承認に含まれるため、1つの承認で書ける成果は1件です。再試行は通常の再試行の道筋でその成果を見つけ、何も書き込みません。
+
+### 普段のチャットからの報告 {#report-from-chat}
+
+ユーザーが開いたチャットが、ユーザー自身の言葉から`result return`にたどり着く入口が、プラグインの`return` Skillです（ユーザーから見た流れは[普段のチャットから成果を戻す](../../guide/delegate/agents.md#return-from-chat)を参照）。`description`は依頼の言い方を英語と日本語で挙げ（「return this to #42」「この結果を #42 に戻して」）、ついでに触れただけのカード番号は依頼ではないと書いているので、Claude CodeとCodexはユーザーのメッセージからこのSkillを選びます。選ばれないときは`/return`と`$return`で名前を指定して呼べます。`agboard` Skillと同じく、入口は`` !`agboard skills return` ``の1行で、手順はトピック`src/skills/topics/return.md`にあります。本文も同じトピックを案内するので、すでに`agboard` Skillを読み込んだチャットも同じ手順に従います。
+
+トピックは、報告を1回のやり取りで終えるように書いています。`show`でカードを読み、要約、確認した内容、リンクをチャットから取り、`result return --no-wait --json`を実行します。`approval_requested`なら照合コードを示し、同じコマンドを実行して回答を待ちます。確認はチャットで行い、`message ask`は使いません。確認するのは、カード、範囲、依頼そのもののどれかがはっきりしないときだけです。回答ではカードを名指しし、最終成果を求めたのに報告にとどまったときは、その理由を`reportOnly`から伝えます。そのあとチャットは普段に戻ります。後の依頼は報告せず、承認待ちのあいだにユーザーが離れた報告は、もう一度実行しません。CLIの側も同じ線を守ります。使われなかった承認は何も書かずに10分で期限切れになり、同じチャットの新しい依頼は古い依頼を取り下げます。
 
 ## エージェントが書く文章の言語 {#language-of-agent-text}
 
@@ -440,6 +447,7 @@ SkillとHookは、このリポジトリのマーケットプレイスから、1�
 | `plugins/agboard/.codex-plugin/plugin.json`<br>`plugins/agboard/.claude-plugin/plugin.json` | プラグインのマニフェスト。 |
 | `plugins/agboard/skills/agboard/` | Skillの薄い入口。`SKILL.md`のみ。 |
 | `plugins/agboard/skills/remote/` | `remote` Skill。`SKILL.md`のみ。 |
+| `plugins/agboard/skills/return/` | `return` Skillの薄い入口。`agboard skills return`を実行する`SKILL.md`のみ。 |
 | `plugins/agboard/hooks/codex.json`<br>`plugins/agboard/hooks/claude.json` | 各エージェントのHook。 |
 
 両方のマニフェストのプラグインのバージョンはクレートのバージョンと同じで、Hookのコマンドはバージョンを持たず、`agboard hook --agent <agent>`そのものです。`tests/plugin_layout.rs`と`scripts/release/check-version.py`がこれを確かめるので、リリースのタグには、常にバイナリと同じバージョンのプラグインが入っています。
@@ -464,7 +472,7 @@ Hookは、`FileStore::resolve_binding`でプロジェクトを解決します。
 
 ## バイナリから出すSkill
 
-`agboard` Skillの本文は、ビルド時に`agboard`へ埋め込むので、実行するバイナリと常に一致します。`agboard skills`は本文（`src/skills/agboard.md`、frontmatterなし）を出力します。`agboard skills <topic>`は、参照や雛形を1つ出力します。トピックは`project`、`language`、`files`、`requests`、`work-loop`、`questions`、`file-format`、`planning`、`fixed-epic-bodies`、`drafts`、`phone`、`results`、`release-report`、`task-template`、`epic-template`、`bug-epic-template`、`enhancement-epic-template`です（`src/skills/topics/`）。本文には、エージェントが毎回守る規則だけを置き、各節から、手順、コマンドの使い方、例を載せたトピックを案内します。Claude Codeは`!`コマンドの出力を約30,000文字までしか取り込まず（超えるとプレビューに切り詰めます）、単体テストが本文と各トピックを28,000文字以下に保ちます。増えたときは、状況に応じた節をトピックへ移します。トピックにない名前は、トピックの一覧を出力します。このコマンドは何も読み書きせず、ロックを取らず、サーバーを起動せず、ネットワークを使わず、常に終了コード0で終わります。データ領域を解決できなくても同じです。
+`agboard` Skillの本文は、ビルド時に`agboard`へ埋め込むので、実行するバイナリと常に一致します。`agboard skills`は本文（`src/skills/agboard.md`、frontmatterなし）を出力します。`agboard skills <topic>`は、参照や雛形を1つ出力します。トピックは`project`、`language`、`files`、`requests`、`work-loop`、`questions`、`file-format`、`planning`、`fixed-epic-bodies`、`drafts`、`phone`、`results`、`return`、`release-report`、`task-template`、`epic-template`、`bug-epic-template`、`enhancement-epic-template`です（`src/skills/topics/`）。本文には、エージェントが毎回守る規則だけを置き、各節から、手順、コマンドの使い方、例を載せたトピックを案内します。Claude Codeは`!`コマンドの出力を約30,000文字までしか取り込まず（超えるとプレビューに切り詰めます）、単体テストが本文と各トピックを28,000文字以下に保ちます。増えたときは、状況に応じた節をトピックへ移します。トピックにない名前は、トピックの一覧を出力します。このコマンドは何も読み書きせず、ロックを取らず、サーバーを起動せず、ネットワークを使わず、常に終了コード0で終わります。データ領域を解決できなくても同じです。
 
 プラグインの`SKILL.md`は、`name`、`description`、`compatibility`を残し、`allowed-tools: Bash(agboard *)`を加え、本文は`` !`agboard skills` ``の1行です。Claude Codeは、Skillを呼び出すときにこの行をコマンドの出力に置き換えます。`allowed-tools`の規則により、このコマンドと、そのあとのエージェントの`agboard`コマンドは確認なしで実行できます。置き換えが働くのは単純なコマンドだけで、`$(...)`や複合コマンドは置き換わりません。コマンドの埋め込みがないエージェント（Codex）は、その次の文を読み、自分で`agboard skills`を実行します。`remote`のSkillは、これまでどおりプラグイン内の静的なファイルです。プロジェクトの`.claude/skills/agboard`はプラグインのSkillフォルダへのシンボリックリンクなので、このリポジトリ自身のClaude Codeのセッションも、同じ入口と`PATH`の`agboard`を使います。
 

@@ -68,7 +68,7 @@ The board is one monitor for the work. A monitor is not watch-only: your phone, 
 
 ![Desktop board with a question on its task, acceptance counts, and four detail tabs](../images/board.png){.screenshot}
 
-The board shows Todo, Doing, and Done. Here a task in Doing is waiting for your answer, and every task shows how many of its acceptance conditions are done. On the go, the [remote access](./watch/remote-access) shows the same work on your phone. You can also manage the board from a chat you opened yourself, once you approve that chat as an orchestrator (the `/orchestrate` skill). The `agboard` command is the one the agent and your scripts use.
+The board shows Todo, Doing, and Done. Here a task in Doing is waiting for your answer, and every task shows how many of its acceptance conditions are done. On the go, the [remote access](./watch/remote-access) shows the same work on your phone. You can also manage the board from a chat you opened yourself, once you approve that chat as an orchestrator (the `/orchestrate` skill). Work you did in an ordinary chat goes onto its card with one sentence, such as "return this to #42" (see [Return work from an ordinary chat](./delegate/agents#return-from-chat)). The `agboard` command is the one the agent and your scripts use.
 
 ## Where to start
 
