@@ -218,7 +218,7 @@
   /* Takes the height left under the tabs: an empty tab is swipeable all the way down. */
   flex: 1 1 auto;
   overflow: hidden;
-  touch-action: pan-y pinch-zoom;
+  touch-action: pan-y;
 }
 
 .message-list__track {

@@ -493,7 +493,7 @@
   flex: 1 1 0;
   min-height: 160px;
   overflow: hidden;
-  touch-action: pan-y pinch-zoom;
+  touch-action: pan-y;
 }
 
 .detail__track {

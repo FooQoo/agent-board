@@ -120,7 +120,7 @@
   display: flex;
   height: 100%;
   margin-left: calc(var(--lane-gap) * -1);
-  touch-action: pan-y pinch-zoom;
+  touch-action: pan-y;
 }
 .monitor-lane {
   box-sizing: border-box;

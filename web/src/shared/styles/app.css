@@ -35,10 +35,12 @@ body {
   overscroll-behavior: none;
 }
 
-/* Double-tap must not zoom the page; pinch zoom and panning stay available. iOS Safari must not
- * enlarge the text of a wide block, such as a long column of a Markdown table, on its own. */
+/* The page never zooms: neither a double tap nor a pinch, only panning stays with the browser. Only
+ * a picture in the lightbox zooms, by its own handlers (see useImageZoom); the viewport meta and
+ * blockPageZoom cover the browsers that zoom past this. iOS Safari must not enlarge the text of a
+ * wide block, such as a long column of a Markdown table, on its own. */
 html {
-  touch-action: manipulation;
+  touch-action: pan-x pan-y;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
