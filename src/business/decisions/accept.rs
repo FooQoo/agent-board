@@ -73,6 +73,16 @@ impl FileStore {
                     }
                     MessageState::Open | MessageState::Held => {}
                 }
+                // A note to a card is the card's to take in, as with `message ack`: every
+                // session but the card's agent is refused before anything is written.
+                if let Some(target) = request.target {
+                    let task = reader::read_task_strict(shared, project, target)?;
+                    crate::business::store::ops::assignment::ensure_session_may_write(
+                        shared,
+                        &project_dir,
+                        &task,
+                    )?;
+                }
                 request.accepted_at = Some(stamp(now));
                 Message::Request(request)
             }
