@@ -166,6 +166,26 @@
               "interaction": true
             },
             {
+              "id": "task-detail-detailpanel--epic-card-run-epic-loading",
+              "states": ["epic run not read yet", "Loading holds the place", "Run epic"],
+              "interaction": true
+            },
+            {
+              "id": "task-detail-detailpanel--epic-card-run-epic-loading-japanese",
+              "states": ["epic run not read yet", "Run epic", "Japanese", "dark"],
+              "interaction": true
+            },
+            {
+              "id": "task-detail-detailpanel--epic-card-run-epic-loading-phone",
+              "states": ["epic run not read yet", "Run epic", "phone 320", "Japanese", "dark"],
+              "interaction": true
+            },
+            {
+              "id": "task-detail-detailpanel--epic-card-run-epic-loading-phone-english",
+              "states": ["epic run not read yet", "Run epic", "phone 320", "light"],
+              "interaction": true
+            },
+            {
               "id": "task-detail-detailpanel--epic-later-card-run-epic",
               "states": ["later card of the epic", "Run epic", "Japanese", "dark"],
               "interaction": true
