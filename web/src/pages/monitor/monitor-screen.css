@@ -600,6 +600,16 @@
   height: 15px;
   color: var(--r-muted);
 }
+/* The fourth row: the planned-version tag alone, under the state row and above the tabs. A screen
+   that does not plan versions shows no tag, and then no row. */
+.monitor-detail-drawer__plan {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.monitor-detail-drawer__plan:empty {
+  display: none;
+}
 /* The card detail sheet's header has one padding on both sides. The close button sits in the first
    row, beside the number and the epic label, so the title and the row under it take the header's
    whole width and end as far from the right edge as they start from the left. The close button is a

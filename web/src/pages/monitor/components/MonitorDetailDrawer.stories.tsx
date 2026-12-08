@@ -55,10 +55,16 @@ function DrawerStory({
   human = false,
   agent = false,
   plan = false,
+  unplanned = false,
+  longTitle = false,
   options = {},
 }: {
-  /** The screen plans versions: the row under the title holds the planned-version tag. */
+  /** The screen plans versions: the fourth row of the header holds the planned-version tag. */
   plan?: boolean;
+  /** With `plan`, the card has no planned version: its tag says Unplanned. */
+  unplanned?: boolean;
+  /** The title wraps over several lines. */
+  longTitle?: boolean;
   heavy?: boolean;
   /** The card is a person's. */
   human?: boolean;
@@ -77,7 +83,11 @@ function DrawerStory({
     if (first) {
       first.summary.title = 'Mobile drawer example';
       if (heavy) first.blocks = heavyBlocks();
-      if (plan) first.summary.plannedVersion = 'v1.8.0';
+      if (plan && !unplanned) first.summary.plannedVersion = 'v1.8.0';
+      if (longTitle) {
+        first.summary.title =
+          'Mobile drawer example with a long title that wraps over several lines of a narrow phone';
+      }
       if (agent) first.summary.assignedAgent = { id: 'A-1', name: 'Parser agent' };
       if (human) {
         first.summary.assignee = 'human';
@@ -97,7 +107,7 @@ function DrawerStory({
       }
     }
     return { fixture: value, item: createMonitorFixtureProps(value).todo[0] };
-  }, [heavy, retryWait, human, plan, agent]);
+  }, [heavy, retryWait, human, plan, agent, unplanned, longTitle]);
   if (!item) return null;
   return withMonitorFixtureData(
     fixture,
@@ -269,7 +279,69 @@ export const PersonCardJapaneseDark: Story = {
 };
 
 /**
- * The row under the title ends with the card's planned-version tag. Tapping it closes the card
+ * The header's rows, top to bottom: the number and epic, the title, the state with the agent and the
+ * run button, then the planned-version tag alone in a fourth row. The tag sits there whether it says
+ * Unplanned or a version, and however the title wraps. The sheet is fixed to the window, which the
+ * test runner keeps wide, so the heading is held to the width it has on the phone.
+ */
+function expectPlanFourthRow(phoneWidth: number, shown: string) {
+  return async () => {
+    const sheet = await within(document.body).findByRole('dialog');
+    const heading = sheet.querySelector('.mobile-drawer__heading') as HTMLElement;
+    if (window.innerWidth > phoneWidth) heading.style.maxWidth = `${phoneWidth - 32}px`;
+    const plan = sheet.querySelector('.monitor-detail-drawer__plan') as HTMLElement;
+    await waitFor(() => expect(plan.querySelector('.ver-tag-pick')).not.toBeNull());
+    await expect(plan.querySelector('.ver-tag-pick')).toHaveAccessibleName(shown);
+    const meta = sheet.querySelector('.monitor-detail-drawer__meta') as HTMLElement;
+    await expect(meta.querySelector('.ver-tag-pick')).toBeNull();
+    const rows = [...heading.children];
+    await expect(rows.map((row) => row.className)).toEqual([
+      'mobile-drawer__identity',
+      'mobile-drawer__title',
+      'monitor-detail-drawer__meta',
+      'monitor-detail-drawer__plan',
+    ]);
+    const boxes = rows.map((row) => row.getBoundingClientRect());
+    const [first, , , last] = boxes as [DOMRect, DOMRect, DOMRect, DOMRect];
+    for (const [index, box] of boxes.entries()) {
+      const next = boxes[index + 1];
+      if (next) await expect(next.top).toBeGreaterThanOrEqual(box.bottom - 0.5);
+    }
+    // The tag starts at the left edge of the header, like the rows above it.
+    const tag = plan.querySelector('.ver-tag-pick') as HTMLElement;
+    await expect(tag.getBoundingClientRect().left).toBeCloseTo(first.left, 0);
+    // The tabs follow under the header.
+    const tabs = sheet.querySelector('[role="tablist"]') as HTMLElement;
+    await expect(tabs.getBoundingClientRect().top).toBeGreaterThanOrEqual(last.bottom);
+  };
+}
+
+export const PlanFourthRow: Story = {
+  args: { plan: true, agent: true },
+  globals: { width: 'phone-390' },
+  play: expectPlanFourthRow(390, 'Planned version: v1.8.0'),
+};
+
+export const PlanFourthRowUnplanned: Story = {
+  args: { plan: true, unplanned: true, agent: true },
+  globals: { width: 'phone-390' },
+  play: expectPlanFourthRow(390, 'Planned version: Unplanned'),
+};
+
+export const PlanFourthRowNarrowLongTitleJapaneseDark: Story = {
+  args: { plan: true, unplanned: true, agent: true, longTitle: true },
+  globals: { width: 'phone-320', locale: 'ja', mode: 'dark' },
+  play: expectPlanFourthRow(320, '予定バージョン: 未定'),
+};
+
+export const PlanFourthRowNarrowLongTitle: Story = {
+  args: { plan: true, agent: true, longTitle: true },
+  globals: { width: 'phone-320' },
+  play: expectPlanFourthRow(320, 'Planned version: v1.8.0'),
+};
+
+/**
+ * The fourth row of the header is the card's planned-version tag. Tapping it closes the card
  * detail and opens a sheet of the project's versions, newest first, with Unplanned at the end.
  * Closing that sheet does not bring the card detail back.
  */
@@ -302,12 +374,13 @@ export const PlannedVersionTag: Story = {
 
 /**
  * The row under the title: the agent is a chooser button, with the down arrow inside at the right
- * end, and the planned version is the card's tag alone, with no frame or arrow around it.
+ * end. The planned version in the row below is the card's tag alone, with no frame or arrow around it.
  */
 async function expectChoosersAlike() {
   const sheet = await within(document.body).findByRole('dialog');
   const meta = sheet.querySelector('.monitor-detail-drawer__meta') as HTMLElement;
-  await waitFor(() => expect(meta.querySelector('.ver-tag-pick')).not.toBeNull());
+  const planRow = sheet.querySelector('.monitor-detail-drawer__plan') as HTMLElement;
+  await waitFor(() => expect(planRow.querySelector('.ver-tag-pick')).not.toBeNull());
   const agent = meta.querySelector<HTMLElement>('.picker-button') as HTMLElement;
   const style = getComputedStyle(agent);
   await expect(style.borderTopStyle).toBe('solid');
@@ -316,7 +389,7 @@ async function expectChoosersAlike() {
   const box = agent.getBoundingClientRect();
   await expect(arrow.getBoundingClientRect().right).toBeLessThanOrEqual(box.right);
   await expect(arrow.getBoundingClientRect().right).toBeGreaterThan(box.right - 16);
-  const plan = meta.querySelector('.ver-tag-pick') as HTMLElement;
+  const plan = planRow.querySelector('.ver-tag-pick') as HTMLElement;
   await expect(plan.classList.contains('picker-button')).toBe(false);
   await expect(plan.querySelector('.picker-button__chevron')).toBeNull();
   await expect(getComputedStyle(plan).borderTopStyle).toBe('none');
