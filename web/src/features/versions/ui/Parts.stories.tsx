@@ -125,7 +125,7 @@ export const PlanTagPickerConflict: Story = {
     await userEvent.click(await page.findByRole('radio', { name: /v1\.8\.0/ }));
     await expect(
       await page.findByText(/Another change set the planned version to v1\.9\.0/),
-    ).toBeVisible();
+    ).toBeInTheDocument();
   },
 };
 

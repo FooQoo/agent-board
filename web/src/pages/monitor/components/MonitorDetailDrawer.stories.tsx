@@ -53,6 +53,7 @@ function DrawerStory({
   retryWait = false,
   startOpen = true,
   human = false,
+  agent = false,
   plan = false,
   options = {},
 }: {
@@ -61,6 +62,8 @@ function DrawerStory({
   heavy?: boolean;
   /** The card is a person's. */
   human?: boolean;
+  /** The card has an assigned agent, whose chooser shows in the row under the title. */
+  agent?: boolean;
   /** The card's run waits to be tried again: the longest state the head line shows. */
   retryWait?: boolean;
   startOpen?: boolean;
@@ -75,6 +78,7 @@ function DrawerStory({
       first.summary.title = 'Mobile drawer example';
       if (heavy) first.blocks = heavyBlocks();
       if (plan) first.summary.plannedVersion = 'v1.8.0';
+      if (agent) first.summary.assignedAgent = { id: 'A-1', name: 'Parser agent' };
       if (human) {
         first.summary.assignee = 'human';
         first.summary.assignedAgent = undefined;
@@ -93,7 +97,7 @@ function DrawerStory({
       }
     }
     return { fixture: value, item: createMonitorFixtureProps(value).todo[0] };
-  }, [heavy, retryWait, human, plan]);
+  }, [heavy, retryWait, human, plan, agent]);
   if (!item) return null;
   return withMonitorFixtureData(
     fixture,
@@ -331,13 +335,13 @@ async function expectChoosersAlike() {
 }
 
 export const HeaderChoosersAlike: Story = {
-  args: { plan: true },
+  args: { plan: true, agent: true },
   globals: { width: 'phone-390' },
   play: expectChoosersAlike,
 };
 
 export const HeaderChoosersAlikeNarrowJapaneseDark: Story = {
-  args: { plan: true },
+  args: { plan: true, agent: true },
   globals: { width: 'phone-320', locale: 'ja', mode: 'dark' },
   play: expectChoosersAlike,
 };
