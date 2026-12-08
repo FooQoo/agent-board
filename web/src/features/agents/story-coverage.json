@@ -43,6 +43,16 @@
               "interaction": true
             },
             {
+              "id": "features-agent-connection-agent-connection-settings--no-agent",
+              "states": ["PC dialog", "no agent yet", "first agent registered with Add agent"],
+              "interaction": true
+            },
+            {
+              "id": "features-agent-connection-agent-connection-settings--no-agent-phone-japanese-dark",
+              "states": ["phone sheet", "no agent yet", "Japanese", "dark theme"],
+              "interaction": false
+            },
+            {
               "id": "features-agent-connection-agent-connection-settings--desktop-dark",
               "states": ["PC dialog", "dark theme", "Add agent in the footer"],
               "interaction": false

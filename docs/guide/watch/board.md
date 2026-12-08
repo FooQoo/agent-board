@@ -12,7 +12,7 @@ Open **Settings → Agents** to register agents with a name, a tool, a role, and
 
 Each AI card shows the assigned agent's icon. Open the card and choose the agent's name to see the other agents. On a PC, the choices appear in a dialog. On a phone, they appear in a bottom sheet. Choose the agent who should take over. The card stays in its lane. A card that an agent you started yourself marked Running goes back to waiting for the new agent. A run that is waiting to start, for example for a free session, starts with the new agent. While an agent is working on the card, its name is greyed out and cannot be chosen; you can change the agent once the run stops. The board keeps to this rule even when the change comes from elsewhere, such as `orchestrate assign` or `epic assign`: while the board runs a card and it shows **Running**, its agent does not change.
 
-If the project has no agent at all, **Set up an agent** creates the first agent, with both the planning and execution roles, so you can work on the project’s AI cards. Existing AI cards without an explicit assignment then use it, because a card that names no agent goes to the first agent with the execution role.
+If the project has no agent at all, the list says so. Choose **Add agent** at the bottom to register the first agent with its name, tool, and role; give it the execution role to work on the project’s AI cards. Existing AI cards without an explicit assignment then use it, because a card that names no agent goes to the first agent with the execution role.
 
 ## Add work
 

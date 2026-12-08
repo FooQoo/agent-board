@@ -11,7 +11,7 @@ import {
   loadProviders,
   type ExternalProvider,
 } from '../../shared/model/providers';
-import { prepareFirstAgent, saveAgent, type AgentInput } from './api';
+import { saveAgent, type AgentInput } from './api';
 import './agent-connection.css';
 
 export function AgentConnectionSettings({
@@ -33,8 +33,6 @@ export function AgentConnectionSettings({
   const [providers, setProviders] = useState<ExternalProvider[]>([]);
   const [failed, setFailed] = useState(false);
   const [edit, setEdit] = useState<Agent | 'new' | null>(null);
-  const [preparing, setPreparing] = useState(false);
-  const [prepareFailed, setPrepareFailed] = useState(false);
   /** Counts the writes, so a list read after one write cannot replace a later write's list. */
   const writes = useRef(0);
 
@@ -89,20 +87,6 @@ export function AgentConnectionSettings({
     );
   };
 
-  const prepare = async () => {
-    if (preparing) return;
-    setPreparing(true);
-    setPrepareFailed(false);
-    try {
-      await prepareFirstAgent(projectId);
-      setAgents(await loadAgents(projectId));
-    } catch {
-      setPrepareFailed(true);
-    } finally {
-      setPreparing(false);
-    }
-  };
-
   return (
     <Surface
       kind={kind}
@@ -120,23 +104,21 @@ export function AgentConnectionSettings({
         ) : undefined
       }
     >
-      {failed ? <p role="alert">{t('agentConnection.loadFailed')}</p> : null}
-      {!agents && !failed ? <p role="status">{t('agentConnection.loading')}</p> : null}
+      {failed ? (
+        <p className="agent-settings__note" role="alert">
+          {t('agentConnection.loadFailed')}
+        </p>
+      ) : null}
+      {!agents && !failed ? (
+        <p className="agent-settings__note" role="status">
+          {t('agentConnection.loading')}
+        </p>
+      ) : null}
       {agents && (
         <>
-          {agents.length === 0 && (
-            <div className="agent-settings__first">
-              <p>{t('agentConnection.firstHelp')}</p>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={preparing}
-                onClick={() => void prepare()}
-              >
-                {t('agentConnection.prepareFirst')}
-              </Button>
-              {prepareFailed && <p role="alert">{t('agentConnection.saveFailed')}</p>}
-            </div>
+          {/* No agent yet: Add agent in the footer registers the first one. */}
+          {agents.length === 0 && edit !== 'new' && (
+            <p className="agent-settings__note">{t('agentConnection.firstHelp')}</p>
           )}
           {edit === 'new' ? (
             <AgentRegistrationForm

@@ -56,8 +56,8 @@ export const commonEn = {
     title: 'Agents',
     loading: 'Loading agents…',
     loadFailed: 'Could not load agents. Reopen Settings to try again.',
-    firstHelp: 'Set up an agent to work on the project’s AI cards.',
-    prepareFirst: 'Set up an agent',
+    firstHelp:
+      'No agent yet. Register the first one with Add agent to work on the project’s AI cards.',
     add: 'Add agent',
     edit: 'Edit',
     name: 'Name',

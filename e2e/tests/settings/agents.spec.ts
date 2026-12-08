@@ -105,8 +105,7 @@ test('an existing card can use the first agent set up in Settings', async ({ pag
   await openHeaderItem(page, 'Settings');
   await page.getByRole('region', { name: 'Agents', exact: true }).getByRole('button', { name: 'Manage' }).click();
   const settings = page.getByRole('dialog', { name: 'Agents', exact: true });
-  // Reading the project gives a project without an agent its first agent, so nothing needs setting up.
-  await expect(settings.getByRole('button', { name: 'Set up an agent' })).toBeHidden();
+  // Reading the project gives a project without an agent its first agent.
   await expect(settings.getByRole('listitem').getByText('Agent', { exact: true })).toBeVisible();
   await expect(settings.getByRole('button', { name: 'Connect', exact: true })).toBeHidden();
   connectFixtureAgent(ownServe.home, PROJECT);
