@@ -116,14 +116,6 @@ impl ProviderAdapter for CliProviderAdapter {
         if let Some(reason) = super::acp::external_refusal(request) {
             return Err(AdapterError::Failed(reason));
         }
-        let prompt = self.with_resume_fallback(&request.claim, command::base_prompt(request));
-        let new_session_prompt = self.new_session_prompt(&request.claim, &prompt);
-        let attempt = request.claim.attempt_id.0;
-        std::fs::create_dir_all(&self.log_dir).map_err(|e| AdapterError::Failed(e.to_string()))?;
-        let out_path = output_path(&self.log_dir, attempt);
-        File::create(&out_path).map_err(|e| AdapterError::Failed(e.to_string()))?;
-        let err = File::create(error_path(&self.log_dir, attempt))
-            .map_err(|e| AdapterError::Failed(e.to_string()))?;
         let Launch {
             command: cmd,
             live,
@@ -132,7 +124,14 @@ impl ProviderAdapter for CliProviderAdapter {
             prompt: first_message,
             permissions,
         } = self.launch(request);
-        let prompt = first_message.unwrap_or(prompt);
+        let base = first_message.unwrap_or_else(|| command::base_prompt(request));
+        let (prompt, new_session_prompt) = self.first_prompts(&request.claim, base);
+        let attempt = request.claim.attempt_id.0;
+        std::fs::create_dir_all(&self.log_dir).map_err(|e| AdapterError::Failed(e.to_string()))?;
+        let out_path = output_path(&self.log_dir, attempt);
+        File::create(&out_path).map_err(|e| AdapterError::Failed(e.to_string()))?;
+        let err = File::create(error_path(&self.log_dir, attempt))
+            .map_err(|e| AdapterError::Failed(e.to_string()))?;
         // Before the child starts, so nothing it does is counted as already there.
         let progress = self.progress(&request.claim);
         let mut command = Command::new(&cmd.program);
@@ -186,8 +185,8 @@ impl ProviderAdapter for CliProviderAdapter {
             done.clone(),
         ));
 
-        // A one-shot or planning session registers in a hub of its own, not the server's: a
-        // note is not delivered into it, as it is not into any such run.
+        // A one-shot session registers in a hub of its own, not the server's: a note is not
+        // delivered into it, as it is not into any such run.
         let private_hub = LiveHub::default();
         let hub = match &self.hub {
             Some(hub) if live => hub,

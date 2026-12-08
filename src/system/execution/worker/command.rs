@@ -42,16 +42,15 @@ pub(super) fn base_prompt(request: &LaunchRequest) -> String {
 }
 
 impl CliProviderAdapter {
-    /// What to start for `request`. The plan run of a request is never live, unless its
-    /// provider is an external one.
+    /// What to start for `request`. The plan run of a request is live whenever the server has
+    /// a hub: an answer or a note for a plan that is going is typed into its session, rather
+    /// than interrupting the plan and resuming it with the message.
     pub(super) fn launch(&self, request: &LaunchRequest) -> Launch {
         let claim = &request.claim;
         let brief = self.request_plan_prompt(claim);
-        let external = claim.provider.external().is_some();
-        let live = match (&brief, &self.data_dir) {
-            (Some(_), _) if external && self.hub.is_some() => true,
-            (Some(_), Some(_)) => false,
-            _ => runs_live(self.hub.is_some(), claim.phase, claim.provider),
+        let live = match &brief {
+            Some(_) => self.hub.is_some(),
+            None => runs_live(self.hub.is_some(), claim.phase, claim.provider),
         };
         let driver = select(claim.provider);
         // The policy file of the data directory that holds the board's files, the same one the
