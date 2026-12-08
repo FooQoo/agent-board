@@ -231,9 +231,19 @@ fn only_moved_evidence_gives_a_draft_that_checks_and_saves_over_the_spec() {
     let before = fs::read_to_string(docs.join(AUTH_SPEC)).unwrap();
     assert!(before.contains("`src/auth/login.rs:1-3#fn login`"));
 
-    // The draft is never written over an existing file.
+    // The draft is never written over an existing file, nor inside the Docs.
     let (code, error) = fx.error(&["diff", "--feature", "AUTH", "--write-draft", draft_arg]);
     assert_eq!((code, error.as_str()), (2, "invalid_value"));
+    let inside = docs.join("product/update.md");
+    let (code, error) = fx.error(&[
+        "diff",
+        "--feature",
+        "AUTH",
+        "--write-draft",
+        inside.to_str().unwrap(),
+    ]);
+    assert_eq!((code, error.as_str()), (2, "invalid_value"));
+    assert!(!inside.exists());
 
     // Saving the reviewed update replaces the spec, from the revision diff reported.
     let base = answer["specRevision"].as_str().unwrap();

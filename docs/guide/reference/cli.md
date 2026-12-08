@@ -579,11 +579,11 @@ The outcome sums it up:
 - `changed`: some evidence changed or was removed, or a file is listed.
 - `no_baseline`: there is no spec file, it has no `source_commit`, or that commit is not in the repository. Write the current spec from the start.
 
-With `--write-draft`, the command writes a new file with the saved spec, `source_commit` set to the compared commit, and every moved reference pointing at its new lines. Changed and removed statements are left as they are, for the review. The file is written only when the outcome is `moved` or `changed`, and never over an existing file (`invalid_value`). The Docs are not changed: save the reviewed update with `spec save`, giving `--base` the `specRevision` that `spec diff` reported. The save replaces the spec, as the first save does.
+With `--write-draft`, the command writes a new file with the saved spec, `source_commit` set to the compared commit, and every moved reference pointing at its new lines. Changed and removed statements are left as they are, for the review. The file is written only when the outcome is `moved` or `changed`, never over an existing file, and never inside the project's Docs (`invalid_value`). The Docs are not changed: save the reviewed update with `spec save`, giving `--base` the `specRevision` that `spec diff` reported. The save replaces the spec, as the first save does.
 
 The text output gives the two commits, the counts of statements by result, the moved, changed, and removed statements with their references, the listed files, and the outcome. With `--json`, the output has `feature`, `specPath`, `specRevision`, `outcome`, `reason` (for `no_baseline`), `base` and `commit` (`sha`, `shortSha`), `counts` (`statements`, `same`, `moved`, `changed`, `removed`, `files`), `statements` (every statement that is not `same`, with `line`, `status`, `text`, `change`, and its `references`, each with `text`, `change`, `now`, and `detail`), `files` (`path`, `change`, `from`, `relation`), and `draft`.
 
-Failures use these codes: `spec_feature_invalid`, `spec_draft_invalid` for a spec whose front matter is never closed, `invalid_value` for an existing `--write-draft` file, `spec_commit_not_found`, `spec_not_a_repository`, `spec_folder_not_bound`, and `spec_git_failed`. See [Errors](../../dev/reference/errors).
+Failures use these codes: `spec_feature_invalid`, `spec_draft_invalid` for a spec whose front matter is never closed, `invalid_value` for a `--write-draft` file that exists or is inside the Docs, `spec_commit_not_found`, `spec_not_a_repository`, `spec_folder_not_bound`, and `spec_git_failed`. See [Errors](../../dev/reference/errors).
 
 ## Projects
 

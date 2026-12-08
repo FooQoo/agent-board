@@ -578,11 +578,11 @@ agboard --project "My project" spec diff --feature AUTH_LOGIN --write-draft upda
 - `changed`: 根拠が変わったかなくなった、またはファイルが挙がっています。
 - `no_baseline`: 仕様ファイルがない、`source_commit`がない、またはそのコミットがリポジトリにありません。現行仕様を最初から起こします。
 
-`--write-draft`を付けると、保存した仕様の`source_commit`を比べたコミットに替え、移動した根拠を新しい行に向けたものを、新しいファイルに書きます。変わった記述となくなった記述は、レビューのためにそのまま残します。書くのは結果が`moved`か`changed`のときだけで、既存のファイルには書きません（`invalid_value`）。ドキュメントは変えません。レビューした更新は、`spec diff`が返した`specRevision`を`--base`に渡して`spec save`で保存します。最初の保存と同じく、仕様を置き換えます。
+`--write-draft`を付けると、保存した仕様の`source_commit`を比べたコミットに替え、移動した根拠を新しい行に向けたものを、新しいファイルに書きます。変わった記述となくなった記述は、レビューのためにそのまま残します。書くのは結果が`moved`か`changed`のときだけで、既存のファイルやプロジェクトのドキュメントの中には書きません（`invalid_value`）。ドキュメントは変えません。レビューした更新は、`spec diff`が返した`specRevision`を`--base`に渡して`spec save`で保存します。最初の保存と同じく、仕様を置き換えます。
 
 テキストの出力には、2つのコミット、結果ごとの記述の数、移動・変更・削除された記述と根拠、挙げたファイル、全体の結果を表示します。`--json`では、`feature`・`specPath`・`specRevision`・`outcome`・`reason`（`no_baseline`のとき）・`base`と`commit`（`sha`・`shortSha`）・`counts`（`statements`・`same`・`moved`・`changed`・`removed`・`files`）・`statements`（`same`以外の記述。`line`・`status`・`text`・`change`と、`text`・`change`・`now`・`detail`を持つ`references`）・`files`（`path`・`change`・`from`・`relation`）・`draft`を返します。
 
-失敗時のコードは`spec_feature_invalid`・`spec_draft_invalid`（保存した仕様のフロントマターが閉じていないとき）・`invalid_value`（`--write-draft`のファイルがすでにあるとき）・`spec_commit_not_found`・`spec_not_a_repository`・`spec_folder_not_bound`・`spec_git_failed`です。[エラー](../../dev/reference/errors)を参照してください。
+失敗時のコードは`spec_feature_invalid`・`spec_draft_invalid`（保存した仕様のフロントマターが閉じていないとき）・`invalid_value`（`--write-draft`のファイルがすでにあるか、ドキュメントの中にあるとき）・`spec_commit_not_found`・`spec_not_a_repository`・`spec_folder_not_bound`・`spec_git_failed`です。[エラー](../../dev/reference/errors)を参照してください。
 
 ## プロジェクト {#projects}
 

@@ -5,7 +5,7 @@
 use std::collections::HashMap;
 use std::fs::OpenOptions;
 use std::io::{ErrorKind, Write};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use crate::business::store::io;
 use crate::error::CliError;
@@ -50,22 +50,39 @@ pub(super) fn rewrite(spec: &str, commit: &str, moved: &HashMap<String, String>)
     out
 }
 
-/// Write the draft to a new file; an existing file is never replaced.
-pub(super) fn write_new(path: &Path, text: &str) -> Result<(), CliError> {
+/// Write the draft to a new file outside the Docs folder `docs`; an existing file is never
+/// replaced, and a failed write leaves no file.
+pub(super) fn write_new(path: &Path, docs: &Path, text: &str) -> Result<(), CliError> {
     let label = path.display().to_string();
+    let invalid = |reason: String| CliError::InvalidValue {
+        field: "write-draft".into(),
+        reason,
+    };
+    let parent = match path.parent() {
+        Some(p) if !p.as_os_str().is_empty() => p.to_path_buf(),
+        _ => PathBuf::from("."),
+    };
+    if let (Ok(parent), Ok(docs)) = (parent.canonicalize(), docs.canonicalize())
+        && parent.starts_with(&docs)
+    {
+        return Err(invalid(format!(
+            "{label} is inside the project's Docs; write the draft outside them and save it with spec save."
+        )));
+    }
     let mut file = OpenOptions::new()
         .write(true)
         .create_new(true)
         .open(path)
         .map_err(|e| match e.kind() {
-            ErrorKind::AlreadyExists => CliError::InvalidValue {
-                field: "write-draft".into(),
-                reason: format!("{label} already exists; give a new file."),
-            },
+            ErrorKind::AlreadyExists => {
+                invalid(format!("{label} already exists; give a new file."))
+            }
             _ => io::write_error(&label, e),
         })?;
-    file.write_all(text.as_bytes())
-        .map_err(|e| io::write_error(&label, e))
+    file.write_all(text.as_bytes()).map_err(|e| {
+        drop(std::fs::remove_file(path));
+        io::write_error(&label, e)
+    })
 }
 
 #[cfg(test)]

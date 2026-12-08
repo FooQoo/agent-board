@@ -186,7 +186,7 @@ pub fn diff(
         && answer.outcome != Outcome::Same
     {
         let text = draft::rewrite(&spec.content, &repo.sha, &moved);
-        draft::write_new(path, &text)?;
+        draft::write_new(path, root.dir(), &text)?;
         answer.draft = Some(path.display().to_string());
     }
     Ok(answer)

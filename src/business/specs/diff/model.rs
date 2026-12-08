@@ -77,7 +77,7 @@ pub struct StatementDiff {
 pub enum Relation {
     /// It is under an entry of the feature (`code_refs`).
     Entry,
-    /// It is a test beside the tests the spec cites, or under an entry.
+    /// It is a test beside the tests the spec cites (a test under an entry is `Entry`).
     Test,
 }
 
