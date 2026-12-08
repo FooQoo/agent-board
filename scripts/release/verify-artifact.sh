@@ -7,7 +7,8 @@
 # the archive holds exactly agboard, LICENSE and THIRD_PARTY_NOTICES.txt; the
 # two license files equal the repository files; the binary is a Mach-O for
 # only the target CPU, built for macOS 15.0, and links only system libraries,
-# or, for Linux, an x86-64 ELF that needs only the C library's own shared
+# or, for Windows, a ZIP holding agboard.exe, LICENSE and THIRD_PARTY_NOTICES.txt
+# whose binary is an x86-64 PE executable, or, for Linux, an x86-64 ELF that needs only the C library's own shared
 # libraries, at most GLIBC_MAX_VERSION (see below); and, when this machine can
 # run it, the extracted binary reports its version
 # and serves the embedded web UI. The serve check listens on VERIFY_PORT
@@ -25,19 +26,29 @@ case "$target" in
   aarch64-apple-darwin) arch=arm64 ;;
   x86_64-apple-darwin) arch=x86_64 ;;
   x86_64-unknown-linux-gnu) arch=x86_64-linux ;;
+  x86_64-pc-windows-msvc) arch=x86_64-windows ;;
   *) fail "unsupported target: $target" ;;
 esac
 version=$(sed -n 's/^version = "\(.*\)"$/\1/p' "$root/Cargo.toml" | head -n 1)
 [ -f "$archive" ] || fail "no such archive: $archive"
-expected="agboard-$version-$target.tar.gz"
+if [ "$arch" = x86_64-windows ]; then expected="agboard-$version-$target.zip"; exe=agboard.exe; else expected="agboard-$version-$target.tar.gz"; exe=agboard; fi
 [ "$(basename "$archive")" = "$expected" ] || fail "archive is named $(basename "$archive"), expected $expected"
 
 # Byte order, so the expected list holds in every locale.
-listing=$(tar -tzf "$archive" | LC_ALL=C sort | tr '\n' ' ')
-for member in LICENSE THIRD_PARTY_NOTICES.txt agboard; do
+seven=""
+if [ "$arch" = x86_64-windows ]; then
+  seven=$(command -v 7z || true)
+  [ -n "$seven" ] || seven="/c/Program Files/7-Zip/7z.exe"
+  [ -x "$seven" ] || fail "7z is required to read the ZIP"
+  native() { cygpath -m "$1" 2>/dev/null || echo "$1"; }
+  listing=$("$seven" l -ba -slt "$(native "$archive")" | tr -d '\r' | sed -n 's/^Path = //p' | LC_ALL=C sort | tr '\n' ' ')
+else
+  listing=$(tar -tzf "$archive" | LC_ALL=C sort | tr '\n' ' ')
+fi
+for member in LICENSE THIRD_PARTY_NOTICES.txt "$exe"; do
   case " $listing" in *" $member "*) ;; *) fail "archive lacks $member" ;; esac
 done
-[ "$listing" = "LICENSE THIRD_PARTY_NOTICES.txt agboard " ] || fail "archive holds unexpected files: $listing"
+[ "$listing" = "LICENSE THIRD_PARTY_NOTICES.txt $exe " ] || fail "archive holds unexpected files: $listing"
 
 work=$(mktemp -d)
 server_pid=""
@@ -47,17 +58,30 @@ cleanup() {
 }
 trap cleanup EXIT
 mkdir "$work/x"
-tar -xzf "$archive" -C "$work/x"
+if [ "$arch" = x86_64-windows ]; then
+  "$seven" x -y -bd "-o$(native "$work/x")" "$(native "$archive")" >/dev/null
+else
+  tar -xzf "$archive" -C "$work/x"
+fi
 for file in LICENSE THIRD_PARTY_NOTICES.txt; do
   [ -s "$work/x/$file" ] || fail "$file is empty"
   cmp -s "$work/x/$file" "$root/$file" || fail "$file differs from the repository file"
 done
 
-bin="$work/x/agboard"
-[ -x "$bin" ] || fail "agboard is not executable"
-kind=$(file -b "$bin")
+bin="$work/x/$exe"
+[ -x "$bin" ] || fail "$exe is not executable"
+if [ "$arch" = x86_64-windows ]; then kind=""; else kind=$(file -b "$bin"); fi
 
-if [ "$arch" = x86_64-linux ]; then
+if [ "$arch" = x86_64-windows ]; then
+  # Git Bash may have no `file`: read the PE header (MZ, e_lfanew, "PE\0\0", machine 0x8664).
+  [ "$(od -An -c -N2 "$bin" | tr -d ' ')" = MZ ] || fail "$exe is not a PE executable"
+  pe_offset=$(od -An -tu4 -j60 -N4 "$bin" | tr -d ' ')
+  [ "$(od -An -tx1 -j"$pe_offset" -N4 "$bin" | tr -d ' ')" = 50450000 ] || fail "$exe has no PE signature"
+  machine=$(od -An -tx1 -j$((pe_offset + 4)) -N2 "$bin" | tr -d ' ')
+  [ "$machine" = 6486 ] || fail "$exe has PE machine bytes '$machine', expected 6486 (x86-64)"
+  echo "verify-artifact: $exe is an x86-64 PE executable (machine 0x8664)"
+  runner=()
+elif [ "$arch" = x86_64-linux ]; then
   # The runtime the Linux archive asks for: glibc 2.35 or later (Ubuntu 22.04, Debian 12, RHEL 10
   # and their successors) and nothing outside the C library.
   glibc_max=${GLIBC_MAX_VERSION:-2.35}
@@ -100,10 +124,11 @@ fi
 
 export AGBOARD_HOME="$work/home" HOME="$work/home" TZ=UTC
 mkdir -p "$AGBOARD_HOME"
-reported=$(cd "$work/x" && ${runner[@]+"${runner[@]}"} ./agboard --version)
+if [ "$arch" = x86_64-windows ]; then export AGBOARD_HOME="$(native "$work/home")" HOME="$(native "$work/home")" USERPROFILE="$(native "$work/home")"; fi
+reported=$(cd "$work/x" && ${runner[@]+"${runner[@]}"} "./$exe" --version | tr -d '\r')
 case "$reported" in *"$version"*) ;; *) fail "--version printed '$reported', expected $version" ;; esac
 
-(cd "$work/x" && exec ${runner[@]+"${runner[@]}"} ./agboard serve --port "$port") >"$work/serve.log" 2>&1 &
+(cd "$work/x" && exec ${runner[@]+"${runner[@]}"} "./$exe" serve --port "$port") >"$work/serve.log" 2>&1 &
 server_pid=$!
 page=""
 for _ in $(seq 1 50); do

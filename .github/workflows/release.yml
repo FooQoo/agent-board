@@ -4,8 +4,9 @@ name: Release build
 #
 # 1. CANDIDATE path (every trigger): the `version`, `build` and `candidates`
 #    jobs build and check the per-CPU macOS archives and the GNU/Linux x86_64
-#    archive with no secrets, no notarization and no write access, and
-#    `linux-clean` runs the Linux archive in clean containers. Their output is an UNSIGNED CANDIDATE
+#    archive and the Windows x86_64 ZIP with no secrets, no notarization and no write access,
+#    `linux-clean` runs the Linux archive in clean containers, and `windows-clean` runs
+#    the Windows ZIP unzipped into a folder whose name has a space and Japanese characters. Their output is an UNSIGNED CANDIDATE
 #    (candidate.json says signed:false) and is never a release asset.
 # 2. FORMAL path (only a pushed or re-run `v*` tag, never a pull request): the
 #    `sign` jobs run in the protected `release-signing` Environment, the only
@@ -24,6 +25,9 @@ name: Release build
 # Candidate artifact contract (one artifact per target, same SHA and run):
 #   candidate-<target>/agboard-<version>-<target>.tar.gz   unsigned, already stripped
 #   candidate-<target>/candidate.json                       {version, target, sha, run_id, signed: false}
+#   The Windows target holds agboard-<version>-x86_64-pc-windows-msvc.zip instead (agboard.exe,
+#   LICENSE, THIRD_PARTY_NOTICES.txt). Windows is never signed: no Authenticode, so the
+#   `sign` jobs list only the macOS targets.
 # Signed artifact contract (one per target, formal path only):
 #   signed-<target>/agboard-<version>-<target>.tar.gz   signed, notarized bytes
 #   signed-<target>/signature.json, notary.json          public facts only
@@ -85,7 +89,13 @@ jobs:
           # The oldest supported Ubuntu, so the binary asks for glibc 2.35 at most.
           - target: x86_64-unknown-linux-gnu
             runner: ubuntu-22.04
+          # Unsigned: the ZIP is a candidate only, and no signing job lists this target.
+          - target: x86_64-pc-windows-msvc
+            runner: windows-latest
     runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
@@ -105,6 +115,8 @@ jobs:
           pnpm --dir web install --frozen-lockfile
           pnpm --dir web build
       - name: Check that the notices are up to date
+        # The check covers every target, so one runner is enough (and Windows has no python3 on PATH).
+        if: runner.os != 'Windows'
         # On a mismatch, the first lines that differ are printed.
         run: |
           if ! python3 scripts/release/generate-notices.py --check; then
@@ -114,13 +126,20 @@ jobs:
       - name: Build the binary
         run: cargo build --release --locked --target "${{ matrix.target }}"
       - name: Strip before any signing
+        if: runner.os != 'Windows'
         run: strip -x "target/${{ matrix.target }}/release/agboard"
       - name: Package
-        run: scripts/release/package.sh "${{ matrix.target }}" "target/${{ matrix.target }}/release/agboard" dist
+        run: |
+          binary="target/${{ matrix.target }}/release/agboard"
+          if [ "${RUNNER_OS}" = Windows ]; then binary="${binary}.exe"; fi
+          scripts/release/package.sh "${{ matrix.target }}" "${binary}" dist
       - name: Verify the archive
         env:
           VERIFY_PORT: "9040"
-        run: scripts/release/verify-artifact.sh "dist/agboard-${{ needs.version.outputs.version }}-${{ matrix.target }}.tar.gz" "${{ matrix.target }}"
+        run: |
+          ext=tar.gz
+          if [ "${RUNNER_OS}" = Windows ]; then ext=zip; fi
+          scripts/release/verify-artifact.sh "dist/agboard-${{ needs.version.outputs.version }}-${{ matrix.target }}.${ext}" "${{ matrix.target }}"
       - name: Write the candidate record
         run: |
           printf '{"version":"%s","target":"%s","sha":"%s","run_id":"%s","signed":false}\n' \
@@ -167,6 +186,41 @@ jobs:
             agboard --version | grep -F "$VERSION"
             /opt/node/node /work/scripts/ci/board-smoke.mjs /usr/local/bin/agboard
           '
+
+  windows-clean:
+    # Runs the Windows candidate where it was not built: no Rust toolchain, only Node for the board
+    # smoke test. The ZIP is unzipped by hand into a folder whose path has a space and Japanese
+    # characters, as a user might.
+    needs: [version, build]
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
+        with:
+          name: candidate-x86_64-pc-windows-msvc
+          path: candidate
+      - name: Unzip into a folder with a space and Japanese characters, and run it
+        env:
+          ARCHIVE: agboard-${{ needs.version.outputs.version }}-x86_64-pc-windows-msvc.zip
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          cat candidate/candidate.json
+          dest="${RUNNER_TEMP}/Agent Board テスト"
+          mkdir -p "$dest"
+          echo "ZIP contents:"
+          7z l -ba "$(cygpath -m "$PWD/candidate/${ARCHIVE}")"
+          7z x -y -bd "-o$(cygpath -m "$dest")" "$(cygpath -m "$PWD/candidate/${ARCHIVE}")" >/dev/null
+          ls -l "$dest"
+          test -f "$dest/agboard.exe" && test -f "$dest/LICENSE" && test -f "$dest/THIRD_PARTY_NOTICES.txt"
+          test "$(ls -A "$dest" | wc -l)" = 3
+          "$dest/agboard.exe" --version | tee /dev/stderr | grep -F "$VERSION"
+          node scripts/ci/board-smoke.mjs "$dest/agboard.exe"
 
   candidates:
     # Both CPUs must have produced a candidate of the same version and SHA.
