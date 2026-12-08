@@ -124,11 +124,8 @@ impl ProviderAdapter for CliProviderAdapter {
             prompt: first_message,
             permissions,
         } = self.launch(request);
-        // The earlier runs' work goes before the first message of a session that replaces one
-        // that could not be resumed, the brief of a request's planning run included.
         let base = first_message.unwrap_or_else(|| command::base_prompt(request));
-        let prompt = self.with_resume_fallback(&request.claim, base);
-        let new_session_prompt = self.new_session_prompt(&request.claim, &prompt);
+        let (prompt, new_session_prompt) = self.first_prompts(&request.claim, base);
         let attempt = request.claim.attempt_id.0;
         std::fs::create_dir_all(&self.log_dir).map_err(|e| AdapterError::Failed(e.to_string()))?;
         let out_path = output_path(&self.log_dir, attempt);

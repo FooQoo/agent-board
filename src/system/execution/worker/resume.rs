@@ -40,6 +40,15 @@ impl CliProviderAdapter {
         None
     }
 
+    /// The first message of an attempt whose own message is `base` (the brief of a request's
+    /// planning run, or of a card's run), and the one for a new session that replaces the saved
+    /// one: in both, the earlier runs' work goes before `base` when the board kept it.
+    pub(super) fn first_prompts(&self, claim: &Claim, base: String) -> (String, Option<String>) {
+        let prompt = self.with_resume_fallback(claim, base);
+        let new_session = self.new_session_prompt(claim, &prompt);
+        (prompt, new_session)
+    }
+
     /// The first message for the case that the saved session is not really reopened: the ACP
     /// client then opens a new session without a word (an adapter with no resume support), so the
     /// earlier runs' work, kept when the run started, goes before the message. `None` when the
