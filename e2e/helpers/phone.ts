@@ -100,6 +100,7 @@ export const test = base.extend<{ phone: PhoneBoard }>({
           await laneTab(target, new RegExp(`^${tab}`)).click();
           await expect(laneTab(target, new RegExp(`^${tab}`), true)).toBeVisible();
         }
+        await laneInPlace(target);
       },
     });
   },
@@ -111,6 +112,35 @@ export const laneTab = (page: Page, name: string | RegExp, selected?: boolean): 
 
 /** The lane on screen: the other two lanes are inert, so only this panel takes a finger or a screen reader. */
 export const shownLane = (page: Page): Locator => page.locator('[role="tabpanel"]:not([inert])');
+
+/**
+ * Wait until the lane on screen has stopped sliding. A tab slides the lanes over a few frames, and a busy browser can
+ * draw none of them for a while, so a card's box that holds still between two reads can still be where the card was
+ * before the slide: a finger put there lands on another lane, and no hold chooses the card. This compares the lane's
+ * place across frames the page has really drawn, so a page that draws nothing is never taken for one at rest.
+ */
+export async function laneInPlace(page: Page): Promise<void> {
+  const lane = page.locator('.monitor-lanes [role="tabpanel"]:not([inert])');
+  await expect
+    .poll(
+      () =>
+        lane.evaluate(
+          (element) =>
+            new Promise<boolean>((resolve) => {
+              const before = element.getBoundingClientRect().x;
+              let frames = 3;
+              const next = () => {
+                frames -= 1;
+                if (frames > 0) requestAnimationFrame(next);
+                else resolve(element.getBoundingClientRect().x === before);
+              };
+              requestAnimationFrame(next);
+            }),
+        ),
+      { message: 'the lane on screen has stopped sliding' },
+    )
+    .toBe(true);
+}
 
 /**
  * The element a finger lands on for a card: its swipe wrapper, which holds the card and the buttons a swipe shows.

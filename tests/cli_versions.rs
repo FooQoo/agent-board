@@ -448,6 +448,13 @@ fn progress(home: &Path, args: &[&str]) -> Value {
     run(home, &all)
 }
 
+/// The table without `fetchedAt`, which has second precision: two reads that straddle a second
+/// differ only there.
+fn without_time(mut table: Value) -> Value {
+    table.as_object_mut().unwrap().remove("fetchedAt");
+    table
+}
+
 fn epic_task_ids(table: &Value) -> Vec<i64> {
     table["epics"]
         .as_array()
@@ -475,7 +482,10 @@ fn a_version_filter_in_progress_hides_tasks_but_never_makes_one_ready() {
     assert_eq!(epic_task_ids(&filtered), vec![2, 3]);
     assert_eq!(ids(&filtered["nextTasks"]), vec![2, 5]);
     assert!(!ids(&filtered["nextTasks"]).contains(&3));
-    assert_eq!(progress(home.path(), &["--release-version"]), filtered);
+    assert_eq!(
+        without_time(progress(home.path(), &["--release-version"])),
+        without_time(filtered)
+    );
 
     // Only #3: its blockers are all outside the filter, and it is still not ready.
     run(home.path(), &["edit", "2", "--planned-version", "v1.8.0"]);
