@@ -44,6 +44,7 @@ With the approval you can use the board's commands as the screen does, and these
 
 ```sh
 @@command@@ --project "<name>" orchestrate run <TASK>
+@@command@@ --project "<name>" orchestrate run-epic <EPIC>
 @@command@@ --project "<name>" orchestrate stop <TASK>
 @@command@@ --project "<name>" orchestrate rm <TASK>
 @@command@@ --project "<name>" orchestrate assign <TASK> <AGENT>
@@ -57,7 +58,7 @@ Ask the user before you delete a card (`rm`) or stop a run (`stop`), and name th
 The cards of a planned epic run together in the epic's run, so the board refuses `orchestrate run` for one of them with `epic_run_required` and names the epic. Tell the user, and offer to start the epic's run instead:
 
 ```sh
-@@@ --project "<name>" orchestrate run-epic <EPIC>
+@@command@@ --project "<name>" orchestrate run-epic <EPIC>
 ```
 
 It starts the run as the **Run epic** button on the board does, or continues a stopped run, with the same checks. Start it when the user asks you to run the epic or agrees to your offer. When the board refuses it (a run already going, a run that waits for an earlier version, nothing left to run, or no agent that can run the cards), report the reason. `--agent <AGENT>` runs it with another agent only when the user named that agent. The epics `BUG` and `ENHANCEMENT` only sort cards: their cards, and cards outside an epic, run as usual.
