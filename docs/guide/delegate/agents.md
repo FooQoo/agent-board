@@ -171,6 +171,8 @@ A card the board runs shows the state of its run: **Idle**, **Running**, or **Pa
 
 A card that has run more than once shows its runs one after another; **Load earlier runs** reads the older ones. The bar under the log is where you step in (see [Step in](#step-in)). When the run is over, a line says how it ended.
 
+A note you send from the log shows at once as one bubble marked **Sending**. The same bubble then changes to the state the note reached, such as **Delivered live** or **Queued** (see [Notes](#notes)), whether the log, the board's answer, or the card's note list reports it first, and it never goes back to **Sending**. Two notes with the same text stay two bubbles, each with its own state and pictures. When a note is not sent, or is saved but cannot be handed to the agent now, its bubble says why and offers **Retry** and **Discard**; a retry keeps the same bubble.
+
 A completed card keeps the **Execution log** button when the card or its epic has a recorded run, and hides it when none exists. Opening the log from a completed card shows it read-only: you can read the conversation and follow any new output, without the message field or the run, stop, and resume controls. The log of a request's planning session is the same log (see [The planning log of a request](./decisions#planning-log)).
 
 ### Why a run stopped {#why-a-run-stopped}

@@ -235,12 +235,22 @@ export const CHAT_NOTES: TaskNote[] = [
 ];
 
 export const CHAT_LOCALS: LocalNote[] = [
-  { localId: 'a', text: 'Sending this one now.', failure: null, noteId: null, images: [] },
+  {
+    localId: 'a',
+    text: 'Sending this one now.',
+    sentAt: 0,
+    failure: null,
+    noteId: null,
+    confirmed: null,
+    images: [],
+  },
   {
     localId: 'b',
     text: 'This one was refused.',
+    sentAt: 0,
     failure: 'The card is Done; it cannot take a note.',
     noteId: null,
+    confirmed: null,
     images: [],
   },
 ];
