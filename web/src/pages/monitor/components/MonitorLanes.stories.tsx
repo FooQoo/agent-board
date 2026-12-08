@@ -18,6 +18,7 @@ import { HOLD_MS } from '@/shared/lib/gesture/sideSwipe';
 import { MonitorLanesScreen, type MonitorLanesScreenProps } from './MonitorLanesScreen';
 
 const LANE_PROJECT_NAME = 'agent-board';
+const HOTL = { id: 'HOTL', name: 'Human on the loop', color: '#0d9488' };
 
 /** A synthetic card for the lane stories; a card with an open question waits for it. */
 function card(
@@ -59,7 +60,12 @@ function archivedCard(
  * card waiting for an answer, with the messages of the band.
  */
 function useLaneFixture(
-  options: { emptyDone?: boolean; emptyArchive?: boolean; manyArchived?: number } = {},
+  options: {
+    emptyDone?: boolean;
+    emptyArchive?: boolean;
+    manyArchived?: number;
+    epicBacklog?: number;
+  } = {},
 ) {
   const { i18n } = useTranslation();
   const project = useMemo(() => makeProject({ id: SAMPLE_PROJECT, name: LANE_PROJECT_NAME }), []);
@@ -75,6 +81,12 @@ function useLaneFixture(
     const waits = [firstQuestionOfTask(messages, 11)?.id ?? ''].filter(Boolean);
     return {
       backlog: [
+        // An epic taller than the lane, so that the middle of its cell falls under the drawer.
+        ...Array.from({ length: options.epicBacklog ?? 0 }, (_, index) =>
+          card(project, 50 + index, `Plan step ${index + 1} of the review queue`, 'backlog', {
+            epic: HOTL,
+          }),
+        ),
         card(project, 31, 'Plan the release notes', 'backlog'),
         card(project, 32, 'Plan the migration guide', 'backlog', {}, ['Q-31']),
       ],
@@ -154,6 +166,7 @@ type ScreenArgs = Pick<
   | 'onRefresh'
   | 'refreshing'
   | 'onAsk'
+  | 'onSend'
 > & {
   /** Opens a confirmation: `archive` uses the card named by `pendingTask`. */
   pending?: 'archive' | 'list' | 'list-revealed';
@@ -162,6 +175,8 @@ type ScreenArgs = Pick<
   emptyArchive?: boolean;
   /** Archives this many tasks, to show that only a window of rows is drawn. */
   manyArchived?: number;
+  /** Puts this many cards of one epic at the top of the Backlog. */
+  epicBacklog?: number;
 };
 
 const ARCHIVE_BAR = '選んだ完了タスクをアーカイブする';
@@ -173,10 +188,11 @@ function LanesStory({
   emptyDone,
   emptyArchive,
   manyArchived,
+  epicBacklog,
   ...screen
 }: ScreenArgs) {
   const { lanes, setLanes, archived, setArchived, messages, messagesApi, projectId } =
-    useLaneFixture({ emptyDone, emptyArchive, manyArchived });
+    useLaneFixture({ emptyDone, emptyArchive, manyArchived, epicBacklog });
   const find = (id?: number) =>
     Object.values(lanes)
       .flat()
@@ -883,4 +899,67 @@ export const SidewaysIsNotAPull: Story = {
     await expect(args.onRefresh).not.toHaveBeenCalled();
     await expect(canvasElement.querySelector('.monitor-pull')).toBeNull();
   },
+};
+
+/** The epic's check, and the top of the selection drawer, once the drawer has finished sliding in. */
+async function epicCheckAndDrawer(canvasElement: HTMLElement) {
+  await userEvent.click(
+    canvasElement.querySelector('[data-lane="backlog"] .monitor-lane__bulk') as HTMLElement,
+  );
+  const sheet = await waitFor(() => {
+    const found = document.querySelector('.backlog-sheet[data-state="open"]');
+    if (!found) throw new Error('No selection drawer.');
+    return found as HTMLElement;
+  });
+  await Promise.all(sheet.getAnimations().map((animation) => animation.finished));
+  const cell = canvasElement.querySelector('.epic-group__cell') as HTMLElement;
+  const mark = cell.querySelector('.epic-group__mark') as HTMLElement;
+  return { cell, mark, sheet };
+}
+
+/** What a finger lands on at the middle of the check: the epic's cell, not the drawer or the summary. */
+const landsOnCell = (cell: HTMLElement, mark: HTMLElement) => {
+  const box = mark.getBoundingClientRect();
+  const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+  return hit !== null && cell.contains(hit);
+};
+
+/**
+ * An epic taller than the lane: the middle of its cell is under the selection drawer, but the check
+ * stays above the drawer and a tap on it picks the epic. Scrolled down, the check stays under the
+ * summary at the top of the lane.
+ */
+export const EpicCheckClearsDrawer: Story = {
+  args: { initialLane: 'backlog', epicBacklog: 20, onSend: fn(() => false) },
+  play: async ({ canvasElement }) => {
+    const { cell, mark, sheet } = await epicCheckAndDrawer(canvasElement);
+    const drawerTop = sheet.getBoundingClientRect().top;
+    const cellBox = cell.getBoundingClientRect();
+    // The case of the story: the middle of the cell, where the check would sit, is under the drawer.
+    await expect((cellBox.top + cellBox.bottom) / 2).toBeGreaterThan(drawerTop);
+    await expect(mark.getBoundingClientRect().bottom).toBeLessThanOrEqual(drawerTop);
+    await expect(landsOnCell(cell, mark)).toBe(true);
+    await userEvent.click(mark);
+    await expect(cell).toHaveAttribute('aria-checked', 'true');
+
+    const scroller = scrollerOfLane(canvasElement, 'backlog');
+    scroller.scrollTop = scroller.scrollHeight;
+    await waitFor(() =>
+      expect(cell.getBoundingClientRect().top).toBeLessThan(scroller.getBoundingClientRect().top),
+    );
+    const summary = canvasElement.querySelector('.epic-summary') as HTMLElement;
+    await expect(mark.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      summary.getBoundingClientRect().bottom,
+    );
+    await expect(mark.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      sheet.getBoundingClientRect().top,
+    );
+    await expect(landsOnCell(cell, mark)).toBe(true);
+  },
+};
+
+/** The same in English and in the dark theme. */
+export const EpicCheckClearsDrawerEnglishDark: Story = {
+  ...EpicCheckClearsDrawer,
+  globals: { locale: 'en', mode: 'dark' },
 };

@@ -546,6 +546,20 @@
               "interaction": true
             },
             {
+              "id": "pages-monitor-components-monitorlanes--epic-check-clears-drawer",
+              "states": [
+                "epic taller than the lane",
+                "check above the drawer",
+                "check below the summary"
+              ],
+              "interaction": true
+            },
+            {
+              "id": "pages-monitor-components-monitorlanes--epic-check-clears-drawer-english-dark",
+              "states": ["English", "dark"],
+              "interaction": true
+            },
+            {
               "id": "pages-monitor-components-monitorgallery--bottom-bar-no-questions",
               "states": ["no count on Messages"],
               "interaction": true
