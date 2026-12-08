@@ -11,18 +11,11 @@ pub use contracts::*;
 pub use documents::DocumentHash;
 pub use host::RuntimeHost;
 pub use model::*;
-use rusqlite::{Connection, OptionalExtension, Row, Transaction, TransactionBehavior, params};
+use rusqlite::{Connection, OptionalExtension, Row, Transaction, params};
 use std::path::{Path, PathBuf};
-use std::time::Duration;
 
-/// The one schema of the database. There are no migrations: a change to the schema raises
-/// [`SCHEMA_VERSION`], and a database at another version is refused.
-const SCHEMA: &str = include_str!("schema.sql");
-/// The version stamped in `user_version`.
-pub(crate) const SCHEMA_VERSION: i64 = 30;
-/// Marks the file as an Agent Board database (`application_id`), so another SQLite file at the
-/// same path is never written to.
-pub(in crate::system) const APPLICATION_ID: i64 = 0x0052_4150;
+use crate::foundation::database::{self, DatabaseError};
+pub(crate) use crate::foundation::database::{APPLICATION_ID, SCHEMA_VERSION};
 
 #[derive(Debug, thiserror::Error)]
 pub enum RuntimeError {
@@ -46,6 +39,17 @@ pub enum RuntimeError {
     NotFound(&'static str),
 }
 
+impl From<DatabaseError> for RuntimeError {
+    fn from(error: DatabaseError) -> Self {
+        match error {
+            DatabaseError::Sqlite(e) => Self::Database(e),
+            DatabaseError::Io(e) => Self::Io(e),
+            DatabaseError::Foreign => Self::ForeignDatabase,
+            DatabaseError::UnsupportedSchema(v) => Self::UnsupportedSchema(v),
+        }
+    }
+}
+
 /// A handle to one database shared by all Agent Board projects on this host.
 #[derive(Clone, Debug)]
 pub struct RuntimeStore {
@@ -62,29 +66,7 @@ impl RuntimeStore {
         let store = Self {
             database: database.to_owned(),
         };
-        let mut connection = store.connect()?;
-        let tx = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
-        let application_id: i64 = tx.pragma_query_value(None, "application_id", |r| r.get(0))?;
-        let version: i64 = tx.pragma_query_value(None, "user_version", |r| r.get(0))?;
-        if application_id == 0 && version == 0 {
-            let has_tables: bool = tx.query_row(
-                "SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%')",
-                [],
-                |row| row.get(0),
-            )?;
-            if has_tables {
-                return Err(RuntimeError::ForeignDatabase);
-            }
-            tx.execute_batch(SCHEMA)?;
-            tx.pragma_update(None, "application_id", APPLICATION_ID)?;
-            tx.pragma_update(None, "user_version", SCHEMA_VERSION)?;
-        } else if application_id != APPLICATION_ID {
-            return Err(RuntimeError::ForeignDatabase);
-        } else if version != SCHEMA_VERSION {
-            return Err(RuntimeError::UnsupportedSchema(version));
-        }
-        store.recover_documents(&tx)?;
-        tx.commit()?;
+        database::open_with(database, |tx| store.recover_documents(tx))?;
         Ok(store)
     }
 
@@ -193,25 +175,18 @@ impl RuntimeStore {
         &self,
         op: impl FnOnce(&Connection) -> Result<T, RuntimeError>,
     ) -> Result<T, RuntimeError> {
-        op(&self.connect()?)
+        database::read(&self.database, op)
     }
 
     pub(crate) fn write<T>(
         &self,
         op: impl FnOnce(&Transaction<'_>) -> Result<T, RuntimeError>,
     ) -> Result<T, RuntimeError> {
-        let mut connection = self.connect()?;
-        let tx = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
-        let result = op(&tx)?;
-        tx.commit()?;
-        Ok(result)
+        database::write(&self.database, op)
     }
 
     pub(in crate::system) fn connect(&self) -> Result<Connection, RuntimeError> {
-        let connection = Connection::open(&self.database)?;
-        connection.busy_timeout(Duration::from_secs(5))?;
-        connection.pragma_update(None, "foreign_keys", true)?;
-        Ok(connection)
+        Ok(database::connect(&self.database)?)
     }
 }
 

@@ -350,7 +350,7 @@ createdAt: 2026-11-14T03:00:00Z
 
 `<data-root>/agboard.db`は、作業を実行するエンジン（`src/system/`）のSQLiteデータベースです。実行についての情報を持ち、カード・エピック・メッセージ・履歴は上のファイルに残ります。データベースはそのマシンだけで使い、共有領域に含まれないので、プロジェクトのバックアップには入りません。ハッシュで参照する文書は、隣の`agboard.db.objects/`にあります。
 
-スキーマの定義は`src/system/store/schema.sql`の1つだけで、ファイルはアプリケーションIDと`user_version`（`src/system/store/mod.rs`の`SCHEMA_VERSION`）を持ちます。新しいファイルや空のファイルを開くと、1つのトランザクションでスキーマ全体を作り、この2つを書き込みます。マイグレーションはありません。
+スキーマの定義は`src/foundation/database/schema.sql`の1つだけで、ファイルはアプリケーションIDと`user_version`（`src/foundation/database/mod.rs`の`SCHEMA_VERSION`）を持ちます。ファイルを開く処理はfoundationにあり、すべての層が使います（`src/system/store/`の`RuntimeStore`はそこへ任せます）。新しいファイルや空のファイルを開くと、1つのトランザクションでスキーマ全体を作ってこの2つを書き込み、続けてファイルを`journal_mode=WAL`にします。WALはファイルに残ります。すべての接続は`synchronous=FULL`、`foreign_keys=ON`、5秒のビジータイムアウトで動きます。unixでは、ファイルを本人だけが読める形で作り、`-wal`と`-shm`も同じ権限になります。マイグレーションはありません。
 
 - 別のアプリケーションのファイルは、外来として拒否します。
 - ほかのバージョンのファイルは、両方のバージョンを示すエラーで拒否し、変更しません。そのファイルを別の場所に移すと、次の起動で新しいファイルを作ります。
@@ -359,6 +359,8 @@ createdAt: 2026-11-14T03:00:00Z
 
 | テーブル | 内容 |
 | --- | --- |
+| `board_revisions` | プロジェクトごとに1行。`project_id`と`revision`で、ボードを書くトランザクションのたびに1増えるカウンター。 |
+| `board_file_writes` | [保存と復旧](../concepts/saving-and-recovery.md#file-intents)のファイル書き込みの意図。トランザクションが置き換えまたは削除しようとする文書ごとに1行で、`project_id`、`path`（`shared/`からの相対パス、区切りは`/`、一意）、`old_digest`（書く前にディスクにあるはずのSHA-256の16進。ファイルがないはずなら`NULL`）、`new_digest`と`new_bytes`（削除ならどちらも`NULL`）、`created_at`を持ちます。行はコミットからファイルを置き換えるまで残ります。 |
 | `work_items`、`sessions`、`attempts` | エンジンが知るカードやエピックごとの行（`lane`、`phase`）、作業項目のプロバイダーのセッション（`native_id`はプロバイダー自身のセッションID）、セッションを実行する試行。 |
 | `attempt_usage` | プロバイダーがACPで報告した、試行の使用量。`input_tokens`（キャッシュの読み書きを除く）、`output_tokens`、`cache_read_tokens`、`cache_write_tokens`、`thought_tokens`（出力のうち思考に使った分）、`cost_amount`と`cost_currency`（プロバイダーが金額を返したときだけ。推測はしない）、`updated_at`。カードの実行、再開、復帰はそれぞれ試行を始め、エピックの実行も同じなので、使用量は別々に残り、持ち主ごとに足し合わせられます（`src/system/runs/usage/store.rs`の`owner_usage`と`epic_run_usage`）。何も報告しなかった試行には行がありません。行は試行と一緒に消えます。 |
 | `scheduler_work` | 実行を待つもの。`work_id`、`provider`（`codex`、`claude_code`、または`external:<id>`）、`agent_id`（カードのない実行、つまりエピックの実行と依頼の計画のエージェントと、復帰のための引き継ぎのようにカードの担当とは別のエージェントで動くカードの実行のエージェント。カードの担当で動くカードの実行では`NULL`で、始まるときにカードから担当を読む）、`planning_authorized`、`waiting_reason`、`retry_at`、`retry_count`。 |
