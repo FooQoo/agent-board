@@ -18,7 +18,7 @@ brew install fooqoo/tap/agboard
 
 ![Local only](https://img.shields.io/badge/data-local%20only-1f6feb)
 ![Plain files](https://img.shields.io/badge/storage-plain%20files-1f6feb)
-![macOS 15+](https://img.shields.io/badge/platform-macOS%2015%2B-1f6feb)
+![macOS 15+, Windows, Linux](https://img.shields.io/badge/platform-macOS%2015%2B%20%7C%20Windows%20%7C%20Linux-1f6feb)
 
 <img src="docs/images/board.png" alt="Current desktop board with a question on its task, acceptance counts, and four detail tabs" width="860">
 
@@ -84,14 +84,36 @@ See the [usage guide](https://fooqoo.github.io/agent-board/guide/) for editing, 
 
 ## Install
 
-Agent Board runs on macOS 15 or later, on Apple Silicon and Intel. Install it with [Homebrew](https://brew.sh). You do not need Rust or Node.js, and you do not build anything.
+Agent Board runs on macOS 15 or later (Apple Silicon and Intel), on Windows (x86-64), and on Linux (x86-64, glibc 2.35 or later, such as Ubuntu 22.04 or later and Debian 12 or later). ARM64 builds for Windows and Linux are not provided. You do not need Rust or Node.js, and you do not build anything.
+
+**macOS.** Install it with [Homebrew](https://brew.sh):
 
 ```sh
 brew install fooqoo/tap/agboard
 agboard --version
 ```
 
-Homebrew has its own requirements, such as the Command Line Tools on some Macs; see its documentation. To build from source, see the [developer guide](https://fooqoo.github.io/agent-board/dev/getting-started/setup).
+Homebrew has its own requirements, such as the Command Line Tools on some Macs; see its documentation.
+
+**Windows and Linux.** Download `agboard-<version>-x86_64-pc-windows-msvc.zip` or `agboard-<version>-x86_64-unknown-linux-gnu.tar.gz` and `SHA256SUMS` from the [GitHub Releases page](https://github.com/FooQoo/agent-board/releases), check the SHA-256 of the file against `SHA256SUMS`, unpack it, and put `agboard.exe` or `agboard` on your `PATH`:
+
+```sh
+# Linux
+sha256sum -c --ignore-missing SHA256SUMS
+tar -xzf agboard-<version>-x86_64-unknown-linux-gnu.tar.gz
+install -D -m 755 agboard ~/.local/bin/agboard
+```
+
+```powershell
+# Windows (PowerShell)
+(Get-FileHash .\agboard-<version>-x86_64-pc-windows-msvc.zip -Algorithm SHA256).Hash.ToLower()
+Unblock-File .\agboard-<version>-x86_64-pc-windows-msvc.zip
+Expand-Archive .\agboard-<version>-x86_64-pc-windows-msvc.zip -DestinationPath "$env:LOCALAPPDATA\Programs\agboard"
+```
+
+The Windows build is not signed with a code-signing certificate, so Windows may show "Windows protected your PC" or "Unknown publisher". Run it only after you confirm that the file came from the official GitHub Release and that its checksum matches `SHA256SUMS`. The [install guide](https://fooqoo.github.io/agent-board/guide/getting-started#windows-and-linux) has every step, including adding the folder to your `PATH`, and [Troubleshooting](https://fooqoo.github.io/agent-board/guide/operations/troubleshooting#windows-warns-about-agboard) explains the warning.
+
+To build from source, see the [developer guide](https://fooqoo.github.io/agent-board/dev/getting-started/setup).
 
 ## Set up
 
@@ -122,6 +144,8 @@ Update the command. The Agent Board plugin follows it:
 ```sh
 brew upgrade fooqoo/tap/agboard
 ```
+
+On Windows and Linux, download the new release, check it against its `SHA256SUMS`, and replace the command after `agboard stop`.
 
 The plugin updates itself: when a new agent session starts and the plugin differs from the one your `agboard` ships, it is reinstalled in the background and applies from the next session. Run `agboard update` yourself only when the automatic update could not finish, for example when Codex has to trust a changed hook definition, or to repair the plugin. It shows what will change and asks before it runs; `agboard update --yes` answers the question in advance. Restart `agboard serve` after an upgrade.
 

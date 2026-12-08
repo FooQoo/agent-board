@@ -18,7 +18,7 @@ brew install fooqoo/tap/agboard
 
 ![ローカル完結](https://img.shields.io/badge/data-local%20only-1f6feb)
 ![通常のファイル](https://img.shields.io/badge/storage-plain%20files-1f6feb)
-![macOS 15以降](https://img.shields.io/badge/platform-macOS%2015%2B-1f6feb)
+![macOS 15以降、Windows、Linux](https://img.shields.io/badge/platform-macOS%2015%2B%20%7C%20Windows%20%7C%20Linux-1f6feb)
 
 <img src="docs/images/board.ja.png" alt="タスク内の回答欄、完了条件の達成数、詳細の4タブを表示した現在のPC版カンバン" width="860">
 
@@ -84,14 +84,36 @@ Agent Boardの主な画面は、カンバンとメッセージの2つです。�
 
 ## インストール
 
-Agent Boardは、macOS 15以降のApple SiliconとIntelで動作します。[Homebrew](https://brew.sh)でインストールします。RustやNode.jsは不要で、ビルドもしません。
+Agent Boardは、macOS 15以降（Apple SiliconとIntel）、Windows（x86-64）、Linux（x86-64、glibc 2.35以降。Ubuntu 22.04以降やDebian 12以降など）で動作します。WindowsとLinuxのARM64向けビルドは提供していません。RustやNode.jsは不要で、ビルドもしません。
+
+**macOS。** [Homebrew](https://brew.sh)でインストールします。
 
 ```sh
 brew install fooqoo/tap/agboard
 agboard --version
 ```
 
-Homebrew自体にも、環境によってはCommand Line Toolsなどの前提があります。詳しくはHomebrewのドキュメントを参照してください。ソースからビルドする場合は、[開発者ガイド](https://fooqoo.github.io/agent-board/ja/dev/getting-started/setup)を参照してください。
+Homebrew自体にも、環境によってはCommand Line Toolsなどの前提があります。詳しくはHomebrewのドキュメントを参照してください。
+
+**WindowsとLinux。** [GitHub Releasesのページ](https://github.com/FooQoo/agent-board/releases)から、`agboard-<version>-x86_64-pc-windows-msvc.zip`または`agboard-<version>-x86_64-unknown-linux-gnu.tar.gz`と、`SHA256SUMS`をダウンロードします。ファイルのSHA-256を`SHA256SUMS`と照合し、展開して、`agboard.exe`または`agboard`を`PATH`の通った場所に置きます。
+
+```sh
+# Linux
+sha256sum -c --ignore-missing SHA256SUMS
+tar -xzf agboard-<version>-x86_64-unknown-linux-gnu.tar.gz
+install -D -m 755 agboard ~/.local/bin/agboard
+```
+
+```powershell
+# Windows (PowerShell)
+(Get-FileHash .\agboard-<version>-x86_64-pc-windows-msvc.zip -Algorithm SHA256).Hash.ToLower()
+Unblock-File .\agboard-<version>-x86_64-pc-windows-msvc.zip
+Expand-Archive .\agboard-<version>-x86_64-pc-windows-msvc.zip -DestinationPath "$env:LOCALAPPDATA\Programs\agboard"
+```
+
+Windows版はコード署名証明書で署名していないため、「WindowsによってPCが保護されました」や「不明な発行元」と表示されることがあります。ファイルが公式のGitHub Releaseのものであり、チェックサムが`SHA256SUMS`と一致することを確かめてから実行してください。フォルダーを`PATH`に追加する手順を含む全手順は[インストールガイド](https://fooqoo.github.io/agent-board/ja/guide/getting-started#windows-and-linux)に、警告の扱いは[トラブルシューティング](https://fooqoo.github.io/agent-board/ja/guide/operations/troubleshooting#windows-warns-about-agboard)にあります。
+
+ソースからビルドする場合は、[開発者ガイド](https://fooqoo.github.io/agent-board/ja/dev/getting-started/setup)を参照してください。
 
 ## セットアップする
 
@@ -122,6 +144,8 @@ agboard serve
 ```sh
 brew upgrade fooqoo/tap/agboard
 ```
+
+WindowsとLinuxでは、新しいリリースをダウンロードし、`SHA256SUMS`と照合してから、`agboard stop`のあとでコマンドを置き換えます。
 
 プラグインは自分で更新されます。新しいエージェントのセッションが始まるとき、プラグインが`agboard`の同梱のものと違えば、バックグラウンドで入れ直し、次のセッションから有効になります。自動更新が終わらなかったとき（Codexが変更されたhookの定義を信頼し直す場合など）や、プラグインを直したいときだけ、自分で`agboard update`を実行してください。変更内容を表示して、実行する前に確認します。`agboard update --yes`は、その質問にあらかじめ答えます。更新したら、`agboard serve`を再起動してください。
 

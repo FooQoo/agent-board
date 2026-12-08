@@ -34,6 +34,8 @@ TARGETS = {"arm": "aarch64-apple-darwin", "intel": "x86_64-apple-darwin"}
 TAG = re.compile(r"^v(\d+\.\d+\.\d+)$")
 SUM_LINE = re.compile(r"^([0-9a-f]{64}) [ *](\S+)$")
 ARCHIVE = re.compile(rf"^{re.escape(COMMAND)}-(\d+\.\d+\.\d+)-([a-z0-9_]+-apple-darwin)\.tar\.gz$")
+# The other release assets are listed in the same SHA256SUMS, but the Formula never uses them.
+OTHER_ASSET = re.compile(rf"^{re.escape(COMMAND)}-(\d+\.\d+\.\d+)-(x86_64-unknown-linux-gnu\.tar\.gz|x86_64-pc-windows-msvc\.zip)$")
 DESC = "Local, history-backed work board for users and AI agents"
 
 TEMPLATE = """\
@@ -102,7 +104,11 @@ class RenderError(Exception):
 
 
 def parse_sums(text, version):
-    """Return {target: sha256} for exactly the two archives of `version`."""
+    """Return {name: sha256} for exactly the two macOS archives of `version`.
+
+    The Linux and Windows assets of the same version may be listed too; they are
+    checked for shape and version, then left out.
+    """
     found = {}
     for number, line in enumerate(text.splitlines(), 1):
         if not line.strip():
@@ -111,6 +117,11 @@ def parse_sums(text, version):
         if not match:
             raise RenderError(f"SHA256SUMS line {number} is not '<64 lowercase hex>  <file>': {line!r}")
         sha, name = match.groups()
+        other = OTHER_ASSET.match(name)
+        if other:
+            if other.group(1) != version:
+                raise RenderError(f"{name} is version {other.group(1)}, but the tag is v{version}")
+            continue
         archive = ARCHIVE.match(name)
         if not archive:
             raise RenderError(f"SHA256SUMS lists an unexpected file: {name}")
@@ -210,7 +221,11 @@ def self_test():
     refused("short hash", "v1.0.0", arm.replace(arm[:1], "", 1) + "\n" + intel + "\n", "not '<64 lowercase hex>")
     refused("uppercase hash", "v1.0.0", arm.upper().replace(COMMAND.upper(), COMMAND).replace(".TAR.GZ", ".tar.gz").replace("APPLE-DARWIN", "apple-darwin") + "\n" + intel + "\n", "not '<64 lowercase hex>")
     refused("duplicate", "v1.0.0", arm + "\n" + arm + "\n" + intel + "\n", "twice")
-    refused("unknown file", "v1.0.0", sums + f"{sha}  {COMMAND}-1.0.0-x86_64-unknown-linux-gnu.tar.gz\n", "unexpected file")
+    refused("unknown file", "v1.0.0", sums + f"{sha}  {COMMAND}-1.0.0-riscv64-unknown-linux-gnu.tar.gz\n", "unexpected file")
+    both = sums + f"{sha}  {COMMAND}-1.0.0-x86_64-unknown-linux-gnu.tar.gz\n{sha}  {COMMAND}-1.0.0-x86_64-pc-windows-msvc.zip\n"
+    expect("linux and windows lines are ignored", render("v1.0.0", both) == expected)
+    refused("linux of another version", "v1.0.0", sums + f"{sha}  {COMMAND}-1.0.1-x86_64-unknown-linux-gnu.tar.gz\n", "but the tag is v1.0.0")
+    refused("sums with only linux and windows", "v1.0.0", both.replace(arm + "\n", "").replace(intel + "\n", ""), "lacks")
     refused("extra target", "v1.0.0", sums + f"{sha}  {COMMAND}-1.0.0-riscv64-apple-darwin.tar.gz\n", "unsupported targets")
     refused("bad url base", "v1.0.0", sums, "release URL base must be", repo_url="https://example.com/FooQoo/agent-board")
     refused("latest url base", "v1.0.0", sums, "release URL base must be", repo_url=REPO_URL + "/releases/latest")

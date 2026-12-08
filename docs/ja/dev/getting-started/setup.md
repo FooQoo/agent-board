@@ -127,7 +127,7 @@ Storyで使う架空の画像は`web/.storybook/static/`にあります。Storyb
 
 ## リリースをビルドする {#build-release}
 
-利用者はHomebrewでAgent Boardをインストールします（[インストールと起動](../../guide/getting-started.md)を参照）。この節は、リリースをビルドして公開する人のためのものです。ワークフローは`.github/workflows/release.yml`、スクリプトは`scripts/release/`にあります。
+利用者は、macOSではHomebrewで、macOS・Linux・WindowsではGitHub Releaseのアセットから、Agent Boardをインストールします（[インストールと起動](../../guide/getting-started.md)を参照）。この節は、リリースをビルドして公開する人のためのものです。ワークフローは`.github/workflows/release.yml`、スクリプトは`scripts/release/`にあります。
 
 ### アーカイブと検査
 
@@ -136,7 +136,7 @@ Storyで使う架空の画像は`web/.storybook/static/`にあります。Storyb
 - **アーカイブ。** `package.sh`が`agboard-<version>-<target>.tar.gz`を作ります。中身は`agboard`、`LICENSE`、`THIRD_PARTY_NOTICES.txt`だけです。Windowsでは`agboard-<version>-x86_64-pc-windows-msvc.zip`を7-Zipで作り、中身は`agboard.exe`、`LICENSE`、`THIRD_PARTY_NOTICES.txt`だけです。Web画面、Skill、Hookのテンプレートはバイナリの中にあります。`verify-artifact.sh`が、名前、2つのライセンスファイル、CPU、deployment target、システムライブラリだけにリンクしていること（Linuxでは、Cライブラリ自身のライブラリだけで、glibc 2.35以前のものだけを使うこと。Windowsでは、`agboard.exe`がx86-64のPE実行ファイルであることを、ヘッダーを読んで確かめること）、実行できる環境では`--version`と埋め込んだWeb画面を確認します。`linux-clean`のジョブは、Linuxの候補を、ベースイメージに何も足していない`debian:12-slim`と`ubuntu:22.04`のコンテナで展開し、ランナーのNodeを読み取り専用でマウントして、`--version`とボードのスモークテスト（`scripts/ci/board-smoke.mjs`）を実行します。`windows-clean`のジョブは、Windowsの候補を、名前に空白と日本語を含むフォルダーに展開し、ZIPの中身を確かめたうえで、Rustのないランナーで、展開した`agboard.exe`とNodeだけを使って`--version`と同じスモークテストを実行します。
 - **通知。** `generate-notices.py`が`THIRD_PARTY_NOTICES.txt`を作り、`--check`で古いと失敗します。MITの本文は`LICENSE`にあり、リリースの前に、著作権表示へ実際の権利者と年を入れる必要があります。
 - **Actions。** `release.yml`のすべての`uses:`は、40文字のコミットSHAに固定し、行末のコメントにバージョンを書きます（`actions/checkout@<sha> # v7.0.1`）。更新するときは、タグをコミットに解決し（注釈付きタグは実体のコミット）、SHAとコメントを一緒に変えます。
-- **候補とリリース。** プルリクエストと手動の実行は、署名なしの候補（`candidate.json`が`signed: false`）だけを作ります。候補がリリースのファイルになることはありません。
+- **候補とリリース。** プルリクエストと手動の実行は、署名なしの候補（`candidate.json`が`signed: false`）だけを作り、何も公開しません。`candidates`ジョブが`check-candidates.mjs`を実行し、対象がちょうど4つ（macOSの両CPU、Linux x86_64、Windows x86_64）であることを求めます。各`candidate-<target>`アーティファクトには、期待するメンバーを持つアーカイブと、`candidate.json`だけがあり、`candidate.json`のバージョン、target、コミットSHA、実行IDがこの実行のものと一致し、`signed`が`false`でなければなりません。対象やファイルの不足・余り、値の不一致があると、ジョブは失敗します。`candidates`は`linux-clean`と`windows-clean`も待つので、全体が通らない限り、署名や公開のジョブは始まりません。macOSの候補がリリースのファイルになることはありません。LinuxとWindowsの候補は署名の工程がないため、そのまま公開します。
 
 ### 署名と公証
 
@@ -145,8 +145,8 @@ Storyで使う架空の画像は`web/.storybook/static/`にあります。Storyb
 1. **人が一度だけ準備します。** Apple Developer Programに登録し、秘密鍵を持つDeveloper ID Application証明書を作って`.p12`に書き出し、App Store ConnectのAPIキー（`.p8`ファイルと、そのKey IDとIssuer ID）を作ります。次の6つのSecretsを、リポジトリSecretsではなく`release-signing` environmentに登録します。`MACOS_CERT_P12`、`MACOS_CERT_PASSWORD`、`APPLE_TEAM_ID`、`APP_STORE_CONNECT_API_KEY`（`.p8`ファイルの中身）、`APP_STORE_CONNECT_KEY_ID`、`APP_STORE_CONNECT_ISSUER_ID`です。値を、リポジトリ、Issue、ログに書いてはいけません。environmentは、信頼するタグに限定します。
 2. **署名します。** `sign-macos.sh`が、ジョブの一時ディレクトリに一時キーチェーンを作り、証明書を取り込み、期待するTeamのDeveloper ID Applicationのidentityがちょうど1つに決まることを確かめて、`--options runtime --timestamp`と固定のidentifier `io.github.FooQoo.agent-board.agboard`で署名します。証明書のパスワードをコマンドラインに出すことはありません。`openssl`が環境変数の`MACOS_CERT_PASSWORD`を読んで復号し、鍵と証明書を、乱数のその場限りのパスフレーズで守った一時的な`.p12`に包み直し、そのパスフレーズだけを`security import -P`に渡します。復号したPEMは0600のファイルで、包み直した直後に削除します。包み直した`.p12`をmacOSが受け付けることは、最初の本番の実行で確認する必要があります。`verify-signature.sh`が、Team ID、identifier、Hardened Runtime、secure timestamp、designated requirementが既定のものであることを確認します。
 3. **公証します。** `notarize-macos.sh`が、署名したバイナリをZIPにし（notarytoolはtar.gzを受け付けません）、App Store ConnectのAPIキーで提出して待ち、状態が`Accepted`のときだけ成功にします。鍵は一時フォルダの0600のファイルに書き出し、`notarytool`には`--key <path> --key-id <id> --issuer <uuid>`で渡します。ファイルはどの終わり方でも削除し、秘密の値がコマンドラインに出ることはありません。Invalid、拒否、タイムアウト、処理中は失敗です。タイムアウトした提出は、再提出せずにIDで続きを確認できます。
-4. **同じバイト列を梱包します。** 公証に通ったバイナリをtar.gzへ入れ、`release-gate.py`が、署名したもの、公証したもの、梱包したものが同一であること、両CPUが同じTeam IDであることを確認してから、アーカイブと`SHA256SUMS`を作ります。一時キーチェーンと鍵の素材は、必ず実行されるステップで削除します。
-5. **ドラフト。** 両CPUが通ったときだけ、ジョブがGitHub Releaseのドラフトを作り、Formulaの候補を作ります。証明書がない、公証が拒否された、片方のCPUが失敗したときは、実行が止まります。署名なしのアーカイブへ切り替えることはありません。
+4. **同じバイト列を梱包します。** 公証に通ったバイナリをtar.gzへ入れ、`release-gate.py`が、署名したもの、公証したもの、梱包したものが同一であること、両CPUが同じTeam IDであることを確認します。`release-gate`は`candidates`、`linux-clean`、`windows-clean`にも依存し、LinuxとWindowsの候補をこの実行に照らしてもう一度確かめ、`release-gate.py --extra`に渡します。`--extra`はこの2つのアーカイブだけがあることを求めます。そのうえで初めて、4つのアーカイブと、そのすべてを載せた`SHA256SUMS`を作ります。一時キーチェーンと鍵の素材は、必ず実行されるステップで削除します。
+5. **ドラフト。** 両CPUが通り、LinuxとWindowsのアセットがそろったときだけ、ジョブが4つのアーカイブと`SHA256SUMS`を持つGitHub Releaseのドラフトを作り、macOSのアーカイブからFormulaの候補を作ります。対象が足りない、証明書がない、公証が拒否された、片方のCPUが失敗したときは、実行が止まります。署名なしのmacOSアーカイブへ切り替えることはありません。LinuxとWindowsは設計上、署名しません（[インストールと起動](../../guide/getting-started.md)を参照）。
 
 単体のコマンドラインのバイナリにはstapleしたチケットを持たせられないため、macOSは初回の起動で、公証をオンラインで確認します。インストールの手順としてGatekeeperを無効にしないでください。Team IDとidentifierは、リリースをまたいで同じものを使い続けます。証明書の期限切れや失効、Appleの資格情報の変更があったときは、新しい証明書やAPIキーを作って、Secretsを入れ替えます。署名だけでは、保存したKeychainの許可が引き継がれるとは限らないので、更新は、きれいなMacで確認してください。
 
@@ -156,7 +156,7 @@ Releaseを公開すると、`.github/workflows/homebrew-tap.yml`がFormulaを自
 
 ワークフローはReleaseの公開時に動き、下書きとプレリリースは対象外です。次の順に進めます。
 
-1. `gh release download`で、そのタグの2つのアーカイブと`SHA256SUMS`を取得します。
+1. `gh release download`で、そのタグのmacOSの2つのアーカイブと`SHA256SUMS`を取得します。FormulaはmacOSのアーカイブだけを使い、`render-formula.py`は`SHA256SUMS`のLinuxとWindowsの行を読み飛ばします。
 2. macOS 15でFormulaを作り、`scripts/release/test-formula.sh`と`ruby -c`で確認します。
 3. SSHで`FooQoo/homebrew-tap`をcloneし、`Formula/agboard.rb`をコピーします。ファイルが変わったときだけ、`github-actions[bot]`として`agboard X.Y.Z`をコミットし、既定ブランチへ直接pushします。
 

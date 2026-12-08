@@ -4,19 +4,25 @@ title: インストールと起動
 
 # インストールと起動
 
-このページを読み終えると、Homebrewで`agboard`をインストールし、作業フォルダにプロジェクトを作り、エージェントを設定し、ブラウザでカンバンを開いて、エージェントを起動できる状態になります。続いて[クイックスタート](./quickstart)で基本操作を試してください。
+このページを読み終えると、`agboard`をインストール（MacではHomebrew、WindowsとLinuxでは公式のGitHub Releaseから）し、作業フォルダにプロジェクトを作り、エージェントを設定し、ブラウザでカンバンを開いて、エージェントを起動できる状態になります。続いて[クイックスタート](./quickstart)で基本操作を試してください。
 
 手順は、インストール、プロジェクトの作成またはフォルダの登録、エージェントの設定、サーバーの起動の順です。
 
 ## 始める前に
 
-- macOS 15以降を搭載した、Apple SiliconまたはIntelのMac。
-- [Homebrew](https://brew.sh)。Homebrew自体にも、環境によってはCommand Line Toolsなどの前提があります。その内容はHomebrewのドキュメントに従ってください。
+- 次のいずれかのコンピューター。
+  - macOS 15以降を搭載した、Apple SiliconまたはIntelのMacと、[Homebrew](https://brew.sh)。Homebrew自体にも、環境によってはCommand Line Toolsなどの前提があります。その内容はHomebrewのドキュメントに従ってください。
+  - x86-64（IntelまたはAMD）プロセッサーを搭載した、64ビットのWindows PC。
+  - x86-64プロセッサーとglibc 2.35以降を備えたLinux。Ubuntu 22.04以降やDebian 12以降などです。
+
+  WindowsとLinuxのARM64向けビルドは提供していません。
 - 設定の手順で使う、`PATH`上のClaude CodeまたはCodex（`claude`か`codex`のコマンド。Windowsでは`claude.exe`、`claude.cmd`、`codex.exe`、`codex.cmd`も使えます）と、GitHubへのネットワーク接続。
 
-Agent Boardを自分でビルドする必要はありません。Homebrewで入るのは、Web画面を内蔵したビルド済みのコマンドです。Rust、Node.js、pnpmは不要で、リポジトリをcloneすることもありません。ソースからビルドする場合は、[開発環境のセットアップ](../dev/getting-started/setup)を参照してください。
+Agent Boardを自分でビルドする必要はありません。HomebrewのパッケージとリリースのファイルはどちらもWeb画面を内蔵したビルド済みのコマンドです。Rust、Node.js、pnpmは不要で、リポジトリをcloneすることもありません。ソースからビルドする場合は、[開発環境のセットアップ](../dev/getting-started/setup)を参照してください。
 
 ## インストール
+
+### macOS
 
 ```sh
 brew install fooqoo/tap/agboard
@@ -26,6 +32,64 @@ agboard --version
 このコマンドは、Developer ID証明書で署名され、Appleの公証を受けています。macOSが実行を拒否したときは、Gatekeeperを無効にせず、[トラブルシューティング](./operations/troubleshooting#macos-will-not-run-agboard)を参照してください。
 
 Agent BoardはMITライセンスで公開しています。ライセンスと、同梱する第三者コンポーネントの通知は、Homebrewのprefix配下の`share/agboard`（`$(brew --prefix)/share/agboard`）にインストールされます。
+
+### WindowsとLinux {#windows-and-linux}
+
+WindowsとLinuxでは、`FooQoo/agent-board`の公式な[GitHub Releasesのページ](https://github.com/FooQoo/agent-board/releases)からファイルをダウンロードして確認し、コマンドを`PATH`に置きます。ファイルは必ずこのページから入手してください。各リリースには次のファイルがあります。
+
+| ファイル | 用途 |
+| --- | --- |
+| `agboard-<version>-x86_64-pc-windows-msvc.zip` | Windows x86-64向け。`agboard.exe`、`LICENSE`、`THIRD_PARTY_NOTICES.txt`が入っています。 |
+| `agboard-<version>-x86_64-unknown-linux-gnu.tar.gz` | Linux x86-64向け。`agboard`、`LICENSE`、`THIRD_PARTY_NOTICES.txt`が入っています。 |
+| `SHA256SUMS` | macOSのアーカイブを含む、リリースのすべてのファイルのSHA-256チェックサム。 |
+
+以下の`X.Y.Z`は、ダウンロードしたバージョンに置き換えてください。
+
+#### Windows
+
+1. リリースから`agboard-X.Y.Z-x86_64-pc-windows-msvc.zip`と`SHA256SUMS`を、`Downloads`フォルダーにダウンロードします。
+2. PowerShellでZIPを確認します。2つの値が同じでなければなりません。
+
+   ```powershell
+   cd $HOME\Downloads
+   (Get-FileHash .\agboard-X.Y.Z-x86_64-pc-windows-msvc.zip -Algorithm SHA256).Hash.ToLower()
+   Select-String agboard-X.Y.Z-x86_64-pc-windows-msvc.zip SHA256SUMS
+   ```
+
+3. ブロックを解除し、自分用のフォルダーに展開して、そのフォルダーを`PATH`に追加します。
+
+   ```powershell
+   Unblock-File .\agboard-X.Y.Z-x86_64-pc-windows-msvc.zip
+   $dir = "$env:LOCALAPPDATA\Programs\agboard"
+   Expand-Archive .\agboard-X.Y.Z-x86_64-pc-windows-msvc.zip -DestinationPath $dir
+   [Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$dir", "User")
+   ```
+
+4. 新しいターミナルを開き、`agboard --version`を実行します。
+
+Windows版は、設計上、コード署名（Authenticode）証明書で署名していません。そのため、Windowsは発行元を確認できず、初回に警告が出ることがあります。
+
+- Windowsは、インターネットからダウンロードしたファイルに印（Mark-of-the-Web）を付けます。ダウンロードしたZIPや`agboard.exe`がブロックされることがあるのは、そのためです。手順3の`Unblock-File`でZIPの印を外すので、展開したファイルには印が付きません。それでもブロックされるファイルがあるときは、`Unblock-File $dir\agboard.exe`を実行します。
+- `agboard.exe`を実行したとき、Microsoft Defender SmartScreenが「WindowsによってPCが保護されました」と「不明な発行元」を表示することがあります。まず、ファイルが`FooQoo/agent-board`の公式なGitHub Releaseのものであり、そのSHA-256が`SHA256SUMS`と一致すること（手順2）を確かめます。そのうえで**詳細情報**、**実行**の順に選びます。入手元かチェックサムを確認できないときは、実行しないでください。
+
+詳しくは[トラブルシューティング](./operations/troubleshooting#windows-warns-about-agboard)を参照してください。
+
+#### Linux
+
+1. リリースから`agboard-X.Y.Z-x86_64-unknown-linux-gnu.tar.gz`と`SHA256SUMS`を、同じフォルダーにダウンロードします。
+2. 環境を確認します。`uname -m`が`x86_64`を表示し、`ldd --version`がglibc 2.35以降を示している必要があります。
+3. ファイルを確認し、展開して、コマンドを`PATH`の通った場所に置きます。
+
+   ```sh
+   sha256sum -c --ignore-missing SHA256SUMS
+   tar -xzf agboard-X.Y.Z-x86_64-unknown-linux-gnu.tar.gz
+   install -D -m 755 agboard ~/.local/bin/agboard
+   agboard --version
+   ```
+
+   `sha256sum`がアーカイブに`OK`を表示する必要があります。`agboard`が見つからないときは、`~/.local/bin`を`PATH`に追加します。
+
+Linux版のコマンドがリンクするのはCライブラリだけなので、ほかのパッケージは不要です。Node.jsも不要です。
 
 ## プロジェクトを作成する、またはフォルダを登録する {#create-or-bind-a-project}
 
@@ -72,14 +136,16 @@ AI のカードを初めて作ると、計画と実行の両方の役割を持�
 
 ## 更新する
 
-Homebrewでコマンドを更新します。
+Macでは、Homebrewでコマンドを更新します。
 
 ```sh
 brew upgrade fooqoo/tap/agboard
 agboard --version
 ```
 
-`brew upgrade`が置き換えるのは、コマンドとその中のWeb画面です。エージェントのAgent Boardプラグインは、自分で更新されます。次にエージェントのセッションが始まるとき、Hookがプラグインの違いに気づき、バックグラウンドで入れ直します。新しいプラグインは、その次のセッションから有効になります。Agent Boardについてのエージェントへの指示はコマンド自身が出すので、すぐに新しいものになります。`agboard update`を自分で実行するのは、Codexのhookの信頼など自動更新ではできないとき、またはプラグインを直したいときだけです。詳しくは[プラグインを更新する](./delegate/agents#update-the-plugin)を参照してください。
+WindowsとLinuxでは、新しいリリースをダウンロードし、インストールのときと同じように`SHA256SUMS`と照合してから、コマンドを置き換えます（Windowsでは選んだフォルダーの`agboard.exe`、Linuxでは`~/.local/bin/agboard`）。Windowsは実行中のプログラムを置き換えられないので、先に`agboard stop`を実行します。そのあと`agboard --version`を実行します。
+
+更新で置き換わるのは、コマンドとその中のWeb画面です。エージェントのAgent Boardプラグインは、自分で更新されます。次にエージェントのセッションが始まるとき、Hookがプラグインの違いに気づき、バックグラウンドで入れ直します。新しいプラグインは、その次のセッションから有効になります。Agent Boardについてのエージェントへの指示はコマンド自身が出すので、すぐに新しいものになります。`agboard update`を自分で実行するのは、Codexのhookの信頼など自動更新ではできないとき、またはプラグインを直したいときだけです。詳しくは[プラグインを更新する](./delegate/agents#update-the-plugin)を参照してください。
 
 更新したら、新しいコマンドと画面を使うために、`agboard serve`を止めて起動し直します。開いているカンバンやモニターは、サーバーが戻ると自動で再読み込みします。編集中や回答の入力中は、それが終わるまで待ちます。サーバーが止まったときに動いていたエージェントのプロセスは、サーバーが戻ったときに見つけて止め、再開します。詳しくは[トラブルシューティング](./operations/troubleshooting#a-run-stopped)を参照してください。
 

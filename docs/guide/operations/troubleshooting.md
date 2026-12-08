@@ -96,6 +96,27 @@ Exit codes of both commands are in the [CLI reference](../reference/cli#setup-an
 
 The command from Homebrew is signed with a Developer ID certificate and notarized by Apple. If macOS blocks it, do not turn off Gatekeeper or remove the quarantine yourself. First check that `brew install fooqoo/tap/agboard` finished without an error, that your Mac runs macOS 15 or later, and that `agboard --version` runs. The first launch may need a network connection so that macOS can check the notarization. If it is still blocked, [open an issue](https://github.com/FooQoo/agent-board/issues) with the macOS version and the message.
 
+## Windows warns about agboard
+
+The Windows build is not signed with a code-signing (Authenticode) certificate, by design, so Windows does not know its publisher. Depending on how you got the file, you may see "Windows protected your PC" from Microsoft Defender SmartScreen with "Unknown publisher", or a "Do you want to run this file?" prompt, or a blocked file in its properties.
+
+1. Confirm the source. Download the ZIP and `SHA256SUMS` only from the official [GitHub Releases page](https://github.com/FooQoo/agent-board/releases) of `FooQoo/agent-board`.
+2. Confirm the checksum. In PowerShell, `(Get-FileHash .\agboard-X.Y.Z-x86_64-pc-windows-msvc.zip -Algorithm SHA256).Hash.ToLower()` must equal the line of that ZIP in `SHA256SUMS`. If it does not, delete the file and download it again.
+3. Remove the Mark-of-the-Web that Windows put on the download: `Unblock-File .\agboard-X.Y.Z-x86_64-pc-windows-msvc.zip` before you unzip it, or `Unblock-File` on `agboard.exe` afterwards. You can also open the file's **Properties** and select **Unblock**.
+4. If SmartScreen still appears when you run `agboard.exe`, choose **More info**, then **Run anyway**.
+
+Do not turn off Microsoft Defender or SmartScreen for this. If you cannot confirm the source and the checksum, do not run the file.
+
+## agboard does not start on Windows or Linux
+
+| What you see | Cause | What to do |
+| --- | --- | --- |
+| `agboard` is not recognized (Windows), or `command not found` (Linux) | The folder that holds the command is not on your `PATH`, or the terminal was opened before you changed it. | Add the folder to your `PATH` as in [Install and start](../getting-started#windows-and-linux), open a new terminal, and run `agboard --version`. |
+| `version 'GLIBC_2.35' not found` on Linux | The system has an older C library. The Linux build needs glibc 2.35 or later (Ubuntu 22.04 or later, Debian 12 or later). | Check `ldd --version`. Use a newer system or a container image of one. |
+| `cannot execute binary file: Exec format error` on Linux, or "This app can't run on your PC" on Windows | The file is for another CPU. Only x86-64 builds are provided; ARM64 is not. | Check `uname -m` (Linux) or the system information (Windows). Use an x86-64 computer. |
+| The checksum differs from `SHA256SUMS` | The download is incomplete or is not the official file. | Delete it and download again from the official GitHub Releases page. Do not run a file that fails the check. |
+| Replacing `agboard.exe` fails because the file is in use | `agboard serve` or an agent session is still running it. | Run `agboard stop`, then replace the file. |
+
 ## Still stuck?
 
 - Read `problems` in `snapshot --json`: it explains file and format errors.

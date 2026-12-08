@@ -3,9 +3,10 @@
 
 Usage: check-version.py --tag v1.0.0 [--root DIR] [--assets DIR]
 
-With --assets, DIR must also hold exactly the two per-CPU archives of that
-version (aarch64 and x86_64) and nothing else, so a missing CPU, a stray file,
-or an archive of another version fails the check.
+With --assets, DIR must also hold exactly the four release archives of that
+version (macOS aarch64 and x86_64, Linux x86_64 and Windows x86_64) and nothing
+else, so a missing target, a stray file, or an archive of another version fails
+the check.
 
 The Agent Board plugin's manifests and its Claude Code catalog entry must name
 the same version, because setup installs the plugin from the tag of that
@@ -69,7 +70,8 @@ def check_plugin(root, version):
 
 
 def check_assets(directory, version):
-    expected = {f"agboard-{version}-{t}.tar.gz" for t in ("aarch64-apple-darwin", "x86_64-apple-darwin")}
+    expected = {f"agboard-{version}-{t}.tar.gz" for t in ("aarch64-apple-darwin", "x86_64-apple-darwin", "x86_64-unknown-linux-gnu")}
+    expected.add(f"agboard-{version}-x86_64-pc-windows-msvc.zip")
     found = {p.name for p in Path(directory).iterdir()} if Path(directory).is_dir() else set()
     if found != expected:
         fail(f"assets in {directory} differ: missing {sorted(expected - found)}, unexpected {sorted(found - expected)}")
@@ -78,7 +80,7 @@ def check_assets(directory, version):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--tag", required=True, help="release tag, e.g. v1.0.0")
-    parser.add_argument("--assets", help="directory that must hold the two archives")
+    parser.add_argument("--assets", help="directory that must hold the four archives")
     parser.add_argument("--root", default=str(Path(__file__).resolve().parents[2]))
     args = parser.parse_args()
     root = Path(args.root)

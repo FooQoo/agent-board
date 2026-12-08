@@ -1019,7 +1019,11 @@ fn secrets_and_write_access_live_only_in_the_formal_path() {
     );
     assert_eq!(wf.matches("contents: write").count(), 1);
     // The draft depends on the gate, which depends on every signing job.
-    assert!(job(&wf, "release-gate").contains("needs: [version, sign]"));
+    let gate = job(&wf, "release-gate");
+    assert!(gate.contains("needs: [version, candidates, linux-clean, windows-clean, sign]"));
+    assert!(gate.contains("--extra extra") && gate.contains("check-candidates.mjs"));
+    // Every target's clean-machine check and the full candidate set come before signing.
+    assert!(job(&wf, "candidates").contains("needs: [version, build, linux-clean, windows-clean]"));
     assert!(job(&wf, "release-draft").contains("needs: [version, release-gate]"));
     assert!(job(&wf, "release-draft").contains("--draft"));
     assert!(
@@ -1077,12 +1081,278 @@ fn workflow_is_valid_yaml() {
 
 #[test]
 fn the_scripts_parse() {
-    for name in ["sign-macos.sh", "verify-signature.sh", "notarize-macos.sh"] {
+    for name in [
+        "sign-macos.sh",
+        "verify-signature.sh",
+        "notarize-macos.sh",
+        "package.sh",
+    ] {
         let out = Command::new("bash")
             .arg("-n")
             .arg(script(name))
             .output()
             .unwrap();
         assert!(out.status.success(), "{name}: {}", text(&out));
+    }
+}
+
+// ---- check-candidates.mjs and the extra assets of the gate -----------------
+
+const T_LINUX: &str = "x86_64-unknown-linux-gnu";
+const T_WIN: &str = "x86_64-pc-windows-msvc";
+const SHA: &str = "0123456789abcdef0123456789abcdef01234567";
+const RUN: &str = "424242";
+
+struct Candidates {
+    dir: tempfile::TempDir,
+}
+
+impl Candidates {
+    /// A complete, matching set of four candidates.
+    fn new() -> Candidates {
+        let c = Candidates {
+            dir: tempfile::tempdir().unwrap(),
+        };
+        for target in [T_ARM, T_X86, T_LINUX, T_WIN] {
+            c.write(target);
+        }
+        c
+    }
+
+    fn target(&self, target: &str) -> PathBuf {
+        self.dir
+            .path()
+            .join("candidates")
+            .join(format!("candidate-{target}"))
+    }
+
+    fn archive_name(target: &str) -> String {
+        let ext = if target == T_WIN { "zip" } else { "tar.gz" };
+        format!("agboard-1.0.0-{target}.{ext}")
+    }
+
+    fn write(&self, target: &str) {
+        let dir = self.target(target);
+        fs::create_dir_all(&dir).unwrap();
+        let binary = if target == T_WIN {
+            "agboard.exe"
+        } else {
+            "agboard"
+        };
+        let stage = self.dir.path().join(format!("stage-{target}"));
+        fs::create_dir_all(&stage).unwrap();
+        for name in [binary, "LICENSE", "THIRD_PARTY_NOTICES.txt"] {
+            fs::write(stage.join(name), name).unwrap();
+        }
+        let archive = dir.join(Self::archive_name(target));
+        let status = if target == T_WIN {
+            Command::new("zip")
+                .arg("-q")
+                .arg(&archive)
+                .args([binary, "LICENSE", "THIRD_PARTY_NOTICES.txt"])
+                .current_dir(&stage)
+                .status()
+                .unwrap()
+        } else {
+            Command::new("tar")
+                .env("COPYFILE_DISABLE", "1")
+                .arg("-czf")
+                .arg(&archive)
+                .arg("-C")
+                .arg(&stage)
+                .args([binary, "LICENSE", "THIRD_PARTY_NOTICES.txt"])
+                .status()
+                .unwrap()
+        };
+        assert!(status.success());
+        fs::write(
+            dir.join("candidate.json"),
+            serde_json::json!({
+                "version": "1.0.0", "target": target, "sha": SHA, "run_id": RUN, "signed": false
+            })
+            .to_string(),
+        )
+        .unwrap();
+    }
+
+    fn edit(&self, target: &str, key: &str, value: serde_json::Value) {
+        let path = self.target(target).join("candidate.json");
+        let mut json: serde_json::Value =
+            serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+        json[key] = value;
+        fs::write(path, json.to_string()).unwrap();
+    }
+
+    fn check(&self, extra: &[&str]) -> Output {
+        Command::new("node")
+            .arg(script("check-candidates.mjs"))
+            .arg("--candidates")
+            .arg(self.dir.path().join("candidates"))
+            .args(["--version", "1.0.0", "--sha", SHA, "--run-id", RUN, "--out"])
+            .arg(self.dir.path().join("assets"))
+            .args(extra)
+            .output()
+            .unwrap()
+    }
+
+    fn produced(&self) -> bool {
+        self.dir.path().join("assets").exists()
+    }
+}
+
+#[test]
+fn candidates_pass_for_the_full_set_and_copy_every_archive() {
+    let c = Candidates::new();
+    let out = c.check(&[]);
+    assert_eq!(out.status.code(), Some(0), "{}", text(&out));
+    for target in [T_ARM, T_X86, T_LINUX, T_WIN] {
+        assert!(
+            c.dir
+                .path()
+                .join("assets")
+                .join(Candidates::archive_name(target))
+                .is_file()
+        );
+    }
+    let fine = Command::new("python3")
+        .arg("-I")
+        .arg(script("check-version.py"))
+        .args(["--tag", "v1.0.0", "--assets"])
+        .arg(c.dir.path().join("assets"))
+        .output()
+        .unwrap();
+    // The version script also reads Cargo.toml, which is at another version; only the
+    // asset check is of interest, so it must not complain about the assets.
+    assert!(!text(&fine).contains("assets in"), "{}", text(&fine));
+}
+
+#[test]
+fn candidates_fail_when_a_target_is_missing() {
+    for missing in [T_ARM, T_X86, T_LINUX, T_WIN] {
+        let c = Candidates::new();
+        fs::remove_dir_all(c.target(missing)).unwrap();
+        let out = c.check(&[]);
+        assert_eq!(out.status.code(), Some(1), "{}", text(&out));
+        assert!(text(&out).contains(missing) && text(&out).contains("FAILED"));
+        assert!(!c.produced(), "assets were copied for a failed check");
+    }
+}
+
+#[test]
+fn candidates_fail_when_an_archive_or_record_is_missing_or_extra() {
+    for target in [T_LINUX, T_WIN] {
+        let c = Candidates::new();
+        fs::remove_file(c.target(target).join(Candidates::archive_name(target))).unwrap();
+        assert_eq!(c.check(&[]).status.code(), Some(1));
+        let c = Candidates::new();
+        fs::remove_file(c.target(target).join("candidate.json")).unwrap();
+        assert_eq!(c.check(&[]).status.code(), Some(1));
+        let c = Candidates::new();
+        fs::write(c.target(target).join("stray"), "x").unwrap();
+        assert_eq!(c.check(&[]).status.code(), Some(1));
+    }
+    let c = Candidates::new();
+    fs::create_dir_all(c.dir.path().join("candidates/candidate-riscv64")).unwrap();
+    assert_eq!(c.check(&[]).status.code(), Some(1));
+}
+
+#[test]
+fn candidates_fail_on_a_different_version_commit_run_target_or_signed_state() {
+    for (key, value) in [
+        ("version", serde_json::json!("1.0.1")),
+        ("sha", serde_json::json!("deadbeef")),
+        ("run_id", serde_json::json!("1")),
+        ("target", serde_json::json!("riscv64-unknown-linux-gnu")),
+        ("signed", serde_json::json!(true)),
+    ] {
+        for target in [T_ARM, T_LINUX, T_WIN] {
+            let c = Candidates::new();
+            c.edit(target, key, value.clone());
+            let out = c.check(&[]);
+            assert_eq!(out.status.code(), Some(1), "{key} {target}: {}", text(&out));
+            assert!(!c.produced());
+        }
+    }
+}
+
+#[test]
+fn candidates_fail_on_an_archive_with_the_wrong_members() {
+    let c = Candidates::new();
+    let dir = c.target(T_WIN);
+    let archive = dir.join(Candidates::archive_name(T_WIN));
+    fs::remove_file(&archive).unwrap();
+    let ok = Command::new("python3")
+        .arg("-c")
+        .arg("import sys,zipfile\nz=zipfile.ZipFile(sys.argv[1],'w')\nz.writestr('agboard.exe','x')\nz.close()")
+        .arg(&archive)
+        .status()
+        .unwrap();
+    assert!(ok.success());
+    let out = c.check(&[]);
+    assert_eq!(out.status.code(), Some(1), "{}", text(&out));
+    fs::write(&archive, "not a zip").unwrap();
+    assert_eq!(c.check(&[]).status.code(), Some(1));
+}
+
+#[test]
+fn candidates_check_only_the_targets_asked_for() {
+    let c = Candidates::new();
+    fs::remove_dir_all(c.target(T_ARM)).unwrap();
+    fs::remove_dir_all(c.target(T_X86)).unwrap();
+    let out = c.check(&["--target", T_LINUX, "--target", T_WIN]);
+    assert_eq!(out.status.code(), Some(0), "{}", text(&out));
+}
+
+#[test]
+fn gate_adds_the_linux_and_windows_assets_to_the_release_and_the_checksums() {
+    let e = Evidence::new();
+    let c = Candidates::new();
+    let extra = c.dir.path().join("extra");
+    fs::create_dir_all(&extra).unwrap();
+    for target in [T_LINUX, T_WIN] {
+        let name = Candidates::archive_name(target);
+        fs::copy(c.target(target).join(&name), extra.join(&name)).unwrap();
+    }
+    let out = e.gate(&["--extra", extra.to_str().unwrap()]);
+    assert_eq!(out.status.code(), Some(0), "{}", text(&out));
+    let sums = fs::read_to_string(e.dir.path().join("out/assets/SHA256SUMS")).unwrap();
+    assert_eq!(sums.lines().count(), 4, "{sums}");
+    for target in [T_LINUX, T_WIN] {
+        let name = Candidates::archive_name(target);
+        let bytes = fs::read(e.dir.path().join("out/assets").join(&name)).unwrap();
+        assert!(sums.contains(&format!("{}  {name}", sha256(&bytes))));
+    }
+    // Homebrew still renders from the same SHA256SUMS: only the macOS archives are used.
+    let rendered = Command::new("python3")
+        .arg("-I")
+        .arg(script("render-formula.py"))
+        .args(["--tag", "v1.0.0", "--sums"])
+        .arg(e.dir.path().join("out/assets/SHA256SUMS"))
+        .arg("--assets")
+        .arg(e.dir.path().join("out/assets"))
+        .output()
+        .unwrap();
+    assert_eq!(rendered.status.code(), Some(0), "{}", text(&rendered));
+    let formula = String::from_utf8_lossy(&rendered.stdout);
+    assert!(!formula.contains("linux") && !formula.contains("windows"));
+}
+
+#[test]
+fn gate_fails_when_an_extra_asset_is_missing_or_stray() {
+    for stray in [false, true] {
+        let e = Evidence::new();
+        let c = Candidates::new();
+        let extra = c.dir.path().join("extra");
+        fs::create_dir_all(&extra).unwrap();
+        let name = Candidates::archive_name(T_LINUX);
+        fs::copy(c.target(T_LINUX).join(&name), extra.join(&name)).unwrap();
+        if stray {
+            let win = Candidates::archive_name(T_WIN);
+            fs::copy(c.target(T_WIN).join(&win), extra.join(&win)).unwrap();
+            fs::write(extra.join("stray"), "x").unwrap();
+        }
+        let out = e.gate(&["--extra", extra.to_str().unwrap()]);
+        assert_eq!(out.status.code(), Some(1), "{}", text(&out));
+        assert!(!e.produced());
     }
 }
