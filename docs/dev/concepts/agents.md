@@ -193,6 +193,10 @@ The topic keeps the report to one exchange: read the card with `show`, take the 
 
 ### Writing a current spec {#current-spec}
 
+::: info Public preview
+The current-spec feature (the `current-spec` Skill and the `agboard spec` commands) is in public preview: its procedure, commands, and output may change. Its help text and Skill say so; see [Feature stages](../../guide/feature-stages.md#current-spec) for what the user is told.
+:::
+
 The `current-spec` Skill is the entry of a chat the user opened to the current spec of one feature (see [Write the current spec of a feature from its code](../../guide/delegate/agents.md#current-spec) for what the user sees). Its `description` names the request in English and Japanese ("write the current spec of PROJECT_DOCS", "PROJECT_DOCS の現行仕様を起こして"), and `/current-spec` and `$current-spec` call it by name. The entry is one line, `` !`agboard skills current-spec` ``, and the procedure is the topic `src/skills/topics/current-spec.md`.
 
 The topic keeps the agent on the commit that `spec scope` resolved. It reads code only with `spec read`, which serves blobs of that commit and refuses what the scope's rules exclude, and it does not open repository files with other tools, which would read the working tree. It treats the repository as material and runs no test unless the user asks. The draft goes to the system's temporary folder with `source_commit` in its front matter, and `spec check` verifies every reference and tag against the same commit before the agent shows it (see [Check a current-spec draft](../../guide/reference/cli.md#spec-check)). Questions and the review stay in the chat, so the `question` rule is silent in those turns.

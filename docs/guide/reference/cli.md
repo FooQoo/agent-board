@@ -394,6 +394,10 @@ A version filter only hides tasks. In `progress`, which tasks are ready for an a
 
 ## Preview what a current spec would cover {#spec-scope}
 
+::: info Public preview
+The `spec` commands (`spec scope`, `spec read`, `spec check`, `spec save`, and `spec diff`) are in public preview. Their behavior, options, and output may change. See [Feature stages](../feature-stages#current-spec) for their current limitations.
+:::
+
 `spec scope` shows, before any code is read, what a job that writes the current spec of a feature would cover. It is read-only: it reads only git metadata (the repository root, a commit id, the list of tracked files with their sizes, and the number of uncommitted changes), never the content of a repository file, and it writes nothing, in the repository or in the project's Docs. The repository is treated as material: nothing in it is executed.
 
 ```sh

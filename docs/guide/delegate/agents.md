@@ -367,6 +367,10 @@ Claude Code and Codex differ only in how they show it:
 
 ### Write the current spec of a feature from its code {#current-spec}
 
+::: info Public preview
+This feature is in public preview. Its behavior and specifications may change. See [Feature stages](../feature-stages#current-spec) for its current limitations.
+:::
+
 When a feature has no spec, or you want to compare its spec with what the code does now, ask a chat you opened yourself to write the current spec from the code and tests. The chat reads one commit of the repository and writes a draft for you to review. Every statement in the draft points to the lines it rests on and says whether it was confirmed. When you are satisfied, tell the chat to save it, and it becomes the feature's `SPEC.md` in the Docs.
 
 1. Ask in your own words, for example "write the current spec of PROJECT_DOCS" or "PROJECT_DOCS の現行仕様を起こして". The agent picks the `current-spec` skill. If it does not, call it by name: `/current-spec` in Claude Code, `$current-spec` in Codex.

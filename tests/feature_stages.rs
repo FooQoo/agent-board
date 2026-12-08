@@ -1,5 +1,5 @@
 //! The documented feature stages match the product's list of preview
-//! features.
+//! features: the screens' list, plus the preview of the CLI and skill.
 
 use std::fs;
 use std::path::Path;
@@ -42,7 +42,32 @@ fn the_documented_stages_match_the_confirmed_classification() {
         .map(|(_, rest)| rest.split('\'').next().unwrap().to_string())
         .collect();
     assert_eq!(in_product, ["notifications", "summary"]);
-    let mut expected = in_product.clone();
+    // Writing a current spec is a preview of the CLI and the skill, with no
+    // screen: its notice is in the help of `agboard spec` and in the skill.
+    let cli_only = ["current-spec"];
+    let spec_help = repo_text("src/cli/args/spec.rs");
+    assert_eq!(
+        spec_help
+            .matches("Public preview: this command and its output may change")
+            .count(),
+        5,
+        "every spec command says it is a public preview"
+    );
+    for skill in [
+        "src/skills/topics/current-spec.md",
+        "plugins/agboard/skills/current-spec/SKILL.md",
+    ] {
+        assert!(
+            repo_text(skill).contains("public preview")
+                || repo_text(skill).contains("Public preview"),
+            "{skill} says it is a public preview"
+        );
+    }
+    let mut expected: Vec<String> = in_product
+        .iter()
+        .cloned()
+        .chain(cli_only.iter().map(|anchor| anchor.to_string()))
+        .collect();
     expected.sort();
 
     for (path, notice_section, preview, ga, notice, docs_ga, release_ga) in [

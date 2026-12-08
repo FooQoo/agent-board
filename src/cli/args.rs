@@ -137,7 +137,10 @@ pub enum Command {
     Version(VersionArgs),
     /// Generate the release document of a version in docs/release/
     Release(ReleaseArgs),
-    /// Preview, read, and check the material of a current-spec job, and save the reviewed spec
+    /// Preview, read, and check the material of a current-spec job, and save the reviewed spec (public preview)
+    #[command(
+        after_help = "Public preview: the spec commands, the current-spec skill, and their output may change in a later version."
+    )]
     Spec(SpecArgs),
 }
 

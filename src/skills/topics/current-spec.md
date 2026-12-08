@@ -2,6 +2,8 @@
 
 The user asks, in a chat they opened, for the current spec of one feature of a repository: "write the current spec of PROJECT_DOCS", "PROJECT_DOCS の現行仕様を起こして", `/current-spec`, `$current-spec`. You read the feature's code and tests at one commit, trace what it does, and write a draft spec in which every statement points to the code or test it rests on and says whether it was confirmed. The draft is review material: you show it to the user, change it as they ask, and save it in the project's Docs as the feature's `SPEC.md` only when they tell you to.
 
+This skill and the `agboard spec` commands are in public preview: the procedure, the commands, and their output may change in a later version.
+
 ## Rules
 
 - Read the repository only through `agboard spec scope` and `agboard spec read`. Do not open, search, or list repository files with other tools: they read the working tree, which can hold uncommitted changes and files the scope excludes (secrets, dependencies, generated files). Only the commit is read.
@@ -20,7 +22,7 @@ agboard --project "<name>" spec scope --feature <ID> --json
 
 The first `spec scope` lists the features of the Feature Catalog. Use the feature the user named. A feature that is not in the catalog needs an ID and its entries: `--feature <ID> --title "<title>" --entry <path>` (ask for the entry when the user gave none). Add `--commit <rev>` when the user named a version, tag, or commit. Read the scope's `commit.sha`, `destination`, `uncommittedChanges`, the included files, and the exclusion counts. Keep `destination.revision`: it is the version of the spec file the review starts from (null when the file does not exist yet).
 
-Tell the user in a few lines: the feature, the commit (short id and what it came from), the entries, how many files are excluded and why, and that uncommitted changes are not read. Use the full `commit.sha` in every later command.
+Tell the user in a few lines: that this is a public preview feature whose behavior may change, the feature, the commit (short id and what it came from), the entries, how many files are excluded and why, and that uncommitted changes are not read. Use the full `commit.sha` in every later command.
 
 ## 2. Read the existing spec
 
