@@ -161,6 +161,7 @@ impl LogTail {
             let mut event = LogEvent::new(LogKind::UserNote, note.ts.as_deref());
             event.text = Some(note.text);
             event.note_id = note.note_id;
+            event.note_way = note.way;
             each(self.normalizer.number(event));
         }
     }

@@ -271,6 +271,12 @@ fn a_note_for_a_running_codex_card_steers_its_turn_and_the_session_ends_when_idl
     // the run counts as done.
     board.wait_for("the run to end", |b| b.run_state()["state"] == "ended");
     assert_eq!(board.run_state()["exitCode"], 0);
+    // The note shows in the run log, once, as one typed into the live session.
+    let log = board.url(&format!("tasks/{}/run/log", board.card));
+    let notes = board.server.logged_notes(&log);
+    assert_eq!(notes.len(), 1, "{notes:?}");
+    assert_eq!(notes[0]["text"], "Use the new API.");
+    assert_eq!(notes[0]["noteWay"], "live");
 
     // After the end a note resumes the saved thread through the app-server again.
     let (status, body) = board.send("After the end.");
@@ -292,4 +298,10 @@ fn a_note_for_a_running_codex_card_steers_its_turn_and_the_session_ends_when_idl
             .unwrap()
             .contains("After the end.")
     );
+    // The note that resumed the session shows in the log too, at the end of the run before.
+    let notes = board.server.logged_notes(&log);
+    let texts: Vec<&str> = notes.iter().filter_map(|n| n["text"].as_str()).collect();
+    assert_eq!(texts, ["Use the new API.", "After the end."], "{notes:?}");
+    assert_eq!(notes[1]["noteWay"], "resume");
+    assert!(notes[1]["noteId"].as_str().is_some(), "{notes:?}");
 }

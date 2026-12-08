@@ -3,6 +3,7 @@
 //! epic: it goes by the epic's run key, so a card that is done or moved does not touch it, and a
 //! stopped run continues in the same worktree and the same saved session whichever cards are left.
 
+use crate::business::decisions::record::DeliveryWay;
 use crate::business::store::FileStore;
 use crate::business::store::bindings::resolve_project;
 use crate::business::store::validate::EpicId;
@@ -14,42 +15,23 @@ use crate::server::epic_run::brief::{CardLine, Plan, brief};
 use crate::server::epic_run::collect::collect;
 use crate::server::epic_run::facts::{Agent, Facts, gather};
 use crate::server::epic_run::progress::render;
+use crate::system::runs::RunOwner;
 use crate::system::runs::state::overlay_tasks;
 use crate::system::scheduler::Provider;
-use crate::system::{runs::RunOwner, store::RuntimeError};
 
 use super::RUN_START_LOCK;
 use super::agent::provider_for_tool;
 use super::blockers::{RunBlock, duplicate_run_blocker, run_blocker};
 use super::enqueue::enqueue_card_run;
+use super::log_notes::{self, LoggedNote};
 use super::resume_note::{Recovery, Stop, build as resume_note};
 use super::session::{CardRun, SessionChoice, choose_session};
 use super::workspace::card_workspace;
 
-/// Why the epic's run did not start.
-#[derive(Debug)]
-pub(crate) enum StartFail {
-    Cli(CliError),
-    Runtime(RuntimeError),
-    /// The epic cannot run now; the reason is for the person.
-    Refused(String),
-}
+mod fail;
 
-impl From<CliError> for StartFail {
-    fn from(error: CliError) -> Self {
-        StartFail::Cli(error)
-    }
-}
-
-impl From<RuntimeError> for StartFail {
-    fn from(error: RuntimeError) -> Self {
-        StartFail::Runtime(error)
-    }
-}
-
-fn refused(reason: impl Into<String>) -> StartFail {
-    StartFail::Refused(reason.into())
-}
+pub(crate) use fail::StartFail;
+use fail::refused;
 
 /// What a person asks along with the start of the epic's run.
 #[derive(Debug, Default, Clone, Copy)]
@@ -190,6 +172,8 @@ pub(crate) fn start(
             .live
             .send_user(session.work_id, &message)
             .map_err(|e| refused(e.to_string()))?;
+        let logged = LoggedNote { text, id: None };
+        log_notes::record(state, session.work_id, &[logged], DeliveryWay::Live);
         return Ok(Started::Live);
     }
     for id in &remaining {
@@ -265,6 +249,10 @@ pub(crate) fn start(
         codex: provider == Provider::Codex,
     };
     let build = |input: &super::session::BriefInput<'_>| brief(&plan, input);
+    // A note goes into the log of the epic's run before this one, read before this one is made.
+    let earlier = ask
+        .note
+        .and_then(|_| log_notes::latest_work(state, project, &owner));
     let title = format!("Epic {}: {}", epic.as_str(), facts.name);
     let rank = crate::system::runs::state::view::task(&files, project, first)?.position;
     enqueue_card_run(
@@ -285,6 +273,14 @@ pub(crate) fn start(
         },
         &choice,
     )?;
+    if let (Some(text), Some(earlier)) = (ask.note, earlier) {
+        let way = if matches!(choice, SessionChoice::Resume(_)) {
+            DeliveryWay::Resume
+        } else {
+            DeliveryWay::Brief
+        };
+        log_notes::record(state, earlier, &[LoggedNote { text, id: None }], way);
+    }
     if let Some(note) = &resume {
         // The run is the epic's, which has no history of its own: its first open card says it.
         files.note_board_history(

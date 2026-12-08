@@ -221,7 +221,7 @@
 | `tool_call` | `tool`: `id`、`name`、`input`、`inputTruncated` | assistantの`tool_use`ブロック。`input`はコマンドまたはファイルパスで、なければ入力のJSONです。2 KBで切ります。 |
 | `tool_result` | `result`: `toolId`、`output`、`truncated`、`totalBytes`、`isError` | userの`tool_result`ブロック。`output`は8 KBで切り、`totalBytes`は元の大きさです。 |
 | `status` | `status`: `started`、`ended`、`error`、`turn_started`、`turn_ended`、`detail` | `init`は`started`です。最後の`result`は`ended`、失敗なら`error`で、`terminal_reason`を`detail`に入れます。 |
-| `user_note` | `text` | 平文のuserメッセージ。 |
+| `user_note` | `text`、`noteId`、`noteWay` | 平文のuserメッセージ、または人が実行に送ったノート(`attempt-N.notes.jsonl`から読みます)。ノートには`noteId`(カードのノート一覧での番号。計画やエピックへのノートにはありません)と`noteWay`(ライブのセッションに入力したときは`live`、次の実行を始めたときは`resume`か`brief`)が付きます。 |
 
 Hookやタスクの通知、トークン数、レート制限イベント、ストリームの途中差分、thinkingブロックは捨てます。元の行にタイムスタンプがあれば`ts`が入ります。
 

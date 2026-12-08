@@ -1,4 +1,5 @@
 import type { Usage } from '../../../shared/usage/types';
+import type { NoteWay } from './taskNotes';
 
 /** The provider-neutral events of a run's log, as `GET …/run/log` sends them. */
 export type LogKind = 'assistant_text' | 'tool_call' | 'tool_result' | 'status' | 'user_note';
@@ -54,6 +55,8 @@ export interface LogEvent {
   detail?: string;
   /** On a `user_note`: the id the note has in the card's note list; absent in older logs. */
   noteId?: string;
+  /** On a `user_note`: how the note reached the agent (typed in live, or handed to the run it started); absent in older logs. */
+  noteWay?: NoteWay;
   /** On a `run_boundary` status: the run that begins here. */
   boundary?: RunBoundary;
   /** The subagent call this event belongs to, when a subagent did the work. */

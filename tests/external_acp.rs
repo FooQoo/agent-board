@@ -267,6 +267,19 @@ fn a_session_runs_steers_ends_and_resumes_like_any_other_provider() {
         ["initialize", "session/resume", "session/prompt"]
     );
     assert_eq!(rpc[1]["params"]["sessionId"], "acp-sess-1");
+    // Both notes show in the card's run log: the one steered into the turn and the one that
+    // resumed the session.
+    let notes = board
+        .server
+        .logged_notes(&board.url(&format!("tasks/{}/run/log", board.card)));
+    let shown: Vec<(&str, &str)> = notes
+        .iter()
+        .map(|n| (n["text"].as_str().unwrap(), n["noteWay"].as_str().unwrap()))
+        .collect();
+    assert_eq!(
+        shown,
+        [("Use the new API.", "live"), ("After the end.", "resume")]
+    );
 }
 
 #[test]
@@ -502,6 +515,13 @@ fn without_steering_a_note_for_a_running_turn_waits_for_the_next_turn() {
             .unwrap()
             .contains("Also check the docs.")
     );
+    // The note waited for the next turn, and the run log shows it where it was sent.
+    let notes = board
+        .server
+        .logged_notes(&board.url(&format!("tasks/{}/run/log", board.card)));
+    assert_eq!(notes.len(), 1, "{notes:?}");
+    assert_eq!(notes[0]["text"], "Also check the docs.");
+    assert_eq!(notes[0]["noteWay"], "live");
 }
 
 /// The text of the nth prompt the fake provider received.
