@@ -8,8 +8,9 @@ use super::{ExternalId, Provider, ProviderAdapter, RuntimeRunner, SchedulerStore
 use crate::system::{store::RuntimeHost, store::WorkId};
 
 impl SchedulerStore {
-    /// The work items whose failed start is waiting for a retry that is now due. A work item
-    /// that is exhausted, rate limited, finished, or stopped by a person is not listed.
+    /// The work items whose failed start is waiting for a retry that is now due: a card's run,
+    /// or a planning run, such as a request's plan whose saved session could not be resumed. A
+    /// work item that is exhausted, rate limited, finished, or stopped by a person is not listed.
     pub(super) fn due_retries(
         &self,
         now: i64,
@@ -17,7 +18,9 @@ impl SchedulerStore {
         let sql = format!(
             "SELECT {} FROM work_items w JOIN scheduler_work sw ON sw.work_id = w.id
              WHERE sw.waiting_reason = 'retry_wait' AND sw.retry_at <= ?1
-               AND w.lane IN ('todo', 'doing')",
+               AND (w.lane IN ('todo', 'doing')
+                    OR (w.lane = 'backlog' AND w.phase = 'requested'
+                        AND sw.planning_authorized = 1))",
             super::order::ORDER_COLUMNS
         );
         self.store
@@ -208,6 +211,44 @@ mod tests {
         // It is running now, so another sweep starts nothing.
         dispatch_due_retries(&scheduler, &runner, 106, &P);
         assert_eq!(adapter.starts.get(), 2);
+    }
+
+    #[test]
+    fn a_failed_planning_start_is_retried_when_due() {
+        let root = tempfile::tempdir().unwrap();
+        let ws = root.path().join("ws");
+        fs::create_dir(&ws).unwrap();
+        let store = RuntimeStore::open(&root.path().join(crate::brand::DB_FILE)).unwrap();
+        let scheduler = SchedulerStore::new(store.clone());
+        // A request's planning run waits in the backlog, authorized to plan, with no contract.
+        let work = store
+            .create_work(NewWork {
+                project_id: "demo",
+                workspace: &ws,
+                kind: WorkKind::Task,
+                parent_epic_id: None,
+                title: "Plan request Q-1",
+                rank: 0,
+            })
+            .unwrap()
+            .id;
+        scheduler
+            .configure_work(work, Provider::ClaudeCode, true)
+            .unwrap();
+        let adapter = Flaky::failing();
+        let runner = RuntimeRunner::new(&store, &scheduler, &adapter);
+        runner.dispatch_work_now(work, 100, &P).unwrap();
+        assert_eq!(adapter.starts.get(), 1);
+        assert_eq!(
+            scheduler.waiting_reason(work).unwrap(),
+            Some(("retry_wait".to_owned(), Some(105)))
+        );
+
+        dispatch_due_retries(&scheduler, &runner, 104, &P);
+        assert_eq!(adapter.starts.get(), 1);
+        adapter.fail.set(false);
+        dispatch_due_retries(&scheduler, &runner, 105, &P);
+        assert_eq!(adapter.starts.get(), 2, "the plan is retried by itself");
     }
 
     #[test]
