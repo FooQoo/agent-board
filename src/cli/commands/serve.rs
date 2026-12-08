@@ -1,7 +1,5 @@
 use std::io::{BufRead, Write};
 use std::net::SocketAddr;
-use std::os::unix::fs::OpenOptionsExt;
-use std::os::unix::process::CommandExt;
 use std::path::Path;
 use std::process;
 use std::time::{Duration, Instant};
@@ -10,6 +8,7 @@ use serde_json::json;
 
 use crate::cli::args::{ServeArgs, validate_monitor_args};
 use crate::error::CliError;
+use crate::foundation::process::control::{self, Request};
 use crate::interact::confirm;
 use crate::server::monitor_connection::lifecycle::MonitorEnv;
 use crate::server::{self, MonitorOptions, MonitorReady, ServeConfig};
@@ -84,12 +83,7 @@ fn daemonize(json: bool, args: &ServeArgs) -> Result<(), CliError> {
         .map_err(|e| unavailable(format!("Cannot create the data directory: {e}")))?;
     crate::autostart::resume(&data_dir);
     let log_path = data_dir.join("serve.log");
-    let log = std::fs::OpenOptions::new()
-        .write(true)
-        .create(true)
-        .truncate(true)
-        .mode(0o600)
-        .open(&log_path)
+    let log = crate::foundation::process::create_owner_only(&log_path)
         .map_err(|e| unavailable(format!("Cannot open serve.log: {e}")))?;
     let log_err = log
         .try_clone()
@@ -107,16 +101,7 @@ fn daemonize(json: bool, args: &ServeArgs) -> Result<(), CliError> {
         .stdin(process::Stdio::null())
         .stdout(log)
         .stderr(log_err);
-    // SAFETY: setsid is async-signal-safe and only detaches the child from the
-    // terminal's session and process group, so closing the terminal cannot stop it.
-    unsafe {
-        command.pre_exec(|| {
-            if libc::setsid() == -1 {
-                return Err(std::io::Error::last_os_error());
-            }
-            Ok(())
-        });
-    }
+    crate::foundation::process::detach(&mut command);
     let mut child = command
         .spawn()
         .map_err(|e| unavailable(format!("Cannot start the background server: {e}")))?;
@@ -247,26 +232,18 @@ fn startup_line(addr: SocketAddr, monitor: Option<&MonitorReady>, json: bool) ->
     }
 }
 
-/// Completes on Ctrl+C, or on SIGTERM where the platform has it.
+/// Completes on Ctrl+C, or when `agboard stop` asks this server to stop.
 pub(super) async fn shutdown_signal() {
-    #[cfg(unix)]
-    {
-        use tokio::signal::unix::{SignalKind, signal};
-        match signal(SignalKind::terminate()) {
-            Ok(mut term) => {
-                tokio::select! {
-                    _ = tokio::signal::ctrl_c() => {}
-                    _ = term.recv() => {}
-                }
-            }
-            Err(_) => {
-                let _ = tokio::signal::ctrl_c().await;
+    match control::listen(Request::Stop) {
+        Ok(mut stop) => {
+            tokio::select! {
+                _ = tokio::signal::ctrl_c() => {}
+                _ = stop.recv() => {}
             }
         }
-    }
-    #[cfg(not(unix))]
-    {
-        let _ = tokio::signal::ctrl_c().await;
+        Err(_) => {
+            let _ = tokio::signal::ctrl_c().await;
+        }
     }
 }
 

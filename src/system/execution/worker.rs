@@ -1,6 +1,5 @@
 use std::collections::HashMap;
 use std::fs::File;
-use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -141,10 +140,10 @@ impl ProviderAdapter for CliProviderAdapter {
             // The ACP client owns the child's stdio and writes the attempt's log itself.
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
-            .stderr(Stdio::from(err))
-            // The child leads its own process group, so stopping it later reaches the tools it
-            // started too, and a signal sent to the server does not reach it.
-            .process_group(0);
+            .stderr(Stdio::from(err));
+        // The child leads its own process group, so stopping it later reaches the tools it
+        // started too, and a signal sent to the server does not reach it.
+        crate::foundation::process::own_group(&mut command);
         command.envs(env);
         // The secret travels in the environment only: not in the arguments, a file, or a log.
         match &request.connection_secret {

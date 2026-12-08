@@ -77,18 +77,11 @@ impl ConfigStore {
             .write(true)
             .open(dir.join("monitor-connection.lock"))
             .map_err(io)?;
-        #[cfg(unix)]
-        {
-            use std::os::unix::io::AsRawFd;
-            loop {
-                // SAFETY: flock on a descriptor this function owns.
-                if unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX) } == 0 {
-                    break;
-                }
-                let error = std::io::Error::last_os_error();
-                if error.kind() != std::io::ErrorKind::Interrupted {
-                    return Err(io(error));
-                }
+        loop {
+            match file.lock() {
+                Ok(()) => break,
+                Err(error) if error.kind() == std::io::ErrorKind::Interrupted => {}
+                Err(error) => return Err(io(error)),
             }
         }
         Ok(ConfigLock(Some(file)))
@@ -170,7 +163,7 @@ pub(crate) fn write_private_atomic(path: &Path, bytes: &[u8]) -> std::io::Result
         file.sync_all()?;
         drop(file);
         std::fs::rename(&temp, path)?;
-        std::fs::File::open(dir)?.sync_all()
+        crate::business::store::io::sync_dir(dir)
     })();
     if result.is_err() {
         let _ = std::fs::remove_file(&temp);

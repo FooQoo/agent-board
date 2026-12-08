@@ -9,6 +9,7 @@ use serde_json::json;
 
 use crate::domain::ProjectId;
 use crate::error::CliError;
+use crate::foundation::process::control::{self, Request};
 use crate::interact::browser;
 use crate::paths::{ServeInfo, ServeMode};
 use crate::server::monitor_connection::lifecycle::MonitorEnv;
@@ -98,14 +99,11 @@ pub fn conflicts(port: Option<u16>, monitor: Option<&str>, info: &ServeInfo) -> 
 /// so the commands waiting on it stay connected.
 pub fn switch_to_manual(data_dir: &Path, info: &ServeInfo, json: bool) -> Result<(), CliError> {
     let unavailable = |reason: String| CliError::BoardUnavailable { reason };
-    let pid = libc::pid_t::try_from(info.pid)
-        .map_err(|_| unavailable("serve.json has an invalid pid.".into()))?;
-    // SAFETY: SIGUSR1 only tells the server to stop counting idle time.
-    if unsafe { libc::kill(pid, libc::SIGUSR1) } != 0 {
+    // The request only tells the server to stop counting idle time.
+    if let Err(error) = control::send(info.pid, Request::Manual) {
         return Err(unavailable(format!(
-            "Cannot signal the server (pid {}): {}.",
-            info.pid,
-            std::io::Error::last_os_error()
+            "Cannot signal the server (pid {}): {error}.",
+            info.pid
         )));
     }
     let deadline = Instant::now() + SWITCH_TIMEOUT;

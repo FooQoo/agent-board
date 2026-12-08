@@ -4,6 +4,7 @@ use std::time::{Duration, Instant};
 use serde_json::json;
 
 use crate::error::CliError;
+use crate::foundation::process::control::{self, Request};
 use crate::lifecycle::LifecycleGuard;
 
 /// How long a stopping server gets to finish its shutdown.
@@ -31,14 +32,11 @@ pub fn run(json: bool) -> Result<String, CliError> {
     if !crate::server::is_serving(&info) {
         return Ok(render(json, None));
     }
-    let pid = libc::pid_t::try_from(info.pid)
-        .map_err(|_| unavailable("serve.json has an invalid pid.".to_string()))?;
-    // SAFETY: SIGTERM asks the process to shut down; the server handles it as Ctrl+C.
-    if unsafe { libc::kill(pid, libc::SIGTERM) } != 0 {
+    // The server handles the request as Ctrl+C.
+    if let Err(error) = control::send(info.pid, Request::Stop) {
         return Err(unavailable(format!(
-            "Cannot signal the server (pid {}): {}.",
-            info.pid,
-            std::io::Error::last_os_error()
+            "Cannot signal the server (pid {}): {error}.",
+            info.pid
         )));
     }
     let deadline = Instant::now() + STOP_TIMEOUT;

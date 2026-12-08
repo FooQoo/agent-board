@@ -5,7 +5,7 @@
 //! target as it was, and the temporary file is removed.
 
 use std::fmt::Display;
-use std::fs::{self, File, OpenOptions};
+use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
 use std::path::Path;
 
@@ -83,8 +83,19 @@ pub fn read_text(path: &Path, label: &str) -> Result<String, CliError> {
 }
 
 /// Flush a folder's entries to disk, so a completed rename survives a crash.
+///
+/// Windows cannot open a folder as a file, and NTFS writes the rename to its journal itself,
+/// so there is nothing to do there.
 pub fn sync_dir(dir: &Path) -> io::Result<()> {
-    File::open(dir)?.sync_all()
+    #[cfg(unix)]
+    {
+        fs::File::open(dir)?.sync_all()
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = dir;
+        Ok(())
+    }
 }
 
 /// Remove the temporary files and folders that a crashed save left below

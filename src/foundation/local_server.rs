@@ -18,17 +18,27 @@ pub(crate) enum BindFailure {
 /// Sort a failure to listen by the reason the OS gave.
 pub(crate) fn classify(error: &io::Error) -> BindFailure {
     let raw = error.raw_os_error();
-    if error.kind() == io::ErrorKind::AddrInUse || raw == Some(libc::EADDRINUSE) {
+    if error.kind() == io::ErrorKind::AddrInUse || raw.is_some_and(|code| IN_USE.contains(&code)) {
         BindFailure::InUse
     } else if error.kind() == io::ErrorKind::PermissionDenied
-        || raw == Some(libc::EACCES)
-        || raw == Some(libc::EPERM)
+        || raw.is_some_and(|code| DENIED.contains(&code))
     {
         BindFailure::Denied
     } else {
         BindFailure::Other
     }
 }
+
+#[cfg(unix)]
+const IN_USE: &[i32] = &[libc::EADDRINUSE];
+#[cfg(unix)]
+const DENIED: &[i32] = &[libc::EACCES, libc::EPERM];
+/// WSAEADDRINUSE, and WSAEACCES, which Windows gives for a port another program holds
+/// exclusively or the system reserved. Either way another port can be used.
+#[cfg(windows)]
+const IN_USE: &[i32] = &[10048, 10013];
+#[cfg(windows)]
+const DENIED: &[i32] = &[];
 
 /// Whether a failed connection to 127.0.0.1 was refused by the OS or a sandbox,
 /// rather than by a port that nothing listens on.

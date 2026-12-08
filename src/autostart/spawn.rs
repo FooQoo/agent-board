@@ -6,9 +6,6 @@
 //! when the command that started it does not wait.
 
 use std::fs::File;
-use std::os::fd::{AsRawFd, FromRawFd, RawFd};
-use std::os::unix::fs::OpenOptionsExt;
-use std::os::unix::process::CommandExt;
 use std::path::Path;
 use std::process::{self, Child};
 use std::time::{Duration, Instant};
@@ -95,57 +92,114 @@ pub(super) fn spawn_server(
     };
     std::fs::create_dir_all(data_dir)
         .map_err(|e| unavailable("Cannot create the data directory", e))?;
-    let out = std::fs::OpenOptions::new()
-        .write(true)
-        .create(true)
-        .truncate(true)
-        .mode(0o600)
-        .open(log)
+    let out = crate::foundation::process::create_owner_only(log)
         .map_err(|e| unavailable("Cannot open serve.log", e))?;
     let err = out
         .try_clone()
         .map_err(|e| unavailable("Cannot open serve.log", e))?;
     let exe = std::env::current_exe()
         .map_err(|e| unavailable("Cannot find the agboard executable", e))?;
-    let fd = lock.file().as_raw_fd();
     let mut command = process::Command::new(exe);
     command
         .args(["--json", "serve", "--auto"])
         .args(open.map(|project| format!("--open-board={project}")))
         .current_dir(data_dir)
-        .env(LOCK_FD, fd.to_string())
         .stdin(process::Stdio::null())
         .stdout(out)
         .stderr(err);
-    // SAFETY: setsid and fcntl are async-signal-safe. setsid detaches the child
-    // from the terminal's session, so closing the terminal cannot stop it;
-    // clearing close-on-exec hands the lock descriptor to the child.
-    unsafe {
-        command.pre_exec(move || {
-            if libc::setsid() == -1 || libc::fcntl(fd, libc::F_SETFD, 0) == -1 {
-                return Err(std::io::Error::last_os_error());
-            }
-            Ok(())
-        });
-    }
-    command
-        .spawn()
+    crate::foundation::process::detach(&mut command);
+    handover::spawn_with(&mut command, lock.file())
         .map_err(|e| unavailable("Cannot start the background server", e))
 }
 
 /// The `autostart.lock` handed over by the command that started this server,
-/// marked close-on-exec so that no process this server starts keeps it. Drop
-/// it once the server is ready.
+/// no longer inherited by the processes this server starts. Drop it once the
+/// server is ready.
 pub fn inherited_lock() -> Option<File> {
-    let fd: RawFd = std::env::var(LOCK_FD).ok()?.parse().ok()?;
-    // SAFETY: F_GETFD only reads the descriptor's flags; -1 means it is not open.
-    if fd < 3 || unsafe { libc::fcntl(fd, libc::F_GETFD) } == -1 {
-        return None;
+    let value: u64 = std::env::var(LOCK_FD).ok()?.parse().ok()?;
+    handover::take(value)
+}
+
+/// Handing the open lock file to the child.
+#[cfg(unix)]
+mod handover {
+    use std::fs::File;
+    use std::os::fd::{AsRawFd, FromRawFd, RawFd};
+    use std::os::unix::process::CommandExt;
+    use std::process::{Child, Command};
+
+    /// Starts the child with the lock's descriptor left open in it.
+    pub(super) fn spawn_with(command: &mut Command, lock: &File) -> std::io::Result<Child> {
+        let fd = lock.as_raw_fd();
+        command.env(super::LOCK_FD, fd.to_string());
+        // SAFETY: fcntl is async-signal-safe; clearing close-on-exec hands the lock
+        // descriptor to the child.
+        unsafe {
+            command.pre_exec(move || {
+                if libc::fcntl(fd, libc::F_SETFD, 0) == -1 {
+                    return Err(std::io::Error::last_os_error());
+                }
+                Ok(())
+            });
+        }
+        command.spawn()
     }
-    // SAFETY: as above; setting FD_CLOEXEC changes no data.
-    unsafe { libc::fcntl(fd, libc::F_SETFD, libc::FD_CLOEXEC) };
-    // SAFETY: the descriptor is open, was inherited for this purpose, and is owned by nothing else here.
-    Some(unsafe { File::from_raw_fd(fd) })
+
+    /// The inherited descriptor, marked close-on-exec so that no process this server
+    /// starts keeps it.
+    pub(super) fn take(value: u64) -> Option<File> {
+        let fd = RawFd::try_from(value).ok()?;
+        // SAFETY: F_GETFD only reads the descriptor's flags; -1 means it is not open.
+        if fd < 3 || unsafe { libc::fcntl(fd, libc::F_GETFD) } == -1 {
+            return None;
+        }
+        // SAFETY: as above; setting FD_CLOEXEC changes no data.
+        unsafe { libc::fcntl(fd, libc::F_SETFD, libc::FD_CLOEXEC) };
+        // SAFETY: the descriptor is open, was inherited for this purpose, and is owned by nothing else here.
+        Some(unsafe { File::from_raw_fd(fd) })
+    }
+}
+
+/// Handing the open lock file to the child.
+#[cfg(windows)]
+mod handover {
+    use std::fs::File;
+    use std::os::windows::io::{AsRawHandle, FromRawHandle, RawHandle};
+    use std::process::{Child, Command};
+
+    use windows_sys::Win32::Foundation::{GetHandleInformation, SetHandleInformation};
+
+    const HANDLE_FLAG_INHERIT: u32 = 0x0000_0001;
+
+    /// Starts the child with the lock's handle inherited. The handle is inheritable only
+    /// while the child starts.
+    pub(super) fn spawn_with(command: &mut Command, lock: &File) -> std::io::Result<Child> {
+        let handle = lock.as_raw_handle();
+        command.env(super::LOCK_FD, (handle as usize).to_string());
+        // SAFETY: the handle is open for as long as `lock` lives; only its flag changes.
+        if unsafe { SetHandleInformation(handle, HANDLE_FLAG_INHERIT, HANDLE_FLAG_INHERIT) } == 0 {
+            return Err(std::io::Error::last_os_error());
+        }
+        let child = command.spawn();
+        // SAFETY: as above.
+        unsafe { SetHandleInformation(handle, HANDLE_FLAG_INHERIT, 0) };
+        child
+    }
+
+    /// The inherited handle, no longer inheritable, so that no process this server starts
+    /// keeps it.
+    pub(super) fn take(value: u64) -> Option<File> {
+        let handle = usize::try_from(value).ok().filter(|v| *v != 0)? as RawHandle;
+        let mut flags = 0u32;
+        // SAFETY: GetHandleInformation only reads the handle's flags; 0 means it is not open.
+        if unsafe { GetHandleInformation(handle, &mut flags) } == 0 {
+            return None;
+        }
+        // SAFETY: as above; clearing the inherit flag changes no data.
+        unsafe { SetHandleInformation(handle, HANDLE_FLAG_INHERIT, 0) };
+        // SAFETY: the handle is open, was inherited for this purpose, and is owned by nothing else here.
+        Some(unsafe { File::from_raw_handle(handle) })
+    }
 }
 
 /// Wait until the child's startup line is in `log`, the child ends, or

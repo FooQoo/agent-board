@@ -258,11 +258,11 @@ async fn wait_until_unused(
     }
 }
 
-/// On SIGUSR1 (`agboard serve -d` while this server runs), stop counting idle
+/// When `agboard serve -d` asks while this server runs, stop counting idle
 /// time and record the server as manual.
 fn switch_to_manual_on_signal(auto: Arc<AtomicBool>, serve_path: std::path::PathBuf, pid: u32) {
-    use tokio::signal::unix::{SignalKind, signal};
-    let Ok(mut user) = signal(SignalKind::user_defined1()) else {
+    use crate::foundation::process::control::{self, Request};
+    let Ok(mut user) = control::listen(Request::Manual) else {
         return;
     };
     tokio::spawn(async move {

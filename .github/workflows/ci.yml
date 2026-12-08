@@ -11,7 +11,8 @@ name: CI
 # match the Playwright version in web/package.json and e2e/package.json, so change the three
 # together (the `container:` value cannot read env, so it is written out in both jobs).
 #
-# Every job runs on Linux (ubuntu-latest). GitHub's Apple Silicon runners are often short
+# Every job but one runs on Linux (ubuntu-latest); the windows job builds and checks the CLI on
+# Windows. GitHub's Apple Silicon runners are often short
 # of capacity, and the jobs here do not need macOS: releases are built and signed on macOS
 # in release.yml.
 
@@ -94,6 +95,42 @@ jobs:
           flags: rust
           disable_search: true
           fail_ci_if_error: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+
+  # Builds the CLI on Windows x86_64, lints it for Windows, and runs the board smoke test
+  # (scripts/ci/board-smoke.mjs): the server, the board page, cards written from the command line
+  # and the board's API, saves at the same time, and a restart, in paths with spaces and Japanese.
+  windows:
+    name: Windows (build, clippy, board smoke test)
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - name: Install the pinned Rust toolchain
+        run: |
+          rustup toolchain install "${RUST_VERSION}" --profile minimal --component clippy
+          rustup default "${RUST_VERSION}"
+      - uses: Swatinem/rust-cache@bc2d2e71bd35c5549942babaa51a89c586b981d1 # v2.8.1
+        with:
+          key: windows
+      - name: Build the web UI
+        run: |
+          pnpm --dir web install --frozen-lockfile
+          pnpm --dir web build
+      - run: cargo build --locked
+      # The library and the binary; the tests are still unix-only.
+      - run: cargo clippy --locked -- -D warnings
+      - run: node scripts/ci/board-smoke.mjs target/debug/agboard.exe
 
   web:
     name: Web (typecheck, lint, unit, Storybook)

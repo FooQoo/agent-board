@@ -71,7 +71,7 @@ pub(crate) fn another_port_notice(port: u16, holder: PortHolder, chosen: u16) ->
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
 

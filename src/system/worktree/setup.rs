@@ -3,13 +3,13 @@
 //! them from a blocking task.
 
 use std::io::Read;
-use std::os::unix::process::CommandExt;
 use std::path::{Component, Path};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
 use super::seed_note::SeedNote;
 use crate::foundation::lang::Lang;
+use crate::foundation::process;
 
 /// The most of a setup command's output that is kept: its end, where the failure is.
 const OUTPUT_KEEP: usize = 16 * 1024;
@@ -48,16 +48,16 @@ pub fn run_setup(dir: &Path, command: &str, timeout: Duration, lang: Lang) -> Se
 }
 
 fn run_shell(dir: &Path, script: &str, timeout: Duration, keep: usize) -> SetupOutcome {
-    let spawned = Command::new("sh")
+    let mut command = Command::new("sh");
+    command
         .arg("-c")
         .arg(script)
         .current_dir(dir)
         .env("GIT_TERMINAL_PROMPT", "0")
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .process_group(0)
-        .spawn();
+        .stderr(Stdio::null());
+    let spawned = process::own_group(&mut command).spawn();
     let mut child = match spawned {
         Ok(child) => child,
         Err(e) => {
@@ -91,8 +91,8 @@ fn run_shell(dir: &Path, script: &str, timeout: Duration, keep: usize) -> SetupO
         match child.try_wait() {
             Ok(Some(status)) => break (status.code(), false),
             Ok(None) if Instant::now() >= deadline => {
-                // Negative pid: the whole group, so a grandchild does not keep the pipe open.
-                let _ = unsafe { libc::kill(-(child.id() as i32), libc::SIGKILL) };
+                // The whole group, so a grandchild does not keep the pipe open.
+                process::kill_group(child.id());
                 let _ = child.wait();
                 break (None, true);
             }
