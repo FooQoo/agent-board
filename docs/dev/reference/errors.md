@@ -104,7 +104,7 @@ These come from the routes that start, stop, and read runs (a card's, an epic's,
 | --- | --- | --- | --- |
 | `conflict` | The board refused a start, a stop, or a change in the current state: the card is already running, a run did not leave after it was interrupted, a worktree holds unsaved work, and so on. | 1 | 409 |
 | `blocked_by_order` | A card run was started before the cards that come first in its epic. The body adds `blockedBy`, the number of the card it waits for. | n/a | 409 |
-| `epic_run_required` | The board page or an orchestrator started a card of a planned epic alone; its cards run in the epic's run. The body adds `epicId`. `orchestrate run --force` runs the card alone when the user explicitly asked for it. | n/a | 409 |
+| `epic_run_required` | The board page or an orchestrator started a card of a planned epic alone; its cards run in the epic's run. The body adds `epicId`. `orchestrate run-epic` starts the epic's run; `orchestrate run --force` runs the card alone when the user explicitly asked for it. | n/a | 409 |
 | `invalid_request` | The run store refused the request as malformed, or `Last-Event-ID` is not an event number. | 1 | 400 |
 | `not_found` | The run store has no such record, such as an epic that has not run or a run that does not belong to the card. | 1 | 404 |
 | `internal_error` | The server failed inside while handling the request. | 1 | 500 |

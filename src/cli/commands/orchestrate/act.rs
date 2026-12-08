@@ -34,6 +34,13 @@ fn route(project: &str, command: &OrchestrateCommand) -> (&'static str, String, 
             }
             body
         }),
+        OrchestrateCommand::RunEpic(a) => ("POST", format!("{base}/epics/{}/run", a.epic), {
+            let mut body = json!({});
+            if let Some(agent) = &a.agent {
+                body["agentId"] = json!(agent);
+            }
+            body
+        }),
         OrchestrateCommand::Stop(a) => (
             "POST",
             format!("{base}/tasks/{}/run/stop", a.task),

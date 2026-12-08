@@ -206,6 +206,7 @@ agboard --project "My project" orchestrate status
 agboard --project "My project" orchestrate run 12
 agboard --project "My project" orchestrate run 12 --agent A-2
 agboard --project "My project" orchestrate run 12 --force
+agboard --project "My project" orchestrate run-epic LAUNCH
 agboard --project "My project" orchestrate stop 12
 agboard --project "My project" orchestrate assign 12 A-2
 agboard --project "My project" orchestrate assign 12 --none
@@ -215,9 +216,11 @@ agboard --project "My project" orchestrate end
 
 `orchestrate request`は承認を求めて待ちます。依頼は、あなただけが承認または拒否できる緊急の質問として**メッセージ**に届き、10分間有効です。`approved`（終了コード0）、`timeout`または`expired`（終了コード5）、`withdrawn`（終了コード6）、`denied`（終了コード7）のいずれかで終わります。`--no-wait`を付けると、依頼を出してすぐに戻ります。Agent Boardが起動したセッションは`orchestrator_refused`で拒否されます。`orchestrate status`は、このチャットがどれで、依頼がどこまで進んだかを表示し、`orchestrate end`は依頼を取り下げて接続を終えます。
 
-承認されると、`run`（実行ボタンと同じ。`--agent`を付けると別のエージェントがカードを引き継ぎます）、`stop`、`rm`、`assign`、`send`が、画面と同じ検査つきで使えます。設定、通知、リモートアクセス、スリープ、エージェントの登録、回答は、orchestratorには決して許されません。
+承認されると、`run`（実行ボタンと同じ。`--agent`を付けると別のエージェントがカードを引き継ぎます）、`run-epic`（**エピック実行**ボタンと同じ）、`stop`、`rm`、`assign`、`send`が、画面と同じ検査つきで使えます。設定、通知、リモートアクセス、スリープ、エージェントの登録、回答は、orchestratorには決して許されません。
 
-計画エピックのカードはエピックの実行でまとめて進めるため、`orchestrate run`ではその1枚だけを始められません。`epic_run_required`で拒否され、エピックの名前が示されます。何も実行待ちに入りません。エピックを実行してください。`BUG`と`ENHANCEMENT`はカードを分類するためのエピックなので、そのカードとエピックに属さないカードは、これまでどおり実行できます。
+計画エピックのカードはエピックの実行でまとめて進めるため、`orchestrate run`ではその1枚だけを始められません。`epic_run_required`で拒否され、エピックの名前が示されます。何も実行待ちに入りません。`orchestrate run-epic <EPIC>`でエピックの実行を始めてください。`BUG`と`ENHANCEMENT`はカードを分類するためのエピックなので、そのカードとエピックに属さないカードは、これまでどおり実行できます。
+
+`orchestrate run-epic <EPIC>`は、カンバンの**エピック実行**と同じようにエピックの実行を始めます。止まっている実行は、保存したセッションで続けます。`--agent`を付けると、そのエージェントが残りのカードを引き継ぎます。判断はボタンと同じ検査で行います。すでに進んでいる実行、先行する版を待つ実行、実行するカードが残っていないエピック、実行できるエージェントがいないカードは、理由つきで拒否され、何も変わりません。エピックの実行を止めるときはカンバンで止めます。
 
 例外は`orchestrate run <id> --force`で、そのカード1枚を単独で実行します。`orchestrate`スキルがこれを使うのは、そのカードを単独で実行するようあなたが明示的に指示したときだけです。包括的な承認や、作業を進めてという一般的な指示では使いません。例外で始めたことはカードの履歴に残ります。こうして始めた実行は、あとで`orchestrate run <id>`だけで、またはカンバンのカードの実行ログの**再開**で再開でき、メモ、回答、自動復帰でも続きが進みます。エピックの実行がそのカードを引き継ぐと例外は終わり、もう一度単独で始めるには再び`--force`が要ります([カードから始める](../watch/epics#start-from-a-card)を参照)。ほかの検査はそのまま働きます。すでに実行中のカードや、エピックが実行中のカードは、どちらの場合も拒否されます。
 

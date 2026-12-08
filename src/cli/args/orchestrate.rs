@@ -18,6 +18,8 @@ pub enum OrchestrateCommand {
     End,
     /// Run a card now, as the Run button does, or resume it with another agent
     Run(OrchestrateRunArgs),
+    /// Start the run of an epic, as the epic's Run button does
+    RunEpic(OrchestrateRunEpicArgs),
     /// Stop the run of a card
     Stop(OrchestrateTaskArgs),
     /// Delete a card
@@ -35,6 +37,7 @@ impl OrchestrateCommand {
             OrchestrateCommand::Status => "status",
             OrchestrateCommand::End => "end",
             OrchestrateCommand::Run(_) => "run",
+            OrchestrateCommand::RunEpic(_) => "run-epic",
             OrchestrateCommand::Stop(_) => "stop",
             OrchestrateCommand::Rm(_) => "rm",
             OrchestrateCommand::Assign(_) => "assign",
@@ -81,6 +84,18 @@ pub struct OrchestrateRunArgs {
     /// Run a card of a planned epic alone, outside the epic's run; only when the user explicitly asked for it
     #[arg(long)]
     pub force: bool,
+}
+
+#[derive(Args, Debug)]
+#[command(
+    after_help = "Works only in a chat the user approved with orchestrate request. It starts the epic's run as the epic's Run button on the board does, with the same checks: a run of the epic that is already going, a run that waits for an earlier version, an epic with nothing left to run, or cards with no agent that can run them are refused with the reason, and nothing changes. A stopped run continues in its saved session. Without --agent the run takes the agent its cards share.\n\nExamples:\n  agboard --project demo orchestrate run-epic PLAN\n  agboard --project demo orchestrate run-epic PLAN --agent A-2"
+)]
+pub struct OrchestrateRunEpicArgs {
+    /// The epic's ID (EPIC-ID)
+    pub epic: String,
+    /// Run the epic with this agent (see agboard agent ls); the agent its cards share without it
+    #[arg(long, value_name = "AGENT")]
+    pub agent: Option<String>,
 }
 
 #[derive(Args, Debug)]

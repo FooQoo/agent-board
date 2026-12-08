@@ -59,6 +59,7 @@ fn access(command: &Command) -> Access {
         Command::Orchestrate(args) => match args.command {
             OrchestrateCommand::Status
             | OrchestrateCommand::Run(_)
+            | OrchestrateCommand::RunEpic(_)
             | OrchestrateCommand::Stop(_)
             | OrchestrateCommand::Rm(_)
             | OrchestrateCommand::Assign(_)

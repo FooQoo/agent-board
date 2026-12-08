@@ -219,6 +219,7 @@ const EXPECTED: &[(&str, &str)] = &[
     ("PUT", "/api/projects/{project_id}/tasks/{id}/agent"),
     ("POST", "/api/projects/{project_id}/tasks/send"),
     ("POST", "/api/projects/{project_id}/tasks/{id}/send"),
+    ("POST", "/api/projects/{project_id}/epics/{epic_id}/run"),
     ("POST", "/api/projects/{project_id}/epics/{epic_id}/send"),
     ("POST", "/api/projects/{project_id}/messages/requests"),
     ("POST", "/api/projects/{project_id}/tasks/{id}/move"),

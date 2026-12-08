@@ -1,6 +1,6 @@
 ---
 name: orchestrate
-description: Ask the user to approve this chat as an orchestrator of the Agent Board board, wait for the approval, and then manage the board from the chat. Use when the user wants this chat to run, stop, delete, reassign, send cards of the board, for example "orchestrate", "manage the board from here", "ボードを操作して". In Claude Code this is /orchestrate; in Codex it is $orchestrate.
+description: Ask the user to approve this chat as an orchestrator of the Agent Board board, wait for the approval, and then manage the board from the chat. Use when the user wants this chat to run, stop, delete, reassign, send cards of the board or start an epic's run, for example "orchestrate", "manage the board from here", "ボードを操作して". In Claude Code this is /orchestrate; in Codex it is $orchestrate.
 compatibility: Requires the agboard CLI on PATH and a Claude Code or Codex chat the user opened themselves. A chat the board started cannot become an orchestrator.
 allowed-tools: Bash(agboard *)
 ---
@@ -44,6 +44,7 @@ With the approval you can use the board's commands as the screen does, and these
 
 ```sh
 agboard --project "<name>" orchestrate run <TASK>
+agboard --project "<name>" orchestrate run-epic <EPIC>
 agboard --project "<name>" orchestrate stop <TASK>
 agboard --project "<name>" orchestrate rm <TASK>
 agboard --project "<name>" orchestrate assign <TASK> <AGENT>
@@ -54,7 +55,13 @@ Ask the user before you delete a card (`rm`) or stop a run (`stop`), and name th
 
 ### Cards of a planned epic
 
-The cards of a planned epic run together in the epic's run, so the board refuses `orchestrate run` for one of them with `epic_run_required` and names the epic. Tell the user, and suggest starting the epic's run on the board. The epics `BUG` and `ENHANCEMENT` only sort cards: their cards, and cards outside an epic, run as usual.
+The cards of a planned epic run together in the epic's run, so the board refuses `orchestrate run` for one of them with `epic_run_required` and names the epic. Tell the user, and offer to start the epic's run instead:
+
+```sh
+agboard --project "<name>" orchestrate run-epic <EPIC>
+```
+
+It starts the run as the **Run epic** button on the board does, or continues a stopped run, with the same checks. Start it when the user asks you to run the epic or agrees to your offer. When the board refuses it (a run already going, a run that waits for an earlier version, nothing left to run, or no agent that can run the cards), report the reason. `--agent <AGENT>` runs it with another agent only when the user named that agent. The epics `BUG` and `ENHANCEMENT` only sort cards: their cards, and cards outside an epic, run as usual.
 
 `--force` runs such a card alone, as an exception:
 

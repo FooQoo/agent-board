@@ -67,7 +67,7 @@ pub(super) fn forced_alone(
         (Standing::EpicRun(epic), Alone::Checked) => Err(refused(
             Refusal::EpicRun(epic.clone()),
             format!(
-                "Card #{} belongs to the epic {epic}, whose cards run together in the epic's run. Start the epic's run on the board. Run the card alone with --force only when the user explicitly asks for this card to run alone.",
+                "Card #{} belongs to the epic {epic}, whose cards run together in the epic's run. Start the epic's run with orchestrate run-epic {epic}, or on the board. Run the card alone with --force only when the user explicitly asks for this card to run alone.",
                 task.id
             ),
         )),
