@@ -122,6 +122,7 @@ fn asks_in_chat(call: &Call) -> bool {
                 &["spec", "scope"],
                 &["spec", "read"],
                 &["spec", "check"],
+                &["spec", "diff"],
                 &["spec", "save"],
             ],
         )

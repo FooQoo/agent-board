@@ -24,7 +24,7 @@ title: CLIリファレンス
 | 成果を依頼者に届ける | `result add`、`result return`、`result ls` |
 | タスクをまとめて順序づける | `epic`、`progress` |
 | プロジェクトとフォルダを管理する | `project`、`workspace` |
-| コードを読む前に現行仕様の対象範囲を確認する、コミット時点のファイルを読む、下書きの根拠を検査する、レビューした仕様を保存する | `spec scope`、`spec read`、`spec check`、`spec save` |
+| コードを読む前に現行仕様の対象範囲を確認する、コミット時点のファイルを読む、下書きの根拠を検査する、レビューした仕様を保存する、保存した仕様をいまのコードと比べる | `spec scope`、`spec read`、`spec check`、`spec save`、`spec diff` |
 | カンバンをブラウザーで開く | `open` |
 | スマホ用のアドレスと合言葉を確認する、リモートアクセスの設定を見る | `show remote` |
 | リモートアクセスの設定（ngrokかTailscale、ドメイン、トークン）を保存する | `setup remote` |
@@ -542,6 +542,47 @@ agboard --project "My project" spec save draft.md --feature BILLING --base new -
 テキストの出力には、`Created`か`Replaced`、ドキュメントの中のパス、コミット、印ごとの記述の数、保存した版を表示します。`--json`では、`feature`・`path`・`replaced`・`revision`・`commit`（`sha`・`shortSha`）と、`spec check`と同じ`counts`を返します。
 
 失敗時のコードは`spec_draft_unchecked`・`spec_save_conflict`・`spec_draft_invalid`・`spec_feature_invalid`・`invalid_value`（`--base`の形が違うとき）・`spec_commit_not_found`・`spec_not_a_repository`・`spec_folder_not_bound`・`spec_git_failed`です。[エラー](../../dev/reference/errors)を参照してください。
+
+## 保存した仕様をいまのコードと比べる {#spec-diff}
+
+`spec diff`は、保存した仕様がいまも成り立つかを調べます。プロジェクトの[ドキュメント](../watch/docs)にある機能の`SPEC.md`を読み、フロントマターの`source_commit`から仕様を読んだときのコミットを取り、仕様の根拠を1つずつ新しいコミットまでたどります。仕様といまのコードの比較を頼むと、[`current-spec`スキル](../delegate/agents#compare-spec)がこれを実行します。
+
+```sh
+agboard --project "My project" spec diff --feature AUTH_LOGIN
+agboard --project "My project" spec diff --feature AUTH_LOGIN --commit v1.3.0 --json
+agboard --project "My project" spec diff --feature AUTH_LOGIN --write-draft update.md
+```
+
+| オプション | 意味 |
+| --- | --- |
+| `--feature ID` | 比べる仕様の機能。仕様ファイルは、`spec scope`が出力先を決めるのと同じ方法で探します。 |
+| `--commit REV` | 比べる相手のコミット、タグ、ブランチ（既定は`HEAD`）。 |
+| `--folder PATH` | `spec scope`と同じです。 |
+| `--write-draft PATH` | 更新の下書きを書く新しいファイル。後述します。 |
+
+根拠ごとに次の4つのどれかになり、記述は根拠のうちもっとも重い結果を取ります。
+
+| 結果 | 意味 |
+| --- | --- |
+| `same` | 行は同じ場所に、同じ内容であります。 |
+| `moved` | 行の内容は同じですが、上で行が増減したか、ファイルの名前が変わりました。新しい場所を返します。記述の内容はいまも成り立ちます。 |
+| `changed` | 範囲の行が変わったか、範囲の中に行が増えたので、振る舞いが変わった可能性があります。変更のまわりの行を返します。 |
+| `removed` | ファイルが削除されたか対象範囲から外れた、または根拠の記号がファイルにもうありません。記述の根拠がなくなりました。 |
+
+どの根拠も指していないものの、仕様で扱う必要がありそうなファイルも挙げます。機能の`code_refs`の下で追加・削除・名前変更されたファイルと、仕様が引用しているテストと同じフォルダーで追加・削除されたテストです。対象範囲から除外されるファイルは挙げません。
+
+全体の結果は次のとおりです。
+
+- `same`: 仕様の根拠は何も変わっておらず、挙げるファイルもありません。新しい仕様は要りません。
+- `moved`: 一部の根拠が移動しただけです。
+- `changed`: 根拠が変わったかなくなった、またはファイルが挙がっています。
+- `no_baseline`: 仕様ファイルがない、`source_commit`がない、またはそのコミットがリポジトリにありません。現行仕様を最初から起こします。
+
+`--write-draft`を付けると、保存した仕様の`source_commit`を比べたコミットに替え、移動した根拠を新しい行に向けたものを、新しいファイルに書きます。変わった記述となくなった記述は、レビューのためにそのまま残します。書くのは結果が`moved`か`changed`のときだけで、既存のファイルやプロジェクトのドキュメントの中には書きません（`invalid_value`）。ドキュメントは変えません。レビューした更新は、`spec diff`が返した`specRevision`を`--base`に渡して`spec save`で保存します。最初の保存と同じく、仕様を置き換えます。
+
+テキストの出力には、2つのコミット、結果ごとの記述の数、移動・変更・削除された記述と根拠、挙げたファイル、全体の結果を表示します。`--json`では、`feature`・`specPath`・`specRevision`・`outcome`・`reason`（`no_baseline`のとき）・`base`と`commit`（`sha`・`shortSha`）・`counts`（`statements`・`same`・`moved`・`changed`・`removed`・`files`）・`statements`（`same`以外の記述。`line`・`status`・`text`・`change`と、`text`・`change`・`now`・`detail`を持つ`references`）・`files`（`path`・`change`・`from`・`relation`）・`draft`を返します。
+
+失敗時のコードは`spec_feature_invalid`・`spec_draft_invalid`（保存した仕様のフロントマターが閉じていないとき）・`invalid_value`（`--write-draft`のファイルがすでにあるか、ドキュメントの中にあるとき）・`spec_commit_not_found`・`spec_not_a_repository`・`spec_folder_not_bound`・`spec_git_failed`です。[エラー](../../dev/reference/errors)を参照してください。
 
 ## プロジェクト {#projects}
 

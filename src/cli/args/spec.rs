@@ -32,6 +32,27 @@ pub enum SpecCommand {
         after_help = "Saves a draft that the user reviewed and asked to save. The draft must be a feature spec of --feature (front matter kind: feature and the same id) and pass spec check with no problem; otherwise nothing is written. The destination is the feature's spec file, as spec scope shows it: the catalog feature's SPEC.md, which is replaced, or a new SPEC.md. --base says what the file must still be: new when spec scope reported no destination revision, else that revision. When the file was changed, created, or removed since then, the save fails with spec_save_conflict and writes nothing. The file is written to a hidden temporary file first and moved into place in one step, so the Docs never list a partial file.\n\nExamples:\n  agboard --project demo spec save draft.md --feature AUTH_LOGIN --base 3f5a...e1\n  agboard --project demo spec save draft.md --feature BILLING --base new --json"
     )]
     Save(SpecSaveArgs),
+    /// Compare a feature's saved spec with a newer commit of the code
+    #[command(
+        after_help = "Reads the feature's SPEC.md in the project's Docs and compares the commit it was read at (source_commit in its front matter) with --commit. Each statement is same, moved (its evidence lines moved or the file was renamed, with the same content), changed (a line of its evidence changed: the behavior may differ), or removed (the file, the symbol, or its place in the scope is gone). Files added, removed, or renamed under the feature's code_refs, and tests added or removed beside the tests the spec cites, are listed as candidates. The outcome is same when nothing differs (no new spec is needed), moved, changed, or no_baseline when there is no spec or source_commit to compare (write the current spec from the start). With --write-draft, a new file gets the spec with source_commit set to the compared commit and the moved references updated, for the review; it is written only when something differs, and never over an existing file. Only git objects and the spec are read; the Docs are not changed.\n\nExamples:\n  agboard --project demo spec diff --feature AUTH_LOGIN\n  agboard --project demo spec diff --feature AUTH_LOGIN --commit v1.3.0 --json\n  agboard --project demo spec diff --feature AUTH_LOGIN --write-draft update.md"
+    )]
+    Diff(SpecDiffArgs),
+}
+
+#[derive(Args, Debug)]
+pub struct SpecDiffArgs {
+    /// The feature whose saved spec to compare
+    #[arg(long, value_name = "ID")]
+    pub feature: String,
+    /// The commit, tag, or branch to compare with (default: HEAD)
+    #[arg(long, value_name = "REV")]
+    pub commit: Option<String>,
+    /// The bound folder whose repository to read (default: the first bound folder that exists)
+    #[arg(long, value_name = "PATH")]
+    pub folder: Option<PathBuf>,
+    /// A new file to write the draft of the update to (only when something differs)
+    #[arg(long, value_name = "PATH")]
+    pub write_draft: Option<PathBuf>,
 }
 
 #[derive(Args, Debug)]

@@ -2,6 +2,7 @@
 //! `spec save`: the one that writes, after the user's review.
 
 mod check;
+mod diff;
 mod read;
 mod save;
 mod scope;
@@ -16,6 +17,7 @@ pub fn run(ctx: &mut Context, args: &SpecArgs) -> Result<Outcome, CliError> {
         SpecCommand::Read(args) => read::run(ctx, args),
         SpecCommand::Check(args) => check::run(ctx, args),
         SpecCommand::Save(args) => save::run(ctx, args),
+        SpecCommand::Diff(args) => diff::run(ctx, args),
     }
 }
 

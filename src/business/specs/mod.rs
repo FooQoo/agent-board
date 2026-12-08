@@ -14,9 +14,13 @@
 //! [`save`] is the one writer: it puts a reviewed draft that passes [`check`] in place of the
 //! feature's spec file in the Docs, whole or not at all, and only over the revision the review
 //! started from.
+//!
+//! [`diff`] compares a saved spec with a newer commit: which evidence moved, changed, or is gone,
+//! and which files of the entries and tests were added or removed.
 
 mod catalog;
 mod check;
+mod diff;
 mod git;
 mod model;
 mod read;
@@ -26,6 +30,9 @@ mod save;
 
 pub use self::catalog::{Catalog, CatalogFeature, SPEC_FILE};
 pub use self::check::{CheckReport, CheckRequest, ProblemKind, Statement, Status, check};
+pub use self::diff::{
+    Change, DiffAnswer, DiffRequest, FileChangeKind, Outcome as DiffOutcome, Relation, diff,
+};
 pub use self::model::*;
 pub use self::read::{ReadAnswer, ReadRequest, read};
 use self::repo::{Repo, Verdict, short};

@@ -1,9 +1,11 @@
-//! The few read-only git calls `spec scope` makes, each with a time limit.
+//! The few read-only git calls the spec commands make, each with a time limit.
 //!
 //! Only metadata is asked for: the repository root, a commit id, the file list of a tree
 //! (`ls-tree`, which lists names, modes, and sizes without fetching content), and the number
 //! of uncommitted changes. Repository configuration can name programs to run (a file-system
-//! monitor, for one), so `status` switches the one that `git status` would start off.
+//! monitor, for one), so `status` switches the one that `git status` would start off, and `diff` turns external diff
+//! programs and text conversion off. `spec diff` asks for the paths changed between two commits
+//! and the hunks of one file.
 
 use std::io::Read;
 use std::path::Path;
@@ -114,6 +116,87 @@ pub(super) fn resolve_commit(root: &Path, rev: &str) -> Result<Option<String>, G
 pub(super) fn blob(root: &Path, sha: &str, path: &str) -> Result<Vec<u8>, GitFailure> {
     let object = format!("{sha}:{path}");
     run(root, &["cat-file", "blob", &object], QUICK)
+}
+
+/// One path that differs between two commits, from `git diff --name-status`.
+pub(super) struct PathChange {
+    /// `A`, `D`, `M`, `R`, `C`, `T`, ...: the first letter of the status.
+    pub status: char,
+    /// The path at the old commit (the source of a rename or copy), or the path itself.
+    pub old: String,
+    /// The path at the new commit.
+    pub new: String,
+}
+
+/// The tracked paths that differ between `old` and `new`, with renames found.
+pub(super) fn changed_paths(
+    root: &Path,
+    old: &str,
+    new: &str,
+) -> Result<Vec<PathChange>, GitFailure> {
+    let out = run(
+        root,
+        &[
+            "diff",
+            "--no-ext-diff",
+            "--no-textconv",
+            "--no-color",
+            "--name-status",
+            "-M",
+            "-z",
+            old,
+            new,
+        ],
+        LISTING,
+    )?;
+    let fields: Vec<String> = out
+        .split(|b| *b == 0)
+        .filter(|f| !f.is_empty())
+        .map(|f| String::from_utf8_lossy(f).into_owned())
+        .collect();
+    let mut changes = Vec::new();
+    let mut i = 0;
+    while i < fields.len() {
+        let status = fields[i].chars().next().unwrap_or('M');
+        let paths = if matches!(status, 'R' | 'C') { 2 } else { 1 };
+        let Some(path) = fields.get(i + 1) else {
+            break;
+        };
+        let new = fields.get(i + paths).unwrap_or(path);
+        changes.push(PathChange {
+            status,
+            old: path.clone(),
+            new: new.clone(),
+        });
+        i += 1 + paths;
+    }
+    Ok(changes)
+}
+
+/// The `-U0` diff of one file between two commits: `old_path` at `old` and `new_path` at `new`.
+pub(super) fn file_diff(
+    root: &Path,
+    old: &str,
+    old_path: &str,
+    new: &str,
+    new_path: &str,
+) -> Result<String, GitFailure> {
+    let from = format!("{old}:{old_path}");
+    let to = format!("{new}:{new_path}");
+    run(
+        root,
+        &[
+            "diff",
+            "--no-ext-diff",
+            "--no-textconv",
+            "--no-color",
+            "-U0",
+            &from,
+            &to,
+        ],
+        QUICK,
+    )
+    .map(|out| String::from_utf8_lossy(&out).into_owned())
 }
 
 /// The number of paths `git status` reports as changed or untracked.

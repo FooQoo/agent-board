@@ -24,7 +24,7 @@ Use the browser to review and edit work, and `agboard` for agent updates and pro
 | Deliver a result to the requester | `result add`, `result return`, `result ls` |
 | Group and order tasks | `epic`, `progress` |
 | Manage projects and folders | `project`, `workspace` |
-| See what a current spec would cover before any code is read, read files at the commit, check a draft's evidence, and save the reviewed spec | `spec scope`, `spec read`, `spec check`, `spec save` |
+| See what a current spec would cover before any code is read, read files at the commit, check a draft's evidence, save the reviewed spec, and compare a saved spec with the code now | `spec scope`, `spec read`, `spec check`, `spec save`, `spec diff` |
 | Open the board in the browser | `open` |
 | Get the phone address and passcode, or see the remote access settings | `show remote` |
 | Save the remote access settings (ngrok or Tailscale, domain, token) | `setup remote` |
@@ -543,6 +543,47 @@ The project's write lock keeps saves apart: of two saves from the same review, t
 The text output says `Created` or `Replaced`, the path in the Docs, the commit, the counts of statements by tag, and the saved revision. With `--json`, the output has `feature`, `path`, `replaced`, `revision`, `commit` (`sha`, `shortSha`), and `counts` as in `spec check`.
 
 Failures use these codes: `spec_draft_unchecked`, `spec_save_conflict`, `spec_draft_invalid`, `spec_feature_invalid`, `invalid_value` for a malformed `--base`, `spec_commit_not_found`, `spec_not_a_repository`, `spec_folder_not_bound`, and `spec_git_failed`. See [Errors](../../dev/reference/errors).
+
+## Compare a saved spec with the code now {#spec-diff}
+
+`spec diff` tells whether a saved spec still holds. It reads the feature's `SPEC.md` in the project's [Docs](../watch/docs), takes the commit the spec was read at from `source_commit` in its front matter, and follows every reference of the spec to a newer commit. The [`current-spec` skill](../delegate/agents#compare-spec) runs it when you ask to compare a spec with the code.
+
+```sh
+agboard --project "My project" spec diff --feature AUTH_LOGIN
+agboard --project "My project" spec diff --feature AUTH_LOGIN --commit v1.3.0 --json
+agboard --project "My project" spec diff --feature AUTH_LOGIN --write-draft update.md
+```
+
+| Option | Meaning |
+| --- | --- |
+| `--feature ID` | The feature whose saved spec to compare. Its spec file is found as `spec scope` finds the destination. |
+| `--commit REV` | The commit, tag, or branch to compare with (default: `HEAD`). |
+| `--folder PATH` | As in `spec scope`. |
+| `--write-draft PATH` | A new file to write the draft of the update to. See below. |
+
+Each reference of the spec gets one of four results, and each statement takes the most serious result among its references:
+
+| Result | Meaning |
+| --- | --- |
+| `same` | The lines are where they were, as they were. |
+| `moved` | The lines are unchanged, but lines were added or removed above them, or the file was renamed. The answer gives the new place. What the statement says still holds. |
+| `changed` | A line of the range changed, or lines were added inside it, so the behavior may differ. The answer gives the lines around the change. |
+| `removed` | The file was removed or left the scope, or the symbol of the reference no longer occurs in the file. The statement has lost its evidence. |
+
+The command also lists files that no reference points at but that the spec may need to cover: files added, removed, or renamed under the feature's `code_refs`, and tests added or removed in the folders of the tests the spec cites. Files the scope leaves out are not listed.
+
+The outcome sums it up:
+
+- `same`: nothing the spec rests on changed, and no file is listed. No new spec is needed.
+- `moved`: only some evidence moved.
+- `changed`: some evidence changed or was removed, or a file is listed.
+- `no_baseline`: there is no spec file, it has no `source_commit`, or that commit is not in the repository. Write the current spec from the start.
+
+With `--write-draft`, the command writes a new file with the saved spec, `source_commit` set to the compared commit, and every moved reference pointing at its new lines. Changed and removed statements are left as they are, for the review. The file is written only when the outcome is `moved` or `changed`, never over an existing file, and never inside the project's Docs (`invalid_value`). The Docs are not changed: save the reviewed update with `spec save`, giving `--base` the `specRevision` that `spec diff` reported. The save replaces the spec, as the first save does.
+
+The text output gives the two commits, the counts of statements by result, the moved, changed, and removed statements with their references, the listed files, and the outcome. With `--json`, the output has `feature`, `specPath`, `specRevision`, `outcome`, `reason` (for `no_baseline`), `base` and `commit` (`sha`, `shortSha`), `counts` (`statements`, `same`, `moved`, `changed`, `removed`, `files`), `statements` (every statement that is not `same`, with `line`, `status`, `text`, `change`, and its `references`, each with `text`, `change`, `now`, and `detail`), `files` (`path`, `change`, `from`, `relation`), and `draft`.
+
+Failures use these codes: `spec_feature_invalid`, `spec_draft_invalid` for a spec whose front matter is never closed, `invalid_value` for a `--write-draft` file that exists or is inside the Docs, `spec_commit_not_found`, `spec_not_a_repository`, `spec_folder_not_bound`, and `spec_git_failed`. See [Errors](../../dev/reference/errors).
 
 ## Projects
 

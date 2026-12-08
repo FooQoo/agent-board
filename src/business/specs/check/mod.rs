@@ -13,8 +13,9 @@ mod report;
 use std::collections::HashMap;
 use std::path::PathBuf;
 
+pub(super) use self::refs::Reference;
 pub use self::refs::Status;
-use self::refs::{Reference, analyze};
+use self::refs::analyze;
 pub use self::report::*;
 use super::read::split_lines;
 use super::repo::{Repo, Tree, Verdict, short};
@@ -93,6 +94,37 @@ impl Evidence<'_> {
         }
         Ok(None)
     }
+}
+
+/// One statement of a spec, read the way `spec check` reads it.
+pub(super) struct SpecItem {
+    pub line: usize,
+    /// The one status tag; `None` when the item has none or several.
+    pub status: Option<Status>,
+    pub text: String,
+    pub references: Vec<Reference>,
+}
+
+/// The `source_commit` of a spec and its statements.
+pub(super) fn items_of(text: &str) -> Result<(Option<String>, Vec<SpecItem>), CliError> {
+    let draft = parse::parse(text)?;
+    let items = draft
+        .items
+        .into_iter()
+        .map(|item| {
+            let analysis = analyze(&item.text);
+            SpecItem {
+                line: item.line,
+                status: match analysis.statuses.as_slice() {
+                    [only] => Some(*only),
+                    _ => None,
+                },
+                text: analysis.text,
+                references: analysis.references,
+            }
+        })
+        .collect();
+    Ok((draft.source_commit, items))
 }
 
 /// The commit to check against, and a note when `--commit` and `source_commit` disagree.

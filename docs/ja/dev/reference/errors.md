@@ -160,12 +160,12 @@
 | `spec_commit_not_found` | `spec scope --commit`がリポジトリのコミットを指していない、または`-`で始まっている。 | 1 | なし |
 | `spec_not_a_repository` | `spec scope`が読むフォルダがgitリポジトリの中にない。 | 1 | なし |
 | `spec_folder_not_bound` | `spec scope --folder`がプロジェクトに結び付いたフォルダではない、または存在しない。 | 1 | なし |
-| `spec_git_failed` | `spec scope`・`spec read`・`spec check`・`spec save`のgitコマンドが起動できない、または制限時間内に終わらなかった。 | 1 | なし |
+| `spec_git_failed` | `spec scope`・`spec read`・`spec check`・`spec save`・`spec diff`のgitコマンドが起動できない、または制限時間内に終わらなかった。 | 1 | なし |
 | `spec_path_excluded` | `spec read`が、対象範囲の規則で除外されるファイル（または追跡中のファイルがすべて除外されるフォルダ）を指定した。メッセージにパスと除外の理由を示す。何も出力しない。 | 1 | なし |
 | `spec_path_not_found` | `spec read`が、コミットで追跡されていないファイルまたはフォルダを指定した。作業ツリーにしかないファイルや、コミットより後に追加したファイルは見つからない。 | 1 | なし |
 | `spec_lines_out_of_range` | `spec read`がファイルの末尾を超える行を指定した。メッセージにそのファイルの行数を示す。 | 1 | なし |
 | `spec_read_too_large` | `spec read`の出力が100ファイルまたは1 MiBを超える。対象を絞る。 | 1 | なし |
-| `spec_draft_invalid` | `spec check`か`spec save`が下書きを確認できない。読めない、UTF-8でない、2 MiBを超える、フロントマターが閉じていない、コミットが決まらない（`--commit`も`source_commit`もない）のいずれか。`spec save`は、フロントマターが`kind: feature`と`--feature`の`id`でない下書きも断る。 | 2 | なし |
+| `spec_draft_invalid` | `spec check`か`spec save`が下書きを確認できない。読めない、UTF-8でない、2 MiBを超える、フロントマターが閉じていない、コミットが決まらない（`--commit`も`source_commit`もない）のいずれか。`spec save`は、フロントマターが`kind: feature`と`--feature`の`id`でない下書きも断る。`spec diff`は、保存済みの仕様のフロントマターが閉じていないときに返す。 | 2 | なし |
 | `spec_draft_unchecked` | `spec save`に渡した下書きに、`spec check`で問題が見つかった。何も書かない。 | 1 | なし |
 | `spec_save_conflict` | `spec save`で、`--base`の版のあとに仕様ファイルが編集・作成・削除されていた、または途中のフォルダーがリンクかファイルだった。何も書かず、仕様ファイルはそのまま残る。 | 1 | なし |
 | `cursor_invalid` | cursorの形式が誤っている、または別のプロジェクトのもの。 | 1 | なし |
