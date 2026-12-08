@@ -19,7 +19,7 @@ agboard-<version>-<target>.tar.gz. The gate passes only when, for BOTH CPUs:
 
 With --extra, DIR must also hold exactly the Linux x86_64 tar.gz and the Windows
 x86_64 ZIP of that version (already checked against their candidate records by
-check-candidates.py). They are never signed here: Windows and Linux assets ship
+check-candidates.mjs). They are never signed here: Windows and Linux assets ship
 unsigned by design, and Homebrew uses only the macOS archives.
 
 Any missing piece, including a whole CPU, fails the gate: there is no unsigned

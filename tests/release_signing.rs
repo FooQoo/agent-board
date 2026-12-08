@@ -1021,7 +1021,7 @@ fn secrets_and_write_access_live_only_in_the_formal_path() {
     // The draft depends on the gate, which depends on every signing job.
     let gate = job(&wf, "release-gate");
     assert!(gate.contains("needs: [version, candidates, linux-clean, windows-clean, sign]"));
-    assert!(gate.contains("--extra extra") && gate.contains("check-candidates.py"));
+    assert!(gate.contains("--extra extra") && gate.contains("check-candidates.mjs"));
     // Every target's clean-machine check and the full candidate set come before signing.
     assert!(job(&wf, "candidates").contains("needs: [version, build, linux-clean, windows-clean]"));
     assert!(job(&wf, "release-draft").contains("needs: [version, release-gate]"));
@@ -1096,7 +1096,7 @@ fn the_scripts_parse() {
     }
 }
 
-// ---- check-candidates.py and the extra assets of the gate -----------------
+// ---- check-candidates.mjs and the extra assets of the gate -----------------
 
 const T_LINUX: &str = "x86_64-unknown-linux-gnu";
 const T_WIN: &str = "x86_64-pc-windows-msvc";
@@ -1146,12 +1146,11 @@ impl Candidates {
         }
         let archive = dir.join(Self::archive_name(target));
         let status = if target == T_WIN {
-            Command::new("python3")
-                .arg("-c")
-                .arg("import sys,zipfile,os\nz=zipfile.ZipFile(sys.argv[1],'w')\n[z.write(os.path.join(sys.argv[2],n),n) for n in sys.argv[3:]]\nz.close()")
+            Command::new("zip")
+                .arg("-q")
                 .arg(&archive)
-                .arg(&stage)
                 .args([binary, "LICENSE", "THIRD_PARTY_NOTICES.txt"])
+                .current_dir(&stage)
                 .status()
                 .unwrap()
         } else {
@@ -1185,9 +1184,8 @@ impl Candidates {
     }
 
     fn check(&self, extra: &[&str]) -> Output {
-        Command::new("python3")
-            .arg("-I")
-            .arg(script("check-candidates.py"))
+        Command::new("node")
+            .arg(script("check-candidates.mjs"))
             .arg("--candidates")
             .arg(self.dir.path().join("candidates"))
             .args(["--version", "1.0.0", "--sha", SHA, "--run-id", RUN, "--out"])
