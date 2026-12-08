@@ -364,6 +364,28 @@
   overflow: hidden;
 }
 
+/*
+ * On a tablet in portrait, three columns leave the details too narrow for their label row, so the
+ * progress column moves under the details, at the editor's full width, and the outline keeps the
+ * left. The details keep the remaining height and scroll on their own.
+ */
+@media (min-width: 641px) and (max-width: 900px) {
+  .editor__body:has(> .editor__aside--progress) {
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(0, min(320px, 45%));
+  }
+  .editor__body:has(> .editor__aside--progress) > .editor__side {
+    grid-row: 1 / 3;
+  }
+  .editor__body > .editor__aside--progress {
+    grid-column: 2;
+    width: auto;
+    border-top: 1px solid var(--r-border);
+    border-left: 0;
+  }
+}
+
 /* Stacked under the details, the column is a height: room for a few waves besides the header. */
 @media (max-width: 640px) {
   .editor__aside--progress {

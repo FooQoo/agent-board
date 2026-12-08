@@ -75,6 +75,8 @@ Open an epic from its label, or from the pencil button (**Edit epic**) in its de
 
 The epic editor shows the outline on the left, the name and the "Epic details (Markdown)" field in the middle, and the label, task progress list, and attachments on the right. Reference completion conditions are written directly in the details; there is no separate conditions panel.
 
+On a tablet in portrait, such as a 768-pixel-wide window, the right column moves under the details and takes their full width, so the details field keeps room for its label and character count on one line. The outline stays on the left.
+
 - The right column starts with progress expanded and attachments folded. Opening either panel folds the other.
 - The progress list scrolls on its own, so a long list stays inside the dialog and includes finished tasks for review.
 - The progress list shows the waves from top to bottom. Each wave has a header with its number ("Wave 1"), the number of tasks when it runs several in parallel, and its status: done, in progress, or waiting for the tasks of earlier waves that are not Done (for example "Waiting for #12"). The tasks of a wave sit side by side as cards, and the row scrolls sideways when there are many.

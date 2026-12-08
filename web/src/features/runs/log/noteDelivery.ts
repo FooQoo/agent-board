@@ -109,7 +109,7 @@ export function joinNotes(
       type: 'bubble',
       key: `e${item.key}`,
       text,
-      stage: note ? stageOf(note) : 'live',
+      stage: note ? stageOf(note) : (item.event.noteWay ?? 'live'),
       ts: item.event.ts,
       noteId: note?.id ?? item.noteId ?? undefined,
       images: note?.images ?? [],

@@ -25,6 +25,7 @@
 
 pub(super) mod answers;
 mod ask;
+pub(in crate::server) use ask::is_recovery_choices;
 mod epic;
 mod policy;
 mod stalled;

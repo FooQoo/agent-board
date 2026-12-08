@@ -60,6 +60,11 @@ export interface SwipeRowProps {
    * row closes it. False: the content asks `consumesClick` itself, and handles its own taps.
    */
   closeOnTap?: boolean;
+  /**
+   * The row narrows on the side of its tiles instead of sliding, so all of its content stays in
+   * view while they show. For rows whose tiles take much of the width, such as a board card's two.
+   */
+  narrows?: boolean;
   /** The class of the sliding body, for the row's own look. */
   bodyClassName?: string;
   /** More attributes of the row's element, such as the keyboard's way in. */
@@ -84,6 +89,7 @@ export function SwipeRow({
   swipeRight,
   itemKey,
   closeOnTap = true,
+  narrows,
   bodyClassName,
   rowProps,
   children,
@@ -103,6 +109,13 @@ export function SwipeRow({
     swipeRight,
   });
   const offset = drag ?? revealOffset(revealed, leftWidth, rightWidth);
+  // A narrowing row gives up the uncovered width on the tiles' side; a sliding one moves over it.
+  const bodyStyle: CSSProperties | undefined =
+    offset === 0
+      ? undefined
+      : narrows
+        ? { width: `calc(100% - ${Math.abs(offset)}px)`, marginLeft: offset > 0 ? offset : 0 }
+        : { transform: `translateX(${offset}px)` };
 
   const tile = (spec: SwipeRowTile, open: boolean) => (
     <RowButton
@@ -169,7 +182,8 @@ export function SwipeRow({
       {side('right', right, rightWidth, offset < 0)}
       <div
         className={bodyClassName ? `swipe-card__body ${bodyClassName}` : 'swipe-card__body'}
-        style={offset !== 0 ? { transform: `translateX(${offset}px)` } : undefined}
+        data-narrows={narrows || undefined}
+        style={bodyStyle}
       >
         {typeof children === 'function' ? children({ consumesClick }) : children}
       </div>

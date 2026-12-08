@@ -30,6 +30,11 @@
               "interaction": false
             },
             {
+              "id": "epic-editor-epicdialog--tablet-portrait",
+              "states": ["tablet portrait", "progress under details", "label row on one line"],
+              "interaction": false
+            },
+            {
               "id": "epic-editor-epicdialog--details-save-retry",
               "states": ["editing", "saving", "failed save", "input retained", "retry"],
               "interaction": true

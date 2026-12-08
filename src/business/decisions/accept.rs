@@ -16,7 +16,7 @@ use crate::domain::{Actor, Assignee, Column, ProjectId, RunState};
 use crate::error::CliError;
 
 /// The history entry written when accepted answers resume a task, in English and Japanese.
-fn resume_texts(listed: &str) -> (String, String) {
+pub(super) fn resume_texts(listed: &str) -> (String, String) {
     (
         format!("Resumed after the answers to {listed}."),
         format!("{listed} の回答を受け取ったので再開しました。"),
@@ -24,7 +24,7 @@ fn resume_texts(listed: &str) -> (String, String) {
 }
 
 /// Whether a history reason is the resume entry that names the question `id`, in either language.
-fn is_resume_entry_for(reason: &str, id: &str) -> bool {
+pub(super) fn is_resume_entry_for(reason: &str, id: &str) -> bool {
     let (en, ja) = resume_texts("\u{0}");
     [en, ja].iter().any(|template| {
         let (head, tail) = template.split_once('\u{0}').expect("a placeholder");

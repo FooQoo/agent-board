@@ -86,6 +86,16 @@ Each answer is saved to the history of every task that refers to its question. T
 
 A question has no expiry. It stays open until it is answered or the agent withdraws it. Moving or archiving the task does not withdraw it.
 
+### When the agent was started from the board {#answer-resumes-run}
+
+When a card's run, or an epic's run, that the board started asked the question, the board hands your answer to that run for you. You do not have to start the run again or send a note.
+
+- If the run has ended or stopped on the question, its saved session resumes with your answer as its first message, and the card shows Running again. The card's history says "Resumed after the answers to Q-12."
+- If the run is still going, your answer is typed into its session, as a note is. The board waits a few seconds first, so a session that is waiting for your answer takes it itself.
+- If the board cannot resume the run, for example because the card's agent has no tool, the card stays as it is, its history says why, and the board tries again later. Fix the cause (choose a tool for the agent in the settings, or wait for a usage limit to pass) and the answer is given on one of the next tries.
+
+A card whose session you started yourself in a chat is not resumed by the board; the agent reads your answer from the progress table. The questions the board itself asks (a held final result, a stopped run it could not recover, and notices) only do what their choices say and send nothing to the agent.
+
 ### If a question is answered elsewhere or withdrawn
 
 A question can be answered somewhere else, for example in the chat, while you are answering it, and an agent can withdraw a question it no longer needs. Such a question leaves the list, and an open question you were writing returns you to the list. When you send an answer to a question that was just answered or withdrawn, nothing is saved and the dialog says **This question was answered elsewhere or withdrawn.**

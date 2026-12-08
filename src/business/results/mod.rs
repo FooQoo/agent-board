@@ -13,6 +13,7 @@ mod result_return_grant;
 mod result_return_rules;
 mod result_text;
 
+pub use final_gate::is_gate_choices;
 pub use result::{MAX_RESULTS, RecordedResult, ResultInput};
 pub use result_return::{ReturnInput, ReturnedResult};
 pub use result_return_grant::ReturnGrant;

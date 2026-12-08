@@ -3,7 +3,7 @@
 //! note; stop it. It is the same operation as resuming the run of a card, with the request as the
 //! owner of the run (see `server::runs::session` for the card).
 
-use crate::business::decisions::record::MessageView;
+use crate::business::decisions::record::{DeliveryWay, MessageView};
 use crate::business::store::bindings::resolve_project;
 use crate::business::store::{FileStore, PlanningAgent};
 use crate::domain::ProjectId;
@@ -12,6 +12,7 @@ use crate::server::AppState;
 use crate::server::runs::agent::provider_for_tool;
 use crate::server::runs::blockers::{RunBlock, run_blocker};
 use crate::server::runs::brief::plan_brief;
+use crate::server::runs::log_notes;
 use crate::server::runs::stop::stop_active;
 use crate::server::runs::{RUN_START_LOCK, now_secs};
 use crate::system::cleanup::{Ended, RunEnd};
@@ -48,29 +49,9 @@ fn refused<T>(reason: impl Into<String>) -> Result<T, ResumeError> {
     Err(ResumeError::Refused(reason.into()))
 }
 
-/// What the person gives a plan that continues.
-#[derive(Debug, Clone, Copy)]
-pub(crate) enum Note<'a> {
-    /// A note the person wrote for the plan.
-    Person(&'a str),
-    /// The answers to questions the planning session asked, as [`super::super::plan_answers`]
-    /// writes them.
-    Answers(&'a str),
-}
+mod note;
 
-impl Note<'_> {
-    /// The message typed into a live session.
-    fn live(self, request_id: &str, project: &str) -> String {
-        match self {
-            Note::Person(text) => format!(
-                "The person sent a note for the plan of request {request_id}. Follow it as you continue.\n\n{text}"
-            ),
-            Note::Answers(text) => format!(
-                "The person answered questions you asked for the plan of request {request_id}. Check what is on the board already (`agboard --project \"{project}\" epic ls` and `agboard --project \"{project}\" ls`), then continue the plan with these answers.\n\n{text}"
-            ),
-        }
-    }
-}
+pub(crate) use note::Note;
 
 /// What continuing did.
 #[derive(Debug, PartialEq, Eq)]
@@ -173,6 +154,7 @@ impl Current<'_> {
                         .live
                         .send_user(session.work_id, &message)
                         .map_err(|e| ResumeError::Refused(e.to_string()))?;
+                    note.record(state, session.work_id, DeliveryWay::Live);
                     return Ok(Some(Continued::Live));
                 }
                 true
@@ -253,6 +235,8 @@ pub(crate) fn continue_plan(
         return refused("The plan is starting; try again in a moment.");
     }
     let saved = resumable(state, project, &owner, &agent_id, provider)?;
+    // The note goes into the log of the run before this one, read before this one is made.
+    let earlier = log_notes::latest_work(state, project, &owner);
     let base = crate::content_language::with_instruction(
         &state.shared,
         plan_brief(&name, request_id, &request.body, plan.implement),
@@ -284,5 +268,13 @@ pub(crate) fn continue_plan(
     }
     state.runtime.enqueue_manual_run(item.id);
     state.runtime.wake_worker();
+    if let (Some(note), Some(earlier)) = (note, earlier) {
+        let way = if saved.is_some() {
+            DeliveryWay::Resume
+        } else {
+            DeliveryWay::Brief
+        };
+        note.record(state, earlier, way);
+    }
     Ok(Continued::Run(item.id.0))
 }

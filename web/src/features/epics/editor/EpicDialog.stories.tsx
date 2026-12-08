@@ -99,6 +99,43 @@ export const JapaneseLabel: Story = {
   },
 };
 
+/**
+ * On a tablet in portrait the progress column sits under the details at their full width, so the
+ * details keep room for their label and character count on one line.
+ */
+export const TabletPortrait: Story = {
+  globals: { locale: 'ja', viewport: { value: 'tabletPortrait' } },
+  parameters: {
+    viewport: {
+      options: {
+        tabletPortrait: {
+          name: 'Tablet portrait',
+          styles: { width: '768px', height: '1024px' },
+          type: 'tablet',
+        },
+      },
+    },
+  },
+  play: async () => {
+    const view = within(document.body);
+    await expect(view.getByLabelText('タイトル')).toHaveValue('Planning');
+    const main = document.querySelector('.editor__main');
+    const aside = document.querySelector('.editor__aside--progress');
+    const row = document.querySelector('.editor__label-row');
+    if (!main || !aside || !row) throw new Error('the editor columns are missing');
+    const mainBox = main.getBoundingClientRect();
+    const asideBox = aside.getBoundingClientRect();
+    // The progress column is under the details, as wide as they are.
+    await expect(asideBox.top).toBeGreaterThanOrEqual(mainBox.bottom - 1);
+    await expect(Math.abs(asideBox.width - mainBox.width)).toBeLessThan(1);
+    // The label and the count each stay on one line.
+    for (const part of row.children) {
+      const lineHeight = Number.parseFloat(getComputedStyle(part).lineHeight);
+      await expect(part.getBoundingClientRect().height).toBeLessThan(lineHeight * 1.5);
+    }
+  },
+};
+
 /** The controller preserves the typed name through a failed save and retries the unsaved step. */
 export const DetailsSaveRetry: Story = {
   args: {

@@ -83,6 +83,12 @@ describe('joinNotes', () => {
     expect(bubbles(rows)[0]?.stage).toBe('live');
   });
 
+  it('shows a note the list lacks, such as one sent to a plan, by the way the log names', () => {
+    const resumed: LogEvent = { ...noteEvent(0, 1, 'go on'), noteWay: 'resume' };
+    const rows = joinNotes(items([resumed]), [], [], T0);
+    expect(bubbles(rows)[0]).toMatchObject({ text: 'go on', stage: 'resume' });
+  });
+
   it('puts a waiting note after the last event and the notes being sent after that', () => {
     const rows = joinNotes(
       items([text(0, 0), text(1, 3)]),

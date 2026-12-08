@@ -2,6 +2,8 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::business::decisions::record::DeliveryWay;
+
 /// The longest tool input kept, in bytes.
 pub const INPUT_LIMIT: usize = 2 * 1024;
 /// The longest tool output kept, in bytes.
@@ -104,6 +106,10 @@ pub struct LogEvent {
     /// list. Absent on events from before notes carried an id and on every other kind.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub note_id: Option<String>,
+    /// How the note of a `user_note` event reached the agent: typed into the live session, or
+    /// handed to the run it started (`resume`, `brief`). Absent on older notes and every other kind.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub note_way: Option<DeliveryWay>,
     /// What a `run_boundary` event stands for; absent on every other kind.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub boundary: Option<RunBoundary>,
@@ -124,6 +130,7 @@ impl LogEvent {
             status: None,
             detail: None,
             note_id: None,
+            note_way: None,
             boundary: None,
             parent_tool_id: None,
         }

@@ -21,6 +21,7 @@ use super::agent::resolve_card_agent;
 use super::blockers::{RunBlock, duplicate_run_blocker, lane_blocker, run_blocker};
 use super::enqueue::enqueue_card_run;
 use super::notes::pending_notes;
+use super::resume_note::ResumeNote;
 use super::session::{CardRun, SessionChoice, choose_session};
 use super::start::{Refusal, StartError};
 use super::workspace::card_workspace;
@@ -234,8 +235,21 @@ pub(crate) fn deliver(
     task_id: i64,
     plan: ResumePlan,
 ) -> Result<Started, String> {
+    start_resume(state, files, project, task_id, plan, None)
+}
+
+/// [`deliver`] with `note` put before the first message, for the answers a person gave (see
+/// `run_answers`): they need no pending note to start the run.
+pub(crate) fn start_resume(
+    state: &AppState,
+    files: &FileStore,
+    project: &ProjectId,
+    task_id: i64,
+    plan: ResumePlan,
+    note: Option<&ResumeNote>,
+) -> Result<Started, String> {
     let _guard = RUN_START_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-    if pending_notes(files, project, task_id).is_empty() {
+    if note.is_none() && pending_notes(files, project, task_id).is_empty() {
         return Err("The notes were delivered already.".to_owned());
     }
     let (project_name, repo) = resolve_project(files, project).map_err(|e| e.to_string())?;
@@ -273,7 +287,7 @@ pub(crate) fn deliver(
             provider: plan.provider,
             agent_id: &plan.agent_id,
             brief: None,
-            note: None,
+            note,
             forced: false,
         },
         &choice,
@@ -281,6 +295,10 @@ pub(crate) fn deliver(
     .map_err(|e| e.to_string())?;
     // A person's note took the card up again: what the board counted against it starts over.
     crate::server::recovery::person_acted(state, project, task_id);
+    // The answers of `run_answers` have their own history line, written when they are accepted.
+    if note.is_some() {
+        return Ok(Started { work, resumed });
+    }
     let (english, japanese) = if resumed {
         (
             "A note arrived while the card was stopped, so the board resumed its agent's session to deliver it.",

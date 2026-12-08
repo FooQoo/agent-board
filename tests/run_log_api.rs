@@ -706,9 +706,12 @@ fn notes_and_acp_logs_keep_working_in_every_run() {
         &dir,
         attempt,
         &output,
-        "2027-01-15T08:20:00Z",
-        "a note",
-        Some("n-1"),
+        &board_core::system::run_log::NoteEntry {
+            ts: "2027-01-15T08:20:00Z",
+            text: "a note",
+            note_id: Some("n-1"),
+            way: board_core::business::decisions::record::DeliveryWay::Resume,
+        },
     )
     .unwrap();
 
@@ -726,6 +729,7 @@ fn notes_and_acp_logs_keep_working_in_every_run() {
     let notes: Vec<&Value> = events.iter().filter(|e| e["kind"] == "user_note").collect();
     assert_eq!(notes.len(), 1);
     assert_eq!(notes[0]["noteId"], "n-1");
+    assert_eq!(notes[0]["noteWay"], "resume");
     assert_eq!(notes[0]["seq"].as_u64().unwrap() >> SHIFT, second as u64);
 }
 

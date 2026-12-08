@@ -166,6 +166,11 @@ fn the_planning_run_of_a_request_can_be_read_steered_stopped_and_resumed() {
     });
     let log = server.get(&format!("{run_url}/log"));
     assert!(log.body.contains("run_boundary"), "{}", log.body);
+    // The note that resumed the plan shows in its log, as one handed to the resumed session.
+    let notes = server.logged_notes(&format!("{run_url}/log"));
+    assert_eq!(notes.len(), 1, "{notes:?}");
+    assert_eq!(notes[0]["text"], "Use two cards at most.");
+    assert_eq!(notes[0]["noteWay"], "resume");
 
     // The plan waits for the end of a usage limit: the reason shows, and another agent can take
     // the plan over from the same bar.
