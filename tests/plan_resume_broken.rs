@@ -27,7 +27,9 @@ n=$(ls "$OUT" | grep -c '^args-')
 n=$((n+1))
 printf '%s\n' "$@" > "$OUT/args-$n.txt"
 IFS= read -r first
-printf '%s' "$first" > "$OUT/stdin-$n.txt"
+# Written aside and moved into place, so a reader never sees a half-written message.
+printf '%s' "$first" > "$OUT/.stdin-$n.tmp"
+mv "$OUT/.stdin-$n.tmp" "$OUT/stdin-$n.txt"
 id="session-$n"
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -142,7 +144,10 @@ fn a_plan_whose_session_is_gone_continues_in_a_new_session_once() {
         Some(&body),
     );
     assert_eq!(answered.status, 200, "{}", answered.body);
-    wait_for("the new session", || starts(&out) == 3);
+    // `args-3.txt` is written before the stand-in reads its message, so wait for the message too.
+    wait_for("the new session", || {
+        starts(&out) == 3 && out.join("stdin-3.txt").exists()
+    });
     assert!(
         read(&out, "args-2.txt").contains("--resume"),
         "the answer resumes first"
