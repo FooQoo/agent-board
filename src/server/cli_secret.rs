@@ -22,16 +22,11 @@ fn path(data_dir: &Path) -> PathBuf {
 /// Write the secret to the data area, readable by its owner only. The file is written whole
 /// under a temporary name, then put in place.
 pub(crate) fn publish(data_dir: &Path, secret: &str) -> std::io::Result<()> {
-    use std::os::unix::fs::OpenOptionsExt;
     std::fs::create_dir_all(data_dir)?;
     let temp = data_dir.join(format!(".{FILE}.{}", std::process::id()));
     let _ = std::fs::remove_file(&temp);
     let written = (|| {
-        let mut file = std::fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .mode(0o600)
-            .open(&temp)?;
+        let mut file = crate::foundation::storage::create_new_owner_only(&temp)?;
         file.write_all(secret.as_bytes())?;
         file.sync_all()?;
         std::fs::rename(&temp, path(data_dir))

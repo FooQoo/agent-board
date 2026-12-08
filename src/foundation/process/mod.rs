@@ -1,8 +1,24 @@
-//! Telling a process apart from a later process that reuses its id, and stopping a provider
-//! process the server did not start itself (one left over from before a restart).
+//! Telling a process apart from a later process that reuses its id, stopping a provider
+//! process the server did not start itself (one left over from before a restart), and the
+//! few ways the app starts processes that differ between platforms: detached from the
+//! terminal, or as the leader of their own group.
+//!
+//! The platform parts are in `unix.rs` and `windows.rs`; this module is the one API the rest
+//! of the app uses.
 
 use std::process::Command;
 use std::time::{Duration, Instant};
+
+#[cfg(unix)]
+mod unix;
+#[cfg(unix)]
+use unix as imp;
+#[cfg(windows)]
+mod windows;
+#[cfg(windows)]
+use windows as imp;
+
+pub mod control;
 
 /// How long a process gets to leave after an interrupt before it is killed.
 pub const STOP_GRACE: Duration = Duration::from_secs(5);
@@ -20,11 +36,13 @@ pub struct Inspected {
 /// reuses the id later starts at another time, so the fingerprints differ. `None` when no
 /// such process exists.
 pub fn inspect(pid: u32) -> Option<Inspected> {
-    #[cfg(target_os = "linux")]
-    if let Some(found) = inspect_proc(pid) {
-        return Some(found);
-    }
-    inspect_ps(pid)
+    imp::inspect(pid)
+}
+
+/// Whether the process table can be read at all. When it cannot, a process that is not found
+/// proves nothing.
+pub fn table_readable() -> bool {
+    imp::table_readable()
 }
 
 /// The fingerprint to record for a child that was just started. When the process cannot be
@@ -39,42 +57,10 @@ pub fn is_alive_as(pid: u32, fingerprint: &str) -> bool {
     inspect(pid).is_some_and(|found| found.fingerprint == fingerprint && !found.zombie)
 }
 
-#[cfg(target_os = "linux")]
-fn inspect_proc(pid: u32) -> Option<Inspected> {
-    let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
-    // The name is in parentheses and may contain spaces; the fields start after the last one.
-    let rest = stat.get(stat.rfind(')')? + 1..)?;
-    let fields: Vec<&str> = rest.split_whitespace().collect();
-    let state = *fields.first()?;
-    // Field 22 of the whole line is the start time in clock ticks since boot.
-    let started = *fields.get(19)?;
-    let boot = std::fs::read_to_string("/proc/sys/kernel/random/boot_id").unwrap_or_default();
-    Some(Inspected {
-        fingerprint: format!("{pid}:{}:{started}", boot.trim()),
-        zombie: state == "Z",
-    })
-}
-
-fn inspect_ps(pid: u32) -> Option<Inspected> {
-    let output = Command::new("ps")
-        .args(["-o", "stat=", "-o", "lstart=", "-p", &pid.to_string()])
-        .env("LC_ALL", "C")
-        .output()
-        .ok()?;
-    if !output.status.success() {
-        return None;
-    }
-    let text = String::from_utf8_lossy(&output.stdout);
-    let line = text.lines().find(|line| !line.trim().is_empty())?.trim();
-    let (state, started) = line.split_once(char::is_whitespace)?;
-    let started = started.split_whitespace().collect::<Vec<_>>().join(" ");
-    if started.is_empty() {
-        return None;
-    }
-    Some(Inspected {
-        fingerprint: format!("{pid}:{started}"),
-        zombie: state.starts_with('Z'),
-    })
+/// Whether a process with this id exists, whatever it is. A process this user may not
+/// inspect still exists.
+pub fn exists(pid: u32) -> bool {
+    imp::exists(pid)
 }
 
 /// What the process table says about one process, besides its fingerprint.
@@ -91,35 +77,7 @@ pub struct Lineage {
 /// The parent, executable, and command line of the process with this id. `None` when no such
 /// process exists.
 pub fn lineage(pid: u32) -> Option<Lineage> {
-    let line = ps_line(&["ppid=", "comm="], pid)?;
-    let (parent, command) = line.trim().split_once(char::is_whitespace)?;
-    Some(Lineage {
-        parent: parent.parse::<u32>().ok().filter(|parent| *parent > 0),
-        command: command.trim().to_string(),
-        arguments: ps_line(&["args="], pid)
-            .unwrap_or_default()
-            .trim()
-            .to_string(),
-    })
-}
-
-fn ps_line(columns: &[&str], pid: u32) -> Option<String> {
-    let mut command = Command::new("ps");
-    for column in columns {
-        command.args(["-o", column]);
-    }
-    let output = command
-        .args(["-p", &pid.to_string()])
-        .env("LC_ALL", "C")
-        .output()
-        .ok()?;
-    if !output.status.success() {
-        return None;
-    }
-    String::from_utf8_lossy(&output.stdout)
-        .lines()
-        .find(|line| !line.trim().is_empty())
-        .map(str::to_string)
+    imp::lineage(pid)
 }
 
 /// One process of a chain of ancestors.
@@ -160,26 +118,23 @@ pub fn ancestors(pid: u32) -> Vec<Ancestor> {
 /// not left after `grace`. The caller has already checked the fingerprint. Returns whether
 /// the process is gone.
 pub fn stop_group(pid: u32, fingerprint: &str, grace: Duration) -> bool {
-    let Ok(raw) = libc::pid_t::try_from(pid) else {
-        return false;
-    };
-    signal_group(raw, libc::SIGINT);
+    imp::interrupt_group(pid);
     if wait_gone(pid, fingerprint, grace) {
         return true;
     }
-    signal_group(raw, libc::SIGKILL);
+    imp::kill_group(pid);
     wait_gone(pid, fingerprint, Duration::from_secs(2))
 }
 
-fn signal_group(pid: libc::pid_t, signal: libc::c_int) {
-    // The child leads its own group, so the group holds the tools it started too. The group
-    // call falls back to the process itself when the group is gone.
-    // SAFETY: `kill` only sends a signal; both ids were checked against the fingerprint.
-    unsafe {
-        if libc::kill(-pid, signal) != 0 {
-            libc::kill(pid, signal);
-        }
-    }
+/// Asks the group the process with this id leads to leave: SIGTERM on unix. Where the platform
+/// has no such request, the group is ended at once.
+pub fn terminate_group(pid: u32) {
+    imp::terminate_group(pid);
+}
+
+/// Kills the group the process with this id leads, and the process itself, at once.
+pub fn kill_group(pid: u32) {
+    imp::kill_group(pid);
 }
 
 pub fn wait_gone(pid: u32, fingerprint: &str, within: Duration) -> bool {
@@ -195,7 +150,32 @@ pub fn wait_gone(pid: u32, fingerprint: &str, within: Duration) -> bool {
     }
 }
 
-#[cfg(test)]
+/// Makes the child lead a process group of its own, so that stopping it later reaches the
+/// tools it starts too, and an interrupt sent to this process does not reach it.
+pub fn own_group(command: &mut Command) -> &mut Command {
+    imp::own_group(command)
+}
+
+/// Detaches the child from this process's terminal, so that closing the terminal does not
+/// stop it, and it opens no window of its own.
+pub fn detach(command: &mut Command) -> &mut Command {
+    imp::detach(command)
+}
+
+/// Opens `path` for writing, truncated, readable and writable only by its owner where the
+/// platform has file modes.
+pub fn create_owner_only(path: &std::path::Path) -> std::io::Result<std::fs::File> {
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create(true).truncate(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    options.open(path)
+}
+
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
 
@@ -207,6 +187,8 @@ mod tests {
         assert!(is_alive_as(pid, &print));
         assert!(!is_alive_as(pid, &format!("{pid}:an earlier start")));
         assert!(!is_alive_as(pid, &format!("{pid}:unknown")));
+        assert!(exists(pid));
+        assert!(table_readable());
     }
 
     #[test]
@@ -228,6 +210,7 @@ mod tests {
         let print = fingerprint_of(pid);
         child.wait().unwrap();
         assert!(!is_alive_as(pid, &print));
+        assert!(!exists(pid));
     }
 
     #[test]
@@ -239,5 +222,16 @@ mod tests {
         std::thread::sleep(Duration::from_millis(300));
         assert!(!is_alive_as(pid, &print));
         drop(child);
+    }
+
+    #[test]
+    fn a_group_is_stopped_with_the_tools_it_started() {
+        let mut child = own_group(Command::new("sh").args(["-c", "sleep 30 & wait"]))
+            .spawn()
+            .unwrap();
+        let pid = child.id();
+        let print = fingerprint_of(pid);
+        assert!(stop_group(pid, &print, Duration::from_secs(2)));
+        child.wait().unwrap();
     }
 }

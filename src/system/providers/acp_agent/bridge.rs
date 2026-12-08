@@ -3,12 +3,13 @@
 //! the CLI started too.
 
 use std::io::{BufRead, BufReader, Write};
-use std::os::unix::process::CommandExt;
 use std::path::PathBuf;
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::Mutex;
 
 use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
+
+use crate::foundation::process;
 
 /// How to start the CLI.
 #[derive(Clone, Debug)]
@@ -30,22 +31,23 @@ pub type Lines = UnboundedReceiver<Option<String>>;
 impl Bridge {
     /// Start the child. A program that is not there is a clear error naming it.
     pub fn spawn(launch: &Launch) -> Result<(Self, Lines), String> {
-        let mut child = Command::new(&launch.program)
-            .args(&launch.args)
-            .envs(launch.env.iter().map(|(k, v)| (k, v)))
-            .current_dir(&launch.cwd)
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::inherit())
-            .process_group(0)
-            .spawn()
-            .map_err(|e| match e.kind() {
-                std::io::ErrorKind::NotFound => format!(
-                    "`{}` was not found. Install it and make sure it is on PATH.",
-                    launch.program
-                ),
-                _ => format!("`{}` cannot be started: {e}", launch.program),
-            })?;
+        let mut child = process::own_group(
+            Command::new(&launch.program)
+                .args(&launch.args)
+                .envs(launch.env.iter().map(|(k, v)| (k, v)))
+                .current_dir(&launch.cwd)
+                .stdin(Stdio::piped())
+                .stdout(Stdio::piped())
+                .stderr(Stdio::inherit()),
+        )
+        .spawn()
+        .map_err(|e| match e.kind() {
+            std::io::ErrorKind::NotFound => format!(
+                "`{}` was not found. Install it and make sure it is on PATH.",
+                launch.program
+            ),
+            _ => format!("`{}` cannot be started: {e}", launch.program),
+        })?;
         let (Some(stdin), Some(stdout)) = (child.stdin.take(), child.stdout.take()) else {
             let _ = child.kill();
             return Err(format!("`{}` has no stdio", launch.program));
@@ -97,11 +99,8 @@ impl Bridge {
     pub fn kill(&self) {
         *self.stdin.lock().unwrap_or_else(|e| e.into_inner()) = None;
         let mut child = self.child.lock().unwrap_or_else(|e| e.into_inner());
-        let group = i32::try_from(child.id()).ok();
-        if let Some(pid) = group {
-            // SAFETY: a signal to the process group the child leads.
-            unsafe { libc::killpg(pid, libc::SIGTERM) };
-        }
+        let group = child.id();
+        process::terminate_group(group);
         let deadline = std::time::Instant::now() + LEAVE_GRACE;
         while std::time::Instant::now() < deadline {
             if matches!(child.try_wait(), Ok(Some(_))) {
@@ -109,11 +108,8 @@ impl Bridge {
             }
             std::thread::sleep(std::time::Duration::from_millis(25));
         }
-        if let Some(pid) = group {
-            // What the child started may outlive it.
-            // SAFETY: as above.
-            unsafe { libc::killpg(pid, libc::SIGKILL) };
-        }
+        // What the child started may outlive it.
+        process::kill_group(group);
         let _ = child.kill();
         let _ = child.wait();
     }

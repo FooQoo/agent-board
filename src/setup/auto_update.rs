@@ -13,7 +13,6 @@
 //! byte-identical to the one this agboard embeds.
 
 use std::io;
-use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::Duration;
@@ -172,16 +171,8 @@ fn spawn_background(agent: Agent) -> io::Result<()> {
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
-    // SAFETY: setsid is async-signal-safe; it detaches the child from the
-    // hook's process group and terminal.
-    unsafe {
-        command.pre_exec(|| {
-            if libc::setsid() == -1 {
-                return Err(io::Error::last_os_error());
-            }
-            Ok(())
-        });
-    }
+    // Detached from the hook's process group and terminal.
+    crate::foundation::process::detach(&mut command);
     command.spawn().map(|_| ())
 }
 

@@ -31,6 +31,33 @@ pub(crate) fn write_owner_only(path: &Path, bytes: &[u8]) -> std::io::Result<()>
     file.sync_all()
 }
 
+/// Creates `path`, which must not exist yet, with owner-only permissions where the platform
+/// supports them.
+pub(crate) fn create_new_owner_only(path: &Path) -> std::io::Result<std::fs::File> {
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    options.open(path)
+}
+
+/// Makes a folder owner-only where the platform has file modes, whatever mode it had.
+pub(crate) fn restrict_dir(dir: &Path) -> std::io::Result<()> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700))
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = dir;
+        Ok(())
+    }
+}
+
 /// Makes a rename in `dir` durable. Errors are ignored; the file itself is synced.
 pub(crate) fn sync_dir(dir: &Path) {
     #[cfg(unix)]

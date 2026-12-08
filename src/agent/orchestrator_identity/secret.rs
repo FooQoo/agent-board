@@ -56,14 +56,9 @@ pub(crate) fn load_or_create_secret(
 /// Write the secret to a temporary file of the folder, then put it in place. A secret that is
 /// already in place stays; an empty or broken file is replaced.
 fn publish(dir: &Path, path: &Path, secret: &str) -> std::io::Result<()> {
-    use std::os::unix::fs::OpenOptionsExt;
     let temp = dir.join(format!(".tmp-{}", &secret[secret.len() - 12..]));
     let written = (|| {
-        let mut file = std::fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .mode(0o600)
-            .open(&temp)?;
+        let mut file = crate::foundation::storage::create_new_owner_only(&temp)?;
         file.write_all(secret.as_bytes())?;
         file.sync_all()
     })();
@@ -94,12 +89,8 @@ pub(crate) fn remove_secret(data_dir: &Path, identity: &Identity) {
 }
 
 fn create_private_dir(dir: &Path) -> std::io::Result<()> {
-    use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
-    std::fs::DirBuilder::new()
-        .recursive(true)
-        .mode(0o700)
-        .create(dir)?;
-    std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700))
+    crate::foundation::storage::create_private_dir(dir)?;
+    crate::foundation::storage::restrict_dir(dir)
 }
 
 /// Remove the secrets of chats whose process is gone.

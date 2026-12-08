@@ -83,8 +83,19 @@ pub fn read_text(path: &Path, label: &str) -> Result<String, CliError> {
 }
 
 /// Flush a folder's entries to disk, so a completed rename survives a crash.
+///
+/// Windows cannot open a folder as a file, and NTFS writes the rename to its journal itself,
+/// so there is nothing to do there.
 pub fn sync_dir(dir: &Path) -> io::Result<()> {
-    File::open(dir)?.sync_all()
+    #[cfg(unix)]
+    {
+        File::open(dir)?.sync_all()
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = dir;
+        Ok(())
+    }
 }
 
 /// Remove the temporary files and folders that a crashed save left below

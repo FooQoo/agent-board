@@ -34,15 +34,9 @@ pub(crate) fn is_serving(info: &ServeInfo) -> bool {
     process_alive(info.pid) && port_accepts(info.port)
 }
 
-/// Whether a process with `pid` exists. Signal 0 sends nothing; it only checks.
-/// A process we may not signal still exists.
+/// Whether a process with `pid` exists. A process we may not inspect still exists.
 pub(crate) fn process_alive(pid: u32) -> bool {
-    let Ok(pid) = libc::pid_t::try_from(pid) else {
-        return false;
-    };
-    // SAFETY: kill with signal 0 has no effect on the target process.
-    let result = unsafe { libc::kill(pid, 0) };
-    result == 0 || std::io::Error::last_os_error().raw_os_error() == Some(libc::EPERM)
+    crate::foundation::process::exists(pid)
 }
 
 fn port_accepts(port: u16) -> bool {

@@ -86,7 +86,7 @@ impl FileStore {
         let mut connections: ConnectionsFile = load(shared, &connections_path(&dir))?;
         let at = stamp(now);
         // A process table that cannot be read at all proves nothing.
-        let table_works = process::inspect(1).is_some();
+        let table_works = process::table_readable();
         let mut ended = Vec::new();
         let mut secrets = Vec::new();
         for record in connections
