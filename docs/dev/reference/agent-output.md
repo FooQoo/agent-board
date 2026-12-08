@@ -222,7 +222,7 @@ Only the fields of the `kind` are present.
 | `tool_call` | `tool`: `id`, `name`, `input`, `inputTruncated` | An assistant `tool_use` block. `input` is the command or the file path; otherwise the input JSON. It is cut at 2 KB. |
 | `tool_result` | `result`: `toolId`, `output`, `truncated`, `totalBytes`, `isError` | A user `tool_result` block. `output` is cut at 8 KB; `totalBytes` is the full size. |
 | `status` | `status`: `started`, `ended`, `error`, `turn_started`, `turn_ended`; `detail` | `init` gives `started`. The final `result` gives `ended`, or `error` when it failed, with `terminal_reason` as `detail`. |
-| `user_note` | `text` | A user message that is plain text. |
+| `user_note` | `text`; `noteId`, `noteWay` | A user message that is plain text, or a note a person sent to the run, read from `attempt-N.notes.jsonl`. A note carries `noteId` (its id in the card's note list; absent for a plan's or an epic's note) and `noteWay` (`live` when it was typed into the live session, `resume` or `brief` when it started the next run). |
 
 Hook and task notices, token counts, rate limit events, partial stream deltas, and thinking blocks are dropped. `ts` is present when the source line has a timestamp.
 

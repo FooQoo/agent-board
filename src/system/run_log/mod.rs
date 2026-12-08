@@ -20,5 +20,5 @@ pub use event::{
     INPUT_LIMIT, LogEvent, LogKind, LogStatus, OUTPUT_LIMIT, RunBoundary, ToolCall, ToolOutput,
 };
 pub use normalizer::{LogProvider, Normalizer};
-pub use notes::{RunNote, notes_path, record_note};
+pub use notes::{NoteEntry, RunNote, notes_path, record_note};
 pub use tail::{LINE_LIMIT, LogTail};

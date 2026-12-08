@@ -547,3 +547,23 @@ fn every_card_gets_its_commit_on_the_one_branch_and_is_done_before_the_pull_requ
         "1"
     );
 }
+
+#[test]
+fn a_note_that_runs_the_epic_again_shows_in_its_log() {
+    let board = Board::start();
+    board.assign();
+    board.send("POST", "/run", json!({}));
+    board.wait_for("the run to stop", |b| b.view()["state"] == "stopped");
+
+    // A note with the next run goes into its first message and into the epic's log.
+    let (status, body) = board.send("POST", "/run", json!({"note": "Mind the docs."}));
+    assert!(status < 300, "{status} {body}");
+    board.wait_for("the second run", |b| b.runs_started() == 2);
+    board.wait_for("its message", |b| {
+        b.instruction(2).contains("Mind the docs.")
+    });
+    let notes = board.server.logged_notes(&board.url("/run/log"));
+    assert_eq!(notes.len(), 1, "{notes:?}");
+    assert_eq!(notes[0]["text"], "Mind the docs.");
+    assert_eq!(notes[0]["noteWay"], "resume");
+}

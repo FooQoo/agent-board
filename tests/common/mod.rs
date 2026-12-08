@@ -359,6 +359,28 @@ impl Running {
         }
     }
 
+    /// The `user_note` events in the snapshot of the run log at `path` (a card's
+    /// `…/tasks/{id}/run/log`, a plan's `…/messages/{id}/run/log`, or an epic's log).
+    #[allow(dead_code)]
+    pub fn logged_notes(&self, path: &str) -> Vec<Value> {
+        let reply = self.get(path);
+        assert_eq!(reply.status, 200, "{}", reply.body);
+        let snapshot = reply
+            .body
+            .split("\n\n")
+            .find(|block| block.starts_with("event: snapshot"))
+            .and_then(|block| block.lines().find_map(|l| l.strip_prefix("data: ")))
+            .unwrap_or_else(|| panic!("no snapshot in {}", reply.body));
+        let snapshot: Value = serde_json::from_str(snapshot).unwrap();
+        snapshot["events"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|e| e["kind"] == "user_note")
+            .cloned()
+            .collect()
+    }
+
     /// Stop the server and wait for it.
     pub fn stop(mut self) {
         self.shutdown();

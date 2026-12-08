@@ -3,15 +3,18 @@
 //! logs and the worktree) comes first, in [`prepare_card_run`]: it writes nothing, so a start
 //! calls it before the lock that serializes starts. [`enqueue_prepared`] then builds the first
 //! message with the notes still waiting, registers the run in one transaction, and queues it.
+//! Those notes are also written into the log of the run before it (see `log_notes`).
 
 use crate::business::decisions::record::DeliveryWay;
 use crate::business::store::FileStore;
 use crate::server::AppState;
 use crate::system::{
-    runs::CardRunRecord, store::NewWork, store::RuntimeError, store::WorkId, store::WorkKind,
+    runs::CardRunRecord, runs::RunOwner, store::NewWork, store::RuntimeError, store::WorkId,
+    store::WorkKind,
 };
 
 use super::brief::{Finish, continue_brief, run_brief};
+use super::log_notes::LoggedNote;
 use super::notes::pending_notes;
 use super::now_secs;
 use super::publish::{Publish, publish_mode};
@@ -146,6 +149,10 @@ pub(crate) fn enqueue_prepared(
         None => brief,
     };
     let brief = crate::content_language::with_instruction(&state.shared, brief);
+    // The notes go into the log of the run before this one, read before this one is registered.
+    let earlier = (!pending.is_empty())
+        .then(|| super::log_notes::latest_work(state, run.project, &RunOwner::Card(run.task_id)))
+        .flatten();
     let work = state.runtime.store.register_card_run(&CardRunRecord {
         work: NewWork {
             project_id: run.project.as_str(),
@@ -169,6 +176,16 @@ pub(crate) fn enqueue_prepared(
         let _ = state.runtime.store.set_resume_fallback(work, &earlier);
     }
     super::notes::mark_delivered(&files, run.project, &pending, way);
+    if let Some(earlier) = earlier {
+        let logged: Vec<LoggedNote<'_>> = pending
+            .iter()
+            .map(|n| LoggedNote {
+                text: &n.body,
+                id: Some(&n.id),
+            })
+            .collect();
+        super::log_notes::record(state, earlier, &logged, way);
+    }
     // A note that says why a new session starts (an agent switch) is the one history line.
     let explained = run.note.is_some_and(|note| note.replaces_fresh);
     if let (SessionChoice::Fresh(Some(cause)), false) = (choice, explained) {

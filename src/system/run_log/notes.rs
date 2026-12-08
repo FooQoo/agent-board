@@ -13,6 +13,8 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
+use crate::business::decisions::record::DeliveryWay;
+
 /// The most of a notes file that is read; notes are short and few.
 const READ_LIMIT: u64 = 4 * 1024 * 1024;
 
@@ -27,6 +29,19 @@ pub struct RunNote {
     /// The id of the note in the card's note list; lines written before it existed have none.
     #[serde(default, rename = "noteId", skip_serializing_if = "Option::is_none")]
     pub note_id: Option<String>,
+    /// How the note reached the agent; lines written before it was kept have none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub way: Option<DeliveryWay>,
+}
+
+/// A note to record: when it was delivered, its text, its id in the note list when it has one,
+/// and how it reached the agent.
+#[derive(Clone, Copy, Debug)]
+pub struct NoteEntry<'a> {
+    pub ts: &'a str,
+    pub text: &'a str,
+    pub note_id: Option<&'a str>,
+    pub way: DeliveryWay,
 }
 
 /// The file that holds the notes delivered to the session of one attempt.
@@ -40,16 +55,15 @@ pub fn record_note(
     log_dir: &Path,
     attempt_id: i64,
     output: &Path,
-    ts: &str,
-    text: &str,
-    note_id: Option<&str>,
+    entry: &NoteEntry<'_>,
 ) -> io::Result<()> {
     let offset = fs::metadata(output).map(|meta| meta.len()).unwrap_or(0);
     let note = RunNote {
         offset,
-        ts: Some(ts.to_owned()),
-        text: text.to_owned(),
-        note_id: note_id.map(str::to_owned),
+        ts: Some(entry.ts.to_owned()),
+        text: entry.text.to_owned(),
+        note_id: entry.note_id.map(str::to_owned),
+        way: Some(entry.way),
     };
     let mut line = serde_json::to_string(&note).map_err(io::Error::other)?;
     line.push('\n');
