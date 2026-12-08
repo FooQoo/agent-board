@@ -196,8 +196,9 @@ body:has(.onboarding-dialog--over-dialog) [data-slot="dialog-content"].surface-m
 
 /*
  * The phone: below 768px the board shows the phone screen, and the guide follows it. The dialogs
- * are centred cards 16px from the sides, and the explanation sits 24px above the bottom edge. While
- * the answer sheet is open, the explanation shrinks to a strip over the screen's header.
+ * are centred cards 16px from the sides, and the explanation sits above the screen's bottom bar.
+ * While the request or answer sheet is open, the explanation shrinks to a strip over the screen's
+ * header.
  */
 @media (max-width: 767px) {
   .onboarding-dialog--card {
@@ -223,17 +224,29 @@ body:has(.onboarding-dialog--over-dialog) [data-slot="dialog-content"].surface-m
     margin-top: 12px;
   }
 
+  /*
+   * The explanation stands 12px above the screen's bottom bar, so it never covers the bar
+   * (--phone-nav-height is unset without one, and the panel keeps 24px from the bottom).
+   */
   .onboarding-panel {
     left: 16px;
     right: 16px;
     top: auto;
-    bottom: 24px;
+    bottom: max(24px, calc(var(--phone-nav-height, 0px) + 12px));
     width: auto;
     padding: 16px;
     transform: none;
   }
 
-  .onboarding-panel--compact {
+  /*
+   * The strip: two short lines (the step, then the hint) over the screen's header. The guide asks for
+   * it while its request or answer sheet is open. Any other sheet gets it too: the bottom bar stays
+   * tappable while a sheet is open, so it can open Messages, Settings, or a card's detail over the
+   * guide, and the strip keeps the explanation out of that sheet's way. Its title, body and action
+   * fold away; the step goes on once the sheet is closed.
+   */
+  .onboarding-panel--compact,
+  body:has(.mobile-drawer[data-slot="drawer-popup"]) .onboarding-panel {
     top: 8px;
     bottom: auto;
     left: 8px;
@@ -242,23 +255,56 @@ body:has(.onboarding-dialog--over-dialog) [data-slot="dialog-content"].surface-m
     padding: 10px 14px;
   }
 
+  body:has(.mobile-drawer[data-slot="drawer-popup"])
+    .onboarding-panel
+    :is(.onboarding-panel__title, .onboarding-panel__body, .onboarding-panel__foot > button) {
+    display: none;
+  }
+
+  :is(
+      .onboarding-panel--compact,
+      body:has(.mobile-drawer[data-slot="drawer-popup"]) .onboarding-panel
+    )
+    .onboarding-panel__foot {
+    margin-top: 4px;
+  }
+
+  :is(
+      .onboarding-panel--compact,
+      body:has(.mobile-drawer[data-slot="drawer-popup"]) .onboarding-panel
+    )
+    .onboarding-panel__hint {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   /*
-   * The answer sheet is drawn after the stage, so it would cover the strip. While the strip is up the
-   * stage sits above the sheet and lets every tap through but the strip's own; the sheet stops short
-   * of the strip.
+   * A sheet is drawn after the stage, so it would cover the strip. While a sheet is open the stage sits
+   * above it, draws no spotlight, and lets every tap through but the strip's own. Every sheet opened
+   * over the guide stops short of the strip: 84px from the top, below the strip and a gap. With the
+   * keyboard open the sheet follows the visible area, and stops under the strip while that is in view.
    */
-  .onboarding-dialog:has(.onboarding-panel--compact) {
+  .onboarding-dialog:has(.onboarding-panel--compact),
+  body:has(.mobile-drawer[data-slot="drawer-popup"]) .onboarding-dialog:has(.onboarding-panel) {
     z-index: 60;
     pointer-events: none;
   }
 
-  body:has(.onboarding-panel--compact)
-    .mobile-drawer.decision-sheet-popup[data-slot="drawer-popup"] {
-    height: calc(var(--stable-vh, 100svh) - 84px);
+  body:has(.mobile-drawer[data-slot="drawer-popup"])
+    .onboarding-dialog:has(.onboarding-panel)
+    [data-slot="spotlight"] {
+    display: none;
   }
 
-  .onboarding-panel--compact .onboarding-panel__foot {
-    margin-top: 4px;
+  body:has(.onboarding-panel) .mobile-drawer[data-slot="drawer-popup"] {
+    max-height: calc(var(--stable-vh, 100svh) - 84px);
+  }
+
+  :root[data-visual-keyboard] body:has(.onboarding-panel) .mobile-drawer[data-slot="drawer-popup"] {
+    top: max(84px, calc(var(--visual-top, 0px) + max(8px, var(--safe-top) + 8px)));
+    height: auto;
   }
 }
 

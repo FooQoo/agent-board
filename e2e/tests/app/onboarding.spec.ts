@@ -1,5 +1,6 @@
 import { ensureProject, projectId } from '../../helpers/cli';
 import { expect, test, type OwnServe, type Page } from '../../helpers/own-serve';
+import { setPreferences } from '../../helpers/preferences';
 import { openHeaderItem, waitForSync } from '../../helpers/ui';
 
 // The first-run guide runs in the browser: the request, the plan and the cards are drawn over the board and never
@@ -188,6 +189,100 @@ test('OB-06: at phone width the guide runs to the end, with the answer given in 
 
   await expect.poll(() => guideStatus(ownServe)).toBe('completed');
 });
+
+/** What the guide's explanation covers on the phone: the bottom bar and any open sheet it overlaps. */
+async function panelOverlaps(page: Page): Promise<string[]> {
+  // Measure once the sheets have stopped sliding, so a sheet on its way up is not taken for clear.
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'));
+  return page.evaluate(() => {
+    const panel = document.querySelector('.onboarding-panel');
+    if (!panel) return ['no panel'];
+    const p = panel.getBoundingClientRect();
+    const covered = (other: Element) => {
+      const o = other.getBoundingClientRect();
+      return o.height > 0 && p.bottom > o.top + 0.5 && p.top < o.bottom - 0.5;
+    };
+    const hits: string[] = [];
+    const nav = document.querySelector('.phone-nav');
+    if (!nav) hits.push('no bottom bar');
+    else if (covered(nav)) hits.push('bottom bar');
+    for (const sheet of document.querySelectorAll('[data-slot="drawer-popup"]')) {
+      if (covered(sheet)) hits.push(`sheet ${sheet.className}`);
+    }
+    return hits;
+  });
+}
+
+const PHONE_LABELS = {
+  en: {
+    start: 'Start guide',
+    ask: 'Ask AI',
+    card: 'Card',
+    target: /Write the summary/,
+    send: 'Send request',
+    next: 'Next',
+    answer: 'Answer the question',
+    guide: 'Guide',
+  },
+  ja: {
+    start: 'ガイドを始める',
+    ask: 'AI に依頼',
+    card: 'カード',
+    target: /要約を書く/,
+    send: '依頼する',
+    next: '次へ',
+    answer: '質問に回答する',
+    guide: '使い方ガイド',
+  },
+} as const;
+
+for (const [locale, mode] of [
+  ['en', 'light'],
+  ['en', 'dark'],
+  ['ja', 'light'],
+  ['ja', 'dark'],
+] as const) {
+  test(`OB-08: at phone width the explanation stays clear of the bottom bar and the sheets (${locale}, ${mode})`, async ({ page, ownServe }, testInfo) => {
+    const labels = PHONE_LABELS[locale];
+    await setPreferences({ locale, theme: { mode, accent: 'blue' } }, ownServe.url.replace(/\/$/, ''));
+    await page.setViewportSize(PHONE);
+    await page.goto(boardPath(ownServe));
+    const snap = async (name: string) =>
+      testInfo.attach(`${locale}-${mode}-${name}`, { body: await page.screenshot(), contentType: 'image/png' });
+
+    // Step 1: the request sheet is open and the explanation is the strip above it.
+    await page.getByRole('button', { name: labels.start }).click();
+    const ask = page.getByRole('dialog', { name: labels.ask });
+    await expect(ask.getByRole('textbox')).not.toHaveValue('');
+    await expect(page.locator('.onboarding-panel--compact')).toBeVisible();
+    // The strip offers no action of its own: the open sheet is the step's action.
+    await expect(page.locator('.onboarding-panel button')).toHaveCount(1);
+    expect(await panelOverlaps(page)).toEqual([]);
+    await snap('request');
+
+    await ask.getByRole('button', { name: labels.card }).click();
+    await page.getByRole('button', { name: labels.target }).click();
+    await ask.getByRole('button', { name: labels.send }).click();
+
+    // Step 2: the full explanation stands above the bottom bar.
+    await expect(page.getByRole('button', { name: labels.next })).toBeVisible();
+    expect(await panelOverlaps(page)).toEqual([]);
+    await snap('planned');
+    await page.getByRole('button', { name: labels.next }).click();
+
+    // Step 3: the answer sheet is open under the strip.
+    await page.getByRole('dialog', { name: labels.guide }).getByRole('button', { name: labels.answer }).click();
+    await expect(page.locator('.onboarding-panel--compact')).toBeVisible();
+    expect(await panelOverlaps(page)).toEqual([]);
+    await snap('answer');
+
+    // The bottom bar stays tappable over a sheet; a sheet it opens stops under the strip too.
+    await page.locator('.phone-nav__item').last().click();
+    await expect(page.locator('[data-slot="drawer-popup"]').last()).toBeVisible();
+    expect(await panelOverlaps(page)).toEqual([]);
+    await snap('settings');
+  });
+}
 
 test('OB-07: a change of width in the middle of the guide keeps the screen it is on', async ({ page, ownServe }) => {
   await page.goto(boardPath(ownServe));

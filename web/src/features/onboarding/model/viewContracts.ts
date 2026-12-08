@@ -25,8 +25,9 @@ export interface OnboardingGuidePanelProps {
   onAction: () => void;
   onExit: () => void;
   /**
-   * A slim strip with the step and the waiting state only. The phone shows it at the top of the
-   * screen while the answer sheet is open, so the sheet keeps the room.
+   * A slim strip with the step, the hint, and the waiting state only: no action, since the open
+   * sheet is the step's action. The phone shows it at the top of the screen while the request or
+   * answer sheet is open, so the sheet keeps the room.
    */
   compact?: boolean;
 }
