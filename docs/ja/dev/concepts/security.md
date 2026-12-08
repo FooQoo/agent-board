@@ -114,7 +114,7 @@ Serveは`Tailscale-User-Login`と`X-Forwarded-*`のヘッダーを付けます�
 - 文はReactで表示し、HTMLとして解釈しません（`dangerouslySetInnerHTML`は使わない）。Markdownは生のHTMLを文字として表示します。外部のスクリプトやフォントは読み込みません。
 - 有効なリンクは`http`と`https`だけで、`noopener noreferrer`付きで新しいタブに開きます。`javascript:`などほかのスキームは文字として表示します。
 - 本文の画像は、同じタスクまたはエピックが所有する`assets/<id>.<ext>`（または`attachment:<id>`）だけを、ProjectId・所有者・画像IDを確かめる画像APIで解決します。`../`・絶対パス・`file:`・`data:`・`javascript:`・別の所有者・別のプロジェクト・シンボリックリンクは表示しません。外部の画像は`http`と`https`のURLからだけ、Refererなしで読み込みます。
-- 多層防御として、HTMLの応答に`Content-Security-Policy`（スクリプトと接続は自分自身だけ、画像は自分自身・`data:`・`http`・`https`）を付け、描画の不具合があっても外部のスクリプトを実行しません。分割したスクリプトもサーバー自身の`/assets/`から読み込みます。
+- 多層防御として、HTMLの応答に`Content-Security-Policy`（スクリプトと接続は自分自身だけ、画像は自分自身・`data:`・`http`・`https`、Webアプリのマニフェストは自分自身）を付け、描画の不具合があっても外部のスクリプトを実行しません。分割したスクリプトもサーバー自身の`/assets/`から読み込みます。
 - Mermaidは`securityLevel: 'strict'`で描画し、図の中のHTML・クリックの処理・スクリプトを無効にします。
 
 ## ファイルとパス

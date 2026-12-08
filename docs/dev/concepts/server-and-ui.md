@@ -96,7 +96,7 @@ The route parses the task ID with `api::parse_task_id`, which answers `task_not_
 
 The [project docs](../reference/web-api.md#project-docs) routes are an exception to step 3: they read files in the project's `docs/` folder directly, without the index or the project write lock, and they never write. The open route runs on a blocking thread, because starting a program may touch the disk.
 
-JSON and HTML responses are `no-store`. Scripts and stylesheets are named by their content and sent with `Cache-Control: public, max-age=31536000, immutable`, gzip-compressed when the browser accepts gzip; a new build changes the names the HTML loads, so a reload always gets the current UI. HTML responses carry `Referrer-Policy: no-referrer` and a `Content-Security-Policy`: scripts and connections from self only; styles from self and `'unsafe-inline'` (the editor injects `<style>` at runtime); images from self, `data:`, `http`, and `https`.
+JSON and HTML responses are `no-store`. Scripts and stylesheets are named by their content and sent with `Cache-Control: public, max-age=31536000, immutable`, gzip-compressed when the browser accepts gzip; a new build changes the names the HTML loads, so a reload always gets the current UI. HTML responses carry `Referrer-Policy: no-referrer` and a `Content-Security-Policy`: scripts and connections from self only; styles from self and `'unsafe-inline'` (the editor injects `<style>` at runtime); images from self, `data:`, `http`, and `https`; the web app manifest from self.
 
 ## How the web UI is built
 
