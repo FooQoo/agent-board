@@ -381,6 +381,37 @@ export const ArchiveRevealed: Story = {
   },
 };
 
+/**
+ * A Backlog plan opened by a swipe: its two tiles take a third of the width, and the card narrows
+ * beside them instead of sliding under the edge, so its number and title stay in view.
+ */
+export const BacklogRevealedKeepsContent: Story = {
+  args: { initialLane: 'backlog', previewRevealed: 31 },
+  play: async ({ canvasElement }) => {
+    const row = cardOf(canvasElement, 31);
+    await expect(row).toHaveAttribute('data-revealed', 'right');
+    const card = row.querySelector('.monitor-card');
+    const actions = row.querySelector('.swipe-card__actions[data-side="right"]');
+    if (!card || !actions) throw new Error('No card or tiles in #31.');
+    const edge = row.getBoundingClientRect();
+    await waitFor(() =>
+      expect(card.getBoundingClientRect().right).toBeLessThanOrEqual(
+        actions.getBoundingClientRect().left + 1,
+      ),
+    );
+    for (const part of [
+      card.querySelector('.monitor-card__id'),
+      card.querySelector('.monitor-card__title'),
+    ]) {
+      if (!part) throw new Error('A part of the card is missing.');
+      const rect = part.getBoundingClientRect();
+      await expect(rect.left).toBeGreaterThanOrEqual(edge.left);
+      await expect(rect.width).toBeGreaterThan(0);
+    }
+    await expect(within(card as HTMLElement).getByText('Plan the release notes')).toBeVisible();
+  },
+};
+
 /** The archive button opens the archive question of the PC board. Nothing is archived yet. */
 export const ArchiveConfirm: Story = {
   args: { initialLane: 'todo', previewRevealed: 15, pending: 'archive', pendingTask: 15 },
@@ -569,6 +600,9 @@ export const ArchiveRowRevealed: Story = {
     const row = sheet.querySelector('[data-archive-row="5"] .swipe-card');
     await expect(row).toHaveAttribute('data-revealed');
     await expect(within(sheet).getByRole('button', { name: '#5 を復元' })).toBeVisible();
+    // One tile leaves room for the card, so the row slides rather than narrows.
+    const body = row?.querySelector<HTMLElement>('.swipe-card__body');
+    await expect(body?.style.transform).toMatch(/^translateX\(-/);
   },
 };
 
