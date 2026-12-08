@@ -17,6 +17,14 @@
     transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
     opacity 120ms;
 }
+/* A row that narrows rather than slides (a board card): its content stays in view and wraps into
+   the width the tiles leave. */
+.swipe-card__body[data-narrows] {
+  transition:
+    width 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    margin-left 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 120ms;
+}
 /* A card chosen by a hold: its sideways swipe opens its tiles. The ring sits inside the card, so
    the lane's edges never cut it. */
 .swipe-card[data-armed] .swipe-card__body {
@@ -90,6 +98,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .swipe-card__body,
+  .swipe-card__body[data-narrows],
   .swipe-card__actions {
     transition: none;
   }

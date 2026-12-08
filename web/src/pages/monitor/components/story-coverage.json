@@ -379,6 +379,11 @@
               "interaction": true
             },
             {
+              "id": "pages-monitor-components-monitorlanes--backlog-revealed-keeps-content",
+              "states": ["backlog card open", "card narrows beside the tiles"],
+              "interaction": true
+            },
+            {
               "id": "pages-monitor-components-monitorlanes--swipe-reveals-archive",
               "states": ["swipe left reveals", "swipe back closes"],
               "interaction": true

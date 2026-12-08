@@ -70,6 +70,8 @@ export function SwipeableCard({
       right={actions.right.map(tile)}
       itemKey={taskId}
       disabled={inactive}
+      // Two tiles take a third of a phone's width: a sliding card would hide its number and title.
+      narrows
       {...gesture}
     >
       {children}
