@@ -15,10 +15,10 @@
 //! is left alone. A run that cannot continue keeps its card as it is, says why once in the
 //! card's history, and is tried again later.
 
-use std::collections::HashMap;
-use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
+use std::sync::Arc;
+use std::time::Duration;
 
+use crate::business::decisions::record::MessageView;
 use crate::business::progress::answers::ProgressAnswer;
 use crate::business::store::FileStore;
 use crate::business::store::reader::ProjectSnapshot;
@@ -26,6 +26,7 @@ use crate::domain::ProjectId;
 use crate::server::AppState;
 use crate::server::store::refresh_index;
 
+mod blocked;
 mod card;
 mod epic;
 mod select;
@@ -35,8 +36,6 @@ use select::{Group, Target};
 /// How long an answer to a running run is left for the session itself: a session that still
 /// waits for its answer (`message wait`) takes it in, and nothing is interrupted.
 pub(super) const RUNNING_GRACE: chrono::TimeDelta = chrono::TimeDelta::seconds(5);
-/// How long the board waits before trying again to continue a run that could not continue.
-const RETRY_AFTER: Duration = Duration::from_secs(30);
 
 /// What delivering the answers of one run did.
 pub(super) enum Outcome {
@@ -47,46 +46,6 @@ pub(super) enum Outcome {
     Given { resumed: bool },
     /// The run cannot continue now; the reason is for the person.
     Refused(String),
-}
-
-/// The runs that could not continue with their answers: the reason, when it was found, and
-/// whether the card's history says it.
-struct Blocked {
-    reason: String,
-    at: Instant,
-    written: bool,
-}
-
-type BlockedMap = HashMap<(String, String), Blocked>;
-static BLOCKED: Mutex<Option<BlockedMap>> = Mutex::new(None);
-
-fn blocked<T>(f: impl FnOnce(&mut BlockedMap) -> T) -> T {
-    let mut guard = BLOCKED.lock().unwrap_or_else(|e| e.into_inner());
-    f(guard.get_or_insert_with(HashMap::new))
-}
-
-/// Whether the run was found unable to continue lately, so the board waits before it tries again.
-fn cooling(key: &(String, String)) -> bool {
-    blocked(|map| map.get(key).is_some_and(|b| b.at.elapsed() < RETRY_AFTER))
-}
-
-/// Remembers why the run cannot continue; whether this reason is new, so that it is written
-/// into the history. The same reason found again is not written again.
-fn remember(key: (String, String), reason: String) -> bool {
-    blocked(|map| {
-        let written = map
-            .get(&key)
-            .is_some_and(|b| b.written && b.reason == reason);
-        map.insert(
-            key,
-            Blocked {
-                reason,
-                at: Instant::now(),
-                written: true,
-            },
-        );
-        !written
-    })
 }
 
 /// The answers as the first message of a run, or typed into the live session.
@@ -118,41 +77,90 @@ fn say_blocked(files: &FileStore, project: &ProjectId, group: &Group, reason: &s
 /// the files changed.
 fn deliver(state: &AppState, project: &ProjectId, group: &Group) -> bool {
     let key = (project.to_string(), group.target.key());
-    if cooling(&key) {
+    if blocked::cooling(&key) {
         return false;
     }
+    let files = FileStore::open(&state.shared);
+    // The sweep chose from an index that may be a moment old: read the files again first.
+    let Some(group) = still_pending(&files, project, group) else {
+        blocked::clear(&key);
+        return false;
+    };
+    let group = &group;
+    let ids: Vec<String> = group.answers.iter().map(|a| a.id.clone()).collect();
     let outcome = match &group.target {
         Target::Card(id) => card::deliver(state, project, *id, group),
         Target::Epic(epic) => epic::deliver(state, project, epic, group),
     };
-    let files = FileStore::open(&state.shared);
+    let outcome = match outcome {
+        Outcome::Given { resumed } => accept(&files, project, group, &ids, resumed),
+        other => other,
+    };
     match outcome {
         Outcome::Waiting => false,
-        Outcome::Given { resumed } => {
-            blocked(|map| map.remove(&key));
-            let ids: Vec<String> = group.answers.iter().map(|a| a.id.clone()).collect();
-            let now = crate::clock::now();
-            let _ = files.accept_answers(project, &ids, now);
-            if resumed {
-                let answered: Vec<(String, chrono::DateTime<chrono::Utc>)> = group
-                    .answers
-                    .iter()
-                    .map(|a| (a.id.clone(), a.answered_at))
-                    .collect();
-                for card in &group.cards {
-                    files.note_resumed_after_answers(project, *card, &answered, now);
-                }
-            }
+        Outcome::Given { .. } => {
+            blocked::clear(&key);
             true
         }
         Outcome::Refused(reason) => {
-            if remember(key, reason.clone()) {
+            if blocked::remember(key, &ids) {
                 say_blocked(&files, project, group, &reason);
                 return true;
             }
             false
         }
     }
+}
+
+/// Accepts the answers that are in the session's message. A failure to record it is a refusal,
+/// so the board waits instead of giving them again every two seconds.
+fn accept(
+    files: &FileStore,
+    project: &ProjectId,
+    group: &Group,
+    ids: &[String],
+    resumed: bool,
+) -> Outcome {
+    let now = crate::clock::now();
+    if let Err(error) = files.accept_answers(project, ids, now) {
+        return Outcome::Refused(format!(
+            "The answers reached the session, but could not be marked as taken in ({error})."
+        ));
+    }
+    if resumed {
+        let answered: Vec<(String, chrono::DateTime<chrono::Utc>)> = group
+            .answers
+            .iter()
+            .map(|a| (a.id.clone(), a.answered_at))
+            .collect();
+        for card in &group.cards {
+            files.note_resumed_after_answers(project, *card, &answered, now);
+        }
+    }
+    Outcome::Given { resumed }
+}
+
+/// The answers of the group no agent has accepted in the files now: a session that waited
+/// (`message wait`) may have taken some in since the sweep read its index. `None` when nothing
+/// is left to give.
+fn still_pending(files: &FileStore, project: &ProjectId, group: &Group) -> Option<Group> {
+    let answers: Vec<ProgressAnswer> = group
+        .answers
+        .iter()
+        .filter(|answer| {
+            matches!(
+                files.message(project, &answer.id),
+                Ok(MessageView::Question(q))
+                    if q.reply.as_ref().is_some_and(|reply| reply.accepted_at.is_none())
+            )
+        })
+        .cloned()
+        .collect();
+    (!answers.is_empty()).then(|| Group {
+        target: group.target.clone(),
+        answers,
+        cards: group.cards.clone(),
+    })
 }
 
 /// What the selection asks of the board's runs, read from the run database.
@@ -185,6 +193,18 @@ impl select::Runs for StoreRuns<'_> {
             .epic_runs_of(self.project.as_str())
             .ok()?;
         runs.iter().any(|run| run.epic_id == epic).then_some(epic)
+    }
+
+    fn session_asked(
+        &self,
+        task: &crate::business::store::model::TaskView,
+        asked_at: chrono::DateTime<chrono::Utc>,
+    ) -> bool {
+        // A connection records its activity at most every half minute.
+        let since = asked_at - chrono::Duration::seconds(60);
+        task.agent_id.as_deref().is_some_and(|agent| {
+            FileStore::open(&self.state.shared).session_active_since(self.project, agent, since)
+        })
     }
 
     fn card_run(&self, task_id: i64) -> bool {
@@ -236,16 +256,97 @@ pub(in crate::server) fn sweep_run_answers(state: &Arc<AppState>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::business::decisions::record::QuestionKind;
+    use crate::business::decisions::{AnswerItem, AskInput, AskQuestion};
+    use crate::business::store::model::Choice;
+    use crate::domain::{Actor, Assignee, NewTask};
 
     #[test]
-    fn the_same_reason_is_written_once() {
-        let key = ("p".to_owned(), "card:900".to_owned());
-        assert!(remember(key.clone(), "No tool.".into()));
-        assert!(!remember(key.clone(), "No tool.".into()));
-        // Another reason is news again.
-        assert!(remember(key.clone(), "Usage limit.".into()));
-        assert!(cooling(&key));
-        blocked(|map| map.remove(&key));
-        assert!(!cooling(&key));
+    fn an_answer_taken_in_since_the_sweep_read_its_index_is_not_given_again() {
+        let root = tempfile::tempdir().unwrap();
+        let files = FileStore::open(&root.path().join("shared"));
+        let now = crate::clock::now();
+        let project = files.create_project("Alpha", now).unwrap().id;
+        let card = files
+            .create_task(
+                &project,
+                NewTask {
+                    title: "Work".into(),
+                    description:
+                        "---\nacceptance:\n  - id: AC-1\n    text: Ok.\n    done: false\n---\n\nx"
+                            .into(),
+                    assignee: Assignee::Ai,
+                    actor: Actor::Human,
+                    draft: None,
+                },
+                now,
+            )
+            .unwrap()
+            .id;
+        let choice = |id: &str| Choice {
+            id: id.into(),
+            label: id.into(),
+        };
+        let asked = files
+            .ask_questions(
+                &project,
+                AskInput {
+                    held: false,
+                    urgent: None,
+                    kind: QuestionKind::Decision,
+                    actor: Actor::Ai,
+                    questions: ["Which?", "Which else?"]
+                        .map(|body| AskQuestion {
+                            body: body.into(),
+                            choices: vec![choice("a"), choice("b")],
+                            recommended_choice_id: None,
+                            tasks: Vec::new(),
+                            images: Vec::new(),
+                        })
+                        .into(),
+                    tasks: vec![card],
+                },
+                now,
+            )
+            .unwrap();
+        let items = asked
+            .iter()
+            .map(|q| AnswerItem {
+                question_id: q.id.clone(),
+                choice_id: Some("a".into()),
+                text: None,
+                images: Vec::new(),
+            })
+            .collect();
+        files
+            .answer_questions(
+                &project,
+                items,
+                crate::business::decisions::record::AnswerVia::Ui,
+                now,
+            )
+            .unwrap();
+        let snapshot = files.snapshot(&project).unwrap();
+        let answers =
+            crate::business::progress::answers::unaccepted_answers(&snapshot, files.shared_dir());
+        assert_eq!(answers.len(), 2);
+        let group = Group {
+            target: Target::Card(card),
+            answers,
+            cards: vec![card],
+        };
+        let all = still_pending(&files, &project, &group).unwrap();
+        assert_eq!(all.answers.len(), 2);
+        // A session that waited takes the first one in meanwhile.
+        files
+            .accept_answers(&project, &[asked[0].id.clone()], now)
+            .unwrap();
+        let left = still_pending(&files, &project, &group).unwrap();
+        let ids: Vec<&str> = left.answers.iter().map(|a| a.id.as_str()).collect();
+        assert_eq!(ids, [asked[1].id.as_str()]);
+        files
+            .accept_answers(&project, &[asked[1].id.clone()], now)
+            .unwrap();
+        assert!(still_pending(&files, &project, &group).is_none());
     }
 }

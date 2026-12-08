@@ -47,6 +47,10 @@ pub(super) trait Runs {
     fn epic_run(&self, task: &TaskView) -> Option<String>;
     /// The board has run the card on its own.
     fn card_run(&self, task_id: i64) -> bool;
+    /// A person's own session of the card's agent was active when the question was asked
+    /// (`asked_at`): the question may be that session's, not the board's run's, whatever run
+    /// the board ran on the card before.
+    fn session_asked(&self, task: &TaskView, asked_at: chrono::DateTime<chrono::Utc>) -> bool;
 }
 
 /// The answers no agent took in yet to the decisions an agent's run asked, by the run to give
@@ -78,6 +82,9 @@ pub(super) fn pending_answers(
         let found = answer.tasks.iter().find_map(|id| {
             let task = snapshot.tasks.iter().find(|task| task.id == *id)?;
             if task.assignee != Assignee::Ai || task.draft.is_some() {
+                return None;
+            }
+            if runs.session_asked(task, question.created_at) {
                 return None;
             }
             let target = match runs.epic_run(task) {
@@ -135,6 +142,7 @@ mod tests {
         recovery: Vec<&'static str>,
         epics: Vec<(i64, &'static str)>,
         cards: Vec<i64>,
+        sessions: Vec<i64>,
     }
 
     impl Runs for Stub {
@@ -149,6 +157,9 @@ mod tests {
         }
         fn card_run(&self, task_id: i64) -> bool {
             self.cards.contains(&task_id)
+        }
+        fn session_asked(&self, task: &TaskView, _: chrono::DateTime<chrono::Utc>) -> bool {
+            self.sessions.contains(&task.id)
         }
     }
 
@@ -245,6 +256,7 @@ mod tests {
             recovery: vec![],
             epics: vec![(ids[1], "RUN")],
             cards: vec![ids[0]],
+            sessions: vec![],
         };
         let groups = pending_answers(&snapshot, store.shared_dir(), &runs);
         assert_eq!(
@@ -271,6 +283,7 @@ mod tests {
             recovery: vec![],
             epics: vec![],
             cards: vec![ids[1]],
+            sessions: vec![],
         };
         let groups = pending_answers(&snapshot, store.shared_dir(), &runs);
         assert_eq!(
@@ -325,11 +338,34 @@ mod tests {
             recovery: vec!["Q-2"],
             epics: vec![],
             cards: vec![id],
+            sessions: vec![],
         };
         let groups = pending_answers(&snapshot, store.shared_dir(), &runs);
         assert_eq!(
             found(&groups),
             vec![(Target::Card(id), vec!["Q-6"], vec![id])]
+        );
+    }
+
+    #[test]
+    fn a_question_a_persons_own_session_asked_is_left_to_that_session() {
+        let (_root, store, mut snapshot) = snapshot(2);
+        let ids: Vec<i64> = snapshot.tasks.iter().map(|t| t.id).collect();
+        snapshot.questions = vec![
+            question("Q-1", &[ids[0]], |_| {}),
+            question("Q-2", &[ids[1]], |_| {}),
+        ];
+        // Both cards had a run of the board; a person's session was active on the first.
+        let runs = Stub {
+            recovery: vec![],
+            epics: vec![],
+            cards: ids.clone(),
+            sessions: vec![ids[0]],
+        };
+        let groups = pending_answers(&snapshot, store.shared_dir(), &runs);
+        assert_eq!(
+            found(&groups),
+            vec![(Target::Card(ids[1]), vec!["Q-2"], vec![ids[1]])]
         );
     }
 }

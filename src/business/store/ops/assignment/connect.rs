@@ -82,3 +82,28 @@ impl FileStore {
         )
     }
 }
+
+impl FileStore {
+    /// Whether a person's own session of `agent_id` (its connection outside the board's runs)
+    /// showed activity since `since`: a question asked then may be that session's. The board's
+    /// own runs have connections of their own and never count. A connection records its activity
+    /// at most every half minute, so callers allow for that in `since`.
+    pub fn session_active_since(
+        &self,
+        project: &ProjectId,
+        agent_id: &str,
+        since: DateTime<Utc>,
+    ) -> bool {
+        let shared = self.shared_dir();
+        let Ok((dir, _lock)) = lock_project(shared, project) else {
+            return false;
+        };
+        let Ok(connections) = load::<ConnectionsFile>(shared, &connections_path(&dir)) else {
+            return false;
+        };
+        let since = stamp(since);
+        connections.connections.iter().any(|c| {
+            is_agent_connection(c, agent_id) && c.run.is_none() && c.last_activity_at >= since
+        })
+    }
+}
