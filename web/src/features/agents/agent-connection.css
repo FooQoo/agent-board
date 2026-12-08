@@ -87,6 +87,12 @@
   font-size: 13px;
 }
 
-.agent-settings__first {
-  margin-block-end: 0.75rem;
+/* A line about the list as a whole (loading, a failed read, no agent yet), in the text style of the
+   settings rows (settings-entry.css). */
+.agent-settings__note {
+  margin: 0.75rem 0 0;
+  color: var(--r-text2);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }

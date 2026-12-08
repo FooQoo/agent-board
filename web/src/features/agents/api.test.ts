@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { prepareFirstAgent, saveAgent } from './api';
+import { saveAgent } from './api';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -59,15 +59,4 @@ it('fails a save that the server refuses', async () => {
   await expect(
     saveAgent('project-a', { name: 'S', roles: agent.roles, tool: 'codex' }, 'A-2'),
   ).rejects.toThrow('bad tool');
-});
-
-it('prepares the first agent with a POST', async () => {
-  const fetcher = vi.fn().mockResolvedValue(Response.json({ agentId: 'A-1' }));
-  vi.stubGlobal('fetch', fetcher);
-
-  await prepareFirstAgent('project-a');
-  expect(fetcher).toHaveBeenCalledWith(
-    '/api/projects/project-a/agents/first',
-    expect.objectContaining({ method: 'POST' }),
-  );
 });

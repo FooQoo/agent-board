@@ -43,7 +43,8 @@ const providers = [
 ];
 
 /** Answers the request the dialog makes, and puts the real `fetch` back after the Story. */
-function serveList(list: readonly object[]) {
+function serveList(initial: readonly object[]) {
+  const list = [...initial];
   const original = globalThis.fetch;
   globalThis.fetch = async (input, init) => {
     const request = new Request(input, init);
@@ -56,6 +57,19 @@ function serveList(list: readonly object[]) {
     }
     if (request.method === 'GET' && pathname === '/api/projects/project-a/orchestrators') {
       return Response.json({ orchestrators: [] });
+    }
+    if (request.method === 'POST' && pathname === '/api/projects/project-a/agents') {
+      const body = (await request.json()) as object;
+      const agent = {
+        id: `A-${list.length + 1}`,
+        tool: null,
+        maxSessions: 3,
+        archivedAt: null,
+        connection: null,
+        ...body,
+      };
+      list.push(agent);
+      return Response.json({ agent }, { status: 201 });
     }
     if (request.method === 'PATCH' && pathname === '/api/projects/project-a/agents/A-1') {
       // Any role can be taken from any agent: the change is saved as it is.
@@ -190,6 +204,41 @@ export const RolesOnPhone: StoryObj<typeof meta> = {
       expect(sheet.queryByRole('radiogroup', { name: /^(Role|役割)$/ })).toBeNull(),
     );
   },
+};
+
+/**
+ * A project without an agent on the PC: one line of help, in the settings text style, points at
+ * Add agent in the footer, the one way to register the first agent.
+ */
+export const NoAgent: StoryObj<typeof meta> = {
+  args: { kind: 'dialog' },
+  beforeEach: () => serveList([]),
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    const dialog = within(await body.findByRole('dialog'));
+    const help = await dialog.findByText(/^(No agent yet\.|まだエージェントがいません。)/);
+    expect(getComputedStyle(help).fontSize).toBe('13px');
+    await userEvent.click(dialog.getByRole('button', { name: /^(Add agent|エージェントを追加)$/ }));
+    await userEvent.type(await dialog.findByLabelText(/^(Name|名前)$/), 'Builder');
+    const tool = dialog.getByRole('radiogroup', { name: /^(Tool|ツール)$/ });
+    await userEvent.click(within(tool).getByRole('radio', { name: 'Codex' }));
+    const role = dialog.getByRole('radiogroup', { name: /^(Role|役割)$/ });
+    await userEvent.click(
+      within(role).getByRole('radio', { name: /^(Planning and execution|計画と実行)$/ }),
+    );
+    await userEvent.click(dialog.getByRole('button', { name: /^(Save|保存)$/ }));
+    // The first agent is in the list, and the help for a project without an agent is gone.
+    expect(await dialog.findByText('Builder', { selector: 'strong' })).toBeInTheDocument();
+    expect(dialog.getByText(/^(Planning and execution|計画と実行)$/)).toBeInTheDocument();
+    expect(dialog.queryByText(/^(No agent yet\.|まだエージェントがいません。)/)).toBeNull();
+  },
+};
+
+/** The same project on a phone, in Japanese and dark. */
+export const NoAgentPhoneJapaneseDark: StoryObj<typeof meta> = {
+  args: { kind: 'sheet' },
+  globals: { width: 'phone-375', locale: 'ja', mode: 'dark' },
+  beforeEach: () => serveList([]),
 };
 
 /** The sheet on a phone in Japanese and dark; Add agent sits in the footer. */
