@@ -177,6 +177,7 @@ async fn start_run(
         let ask = Ask {
             agent: agent.as_deref(),
             note: note.as_deref(),
+            answers: None,
             recovery: None,
         };
         // A person started the run: what the board counted against it starts again.

@@ -21,6 +21,11 @@ pub(super) const RESUME_SAME: &str = "resume-same";
 pub(super) const RESUME_PREFIX: &str = "resume-";
 /// The choice that leaves the run stopped.
 pub(super) const STOP: &str = "stop";
+/// Whether the choice IDs of a question are those of the recovery question. The board forgets
+/// which question it raised once it is answered, so the question is also known by its choices.
+pub(in crate::server) fn is_recovery_choices(ids: &[&str]) -> bool {
+    ids.contains(&RESUME_SAME) && ids.contains(&STOP)
+}
 /// The most other agents the question offers, so it keeps within the choices a question may have.
 const MAX_OTHERS: usize = 7;
 

@@ -7,6 +7,7 @@
 
 mod accept;
 mod accept_guard;
+mod accept_history;
 mod ack;
 mod answer;
 mod answer_images;

@@ -29,6 +29,7 @@ use super::session::{CardRun, SessionChoice, choose_session};
 use super::workspace::card_workspace;
 
 mod fail;
+mod said;
 
 pub(crate) use fail::StartFail;
 use fail::refused;
@@ -41,6 +42,9 @@ pub(crate) struct Ask<'a> {
     /// A message for the agent: typed into the live session, or put before the first message of
     /// the next run.
     pub note: Option<&'a str>,
+    /// The answers a person gave to questions the run asked, written by `run_answers`: typed
+    /// into the live session, or put before the first message of the next run, as answers.
+    pub answers: Option<&'a str>,
     /// Set when the board itself starts the run again (see `recovery`): why, and how the earlier
     /// run stopped, which is told to the agent before the first message.
     pub recovery: Option<(&'a Recovery, &'a Stop<'a>)>,
@@ -145,6 +149,7 @@ pub(crate) fn start(
     };
     let provider: Provider = provider_for_tool(files.shared_dir(), Some(&tool))
         .ok_or_else(|| refused("The agent of the epic's cards has no tool this board can run."))?;
+    let said = ask.answers.or(ask.note);
     let remaining = facts.remaining();
     let Some(&first) = remaining.first() else {
         return Err(refused("No card of this epic is left to run."));
@@ -158,15 +163,11 @@ pub(crate) fn start(
     let owner = RunOwner::Epic(key);
     let run = store.board_run_state_of(project.as_str(), &owner)?;
     if run.state == "running"
-        && let (Some(text), Some(session)) = (ask.note, &run.session)
+        && let (Some(text), Some(session)) = (said, &run.session)
         && ask.agent.is_none()
         && state.runtime.live.is_live(session.work_id)
     {
-        let message = format!(
-            "The user sent a note for epic {}. Follow it as you go on.\n\n{}",
-            epic.as_str(),
-            text.trim()
-        );
+        let message = said::live_message(epic.as_str(), text, ask.answers.is_some());
         state
             .runtime
             .live
@@ -246,13 +247,12 @@ pub(crate) fn start(
         cards: &lines,
         progress: &progress,
         note: ask.note,
+        answers: ask.answers,
         codex: provider == Provider::Codex,
     };
     let build = |input: &super::session::BriefInput<'_>| brief(&plan, input);
     // A note goes into the log of the epic's run before this one, read before this one is made.
-    let earlier = ask
-        .note
-        .and_then(|_| log_notes::latest_work(state, project, &owner));
+    let earlier = said.and_then(|_| log_notes::latest_work(state, project, &owner));
     let title = format!("Epic {}: {}", epic.as_str(), facts.name);
     let rank = crate::system::runs::state::view::task(&files, project, first)?.position;
     enqueue_card_run(
@@ -273,7 +273,7 @@ pub(crate) fn start(
         },
         &choice,
     )?;
-    if let (Some(text), Some(earlier)) = (ask.note, earlier) {
+    if let (Some(text), Some(earlier)) = (said, earlier) {
         let way = if matches!(choice, SessionChoice::Resume(_)) {
             DeliveryWay::Resume
         } else {

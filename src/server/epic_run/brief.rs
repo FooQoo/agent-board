@@ -27,6 +27,8 @@ pub(crate) struct Plan<'a> {
     pub progress: &'a str,
     /// A message a person sent along with this start.
     pub note: Option<&'a str>,
+    /// The answers a person gave to questions the run asked.
+    pub answers: Option<&'a str>,
     /// A Codex session, which turns its subagents on when the message starts with their marker;
     /// whether it uses them is its own decision.
     pub codex: bool,
@@ -65,6 +67,12 @@ pub(crate) fn brief(plan: &Plan<'_>, input: &BriefInput<'_>) -> String {
         for (index, note) in notes.iter().enumerate() {
             text.push_str(&format!("### Note {}\n\n{}\n\n", index + 1, note.trim()));
         }
+    }
+    if let Some(answers) = plan.answers {
+        text.push_str(&format!(
+            "## Answers to your questions\n\nThe person answered questions you asked. Continue with these answers.\n\n{}\n\n",
+            answers.trim()
+        ));
     }
     text.push_str(&format!(
         "---\n\n## The plan\n\n\
@@ -225,6 +233,7 @@ mod tests {
             cards,
             progress: "## Where the run stands\n\nProgress as recorded.\n",
             note,
+            answers: None,
             codex,
         }
     }
@@ -388,5 +397,16 @@ mod tests {
         assert!(text.contains("1. #10 First\n2. #12 Last\n"));
         assert!(text.contains("## Where the run stands"));
         assert!(text.contains("message ask"));
+    }
+
+    #[test]
+    fn answers_have_their_own_heading() {
+        let cards = cards();
+        let mut with = plan(&cards, false, None);
+        with.answers = Some("### Q-4: Which?\n\nChoice: Card (`card`)");
+        let text = brief(&with, &input(true, Publish::Merge, &[]));
+        assert!(text.contains("## Answers to your questions"), "{text}");
+        assert!(text.contains("### Q-4: Which?"), "{text}");
+        assert!(!text.contains("## Notes from the user"), "{text}");
     }
 }
