@@ -40,6 +40,33 @@ describe('useNoteSender', () => {
     expect(onSent).toHaveBeenCalledWith(expect.objectContaining({ noteId: 'Q-3', liveWorkId: 12 }));
   });
 
+  it('pins the note to the id the server gave it before the list is read again', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => reply(201, { request: { id: 'Q-3' }, liveWorkId: 12 })),
+    );
+    let release = () => {};
+    const refresh = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          release = resolve;
+        }),
+    );
+    const { result } = renderHook(() => useNoteSender(P1, 7, { refresh }));
+    let done: Promise<void> = Promise.resolve();
+    act(() => {
+      done = result.current.send('hello');
+    });
+    expect(result.current.locals).toMatchObject([{ noteId: null, confirmed: null }]);
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+    expect(result.current.locals).toMatchObject([{ noteId: 'Q-3', confirmed: 'live' }]);
+    await act(async () => {
+      release();
+      await done;
+    });
+    expect(result.current.locals).toEqual([]);
+  });
+
   it('keeps a refused note with its reason and sends it again on retry', async () => {
     const fetchMock = vi
       .fn()

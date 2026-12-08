@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { NO_ITEMS, extendConversation } from './conversationModel';
-import { type Bubble, type ChatRow, joinNotes, stageOf } from './noteDelivery';
+import { type Bubble, type ChatRow, type LocalNote, joinNotes, stageOf } from './noteDelivery';
 import type { LogEvent } from './runLogModel';
 import type { TaskNote } from './taskNotes';
 
@@ -35,6 +35,17 @@ const note = (
   images: [],
   ...extra,
 });
+const local = (localId: string, body: string, extra: Partial<LocalNote> = {}): LocalNote => ({
+  localId,
+  text: body,
+  sentAt: T0,
+  failure: null,
+  noteId: null,
+  confirmed: null,
+  images: [],
+  ...extra,
+});
+const picture = (name: string) => ({ name, url: `blob:${name}` });
 const items = (events: LogEvent[]) => extendConversation(NO_ITEMS, events).items;
 const bubbles = (rows: ChatRow[]) => rows.filter((r): r is Bubble => r.type === 'bubble');
 
@@ -93,7 +104,7 @@ describe('joinNotes', () => {
     const rows = joinNotes(
       items([text(0, 0), text(1, 3)]),
       [note('Q-4', 'wait', 40)],
-      [{ localId: 'a', text: 'now', failure: null, noteId: null, images: [] }],
+      [local('a', 'now', { failure: null, noteId: null })],
       T0,
     );
     expect(rows.map((r) => (r.type === 'bubble' ? r.stage : r.type))).toEqual([
@@ -126,8 +137,8 @@ describe('joinNotes', () => {
       items([]),
       [note('Q-9', 'stored', 1)],
       [
-        { localId: 'a', text: 'bad', failure: 'The card is Done.', noteId: null, images: [] },
-        { localId: 'b', text: 'stored', failure: 'No session.', noteId: 'Q-9', images: [] },
+        local('a', 'bad', { failure: 'The card is Done.', noteId: null }),
+        local('b', 'stored', { failure: 'No session.', noteId: 'Q-9' }),
       ],
       T0,
     );
@@ -135,5 +146,87 @@ describe('joinNotes', () => {
       ['failed', 'The card is Done.'],
       ['queued', 'No session.'],
     ]);
+  });
+});
+
+describe('joinNotes with a note this browser sends', () => {
+  const sent = local('a', 'go', { images: [picture('a.png')] });
+  const answered = { ...sent, noteId: 'Q-20', confirmed: 'live' as const };
+  const event = noteEvent(1, 2, 'go', 'Q-20');
+  const listed = note('Q-20', 'go', 1, {
+    state: 'delivered',
+    way: 'live',
+    images: [picture('stored.png')],
+  });
+  const shape = (rows: ChatRow[]) => bubbles(rows).map((b) => [b.stage, b.images.length]);
+
+  it('shows one bubble that leaves "sending" for good, whatever news arrives first', () => {
+    // The log, then the answer, then the list.
+    const logFirst = [
+      joinNotes(items([text(0, 0)]), [], [sent], T0),
+      joinNotes(items([text(0, 0), event]), [], [sent], T0),
+      joinNotes(items([text(0, 0), event]), [], [answered], T0),
+      joinNotes(items([text(0, 0), event]), [listed], [answered], T0),
+      joinNotes(items([text(0, 0), event]), [listed], [], T0),
+    ];
+    expect(logFirst.map(shape)).toEqual([
+      [['sending', 1]],
+      [['live', 1]],
+      [['live', 1]],
+      [['live', 1]],
+      [['live', 1]],
+    ]);
+    // The answer, then the list, then the log.
+    const answerFirst = [
+      joinNotes(items([text(0, 0)]), [], [answered], T0),
+      joinNotes(items([text(0, 0)]), [listed], [answered], T0),
+      joinNotes(items([text(0, 0), event]), [listed], [answered], T0),
+    ];
+    expect(answerFirst.map(shape)).toEqual([[['live', 1]], [['live', 1]], [['live', 1]]]);
+    // The list, read again by a change on the board, before the answer.
+    const pending = note('Q-20', 'go', 1);
+    expect(shape(joinNotes(items([text(0, 0)]), [pending], [sent], T0))).toEqual([['queued', 1]]);
+  });
+
+  it('keeps two notes with the same text apart, each with its own stage and pictures', () => {
+    const first = local('a', 'same', { images: [picture('1.png')] });
+    const second = local('b', 'same', { images: [picture('2.png'), picture('3.png')] });
+    // Both are still being sent: the log takes them in the order they were sent.
+    const before = joinNotes(
+      items([noteEvent(0, 1, 'same', 'Q-1'), noteEvent(1, 2, 'same', 'Q-2')]),
+      [],
+      [first, second],
+      T0,
+    );
+    expect(shape(before)).toEqual([
+      ['live', 1],
+      ['live', 2],
+    ]);
+    // Once answered, each id names its own note, even when only the second has reached the log.
+    const after = joinNotes(
+      items([noteEvent(1, 2, 'same', 'Q-2')]),
+      [],
+      [
+        { ...first, noteId: 'Q-1', confirmed: 'queued' },
+        { ...second, noteId: 'Q-2', confirmed: 'live' },
+      ],
+      T0,
+    );
+    expect(bubbles(after).map((b) => [b.stage, b.images.map((i) => i.name)])).toEqual([
+      ['live', ['2.png', '3.png']],
+      ['queued', ['1.png']],
+    ]);
+  });
+
+  it('does not take an earlier note with the same text for one being sent', () => {
+    const old = noteEvent(0, 1, 'ok', 'Q-1');
+    const rows = joinNotes(items([old]), [], [local('a', 'ok', { sentAt: T0 + 3_600_000 })], T0);
+    expect(bubbles(rows).map((b) => b.stage)).toEqual(['live', 'sending']);
+  });
+
+  it('shows a note sent again once, in place of the stored one being taken back', () => {
+    const retrying = local('a', 'stored', { noteId: 'Q-9' });
+    const rows = joinNotes(items([]), [note('Q-9', 'stored', 1)], [retrying], T0);
+    expect(bubbles(rows).map((b) => [b.stage, b.localId])).toEqual([['sending', 'a']]);
   });
 });
