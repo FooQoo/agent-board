@@ -219,7 +219,9 @@ jobs:
           ls -l "$dest"
           test -f "$dest/agboard.exe" && test -f "$dest/LICENSE" && test -f "$dest/THIRD_PARTY_NOTICES.txt"
           test "$(ls -A "$dest" | wc -l)" = 3
-          "$dest/agboard.exe" --version | tee /dev/stderr | grep -F "$VERSION"
+          reported=$("$dest/agboard.exe" --version)
+          echo "--version: ${reported}"
+          echo "${reported}" | grep -F "$VERSION"
           node scripts/ci/board-smoke.mjs "$dest/agboard.exe"
 
   candidates:
