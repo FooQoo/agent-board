@@ -14,8 +14,35 @@
               "interaction": true
             },
             {
+              "id": "pages-monitor-components-monitordetaildrawer--plan-fourth-row",
+              "states": ["planned version in the fourth row", "version set", "390px"],
+              "interaction": true
+            },
+            {
+              "id": "pages-monitor-components-monitordetaildrawer--plan-fourth-row-unplanned",
+              "states": ["planned version in the fourth row", "Unplanned", "390px"],
+              "interaction": true
+            },
+            {
+              "id": "pages-monitor-components-monitordetaildrawer--plan-fourth-row-narrow-long-title",
+              "states": ["planned version in the fourth row", "wrapping title", "320px"],
+              "interaction": true
+            },
+            {
+              "id": "pages-monitor-components-monitordetaildrawer--plan-fourth-row-narrow-long-title-japanese-dark",
+              "states": [
+                "planned version in the fourth row",
+                "Unplanned",
+                "wrapping title",
+                "320px",
+                "Japanese",
+                "dark"
+              ],
+              "interaction": true
+            },
+            {
               "id": "pages-monitor-components-monitordetaildrawer--planned-version-tag",
-              "states": ["planned-version tag in the meta row", "sheet of versions"],
+              "states": ["planned-version tag in the fourth row", "sheet of versions"],
               "interaction": true
             },
             {

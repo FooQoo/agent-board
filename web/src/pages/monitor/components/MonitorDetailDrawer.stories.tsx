@@ -291,9 +291,7 @@ function expectPlanFourthRow(phoneWidth: number, shown: string) {
     if (window.innerWidth > phoneWidth) heading.style.maxWidth = `${phoneWidth - 32}px`;
     const plan = sheet.querySelector('.monitor-detail-drawer__plan') as HTMLElement;
     await waitFor(() => expect(plan.querySelector('.ver-tag-pick')).not.toBeNull());
-    await expect(plan.querySelector('.ver-tag-pick')).toHaveAccessibleName(
-      `Planned version: ${shown}`,
-    );
+    await expect(plan.querySelector('.ver-tag-pick')).toHaveAccessibleName(shown);
     const meta = sheet.querySelector('.monitor-detail-drawer__meta') as HTMLElement;
     await expect(meta.querySelector('.ver-tag-pick')).toBeNull();
     const rows = [...heading.children];
@@ -321,25 +319,25 @@ function expectPlanFourthRow(phoneWidth: number, shown: string) {
 export const PlanFourthRow: Story = {
   args: { plan: true, agent: true },
   globals: { width: 'phone-390' },
-  play: expectPlanFourthRow(390, 'v1.8.0'),
+  play: expectPlanFourthRow(390, 'Planned version: v1.8.0'),
 };
 
 export const PlanFourthRowUnplanned: Story = {
   args: { plan: true, unplanned: true, agent: true },
   globals: { width: 'phone-390' },
-  play: expectPlanFourthRow(390, 'Unplanned'),
+  play: expectPlanFourthRow(390, 'Planned version: Unplanned'),
 };
 
 export const PlanFourthRowNarrowLongTitleJapaneseDark: Story = {
   args: { plan: true, unplanned: true, agent: true, longTitle: true },
   globals: { width: 'phone-320', locale: 'ja', mode: 'dark' },
-  play: expectPlanFourthRow(320, '未定'),
+  play: expectPlanFourthRow(320, '予定バージョン: 未定'),
 };
 
 export const PlanFourthRowNarrowLongTitle: Story = {
   args: { plan: true, agent: true, longTitle: true },
   globals: { width: 'phone-320' },
-  play: expectPlanFourthRow(320, 'v1.8.0'),
+  play: expectPlanFourthRow(320, 'Planned version: v1.8.0'),
 };
 
 /**
