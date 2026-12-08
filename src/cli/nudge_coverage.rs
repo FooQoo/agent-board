@@ -134,6 +134,7 @@ pub const COMMANDS: &[(&str, Cover)] = &[
     ("snapshot", READ_ONLY),
     ("spec check", READ_ONLY),
     ("spec read", READ_ONLY),
+    ("spec save", OWN_CHAT),
     ("spec scope", READ_ONLY),
     ("state", Rules(&["stale-running"])),
     ("agent ls", READ_ONLY),

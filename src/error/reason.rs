@@ -268,6 +268,10 @@ impl CliError {
             CliError::SpecLinesOutOfRange { .. } => "Give lines inside the file, as FILE:START-END with 1 <= START <= END <= the number of lines, or leave the range out to read the whole file.".to_string(),
             CliError::SpecReadTooLarge { .. } => "Narrow the targets: name fewer files or folders, or give line ranges with FILE:START-END. One read is at most 100 files and 1 MiB.".to_string(),
             CliError::SpecDraftInvalid { reason } => reason.clone(),
+            CliError::SpecDraftUnchecked { .. } => "Only a draft that passes spec check is saved. Fix it until spec check prints Result: OK, then save again. Nothing was written.".to_string(),
+            CliError::SpecSaveConflict { detail, .. } => format!(
+                "{detail} Nothing was written. Run spec scope again, review the draft against the spec file as it is now, and save with its new destination revision."
+            ),
         }
     }
 }

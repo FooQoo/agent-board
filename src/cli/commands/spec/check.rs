@@ -37,7 +37,7 @@ fn invalid(reason: String) -> CliError {
 }
 
 /// The draft's label and its text, from a file or from standard input (`-`).
-fn read_draft(source: &str) -> Result<(String, String), CliError> {
+pub(super) fn read_draft(source: &str) -> Result<(String, String), CliError> {
     let (label, reader): (String, Box<dyn Read>) = if source == "-" {
         ("stdin".into(), Box::new(std::io::stdin()))
     } else {

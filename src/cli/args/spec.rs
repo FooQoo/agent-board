@@ -27,6 +27,11 @@ pub enum SpecCommand {
         after_help = "Checks a Markdown draft (a path, or - for standard input; up to 2 MiB). Each list item and paragraph needs one status tag ([confirmed], [unverified], [conflict], [test-read], [test-passed], [test-failed], or the Japanese 確認済み, 未確認, 矛盾, テスト未実行, テスト成功, テスト失敗), and every tag except [unverified] needs a reference in an inline code span: PATH:START-END, PATH:LINE, optionally followed by #SYMBOL. Each reference must point at an included file of the commit, inside its lines, and the symbol must occur in them. The commit is --commit, or source_commit in the draft's front matter. The result is a report and exit status 0 either way. Only the draft and the commit are read; nothing is written.\n\nExamples:\n  agboard --project demo spec check draft.md\n  agboard --project demo spec check draft.md --commit v1.2.0 --json\n  cat draft.md | agboard --project demo spec check -"
     )]
     Check(SpecCheckArgs),
+    /// Save a reviewed current-spec draft as the feature's SPEC.md in the project's Docs
+    #[command(
+        after_help = "Saves a draft that the user reviewed and asked to save. The draft must be a feature spec of --feature (front matter kind: feature and the same id) and pass spec check with no problem; otherwise nothing is written. The destination is the feature's spec file, as spec scope shows it: the catalog feature's SPEC.md, which is replaced, or a new SPEC.md. --base says what the file must still be: new when spec scope reported no destination revision, else that revision. When the file was changed, created, or removed since then, the save fails with spec_save_conflict and writes nothing. The file is written to a hidden temporary file first and moved into place in one step, so the Docs never list a partial file.\n\nExamples:\n  agboard --project demo spec save draft.md --feature AUTH_LOGIN --base 3f5a...e1\n  agboard --project demo spec save draft.md --feature BILLING --base new --json"
+    )]
+    Save(SpecSaveArgs),
 }
 
 #[derive(Args, Debug)]
@@ -66,6 +71,25 @@ pub struct SpecCheckArgs {
     /// The draft: a path to a Markdown file, or - for standard input
     #[arg(value_name = "DRAFT")]
     pub draft: String,
+    /// The commit, tag, or branch to check against (default: source_commit of the draft)
+    #[arg(long, value_name = "REV")]
+    pub commit: Option<String>,
+    /// The bound folder whose repository to read (default: the first bound folder that exists)
+    #[arg(long, value_name = "PATH")]
+    pub folder: Option<PathBuf>,
+}
+
+#[derive(Args, Debug)]
+pub struct SpecSaveArgs {
+    /// The reviewed draft: a path to a Markdown file
+    #[arg(value_name = "DRAFT")]
+    pub draft: String,
+    /// The feature the draft is the spec of
+    #[arg(long, value_name = "ID")]
+    pub feature: String,
+    /// new, or the destination revision that spec scope --json reported when the review started
+    #[arg(long, value_name = "REVISION")]
+    pub base: String,
     /// The commit, tag, or branch to check against (default: source_commit of the draft)
     #[arg(long, value_name = "REV")]
     pub commit: Option<String>,

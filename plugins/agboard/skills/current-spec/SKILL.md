@@ -1,6 +1,6 @@
 ---
 name: current-spec
-description: Write the current spec of one feature of the repository from its code and tests at one commit, with every statement pointing to the lines it rests on and saying whether it was confirmed, as a draft for the user to review. Use when the user asks for the current or as-built spec of a feature, or to reverse-engineer a spec from the code, for example "write the current spec of PROJECT_DOCS", "PROJECT_DOCS の現行仕様を起こして". In Claude Code this is /current-spec; in Codex it is $current-spec.
+description: Write the current spec of one feature of the repository from its code and tests at one commit, with every statement pointing to the lines it rests on and saying whether it was confirmed, as a draft for the user to review and, when they say so, save as the feature's SPEC.md in the Docs. Use when the user asks for the current or as-built spec of a feature, or to reverse-engineer a spec from the code, for example "write the current spec of PROJECT_DOCS", "PROJECT_DOCS の現行仕様を起こして". In Claude Code this is /current-spec; in Codex it is $current-spec.
 compatibility: Requires the agboard CLI on PATH, a project folder inside a git repository, and a Claude Code or Codex chat the user opened themselves.
 allowed-tools: Bash(agboard *)
 ---

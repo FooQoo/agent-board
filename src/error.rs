@@ -451,6 +451,17 @@ pub enum CliError {
     SpecDraftInvalid {
         reason: String,
     },
+    /// `spec save` refused a draft that `spec check` finds problems in.
+    SpecDraftUnchecked {
+        draft: String,
+        problems: usize,
+    },
+    /// `spec save` found the spec file changed, created, or removed since the review started,
+    /// or its folder is not a plain folder of the Docs.
+    SpecSaveConflict {
+        path: String,
+        detail: String,
+    },
     /// The server's run store refused the request as malformed; `reason` says why.
     RequestInvalid {
         reason: String,

@@ -219,6 +219,12 @@ impl CliError {
                 format!("too much to read at once: {detail}.")
             }
             CliError::SpecDraftInvalid { .. } => "the draft cannot be checked.".to_string(),
+            CliError::SpecDraftUnchecked { draft, problems } => {
+                format!("the draft {draft} has {problems} problem(s) in spec check.")
+            }
+            CliError::SpecSaveConflict { path, .. } => {
+                format!("{path} was not saved.")
+            }
         }
     }
 }

@@ -24,7 +24,7 @@ Use the browser to review and edit work, and `agboard` for agent updates and pro
 | Deliver a result to the requester | `result add`, `result return`, `result ls` |
 | Group and order tasks | `epic`, `progress` |
 | Manage projects and folders | `project`, `workspace` |
-| See what a current spec would cover before any code is read, read files at the commit, and check a draft's evidence | `spec scope`, `spec read`, `spec check` |
+| See what a current spec would cover before any code is read, read files at the commit, check a draft's evidence, and save the reviewed spec | `spec scope`, `spec read`, `spec check`, `spec save` |
 | Open the board in the browser | `open` |
 | Get the phone address and passcode, or see the remote access settings | `show remote` |
 | Save the remote access settings (ngrok or Tailscale, domain, token) | `setup remote` |
@@ -415,7 +415,7 @@ agboard --project "My project" spec scope --feature AUTH_LOGIN --commit v1.2.0 -
 
 A Feature Catalog is a Markdown or MDX file anywhere in the project's [Docs](../watch/docs) whose front matter says `kind: feature_catalog`. When several exist, the one with the shortest path wins, and equal depths go by path. Its features are the sibling folders of the catalog that hold a `SPEC.md` with `kind: feature` and the fields `id`, `title`, `summary`, and `code_refs` (repository-relative paths).
 
-- **Catalog feature** (`--feature` names a catalog ID): the entries are the `--entry` values when given, and the feature's `code_refs` otherwise. The destination is the feature's existing `SPEC.md`, which a later step overwrites after you review the scope. An entry that is missing at the commit is a warning; when none is left, the command fails with `spec_entry_not_found`.
+- **Catalog feature** (`--feature` names a catalog ID): the entries are the `--entry` values when given, and the feature's `code_refs` otherwise. The destination is the feature's existing `SPEC.md`, which [`spec save`](#spec-save) replaces after you review the draft and tell the agent to save it. An entry that is missing at the commit is a warning; when none is left, the command fails with `spec_entry_not_found`.
 - **Manual feature** (any other ID, or no catalog): the ID must be upper-case letters, digits, and underscores, starting with a letter, and at least one `--entry` is required. Every entry must exist, or the command fails. The destination is `<catalog folder>/ID/SPEC.md` when a catalog exists, and `features/ID/SPEC.md` in the Docs otherwise. The output says whether that file exists.
 
 ### What is in the scope
@@ -436,7 +436,7 @@ Every tracked file at the commit is either included or excluded with one reason,
 
 The folder rules look at the folders of a path, not at the file name. An entry that holds only excluded files counts as missing, and the warning or error names the reasons.
 
-The text output shows the project, the feature (ID, title, and whether it came from the catalog or was named by hand), the catalog path, the entries and warnings, the repository root, the commit, the uncommitted-change note, the destination (and whether it will be overwritten), the number of included files, and the number of excluded files for each reason with a few example paths. With `--json`, the output also lists every included file (`path`, `size`) and every excluded file (`path`, `reason`).
+The text output shows the project, the feature (ID, title, and whether it came from the catalog or was named by hand), the catalog path, the entries and warnings, the repository root, the commit, the uncommitted-change note, the destination (and whether it will be overwritten), the number of included files, and the number of excluded files for each reason with a few example paths. With `--json`, the output also lists every included file (`path`, `size`) and every excluded file (`path`, `reason`), and `destination` has `path`, `exists`, and `revision`: the version of the spec file now (`sha256:` and the hash of its bytes, as the Docs report it), or null when it does not exist. Pass it to `spec save --base`.
 
 Failures use these codes: `spec_feature_invalid`, `spec_entry_required`, `spec_entry_not_found`, `spec_commit_not_found`, `spec_not_a_repository`, `spec_folder_not_bound`, `spec_git_failed`, and `project_has_no_folder`. See [Errors](../../dev/reference/errors).
 
@@ -513,6 +513,36 @@ The command exits 0 whether or not it found problems; `ok` says which. The text 
 With `--json`, the output has `ok`, `draft` (the path, or `stdin`), `commit` (`sha`, `shortSha`), `note` when present, `counts` (`statements`, `confirmed`, `unverified`, `conflict`, `testRead`, `testPassed`, `testFailed`, `references`, `brokenReferences`), `statements` (each with `line`, `status`, `text`, and `references` with `text`, `path`, `start`, `end`, `symbol`, and `problem`), and `problems` (`line`, `kind`, `detail`). Lines count from the first line of the draft file, front matter included. `status` is null for an item with no tag or several, and the counts by tag include only items with exactly one tag.
 
 Failures use these codes: `spec_draft_invalid`, `spec_commit_not_found`, `spec_not_a_repository`, `spec_folder_not_bound`, and `spec_git_failed`. See [Errors](../../dev/reference/errors).
+
+## Save the reviewed current spec {#spec-save}
+
+`spec save` puts a reviewed draft in the project's [Docs](../watch/docs) as the feature's `SPEC.md`. It is the only `spec` command that writes, and the [`current-spec` skill](../delegate/agents#current-spec) runs it only after you tell the agent to save. A draft that is never saved leaves the Docs as they are.
+
+```sh
+agboard --project "My project" spec save draft.md --feature AUTH_LOGIN --base sha256:3f5a...e1
+agboard --project "My project" spec save draft.md --feature BILLING --base new --json
+```
+
+| Option | Meaning |
+| --- | --- |
+| `DRAFT` | The path of the reviewed Markdown draft, or `-` for standard input, read as `spec check` reads it. |
+| `--feature ID` | The feature the draft is the spec of. The draft's front matter must say `kind: feature` and this `id`, so the Feature Catalog keeps listing it; otherwise the command fails with `spec_draft_invalid`. |
+| `--base REVISION` | What the spec file must still be: `new` when `spec scope` reported no destination revision, else that `destination.revision`. |
+| `--commit REV`, `--folder PATH` | As in `spec check`. |
+
+The command works in this order, and stops at the first failure with nothing written:
+
+1. It checks the draft as `spec check` does. A draft with any problem fails with `spec_draft_unchecked`: fix it until `spec check` prints `Result: OK`.
+2. It finds the destination as `spec scope` does: the catalog feature's `SPEC.md`, or `<catalog folder>/ID/SPEC.md`, or `features/ID/SPEC.md`.
+3. It compares the spec file with `--base`. When the file was edited, created, or removed since the review started, the command fails with `spec_save_conflict`, and the file stays as it is. Run `spec scope` again, review against the file as it is now, and save with the new revision.
+4. It makes the missing folders on the way. A folder on the way that is a link or a file fails with `spec_save_conflict`.
+5. It writes the draft to a hidden temporary file in the same folder and moves it into place in one step: a new file by a hard link, which fails when a file appeared meanwhile, and an existing one by a rename. The Docs hide names that start with a dot, so they show the old file or the new one, never a partial one. A failed write removes the temporary file.
+
+The project's write lock keeps saves apart: of two saves from the same review, the first one replaces the file and the second fails with `spec_save_conflict`. The draft is saved byte for byte, with its status tags and references, so a later review can check it against the code again. The existing spec is replaced, not kept beside it.
+
+The text output says `Created` or `Replaced`, the path in the Docs, the commit, the counts of statements by tag, and the saved revision. With `--json`, the output has `feature`, `path`, `replaced`, `revision`, `commit` (`sha`, `shortSha`), and `counts` as in `spec check`.
+
+Failures use these codes: `spec_draft_unchecked`, `spec_save_conflict`, `spec_draft_invalid`, `spec_feature_invalid`, `invalid_value` for a malformed `--base`, `spec_commit_not_found`, `spec_not_a_repository`, `spec_folder_not_bound`, and `spec_git_failed`. See [Errors](../../dev/reference/errors).
 
 ## Projects
 

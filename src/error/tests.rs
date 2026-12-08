@@ -236,6 +236,14 @@ pub(super) fn all_errors() -> Vec<CliError> {
         CliError::SpecDraftInvalid {
             reason: "Give --commit or source_commit.".into(),
         },
+        CliError::SpecDraftUnchecked {
+            draft: "draft.md".into(),
+            problems: 2,
+        },
+        CliError::SpecSaveConflict {
+            path: "features/AUTH/SPEC.md".into(),
+            detail: "The spec file was changed after the review started.".into(),
+        },
     ]
 }
 
