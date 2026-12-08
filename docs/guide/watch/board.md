@@ -186,7 +186,7 @@ When you send a selection, the epic moves as a unit: the other Backlog cards of 
 
 Moving one card on its own moves only that card: a drag of a card you have not selected, the swipe on the phone, and **Send to Todo** in the details. `agboard mv <id> todo` works the same way.
 
-In the selection mode, the epic's merged cell is the only control of its cards. It is at least 44 pixels wide and high, so it is easy to press. Choose it to pick the whole epic, and choose it again to clear it; on the phone, tapping one of the epic's cards does the same. A line at the top of the lane says how many cards will move, such as `4 cards will move (epic HOTL)`, and the send button shows the same number.
+In the selection mode, the epic's merged cell is the only control of its cards. It is at least 44 pixels wide and high, so it is easy to press. When an epic is taller than the screen, its check stays in the part of the cell you can see, below the line at the top of the lane and above the drawer on the phone. Choose it to pick the whole epic, and choose it again to clear it; on the phone, tapping one of the epic's cards does the same. A line at the top of the lane says how many cards will move, such as `4 cards will move (epic HOTL)`, and the send button shows the same number.
 
 All the cards move in one step: the lanes update once, not card by card. Each card that came along gets one history entry, `It moved to Todo as part of the epic's series.` A notice then names what moved: `Epic HOTL: 4 cards moved to Todo`. When two epics moved, both are named; with three or more, the first is named and the rest are counted, such as `10 cards moved to Todo (HOTL 4 cards, and 3 more epics)`.
 

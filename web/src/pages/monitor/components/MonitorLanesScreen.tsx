@@ -22,7 +22,7 @@ import './monitor-lanes.css';
 export interface MonitorLanesScreenProps
   extends Pick<
     MonitorLanesProps,
-    'previewRevealed' | 'previewBulkDrag' | 'previewPull' | 'onRefresh' | 'refreshing'
+    'previewRevealed' | 'previewBulkDrag' | 'previewPull' | 'onRefresh' | 'refreshing' | 'onSend'
   > {
   lanes: LaneItems;
   projectName: string;
@@ -75,6 +75,7 @@ export function MonitorLanesScreen({
   previewPull,
   onRefresh,
   refreshing,
+  onSend,
 }: MonitorLanesScreenProps) {
   const lanesId = useId();
   const tabsRef = useRef<HTMLDivElement>(null);
@@ -138,6 +139,7 @@ export function MonitorLanesScreen({
           previewPull={previewPull}
           onRefresh={onRefresh}
           refreshing={refreshing}
+          onSend={onSend}
         />
         <PhoneNav
           settings={sheetSettingsSlot}

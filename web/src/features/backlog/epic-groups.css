@@ -20,6 +20,8 @@
 }
 
 .epic-groups {
+  /* Clears the sticky summary above the table: its one line, its padding and margin, and some air. */
+  --epic-summary-room: 48px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -88,6 +90,15 @@
   line-height: 1;
   color: var(--r-on-accent);
   background: var(--r-surface);
+  /*
+   * The check sits in the middle of its cell, but an epic with many cards is taller than the lane: the
+   * middle can fall under the phone's selection drawer, which stands over the lane's foot, or under
+   * the summary at its top. The check stays inside the part of the cell on screen: below the summary,
+   * and above the drawer (the drawer's height less the phone bar that it covers, both 0px elsewhere).
+   */
+  position: sticky;
+  top: var(--epic-summary-room);
+  bottom: calc(var(--backlog-sheet-height, 0px) - var(--phone-nav-height, 0px) + 8px);
 }
 
 .epic-group__cell[data-state="all"] .epic-group__mark,
