@@ -201,6 +201,9 @@ export class Mailbox {
 export const pidFile = (name) => path.join(stateDir(), 'pids', name);
 
 // Ends by itself after five minutes, so a test that fails halfway leaves nothing running for long.
+// On Windows Node ends a child that is not detached when its parent exits, which would do the stop's work for it. A
+// detached child stays in the job of whoever started the agent. On unix it would leave the process group, so it is not.
+const DETACHED = process.platform === 'win32';
 const IDLE = 'setInterval(() => {}, 1000); setTimeout(() => process.exit(0), 300000)';
 
 /**
@@ -211,13 +214,13 @@ const IDLE = 'setInterval(() => {}, 1000); setTimeout(() => process.exit(0), 300
 export async function spawnTree(name) {
   const dir = path.dirname(pidFile(name));
   fs.mkdirSync(dir, { recursive: true });
-  const idle = spawn(process.execPath, ['-e', IDLE], { stdio: 'ignore' });
+  const idle = spawn(process.execPath, ['-e', IDLE], { stdio: 'ignore', detached: DETACHED });
   idle.unref();
   fs.writeFileSync(pidFile(`${name}-child`), String(idle.pid));
   const parent = [
     "const { spawn } = require('node:child_process');",
     "const fs = require('node:fs');",
-    `const orphan = spawn(process.execPath, ['-e', ${JSON.stringify(IDLE)}], { stdio: 'ignore' });`,
+    `const orphan = spawn(process.execPath, ['-e', ${JSON.stringify(IDLE)}], { stdio: 'ignore', detached: ${DETACHED} });`,
     `fs.writeFileSync(${JSON.stringify(pidFile(`${name}-orphan`))}, String(orphan.pid));`,
     'orphan.unref();',
   ].join('\n');
