@@ -1,4 +1,4 @@
-//! `agboard spec scope`: what a current-spec job would cover. Each test runs the real binary
+//! `agboard spec scope`: what a reverse-spec job would cover. Each test runs the real binary
 //! against a temporary data area and a small git repository made in a temporary folder.
 
 mod common;

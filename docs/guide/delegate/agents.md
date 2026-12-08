@@ -365,15 +365,15 @@ Claude Code and Codex differ only in how they show it:
 | A question to you | A choice question in the chat | The choices written in its reply; answer in your next message |
 | While it waits for your approval | The command runs in the foreground; press Esc to stop waiting | The command runs in the foreground; interrupt it to stop waiting |
 
-### Write the current spec of a feature from its code {#current-spec}
+### Write the current spec of a feature from its code {#reverse-spec}
 
 ::: info Public preview
-This feature is in public preview. Its behavior and specifications may change. See [Feature stages](../feature-stages#current-spec) for its current limitations.
+This feature is in public preview. Its behavior and specifications may change. See [Feature stages](../feature-stages#reverse-spec) for its current limitations.
 :::
 
 When a feature has no spec, or you want to compare its spec with what the code does now, ask a chat you opened yourself to write the current spec from the code and tests. The chat reads one commit of the repository and writes a draft for you to review. Every statement in the draft points to the lines it rests on and says whether it was confirmed. When you are satisfied, tell the chat to save it, and it becomes the feature's `SPEC.md` in the Docs.
 
-1. Ask in your own words, for example "write the current spec of PROJECT_DOCS" or "PROJECT_DOCS の現行仕様を起こして". The agent picks the `current-spec` skill. If it does not, call it by name: `/current-spec` in Claude Code, `$current-spec` in Codex.
+1. Ask in your own words, for example "write the current spec of PROJECT_DOCS" or "PROJECT_DOCS の現行仕様を起こして". The agent picks the `reverse-spec` skill. If it does not, call it by name: `/reverse-spec` in Claude Code, `$reverse-spec` in Codex.
 2. The agent shows the scope first, with [`spec scope`](../reference/cli#spec-scope): the feature from the Feature Catalog (or the name and entry you give), the commit it reads, how many files it leaves out and why, and the spec file that a later save would overwrite. Uncommitted changes are not read. Name a version or a commit to read another one.
 3. It reads the code and the tests of that commit with [`spec read`](../reference/cli#spec-read), which refuses files the scope leaves out, such as secrets, dependencies, and generated files. It traces the feature from where you meet it (a screen, a command, an API) through the processing to what you see, including the errors.
 4. It writes the draft under your system's temporary folder, in the board's language, with the headings of the existing spec, and checks it with [`spec check`](../reference/cli#spec-check).

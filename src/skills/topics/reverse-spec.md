@@ -1,6 +1,6 @@
 # Write the current spec of a feature from its code and tests
 
-The user asks, in a chat they opened, for the current spec of one feature of a repository: "write the current spec of PROJECT_DOCS", "PROJECT_DOCS の現行仕様を起こして", `/current-spec`, `$current-spec`. You read the feature's code and tests at one commit, trace what it does, and write a draft spec in which every statement points to the code or test it rests on and says whether it was confirmed. The draft is review material: you show it to the user, change it as they ask, and save it in the project's Docs as the feature's `SPEC.md` only when they tell you to.
+The user asks, in a chat they opened, for the current spec of one feature of a repository: "write the current spec of PROJECT_DOCS", "PROJECT_DOCS の現行仕様を起こして", `/reverse-spec`, `$reverse-spec`. You read the feature's code and tests at one commit, trace what it does, and write a draft spec in which every statement points to the code or test it rests on and says whether it was confirmed. The draft is review material: you show it to the user, change it as they ask, and save it in the project's Docs as the feature's `SPEC.md` only when they tell you to.
 
 This skill and the `agboard spec` commands are in public preview: the procedure, the commands, and their output may change in a later version.
 
@@ -49,7 +49,7 @@ Do not run tests on your own. If the user asks you to run some in this chat, run
 
 ## 6. Write the draft
 
-Write the draft to a new file in the system's temporary folder, outside the repository and the Docs: `$TMPDIR/agboard-current-spec/<ID>-<short sha>.md`.
+Write the draft to a new file in the system's temporary folder, outside the repository and the Docs: `$TMPDIR/agboard-reverse-spec/<ID>-<short sha>.md`.
 
 Front matter: the fields of the existing spec (`id`, `kind: feature`, `title`, `status`, `summary`, `updated_at`, `code_refs`, and the rest), plus `source_commit: <full sha>`. Body: the headings of the existing spec, in the same order, plus two sections before the related information:
 
@@ -72,7 +72,7 @@ A reference is inline code holding a repository-relative path and a line range, 
 ## 7. Check the draft
 
 ```sh
-agboard --project "<name>" spec check "$TMPDIR/agboard-current-spec/<ID>-<short sha>.md"
+agboard --project "<name>" spec check "$TMPDIR/agboard-reverse-spec/<ID>-<short sha>.md"
 ```
 
 `spec check` verifies every reference against the commit (the file is in the scope, the lines exist, the symbol is in them) and every item's tag. Fix the draft and check again until it prints `Result: OK`. A reference you cannot fix means the statement is not confirmed: change its tag to `[unverified]`, never drop the check.
@@ -96,7 +96,7 @@ Then wait for the user's review. The user reads each statement with its referenc
 Save when the user says so in this chat ("save it", "保存して"). A request to change the draft, a silence, or an approval of one part is not an instruction to save; if the chat ends before the user says so, nothing is saved. Before saving, say once in a line which file it writes and that it replaces the existing spec when `destination.exists` was true.
 
 ```sh
-agboard --project "<name>" spec save "$TMPDIR/agboard-current-spec/<ID>-<short sha>.md" --feature <ID> --base <destination.revision, or new>
+agboard --project "<name>" spec save "$TMPDIR/agboard-reverse-spec/<ID>-<short sha>.md" --feature <ID> --base <destination.revision, or new>
 ```
 
 `spec save` checks the draft again and refuses it (`spec_draft_unchecked`) unless `spec check` passes, and refuses a draft whose front matter is not `kind: feature` with this `id`. It writes the whole file in one step, so the Docs never show a partial file. When the spec file was edited, created, or removed after the review started, it fails with `spec_save_conflict` and writes nothing: tell the user, run `spec scope` again, show what changed in the spec file, and save with the new `destination.revision` only when they tell you to again.
@@ -122,7 +122,7 @@ Show the user the comparison in a few lines first: the two commits, the counts, 
 
 Then write the draft of the update and review it:
 
-1. Run `spec diff` again with `--write-draft "$TMPDIR/agboard-current-spec/<ID>-<short sha>.md"`. The new file is the saved spec with `source_commit` set to the compared commit and every moved reference pointing at its new lines. Keep `specRevision` from the answer: it is the `--base` of the save.
+1. Run `spec diff` again with `--write-draft "$TMPDIR/agboard-reverse-spec/<ID>-<short sha>.md"`. The new file is the saved spec with `source_commit` set to the compared commit and every moved reference pointing at its new lines. Keep `specRevision` from the answer: it is the `--base` of the save.
 2. For each `changed` statement, read the new lines with `spec read` and rewrite the statement and its references: keep its tag if the code still does this, or write what it does now. For each `removed` statement, look for the code that does it now; if there is none, change its tag to `[unverified]` and say the evidence is gone. Read each listed file and add statements for new entries and tests; drop the references to removed ones. Do not touch the `same` statements.
 3. Write the differences in the differences section: each behavior that changed, from what to what, and each statement whose evidence is gone.
 4. Check the draft with `spec check` until it passes, and show it as in step 8.

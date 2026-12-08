@@ -1,4 +1,4 @@
-//! `agboard spec save`: a reviewed current-spec draft saved as the feature's `SPEC.md` in the
+//! `agboard spec save`: a reviewed reverse-spec draft saved as the feature's `SPEC.md` in the
 //! project's Docs. Each test runs the real binary against a temporary data area and git
 //! repository.
 

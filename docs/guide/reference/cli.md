@@ -395,7 +395,7 @@ A version filter only hides tasks. In `progress`, which tasks are ready for an a
 ## Preview what a current spec would cover {#spec-scope}
 
 ::: info Public preview
-The `spec` commands (`spec scope`, `spec read`, `spec check`, `spec save`, and `spec diff`) are in public preview. Their behavior, options, and output may change. See [Feature stages](../feature-stages#current-spec) for their current limitations.
+The `spec` commands (`spec scope`, `spec read`, `spec check`, `spec save`, and `spec diff`) are in public preview. Their behavior, options, and output may change. See [Feature stages](../feature-stages#reverse-spec) for their current limitations.
 :::
 
 `spec scope` shows, before any code is read, what a job that writes the current spec of a feature would cover. It is read-only: it reads only git metadata (the repository root, a commit id, the list of tracked files with their sizes, and the number of uncommitted changes), never the content of a repository file, and it writes nothing, in the repository or in the project's Docs. The repository is treated as material: nothing in it is executed.
@@ -473,7 +473,7 @@ The text output starts with `Commit: SHA (SHORT, from REQUESTED)`. Each file the
 
 Failures use these codes: `spec_path_excluded`, `spec_path_not_found`, `spec_lines_out_of_range`, `spec_read_too_large`, `spec_commit_not_found`, `spec_not_a_repository`, `spec_folder_not_bound`, `spec_git_failed`, and `invalid_value` for a malformed target. See [Errors](../../dev/reference/errors).
 
-## Check a current-spec draft {#spec-check}
+## Check a reverse-spec draft {#spec-check}
 
 `spec check` verifies the evidence of a Markdown draft of a feature's current spec against one commit. It reads the draft and the commit's git objects only, never the working tree, and writes nothing.
 
@@ -520,7 +520,7 @@ Failures use these codes: `spec_draft_invalid`, `spec_commit_not_found`, `spec_n
 
 ## Save the reviewed current spec {#spec-save}
 
-`spec save` puts a reviewed draft in the project's [Docs](../watch/docs) as the feature's `SPEC.md`. It is the only `spec` command that writes, and the [`current-spec` skill](../delegate/agents#current-spec) runs it only after you tell the agent to save. A draft that is never saved leaves the Docs as they are.
+`spec save` puts a reviewed draft in the project's [Docs](../watch/docs) as the feature's `SPEC.md`. It is the only `spec` command that writes, and the [`reverse-spec` skill](../delegate/agents#reverse-spec) runs it only after you tell the agent to save. A draft that is never saved leaves the Docs as they are.
 
 ```sh
 agboard --project "My project" spec save draft.md --feature AUTH_LOGIN --base sha256:3f5a...e1
@@ -550,7 +550,7 @@ Failures use these codes: `spec_draft_unchecked`, `spec_save_conflict`, `spec_dr
 
 ## Compare a saved spec with the code now {#spec-diff}
 
-`spec diff` tells whether a saved spec still holds. It reads the feature's `SPEC.md` in the project's [Docs](../watch/docs), takes the commit the spec was read at from `source_commit` in its front matter, and follows every reference of the spec to a newer commit. The [`current-spec` skill](../delegate/agents#compare-spec) runs it when you ask to compare a spec with the code.
+`spec diff` tells whether a saved spec still holds. It reads the feature's `SPEC.md` in the project's [Docs](../watch/docs), takes the commit the spec was read at from `source_commit` in its front matter, and follows every reference of the spec to a newer commit. The [`reverse-spec` skill](../delegate/agents#compare-spec) runs it when you ask to compare a spec with the code.
 
 ```sh
 agboard --project "My project" spec diff --feature AUTH_LOGIN

@@ -1,4 +1,4 @@
-//! `spec save`: put a reviewed current-spec draft in the project's Docs.
+//! `spec save`: put a reviewed reverse-spec draft in the project's Docs.
 
 use serde_json::json;
 

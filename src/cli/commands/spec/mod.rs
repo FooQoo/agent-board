@@ -1,4 +1,4 @@
-//! `spec scope`, `spec read`, and `spec check`: the read-only commands of the current-spec job;
+//! `spec scope`, `spec read`, and `spec check`: the read-only commands of the reverse-spec job;
 //! `spec save`: the one that writes, after the user's review.
 
 mod check;

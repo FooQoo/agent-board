@@ -1,4 +1,4 @@
-//! `spec check`: verify the evidence references of a current-spec draft. Read-only.
+//! `spec check`: verify the evidence references of a reverse-spec draft. Read-only.
 
 use std::io::Read;
 

@@ -86,17 +86,17 @@ pub fn all() -> Vec<Case> {
         ),
         case(
             "question",
-            "a chat asks for a review after the current-spec Skill",
+            "a chat asks for a review after the reverse-spec Skill",
             false,
             Scenario::turn(
                 "Shall I change anything in the draft?",
-                vec![skill("agboard:current-spec")],
+                vec![skill("agboard:reverse-spec")],
                 None,
             ),
         ),
         case(
             "question",
-            "a chat asks for a review after checking a current-spec draft",
+            "a chat asks for a review after checking a reverse-spec draft",
             false,
             Scenario::turn(
                 "Shall I change anything in the draft?",

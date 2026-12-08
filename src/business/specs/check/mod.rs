@@ -1,4 +1,4 @@
-//! `spec check`: verifies the evidence of a current-spec draft against one commit.
+//! `spec check`: verifies the evidence of a reverse-spec draft against one commit.
 //!
 //! The draft is Markdown whose items (list items and paragraphs) each carry one status tag and
 //! point at code or tests with inline references such as `src/a.rs:10-20#symbol`. Every

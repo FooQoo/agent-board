@@ -108,17 +108,17 @@ fn runs_skill(call: &Call, name: &str) -> bool {
 
 /// A call of this turn belongs to work that asks its questions in the chat: a report from an
 /// ordinary chat (the `return` Skill, its instructions, or the return itself), or a current
-/// spec written for review (the `current-spec` Skill, its instructions, or the `spec`
+/// spec written for review (the `reverse-spec` Skill, its instructions, or the `spec`
 /// commands).
 fn asks_in_chat(call: &Call) -> bool {
     runs_skill(call, "return")
-        || runs_skill(call, "current-spec")
+        || runs_skill(call, "reverse-spec")
         || runs_cli(
             &call.command,
             &[
                 &["skills", "return"],
                 &["result", "return"],
-                &["skills", "current-spec"],
+                &["skills", "reverse-spec"],
                 &["spec", "scope"],
                 &["spec", "read"],
                 &["spec", "check"],

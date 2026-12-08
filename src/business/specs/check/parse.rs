@@ -1,4 +1,4 @@
-//! Reads a current-spec draft: the front matter's `source_commit`, and the body split into
+//! Reads a reverse-spec draft: the front matter's `source_commit`, and the body split into
 //! items (list items and paragraphs) with the line each starts on.
 
 use self::text::{only_images, without_comments};

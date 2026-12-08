@@ -11,7 +11,7 @@ Agent Boardは見守るすべての実行を自分で始めるので、起動し
 | スキル `agboard` | `src/skills/agboard.md`と`src/skills/topics/`。`agboard skills`が出力する。プラグインの`SKILL.md`はそのコマンドを実行するだけ | 判断。作業の選び方、進捗の報告、質問の出し方、下書きとDoneのタスクの扱い。 |
 | スキル`remote` | `plugins/agboard/skills/remote/SKILL.md` | `agboard --project "<名前>" show remote --json`のスマホ用アドレスと合言葉をユーザーに渡す。何も起動しない。 |
 | スキル`return` | `src/skills/topics/return.md`。`agboard skills return`が出力する。プラグインの`SKILL.md`はそのコマンドを実行するだけ | 普段のチャットの成果を、`result return`で既存のカードに報告1件として残し、チャットに戻る。 |
-| スキル`current-spec` | `src/skills/topics/current-spec.md`。`agboard skills current-spec`が出力する。プラグインの`SKILL.md`はそのコマンドを実行するだけ | 1つの機能の現行仕様を、1つのコミットのコードとテストから、`spec scope`、`spec read`、`spec check`を使って起こす。下書きの記述には状態の印と行の根拠が付く。ユーザーが指示したあとにだけ、`spec save`で機能の`SPEC.md`として保存する。保存した仕様を`spec diff`で新しいコミットと比べ、変わったところだけを更新することもできる。 |
+| スキル`reverse-spec` | `src/skills/topics/reverse-spec.md`。`agboard skills reverse-spec`が出力する。プラグインの`SKILL.md`はそのコマンドを実行するだけ | 1つの機能の現行仕様を、1つのコミットのコードとテストから、`spec scope`、`spec read`、`spec check`を使って起こす。下書きの記述には状態の印と行の根拠が付く。ユーザーが指示したあとにだけ、`spec save`で機能の`SPEC.md`として保存する。保存した仕様を`spec diff`で新しいコミットと比べ、変わったところだけを更新することもできる。 |
 | Hook |（`src/agent/hook.rs`） | 取得と整形。ツールの呼び出しの後に、現在の進行表をエージェントのコンテキストに添える。 |
 | 進行表 | `src/business/progress.rs` | 進められるタスクの一覧。`agboard progress`とHookが共有する。 |
 | `message ask`、`message wait` | `src/cli/commands/message/`、`src/agent/message_wait.rs` | ユーザーに質問し、開いている質問がなくなるまで待つ。 |
@@ -83,7 +83,7 @@ Hookは、入力の`cwd`（なければプロセスのcwd）に最も近い登�
 
 ルールは次のとおりです。
 
-  - **`question`**（Turn、TurnEnd、Check）。返信の最後の空でない行が`?`か`？`で終わり（閉じ括弧、引用符、Markdownの強調は無視します）、ターン中に`agboard ... message ask`または`message answer`を実行したツール呼び出しがないときに引き金が引かれます。リマインダーを2つ出します。質問がユーザーの回答を待つものか（そうなら`message ask`でカンバンに出し、チャットにも示す）、見た目に関するものか（そうなら画像を添付する）です。オーケストレーターとして承認されたチャット（`orchestrator_session`）では何も言いません。そのチャットは自分の質問をチャットで聞くからです（[orchestrator接続](#orchestrator-connection)を参照）。Agent Boardが始めていないセッションで、チャットからの報告に入ったターンでも何も言いません。`return`の`Skill`呼び出し（会話記録の読み取りは、Skill呼び出しのスキル名をコマンドとして記録します）か、`agboard skills return`または`agboard result return`を実行したコマンドがあるターンです（[普段のチャットからの報告](#report-from-chat)を参照）。同じセッションで現行仕様を起こしたりレビューしたりするターン、つまり`current-spec`の`Skill`呼び出しか、`agboard skills current-spec`、`spec scope`、`spec read`、`spec check`、`spec diff`、`spec save`を実行したコマンドがあるターンでも何も言いません（[現行仕様を起こす](#current-spec)を参照）。
+  - **`question`**（Turn、TurnEnd、Check）。返信の最後の空でない行が`?`か`？`で終わり（閉じ括弧、引用符、Markdownの強調は無視します）、ターン中に`agboard ... message ask`または`message answer`を実行したツール呼び出しがないときに引き金が引かれます。リマインダーを2つ出します。質問がユーザーの回答を待つものか（そうなら`message ask`でカンバンに出し、チャットにも示す）、見た目に関するものか（そうなら画像を添付する）です。オーケストレーターとして承認されたチャット（`orchestrator_session`）では何も言いません。そのチャットは自分の質問をチャットで聞くからです（[orchestrator接続](#orchestrator-connection)を参照）。Agent Boardが始めていないセッションで、チャットからの報告に入ったターンでも何も言いません。`return`の`Skill`呼び出し（会話記録の読み取りは、Skill呼び出しのスキル名をコマンドとして記録します）か、`agboard skills return`または`agboard result return`を実行したコマンドがあるターンです（[普段のチャットからの報告](#report-from-chat)を参照）。同じセッションで現行仕様を起こしたりレビューしたりするターン、つまり`reverse-spec`の`Skill`呼び出しか、`agboard skills reverse-spec`、`spec scope`、`spec read`、`spec check`、`spec diff`、`spec save`を実行したコマンドがあるターンでも何も言いません（[現行仕様を起こす](#reverse-spec)を参照）。
   - **`question-images`**（Turn、TurnEnd、Check）。ターン中に画像を作り（`result-artifact`と同じ判定）、`agboard ... message ask`を実行したのに、質問に画像がない場合に引かれます。質問のJSONに`images`がなく、本文に`attachment:`の参照がなく、ターン中に`agboard attachment add`もありません。見た目に関する質問なら画像を添付するよう求めます。
   - **`question-in-chat`**（Turn、TurnEnd、Definite）。ターン中に実際の`message ask`（`--help`ではない）を実行したのに、最後の返信に`Q-<n>`の参照がない場合です。質問をQ-idつきでチャットにも示すよう求めます。返信を読めないときは何も言いません。
   - **`question-wait`**（Turn、TurnEnd、Definite）。ターン中に`message ask ... --no-wait --kind decision`を実行し、その後に`agboard message wait`がない場合です。`--no-wait`だけの呼び出しは通知なので、対象外です。`agboard message wait <Q-id>`をバックグラウンドで実行して回答を待つか、待たない理由を説明するよう求めます。Agent Boardがリクエストのために起動した計画セッションでは出しません（`Facts::planning_session`。セッションの接続の秘密がリクエストの計画の実行の接続を開くときに真）。そのセッションは待たずに質問して終わり、回答で再開するからです。そもそもそのセッションではStopのHookが動かないため（上の**依頼の計画セッション**を参照）、このルールの判定は渡された事実に対するものとして残しています。
@@ -191,13 +191,13 @@ Hookは、入力の`cwd`（なければプロセスのcwd）に最も近い登�
 
 トピックは、報告を1回のやり取りで終えるように書いています。`show`でカードを読み、要約、確認した内容、リンクをチャットから取り、`result return --no-wait --json`を実行します。`approval_requested`なら照合コードを示し、同じコマンドを実行して回答を待ちます。確認はチャットで行い、`message ask`は使いません。確認するのは、カード、範囲、依頼そのもののどれかがはっきりしないときだけです。回答ではカードを名指しし、最終成果を求めたのに報告にとどまったときは、その理由を`reportOnly`から伝えます。そのあとチャットは普段に戻ります。後の依頼は報告せず、承認待ちのあいだにユーザーが離れた報告は、もう一度実行しません。CLIの側も同じ線を守ります。使われなかった承認は何も書かずに10分で期限切れになり、同じチャットの新しい依頼は古い依頼を取り下げます。
 
-### 現行仕様を起こす {#current-spec}
+### 現行仕様を起こす {#reverse-spec}
 
 ::: info パブリックプレビュー
-現行仕様を起こす機能（`current-spec` Skillと`agboard spec`のコマンド）はパブリックプレビューです。手順、コマンド、出力が変更される可能性があります。コマンドのヘルプとSkillもそう伝えます。ユーザーへの案内は[機能の提供段階](../../guide/feature-stages.md#current-spec)を参照してください。
+現行仕様を起こす機能（`reverse-spec` Skillと`agboard spec`のコマンド）はパブリックプレビューです。手順、コマンド、出力が変更される可能性があります。コマンドのヘルプとSkillもそう伝えます。ユーザーへの案内は[機能の提供段階](../../guide/feature-stages.md#reverse-spec)を参照してください。
 :::
 
-ユーザーが開いたチャットから、1つの機能の現行仕様を起こす入口が、`current-spec` Skillです（ユーザーから見た流れは[機能の現行仕様をコードから起こす](../../guide/delegate/agents.md#current-spec)を参照）。`description`は依頼の言い方を英語と日本語で挙げ（「write the current spec of PROJECT_DOCS」「PROJECT_DOCS の現行仕様を起こして」）、`/current-spec`と`$current-spec`で名前を指定して呼べます。入口は`` !`agboard skills current-spec` ``の1行で、手順はトピック`src/skills/topics/current-spec.md`にあります。
+ユーザーが開いたチャットから、1つの機能の現行仕様を起こす入口が、`reverse-spec` Skillです（ユーザーから見た流れは[機能の現行仕様をコードから起こす](../../guide/delegate/agents.md#reverse-spec)を参照）。`description`は依頼の言い方を英語と日本語で挙げ（「write the current spec of PROJECT_DOCS」「PROJECT_DOCS の現行仕様を起こして」）、`/reverse-spec`と`$reverse-spec`で名前を指定して呼べます。入口は`` !`agboard skills reverse-spec` ``の1行で、手順はトピック`src/skills/topics/reverse-spec.md`にあります。
 
 トピックは、エージェントを`spec scope`が決めたコミットにとどめます。コードは`spec read`だけで読みます。`spec read`はそのコミットのblobを出し、範囲の規則で除いたファイルは断ります。作業ツリーを読んでしまうので、ほかのツールでリポジトリのファイルは開きません。リポジトリは資料として扱い、ユーザーに頼まれない限りテストを実行しません。下書きは、frontmatterに`source_commit`を書いてシステムの一時フォルダに置き、見せる前に`spec check`で、すべての根拠と印を同じコミットに照らして確かめます（[現行仕様の下書きを確かめる](../../guide/reference/cli.md#spec-check)を参照）。質問とレビューはチャットで行うので、そのターンでは`question`のルールは何も言いません。
 
@@ -475,7 +475,7 @@ SkillとHookは、このリポジトリのマーケットプレイスから、1�
 | `plugins/agboard/skills/agboard/` | Skillの薄い入口。`SKILL.md`のみ。 |
 | `plugins/agboard/skills/remote/` | `remote` Skill。`SKILL.md`のみ。 |
 | `plugins/agboard/skills/return/` | `return` Skillの薄い入口。`agboard skills return`を実行する`SKILL.md`のみ。 |
-| `plugins/agboard/skills/current-spec/` | `current-spec` Skillの薄い入口。`agboard skills current-spec`を実行する`SKILL.md`のみ。 |
+| `plugins/agboard/skills/reverse-spec/` | `reverse-spec` Skillの薄い入口。`agboard skills reverse-spec`を実行する`SKILL.md`のみ。 |
 | `plugins/agboard/hooks/codex.json`<br>`plugins/agboard/hooks/claude.json` | 各エージェントのHook。 |
 
 両方のマニフェストのプラグインのバージョンはクレートのバージョンと同じで、Hookのコマンドはバージョンを持たず、`agboard hook --agent <agent>`そのものです。`tests/plugin_layout.rs`と`scripts/release/check-version.py`がこれを確かめるので、リリースのタグには、常にバイナリと同じバージョンのプラグインが入っています。
@@ -501,7 +501,7 @@ Hookは、`FileStore::resolve_binding`でプロジェクトを解決します。
 
 ## バイナリから出すSkill
 
-`agboard` Skillの本文は、ビルド時に`agboard`へ埋め込むので、実行するバイナリと常に一致します。`agboard skills`は本文（`src/skills/agboard.md`、frontmatterなし）を出力します。`agboard skills <topic>`は、参照や雛形を1つ出力します。トピックは`project`、`language`、`files`、`requests`、`work-loop`、`questions`、`file-format`、`planning`、`fixed-epic-bodies`、`drafts`、`phone`、`results`、`return`、`current-spec`、`release-report`、`task-template`、`epic-template`、`bug-epic-template`、`enhancement-epic-template`です（`src/skills/topics/`）。本文には、エージェントが毎回守る規則だけを置き、各節から、手順、コマンドの使い方、例を載せたトピックを案内します。Claude Codeは`!`コマンドの出力を約30,000文字までしか取り込まず（超えるとプレビューに切り詰めます）、単体テストが本文と各トピックを28,000文字以下に保ちます。増えたときは、状況に応じた節をトピックへ移します。トピックにない名前は、トピックの一覧を出力します。このコマンドは何も読み書きせず、ロックを取らず、サーバーを起動せず、ネットワークを使わず、常に終了コード0で終わります。データ領域を解決できなくても同じです。
+`agboard` Skillの本文は、ビルド時に`agboard`へ埋め込むので、実行するバイナリと常に一致します。`agboard skills`は本文（`src/skills/agboard.md`、frontmatterなし）を出力します。`agboard skills <topic>`は、参照や雛形を1つ出力します。トピックは`project`、`language`、`files`、`requests`、`work-loop`、`questions`、`file-format`、`planning`、`fixed-epic-bodies`、`drafts`、`phone`、`results`、`return`、`reverse-spec`、`release-report`、`task-template`、`epic-template`、`bug-epic-template`、`enhancement-epic-template`です（`src/skills/topics/`）。本文には、エージェントが毎回守る規則だけを置き、各節から、手順、コマンドの使い方、例を載せたトピックを案内します。Claude Codeは`!`コマンドの出力を約30,000文字までしか取り込まず（超えるとプレビューに切り詰めます）、単体テストが本文と各トピックを28,000文字以下に保ちます。増えたときは、状況に応じた節をトピックへ移します。トピックにない名前は、トピックの一覧を出力します。このコマンドは何も読み書きせず、ロックを取らず、サーバーを起動せず、ネットワークを使わず、常に終了コード0で終わります。データ領域を解決できなくても同じです。
 
 プラグインの`SKILL.md`は、`name`、`description`、`compatibility`を残し、`allowed-tools: Bash(agboard *)`を加え、本文は`` !`agboard skills` ``の1行です。Claude Codeは、Skillを呼び出すときにこの行をコマンドの出力に置き換えます。`allowed-tools`の規則により、このコマンドと、そのあとのエージェントの`agboard`コマンドは確認なしで実行できます。置き換えが働くのは単純なコマンドだけで、`$(...)`や複合コマンドは置き換わりません。コマンドの埋め込みがないエージェント（Codex）は、その次の文を読み、自分で`agboard skills`を実行します。`remote`のSkillは、これまでどおりプラグイン内の静的なファイルです。プロジェクトの`.claude/skills/agboard`はプラグインのSkillフォルダへのシンボリックリンクなので、このリポジトリ自身のClaude Codeのセッションも、同じ入口と`PATH`の`agboard`を使います。
 

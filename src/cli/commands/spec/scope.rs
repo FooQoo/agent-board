@@ -1,4 +1,4 @@
-//! `spec scope`: show what a current-spec job would cover. Read-only.
+//! `spec scope`: show what a reverse-spec job would cover. Read-only.
 
 use serde_json::json;
 

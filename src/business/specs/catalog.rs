@@ -1,4 +1,4 @@
-//! The Feature Catalog of a project's Docs: the features a current-spec job can name.
+//! The Feature Catalog of a project's Docs: the features a reverse-spec job can name.
 //!
 //! A catalog is a Markdown or MDX file whose front matter says `kind: feature_catalog`. Its
 //! features are the sibling folders of the catalog that hold a `SPEC.md` whose front matter says

@@ -12,7 +12,7 @@ pub struct SpecArgs {
 
 #[derive(Subcommand, Debug)]
 pub enum SpecCommand {
-    /// Show what a current-spec job would cover, before any code is read (public preview)
+    /// Show what a reverse-spec job would cover, before any code is read (public preview)
     #[command(
         after_help = "Public preview: this command and its output may change in a later version.\n\nLists the features of the project's Feature Catalog, or shows the scope of one feature: its entries, the commit that would be read, which tracked files are included or excluded and why, and the spec file that would be written. Only git metadata is read: no file content is fetched, and nothing is written. Uncommitted changes are not part of the scope.\n\nExamples:\n  agboard --project demo spec scope\n  agboard --project demo spec scope --feature AUTH_LOGIN\n  agboard --project demo spec scope --feature BILLING --title Billing --entry src/billing --entry docs/billing.md\n  agboard --project demo spec scope --feature AUTH_LOGIN --commit v1.2.0 --json"
     )]
@@ -22,12 +22,12 @@ pub enum SpecCommand {
         after_help = "Public preview: this command and its output may change in a later version.\n\nPrints the content of files at one commit, with line numbers, for the files the scope rules include. A target is a repository-relative file, a folder (its included files, with the excluded ones skipped and counted), FILE:LINE, or FILE:START-END (1-based, inclusive). The working tree is never read, so uncommitted and untracked files cannot be read. One read prints at most 100 files and 1 MiB. Nothing is written.\n\nExamples:\n  agboard --project demo spec read src/auth/login.rs:10-40\n  agboard --project demo spec read src/auth tests/auth.rs --commit v1.2.0\n  agboard --project demo spec read src/auth/login.rs --json"
     )]
     Read(SpecReadArgs),
-    /// Check the evidence references of a current-spec draft against a commit (public preview)
+    /// Check the evidence references of a reverse-spec draft against a commit (public preview)
     #[command(
         after_help = "Public preview: this command and its output may change in a later version.\n\nChecks a Markdown draft (a path, or - for standard input; up to 2 MiB). Each list item and paragraph needs one status tag ([confirmed], [unverified], [conflict], [test-read], [test-passed], [test-failed], or the Japanese 確認済み, 未確認, 矛盾, テスト未実行, テスト成功, テスト失敗), and every tag except [unverified] needs a reference in an inline code span: PATH:START-END, PATH:LINE, optionally followed by #SYMBOL. Each reference must point at an included file of the commit, inside its lines, and the symbol must occur in them. The commit is --commit, or source_commit in the draft's front matter. The result is a report and exit status 0 either way. Only the draft and the commit are read; nothing is written.\n\nExamples:\n  agboard --project demo spec check draft.md\n  agboard --project demo spec check draft.md --commit v1.2.0 --json\n  cat draft.md | agboard --project demo spec check -"
     )]
     Check(SpecCheckArgs),
-    /// Save a reviewed current-spec draft as the feature's SPEC.md in the project's Docs (public preview)
+    /// Save a reviewed reverse-spec draft as the feature's SPEC.md in the project's Docs (public preview)
     #[command(
         after_help = "Public preview: this command and its output may change in a later version.\n\nSaves a draft that the user reviewed and asked to save. The draft must be a feature spec of --feature (front matter kind: feature and the same id) and pass spec check with no problem; otherwise nothing is written. The destination is the feature's spec file, as spec scope shows it: the catalog feature's SPEC.md, which is replaced, or a new SPEC.md. --base says what the file must still be: new when spec scope reported no destination revision, else that revision. When the file was changed, created, or removed since then, the save fails with spec_save_conflict and writes nothing. The file is written to a hidden temporary file first and moved into place in one step, so the Docs never list a partial file.\n\nExamples:\n  agboard --project demo spec save draft.md --feature AUTH_LOGIN --base 3f5a...e1\n  agboard --project demo spec save draft.md --feature BILLING --base new --json"
     )]
