@@ -193,6 +193,10 @@ Hookは、入力の`cwd`（なければプロセスのcwd）に最も近い登�
 
 ### 現行仕様を起こす {#current-spec}
 
+::: info パブリックプレビュー
+現行仕様を起こす機能（`current-spec` Skillと`agboard spec`のコマンド）はパブリックプレビューです。手順、コマンド、出力が変更される可能性があります。コマンドのヘルプとSkillもそう伝えます。ユーザーへの案内は[機能の提供段階](../../guide/feature-stages.md#current-spec)を参照してください。
+:::
+
 ユーザーが開いたチャットから、1つの機能の現行仕様を起こす入口が、`current-spec` Skillです（ユーザーから見た流れは[機能の現行仕様をコードから起こす](../../guide/delegate/agents.md#current-spec)を参照）。`description`は依頼の言い方を英語と日本語で挙げ（「write the current spec of PROJECT_DOCS」「PROJECT_DOCS の現行仕様を起こして」）、`/current-spec`と`$current-spec`で名前を指定して呼べます。入口は`` !`agboard skills current-spec` ``の1行で、手順はトピック`src/skills/topics/current-spec.md`にあります。
 
 トピックは、エージェントを`spec scope`が決めたコミットにとどめます。コードは`spec read`だけで読みます。`spec read`はそのコミットのblobを出し、範囲の規則で除いたファイルは断ります。作業ツリーを読んでしまうので、ほかのツールでリポジトリのファイルは開きません。リポジトリは資料として扱い、ユーザーに頼まれない限りテストを実行しません。下書きは、frontmatterに`source_commit`を書いてシステムの一時フォルダに置き、見せる前に`spec check`で、すべての根拠と印を同じコミットに照らして確かめます（[現行仕様の下書きを確かめる](../../guide/reference/cli.md#spec-check)を参照）。質問とレビューはチャットで行うので、そのターンでは`question`のルールは何も言いません。
