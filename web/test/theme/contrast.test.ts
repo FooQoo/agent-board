@@ -61,12 +61,24 @@ describe('text contrast of the neutral tokens', () => {
     }
   });
 
+  it('light: text, secondary and muted text read at 4.5:1 on every surface', () => {
+    for (const text of ['--r-text', '--r-text2', '--r-muted']) {
+      for (const ground of ['--r-surface', '--r-bg', '--r-lane']) {
+        const value = ratio(light[text] as string, light[ground] as string);
+        expect({ text, ground, ok: value >= 4.5 }).toEqual({ text, ground, ok: true });
+      }
+    }
+  });
+
+  it('light: muted stays quieter than the secondary text', () => {
+    expect(ratio(light['--r-muted'] as string, light['--r-surface'] as string)).toBeLessThan(
+      ratio(light['--r-text2'] as string, light['--r-surface'] as string),
+    );
+  });
+
   it('light: the contrast of the neutral text tokens does not get worse', () => {
     expect(ratio(light['--r-text'] as string, light['--r-surface'] as string)).toBeGreaterThan(15);
     expect(ratio(light['--r-text2'] as string, light['--r-surface'] as string)).toBeGreaterThan(6);
-    expect(ratio(light['--r-muted'] as string, light['--r-surface'] as string)).toBeGreaterThan(
-      3.2,
-    );
   });
 });
 
