@@ -117,16 +117,21 @@ export function MonitorDetailDrawer({
       }
       title={task.title}
       label={
-        // Under the title: one state, then the assigned agent and the run button, or a person's icon.
-        <div className="monitor-detail-drawer__meta">
-          <StatusLabel status={cardStatusOf(task)} />
-          {task.assignee === 'human' ? (
-            <AssigneeLabel assignee="human" />
-          ) : (
-            <MonitorAgentRun projectId={item.projectId} task={task} />
-          )}
-          <MonitorPlan projectId={item.projectId} task={task} />
-        </div>
+        <>
+          {/* Under the title: one state, then the assigned agent and the run button, or a person's icon. */}
+          <div className="monitor-detail-drawer__meta">
+            <StatusLabel status={cardStatusOf(task)} />
+            {task.assignee === 'human' ? (
+              <AssigneeLabel assignee="human" />
+            ) : (
+              <MonitorAgentRun projectId={item.projectId} task={task} />
+            )}
+          </div>
+          {/* The fourth row: the planned version, on its own line whatever the tag says. */}
+          <div className="monitor-detail-drawer__plan">
+            <MonitorPlan projectId={item.projectId} task={task} />
+          </div>
+        </>
       }
     >
       <MonitorDrawerPanels
