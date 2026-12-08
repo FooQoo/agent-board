@@ -96,6 +96,27 @@ title: トラブルシューティング
 
 Homebrewで入るコマンドは、Developer ID証明書で署名され、Appleの公証を受けています。macOSが実行を止めたときは、Gatekeeperを無効にしたり、隔離属性を自分で外したりしないでください。まず、`brew install fooqoo/tap/agboard`がエラーなく終わったか、MacがmacOS 15以降か、`agboard --version`が動くかを確認します。初回の起動では、macOSが公証を確認するためにネットワーク接続が必要な場合があります。それでも止まるときは、macOSのバージョンとメッセージを添えて、[Issueを作成](https://github.com/FooQoo/agent-board/issues)してください。
 
+## Windowsがagboardについて警告する {#windows-warns-about-agboard}
+
+Windows版は、設計上、コード署名（Authenticode）証明書で署名していないため、Windowsは発行元を確認できません。ファイルの入手方法によっては、Microsoft Defender SmartScreenの「WindowsによってPCが保護されました」と「不明な発行元」、「このファイルを実行しますか」という確認、またはプロパティでのブロック表示が出ることがあります。
+
+1. 入手元を確認します。ZIPと`SHA256SUMS`は、`FooQoo/agent-board`の公式な[GitHub Releasesのページ](https://github.com/FooQoo/agent-board/releases)からだけダウンロードしてください。
+2. チェックサムを確認します。PowerShellで`(Get-FileHash .\agboard-X.Y.Z-x86_64-pc-windows-msvc.zip -Algorithm SHA256).Hash.ToLower()`を実行し、その値が`SHA256SUMS`にあるそのZIPの行と同じでなければなりません。違うときは、ファイルを削除してダウンロードし直します。
+3. Windowsがダウンロードに付けたMark-of-the-Webを外します。展開する前に`Unblock-File .\agboard-X.Y.Z-x86_64-pc-windows-msvc.zip`を実行するか、展開したあとで`agboard.exe`に`Unblock-File`を実行します。ファイルの**プロパティ**で**許可する**を選んでも同じです。
+4. `agboard.exe`の実行時にSmartScreenがそれでも表示されるときは、**詳細情報**、**実行**の順に選びます。
+
+この警告のために、Microsoft DefenderやSmartScreenを無効にしないでください。入手元とチェックサムを確認できないときは、そのファイルを実行しないでください。
+
+## WindowsやLinuxでagboardが起動しない
+
+| 状況 | 原因 | 対処 |
+| --- | --- | --- |
+| `agboard`が認識されない（Windows）、`command not found`（Linux） | コマンドのあるフォルダーが`PATH`に入っていないか、`PATH`を変える前に開いたターミナルを使っています。 | [インストールと起動](../getting-started#windows-and-linux)のとおりフォルダーを`PATH`に追加し、新しいターミナルを開いて`agboard --version`を実行します。 |
+| Linuxで`version 'GLIBC_2.35' not found` | システムのCライブラリが古いためです。Linux版にはglibc 2.35以降（Ubuntu 22.04以降、Debian 12以降）が必要です。 | `ldd --version`を確認します。より新しいシステム、またはそのコンテナイメージを使います。 |
+| Linuxで`cannot execute binary file: Exec format error`、またはWindowsで「このアプリはお使いのPCでは実行できません」 | ファイルが別のCPU向けです。提供するのはx86-64向けだけで、ARM64向けはありません。 | `uname -m`（Linux）かシステム情報（Windows）を確認し、x86-64のコンピューターを使います。 |
+| チェックサムが`SHA256SUMS`と違う | ダウンロードが途中で切れたか、公式のファイルではありません。 | 削除して、公式のGitHub Releasesのページからダウンロードし直します。確認に通らないファイルは実行しないでください。 |
+| `agboard.exe`が使用中で置き換えられない | `agboard serve`かエージェントのセッションがまだ実行しています。 | `agboard stop`を実行してから、ファイルを置き換えます。 |
+
 ## それでも解決しないとき
 
 - `snapshot --json`の`problems`を読みます。ファイルや形式のエラーを説明しています。

@@ -2,7 +2,7 @@
 """Decide whether the signed archives of both CPUs may become a Release draft.
 
 Usage: release-gate.py --evidence DIR --version X.Y.Z --out DIR
-                       [--sha SHA] [--team-id TEAM]
+                       [--sha SHA] [--team-id TEAM] [--extra DIR]
 
 DIR holds one sub-directory per target (aarch64-apple-darwin and
 x86_64-apple-darwin) with signature.json, notary.json, and the final archive
@@ -17,9 +17,14 @@ agboard-<version>-<target>.tar.gz. The gate passes only when, for BOTH CPUs:
   * the archive holds exactly agboard, LICENSE and THIRD_PARTY_NOTICES.txt;
   * the run SHA matches --sha when the record carries one.
 
+With --extra, DIR must also hold exactly the Linux x86_64 tar.gz and the Windows
+x86_64 ZIP of that version (already checked against their candidate records by
+check-candidates.py). They are never signed here: Windows and Linux assets ship
+unsigned by design, and Homebrew uses only the macOS archives.
+
 Any missing piece, including a whole CPU, fails the gate: there is no unsigned
-fallback. On success it writes OUT/assets/ (the two archives) and
-OUT/assets/SHA256SUMS. On failure it writes nothing and exits 1 after listing
+fallback for macOS. On success it writes OUT/assets/ (the macOS archives, then
+the --extra archives) and OUT/assets/SHA256SUMS, which lists every asset. On failure it writes nothing and exits 1 after listing
 every problem.
 """
 import argparse
@@ -34,6 +39,7 @@ from pathlib import Path
 IDENTIFIER = tomllib.loads((Path(__file__).resolve().parents[2] / "brand.toml").read_text(encoding="utf-8"))["signing_identifier"]
 TARGETS = ("aarch64-apple-darwin", "x86_64-apple-darwin")
 MEMBERS = {"agboard", "LICENSE", "THIRD_PARTY_NOTICES.txt"}
+EXTRA_TARGETS = (("x86_64-unknown-linux-gnu", "tar.gz"), ("x86_64-pc-windows-msvc", "zip"))
 
 
 def load(path, problems, label):
@@ -102,6 +108,7 @@ def main():
     parser.add_argument("--out", required=True)
     parser.add_argument("--sha", default="")
     parser.add_argument("--team-id", default="")
+    parser.add_argument("--extra", help="directory with the unsigned Linux and Windows archives")
     args = parser.parse_args()
     evidence = Path(args.evidence)
     problems = []
@@ -116,6 +123,15 @@ def main():
         problems.append("the two CPUs were signed with different Team IDs")
     if args.team_id and teams and teams != {args.team_id}:
         problems.append("the Team ID differs from the expected Team ID")
+    extras = []
+    if args.extra:
+        wanted = {f"agboard-{args.version}-{t}.{ext}" for t, ext in EXTRA_TARGETS}
+        directory = Path(args.extra)
+        found = {p.name for p in directory.iterdir()} if directory.is_dir() else set()
+        if found != wanted:
+            problems.append(f"extra assets differ: missing {sorted(wanted - found)}, unexpected {sorted(found - wanted)}")
+        else:
+            extras = [directory / f"agboard-{args.version}-{t}.{ext}" for t, ext in EXTRA_TARGETS]
     if problems:
         for problem in problems:
             print(f"release-gate: {problem}", file=sys.stderr)
@@ -124,12 +140,11 @@ def main():
     assets = Path(args.out) / "assets"
     assets.mkdir(parents=True, exist_ok=True)
     lines = []
-    for target in TARGETS:
-        src = archives[target]
+    for src in [archives[target] for target in TARGETS] + extras:
         shutil.copyfile(src, assets / src.name)
         lines.append(f"{hashlib.sha256(src.read_bytes()).hexdigest()}  {src.name}")
     (assets / "SHA256SUMS").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print(f"release-gate: both CPUs passed; wrote {assets}/SHA256SUMS")
+    print(f"release-gate: both CPUs passed ({len(lines)} assets); wrote {assets}/SHA256SUMS")
     return 0
 
 

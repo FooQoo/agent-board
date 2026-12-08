@@ -7,7 +7,8 @@ name: Release build
 #    archive and the Windows x86_64 ZIP with no secrets, no notarization and no write access,
 #    `linux-clean` runs the Linux archive in clean containers, and `windows-clean` runs
 #    the Windows ZIP unzipped into a folder whose name has a space and Japanese characters. Their output is an UNSIGNED CANDIDATE
-#    (candidate.json says signed:false) and is never a release asset.
+#    (candidate.json says signed:false). The macOS candidates are never release assets; the
+#    Linux and Windows ones are, byte for byte, once the formal path accepts the whole set.
 # 2. FORMAL path (only a pushed or re-run `v*` tag, never a pull request): the
 #    `sign` jobs run in the protected `release-signing` Environment, the only
 #    place the six signing secrets exist. Each CPU signs with Developer ID
@@ -16,9 +17,11 @@ name: Release build
 #    an App Store Connect API key, and waits for Accepted. No secret value is
 #    ever passed on a command line. Every action is pinned to a commit SHA. The very same bytes are then packed into the tar.gz.
 #    A single Mach-O cannot be stapled, so there is no stapler step.
-#    `release-gate` passes only when BOTH CPUs succeeded, and only then does
-#    `release-draft` create a DRAFT Release (publishing it later triggers
-#    homebrew-tap.yml, which updates the Homebrew tap). A missing certificate, a rejected
+#    `release-gate` passes only when BOTH CPUs succeeded and the unsigned Linux tar.gz and Windows
+#    ZIP of the same version, commit and run are present (`check-candidates.py`), and only then does
+#    `release-draft` create a DRAFT Release with all four assets and a SHA256SUMS that lists
+#    them (publishing it later triggers homebrew-tap.yml, which updates the Homebrew tap from
+#    the macOS assets only). A missing certificate, a rejected
 #    or timed-out notarization, or one failing CPU stops the run; an unsigned
 #    archive is never a fallback for a formal release.
 #
@@ -27,7 +30,9 @@ name: Release build
 #   candidate-<target>/candidate.json                       {version, target, sha, run_id, signed: false}
 #   The Windows target holds agboard-<version>-x86_64-pc-windows-msvc.zip instead (agboard.exe,
 #   LICENSE, THIRD_PARTY_NOTICES.txt). Windows is never signed: no Authenticode, so the
-#   `sign` jobs list only the macOS targets.
+#   `sign` jobs list only the macOS targets. The Linux and Windows archives are published
+#   exactly as built, after `candidates` (full set, one version, one commit, one run) and the
+#   `linux-clean` and `windows-clean` jobs pass.
 # Signed artifact contract (one per target, formal path only):
 #   signed-<target>/agboard-<version>-<target>.tar.gz   signed, notarized bytes
 #   signed-<target>/signature.json, notary.json          public facts only
@@ -225,27 +230,20 @@ jobs:
           node scripts/ci/board-smoke.mjs "$dest/agboard.exe"
 
   candidates:
-    # Both CPUs must have produced a candidate of the same version and SHA.
-    needs: [version, build]
+    # The whole target set must exist, come from this version, commit and run, and have passed the
+    # clean-machine checks. Until then nothing is signed or published.
+    needs: [version, build, linux-clean, windows-clean]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
         with:
+          pattern: candidate-*
           path: candidates
       - name: Check the candidate set
         run: |
-          mkdir assets
-          for target in aarch64-apple-darwin x86_64-apple-darwin; do
-            cp "candidates/candidate-${target}/agboard-${{ needs.version.outputs.version }}-${target}.tar.gz" assets/
-            python3 - "candidates/candidate-${target}/candidate.json" "${target}" "${{ needs.version.outputs.version }}" <<'PY'
-          import json, os, sys
-          record = json.load(open(sys.argv[1]))
-          want = {"target": sys.argv[2], "version": sys.argv[3], "sha": os.environ["GITHUB_SHA"], "signed": False}
-          bad = {k: record.get(k) for k, v in want.items() if record.get(k) != v}
-          sys.exit(f"candidate record differs: {bad}") if bad else None
-          PY
-          done
+          python3 scripts/release/check-candidates.py --candidates candidates \
+            --version "${{ needs.version.outputs.version }}" --sha "${GITHUB_SHA}" --run-id "${GITHUB_RUN_ID}" --out assets
           python3 scripts/release/check-version.py --tag "v${{ needs.version.outputs.version }}" --assets assets
 
   sign:
@@ -331,8 +329,9 @@ jobs:
         run: scripts/release/sign-macos.sh cleanup
 
   release-gate:
-    # Passes only when both CPUs signed and were notarized Accepted.
-    needs: [version, sign]
+    # Passes only when both macOS CPUs signed and were notarized Accepted, and the unsigned Linux and
+    # Windows candidates of this same run are complete and passed their clean-machine checks.
+    needs: [version, candidates, linux-clean, windows-clean, sign]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -340,13 +339,24 @@ jobs:
         with:
           pattern: signed-*
           path: signed
-      - name: Gate on both CPUs
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
+        with:
+          name: candidate-x86_64-unknown-linux-gnu
+          path: candidates/candidate-x86_64-unknown-linux-gnu
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
+        with:
+          name: candidate-x86_64-pc-windows-msvc
+          path: candidates/candidate-x86_64-pc-windows-msvc
+      - name: Gate on every target
         run: |
+          python3 scripts/release/check-candidates.py --candidates candidates \
+            --version "${{ needs.version.outputs.version }}" --sha "${GITHUB_SHA}" --run-id "${GITHUB_RUN_ID}" \
+            --target x86_64-unknown-linux-gnu --target x86_64-pc-windows-msvc --out extra
           mkdir evidence
           for target in aarch64-apple-darwin x86_64-apple-darwin; do
             if [ -d "signed/signed-${target}" ]; then mv "signed/signed-${target}" "evidence/${target}"; fi
           done
-          python3 scripts/release/release-gate.py --evidence evidence \
+          python3 scripts/release/release-gate.py --evidence evidence --extra extra \
             --version "${{ needs.version.outputs.version }}" --sha "${GITHUB_SHA}" --out release
       - name: Render the Formula candidate
         run: |
