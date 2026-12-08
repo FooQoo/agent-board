@@ -1,4 +1,4 @@
-//! `spec save`: put a reviewed current-spec draft in the project's Docs as the feature's
+//! `spec save`: put a reviewed reverse-spec draft in the project's Docs as the feature's
 //! `SPEC.md`.
 //!
 //! The draft must be a feature spec of the named feature (`kind: feature`, the same `id`) and

@@ -27,7 +27,7 @@ Where you see it:
 | --- | --- |
 | [Notifications](#notifications) | The heading of the **Turn on notifications?** prompt and the **Notifications** dialog shows a **Public preview** badge, with the notice and a link to this page below it. |
 | [Summary](#summary) | The top of the **Summary** tab in **Messages** shows a **Public preview** badge, with the notice and a link to this page below it. |
-| [Current spec](#current-spec) | The help of `agboard spec` and each of its commands says that it is a public preview. The `current-spec` skill says so too, when it shows you the scope. |
+| [Current spec](#reverse-spec) | The help of `agboard spec` and each of its commands says that it is a public preview. The `reverse-spec` skill says so too, when it shows you the scope. |
 
 Features that are GA show no notice.
 
@@ -69,13 +69,13 @@ The **Summary** tab in **Messages** lists periodic summaries of the results reco
 - **Limits:** summaries are recorded only on round times of this computer's clock while the server is running; windows with no results record nothing. The tab shows only the latest 10 summaries.
 - **Guide:** [Summary](./delegate/decisions#summary).
 
-### Current spec {#current-spec}
+### Current spec {#reverse-spec}
 
-A chat you open yourself writes the current spec of one feature from its code and tests at one commit, with the `current-spec` skill and the `agboard spec` commands, and saves it as the feature's `SPEC.md` in the Docs when you tell it to. Its behavior, the commands and their options, and the format of the draft and the output may change.
+A chat you open yourself writes the current spec of one feature from its code and tests at one commit, with the `reverse-spec` skill and the `agboard spec` commands, and saves it as the feature's `SPEC.md` in the Docs when you tell it to. Its behavior, the commands and their options, and the format of the draft and the output may change.
 
 - **Supported range:** Claude Code and Codex chats you open yourself, in a project folder inside a git repository, and the `agboard spec` commands of the CLI.
 - **Limits:** only committed files are read; uncommitted changes and files the scope leaves out are not. The draft is review material, and a statement marked unverified was not confirmed in the code.
-- **Guide:** [Write the current spec of a feature from its code](./delegate/agents#current-spec), [CLI reference](./reference/cli#spec-scope).
+- **Guide:** [Write the current spec of a feature from its code](./delegate/agents#reverse-spec), [CLI reference](./reference/cli#spec-scope).
 
 ## Related
 

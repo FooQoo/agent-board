@@ -394,7 +394,7 @@ agboard --project "My project" progress --version v1.8.0 --json
 ## 現行仕様の対象範囲を事前に確認する {#spec-scope}
 
 ::: info パブリックプレビュー
-`spec`のコマンド（`spec scope`、`spec read`、`spec check`、`spec save`、`spec diff`）はパブリックプレビューです。動作、オプション、出力が変更される可能性があります。現在の制約は[機能の提供段階](../feature-stages#current-spec)をご確認ください。
+`spec`のコマンド（`spec scope`、`spec read`、`spec check`、`spec save`、`spec diff`）はパブリックプレビューです。動作、オプション、出力が変更される可能性があります。現在の制約は[機能の提供段階](../feature-stages#reverse-spec)をご確認ください。
 :::
 
 `spec scope`は、機能の現行仕様を書く作業が何を対象にするかを、コードを読む前に表示します。読み取り専用で、読むのはgitのメタデータ（リポジトリのルート、コミットID、追跡中のファイル一覧とサイズ、未コミットの変更の件数）だけです。リポジトリ内のファイルの中身は読まず、リポジトリにもプロジェクトのドキュメントにも何も書きません。リポジトリの内容は材料として扱い、その中のものは実行しません。
@@ -519,7 +519,7 @@ cat draft.md | agboard --project "My project" spec check -
 
 ## レビューした現行仕様を保存する {#spec-save}
 
-`spec save`は、レビューした下書きを、機能の`SPEC.md`としてプロジェクトの[ドキュメント](../watch/docs)に置きます。`spec`のコマンドで書き込むのはこれだけで、[`current-spec`スキル](../delegate/agents#current-spec)は、あなたが保存を指示したあとにだけ実行します。保存しなかった下書きは、ドキュメントを何も変えません。
+`spec save`は、レビューした下書きを、機能の`SPEC.md`としてプロジェクトの[ドキュメント](../watch/docs)に置きます。`spec`のコマンドで書き込むのはこれだけで、[`reverse-spec`スキル](../delegate/agents#reverse-spec)は、あなたが保存を指示したあとにだけ実行します。保存しなかった下書きは、ドキュメントを何も変えません。
 
 ```sh
 agboard --project "My project" spec save draft.md --feature AUTH_LOGIN --base sha256:3f5a...e1
@@ -549,7 +549,7 @@ agboard --project "My project" spec save draft.md --feature BILLING --base new -
 
 ## 保存した仕様をいまのコードと比べる {#spec-diff}
 
-`spec diff`は、保存した仕様がいまも成り立つかを調べます。プロジェクトの[ドキュメント](../watch/docs)にある機能の`SPEC.md`を読み、フロントマターの`source_commit`から仕様を読んだときのコミットを取り、仕様の根拠を1つずつ新しいコミットまでたどります。仕様といまのコードの比較を頼むと、[`current-spec`スキル](../delegate/agents#compare-spec)がこれを実行します。
+`spec diff`は、保存した仕様がいまも成り立つかを調べます。プロジェクトの[ドキュメント](../watch/docs)にある機能の`SPEC.md`を読み、フロントマターの`source_commit`から仕様を読んだときのコミットを取り、仕様の根拠を1つずつ新しいコミットまでたどります。仕様といまのコードの比較を頼むと、[`reverse-spec`スキル](../delegate/agents#compare-spec)がこれを実行します。
 
 ```sh
 agboard --project "My project" spec diff --feature AUTH_LOGIN

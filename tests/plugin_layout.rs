@@ -212,20 +212,20 @@ fn the_return_skill_is_a_thin_entry_that_natural_language_selects() {
 }
 
 #[test]
-fn the_current_spec_skill_is_a_thin_entry_that_natural_language_selects() {
+fn the_reverse_spec_skill_is_a_thin_entry_that_natural_language_selects() {
     let skill =
-        std::fs::read_to_string(repo("plugins/agboard/skills/current-spec/SKILL.md")).unwrap();
+        std::fs::read_to_string(repo("plugins/agboard/skills/reverse-spec/SKILL.md")).unwrap();
     let (frontmatter, body) = skill
         .strip_prefix("---\n")
         .and_then(|rest| rest.split_once("\n---\n"))
         .expect("SKILL.md has frontmatter");
-    assert!(frontmatter.starts_with("name: current-spec\n"));
+    assert!(frontmatter.starts_with("name: reverse-spec\n"));
     assert!(frontmatter.contains("\nallowed-tools: Bash(agboard *)"));
     for phrase in [
         "write the current spec of PROJECT_DOCS",
         "PROJECT_DOCS の現行仕様を起こして",
-        "/current-spec",
-        "$current-spec",
+        "/reverse-spec",
+        "$reverse-spec",
     ] {
         assert!(
             frontmatter.contains(phrase),
@@ -234,9 +234,9 @@ fn the_current_spec_skill_is_a_thin_entry_that_natural_language_selects() {
     }
     assert!(
         body.lines()
-            .any(|line| line == "!`agboard skills current-spec`")
+            .any(|line| line == "!`agboard skills reverse-spec`")
     );
-    assert!(body.contains("run `agboard skills current-spec` and follow its output"));
+    assert!(body.contains("run `agboard skills reverse-spec` and follow its output"));
     assert!(
         body.len() < 400,
         "the entry holds instructions; they belong in the binary"

@@ -44,7 +44,7 @@ fn the_documented_stages_match_the_confirmed_classification() {
     assert_eq!(in_product, ["notifications", "summary"]);
     // Writing a current spec is a preview of the CLI and the skill, with no
     // screen: its notice is in the help of `agboard spec` and in the skill.
-    let cli_only = ["current-spec"];
+    let cli_only = ["reverse-spec"];
     let spec_help = repo_text("src/cli/args/spec.rs");
     assert_eq!(
         spec_help
@@ -54,8 +54,8 @@ fn the_documented_stages_match_the_confirmed_classification() {
         "every spec command says it is a public preview"
     );
     for skill in [
-        "src/skills/topics/current-spec.md",
-        "plugins/agboard/skills/current-spec/SKILL.md",
+        "src/skills/topics/reverse-spec.md",
+        "plugins/agboard/skills/reverse-spec/SKILL.md",
     ] {
         assert!(
             repo_text(skill).contains("public preview")

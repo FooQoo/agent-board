@@ -1,4 +1,4 @@
-//! `agboard spec check`: the evidence references of a current-spec draft, checked against one
+//! `agboard spec check`: the evidence references of a reverse-spec draft, checked against one
 //! commit. Each test runs the real binary against a temporary data area and git repository.
 
 mod common;

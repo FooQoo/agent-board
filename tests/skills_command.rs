@@ -169,8 +169,8 @@ fn the_return_topic_saves_one_report_and_goes_back_to_the_chat() {
 }
 
 #[test]
-fn the_current_spec_topic_reads_the_commit_and_marks_every_statement() {
-    let (code, out, untouched) = skills(&["current-spec"]);
+fn the_reverse_spec_topic_reads_the_commit_and_marks_every_statement() {
+    let (code, out, untouched) = skills(&["reverse-spec"]);
     assert_eq!(code, 0);
     assert!(untouched);
     assert!(out.starts_with("# Write the current spec of a feature from its code and tests\n"));
@@ -198,7 +198,7 @@ fn the_current_spec_topic_reads_the_commit_and_marks_every_statement() {
     ] {
         assert!(
             out.contains(needed),
-            "the current-spec topic omits {needed}"
+            "the reverse-spec topic omits {needed}"
         );
     }
 }

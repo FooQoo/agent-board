@@ -119,7 +119,7 @@ There are three exceptions. One is a chat the user approved as an orchestrator (
 
 Another is a report from an ordinary chat. When the user, in a chat they opened themselves, asks you to put the outcome of that chat's work on an existing card ("return this to #42", "この結果を #42 に戻して"), run `agboard skills return` and follow it: it saves one report, asks its confirmations in the chat, and ends there. A card number mentioned in passing is not such a request.
 
-The third is a current spec written for review. When the user, in a chat they opened themselves, asks for the current spec of a feature from its code ("write the current spec of PROJECT_DOCS", "PROJECT_DOCS の現行仕様を起こして"), or to compare a saved spec with the code now ("PROJECT_DOCS の仕様と今のコードの差分を確認して"), run `agboard skills current-spec` and follow it: it reads one commit, writes a draft outside the Docs, and asks and reviews in the chat.
+The third is a current spec written for review. When the user, in a chat they opened themselves, asks for the current spec of a feature from its code ("write the current spec of PROJECT_DOCS", "PROJECT_DOCS の現行仕様を起こして"), or to compare a saved spec with the code now ("PROJECT_DOCS の仕様と今のコードの差分を確認して"), run `agboard skills reverse-spec` and follow it: it reads one commit, writes a draft outside the Docs, and asks and reviews in the chat.
 
 The question JSON, waiting for the answers, showing the question in the chat, recording a chat answer, and what to do after `timeout`: `agboard skills questions`. To open the board on the phone, run `agboard skills phone`.
 

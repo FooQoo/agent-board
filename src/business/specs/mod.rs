@@ -1,4 +1,4 @@
-//! Current-spec scope: what a "current spec" reverse-engineering job would read, shown to the
+//! Reverse-spec scope: what a "current spec" reverse-engineering job would read, shown to the
 //! person before any code is read.
 //!
 //! [`scope`] works from git metadata alone. It resolves a commit, lists the files tracked at it

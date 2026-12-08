@@ -31,7 +31,7 @@ pub const TOPICS: &[(&str, &str)] = &[
     ("phone", include_str!("topics/phone.md")),
     ("results", include_str!("topics/results.md")),
     ("return", include_str!("topics/return.md")),
-    ("current-spec", include_str!("topics/current-spec.md")),
+    ("reverse-spec", include_str!("topics/reverse-spec.md")),
     ("release-report", include_str!("topics/release-report.md")),
     ("task-template", include_str!("topics/task-template.md")),
     ("epic-template", include_str!("topics/epic-template.md")),
