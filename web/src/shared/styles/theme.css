@@ -11,11 +11,15 @@
   --r-surface: #ffffff;
   --r-lane: #eef0f4;
   --r-border: #e1e5eb;
-  /* Control outlines (radios, inputs): at least 3:1 against the surfaces they sit on. */
+  /*
+   * Control outlines (radios, inputs) and other non-text marks (grips, scrollbars, status dots):
+   * at least 3:1 against the surfaces they sit on.
+   */
   --r-input: #8590a1;
   --r-text: #1b2430;
   --r-text2: #566274;
-  --r-muted: #8590a1;
+  /* Muted text: at least 4.5:1 on every surface, still quieter than the secondary text. */
+  --r-muted: #626d7e;
   --r-on-accent: #ffffff;
   --r-pend-bg: #fff6e3;
   --r-pend-bd: #efd9a6;

@@ -296,7 +296,7 @@ ol {
 }
 
 .status-bar__dot[data-tone="idle"] {
-  background: var(--r-muted);
+  background: var(--r-input);
 }
 
 .status-bar__dot[data-tone="warn"] {
@@ -502,7 +502,7 @@ ol {
 
 .lane__cards::-webkit-scrollbar-thumb {
   border-radius: 2px;
-  background: var(--r-muted);
+  background: var(--r-input);
 }
 
 .lane__cards::-webkit-scrollbar-track {
@@ -512,7 +512,7 @@ ol {
 @supports not selector(::-webkit-scrollbar) {
   .lane__cards {
     scrollbar-width: thin;
-    scrollbar-color: var(--r-muted) transparent;
+    scrollbar-color: var(--r-input) transparent;
   }
 }
 
@@ -923,7 +923,7 @@ ol {
 }
 
 .history .dot--history {
-  background: var(--r-muted);
+  background: var(--r-input);
   position: relative;
   margin-top: calc(var(--history-dot-center) - 7px);
 }

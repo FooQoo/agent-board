@@ -46,7 +46,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--r-muted);
+  background: var(--r-input);
 }
 
 .connection-dialog__state--on {
