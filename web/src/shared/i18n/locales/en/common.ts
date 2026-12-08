@@ -49,6 +49,8 @@ export const commonEn = {
   },
   agentConnection: {
     maxSessions: 'Concurrent sessions',
+    maxSessionsHint:
+      'Applies to plans and to runs separately. Plans are the ones Ask AI starts with no card; everything else, such as a card’s run, is a run. With 3, the agent runs 3 plans and 3 runs at once.',
     sessionLimitReached: 'Agent {{name}} has reached its limit of {{limit}}.',
     entryTitle: 'Agents',
     entryBody: 'Register agents and choose the tool and role of each.',
@@ -66,7 +68,7 @@ export const commonEn = {
     saveFailed: 'Could not save this agent. Check the name and try again.',
     connected: 'In use',
     disconnected: 'Waiting',
-    limitChip: 'Up to {{count}} at once',
+    limitChip: 'Up to {{count}} plans and {{count}} runs at once',
     tool: {
       label: 'Tool',
       none: 'No tool',

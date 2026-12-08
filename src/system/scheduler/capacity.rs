@@ -1,6 +1,7 @@
 //! What holds a session slot or a workspace, and which holds a new run may wait behind.
 //!
-//! Planning sessions share their agent's slots with execution sessions and hold no exclusive
+//! An agent's limit applies to two kinds of slot on their own ([`SlotKind`]): the plans of
+//! requests that name no card, and every other run. Planning sessions hold no exclusive
 //! workspace. An execution session waiting for a person's answer frees its slot and keeps
 //! its workspace reserved for any edits it may already have made.
 
@@ -15,7 +16,7 @@ use crate::domain::ProjectId;
 use super::SchedulerStore;
 use crate::system::{store::RuntimeError, store::WorkId};
 
-pub use crate::system::runs::state::AgentLimit;
+pub use crate::system::runs::state::{AgentLimit, SlotKind};
 
 /// Why a run cannot start now.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -31,11 +32,14 @@ pub(super) use crate::system::resources::reservation::PLANNING_ONLY;
 
 impl SchedulerStore {
     /// Full capacity is calculated inside the same transaction as a claim when dispatching.
+    /// `request` is the request the run is linked to (`board_runs.request_id`), which decides
+    /// the kind of slot it takes ([`SlotKind::of_run`]).
     pub(super) fn agent_limit_in(
         &self,
         connection: &Connection,
         project: &str,
         agent_id: Option<&str>,
+        request: Option<&str>,
     ) -> Result<Option<AgentLimit>, RuntimeError> {
         let Some(agent_id) = agent_id else {
             return Ok(None);
@@ -44,14 +48,14 @@ impl SchedulerStore {
             .shared
             .as_ref()
             .ok_or(RuntimeError::InvalidInput("board registry required"))?;
+        let files = FileStore::open(shared);
+        let kind = match project.parse::<ProjectId>() {
+            Ok(id) => SlotKind::of_run(&files, &id, request),
+            Err(_) => SlotKind::Execution,
+        };
         // The same check the run state makes to show that a run waits for a slot.
-        crate::system::runs::state::agent_full(
-            &FileStore::open(shared),
-            connection,
-            project,
-            agent_id,
-        )?
-        .map_err(|error| RuntimeError::Io(std::io::Error::other(error.to_string())))
+        crate::system::runs::state::agent_full(&files, connection, project, agent_id, kind)?
+            .map_err(|error| RuntimeError::Io(std::io::Error::other(error.to_string())))
     }
 
     /// The agent a run that has not started yet starts as ([`starting_agent`]).
@@ -81,7 +85,8 @@ impl SchedulerStore {
             let target = connection
                 .query_row(
                     "SELECT w.project_id, sw.agent_id,
-                        (SELECT b.task_id FROM board_runs b WHERE b.work_id = w.id)
+                        (SELECT b.task_id FROM board_runs b WHERE b.work_id = w.id),
+                        (SELECT b.request_id FROM board_runs b WHERE b.work_id = w.id)
                  FROM work_items w
                  JOIN scheduler_work sw ON sw.work_id = w.id WHERE w.id = ?1
                    AND w.phase IN ('ready', 'requested')
@@ -95,14 +100,15 @@ impl SchedulerStore {
                             row.get::<_, String>(0)?,
                             row.get::<_, Option<String>>(1)?,
                             row.get::<_, Option<i64>>(2)?,
+                            row.get::<_, Option<String>>(3)?,
                         ))
                     },
                 )
                 .optional()?;
             match target {
-                Some((project, stored, task_id)) => {
+                Some((project, stored, task_id, request)) => {
                     let agent = self.starting_agent(&project, stored, task_id);
-                    self.agent_limit_in(connection, &project, agent.as_deref())
+                    self.agent_limit_in(connection, &project, agent.as_deref(), request.as_deref())
                 }
                 None => Ok(None),
             }
@@ -169,7 +175,12 @@ impl SchedulerStore {
             if matches!(workspace_hold, Some(Hold::Reserved(_))) {
                 return Ok(workspace_hold);
             }
-            if let Some(limit) = self.agent_limit_in(connection, project.as_str(), Some(agent_id))? {
+            // The run asked about is a card's or an epic's, so it waits for an execution slot. A
+            // request's plan only asks whether the workspace refuses it (`Hold::Reserved`, above);
+            // its own slot is checked when it is claimed.
+            if let Some(limit) =
+                self.agent_limit_in(connection, project.as_str(), Some(agent_id), None)?
+            {
                 return Ok(Some(Hold::Capacity(limit.to_string())));
             }
             Ok(workspace_hold)

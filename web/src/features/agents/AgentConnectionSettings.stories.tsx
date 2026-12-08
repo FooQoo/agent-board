@@ -164,7 +164,9 @@ export const Roles: StoryObj<typeof meta> = {
     const first = within(rows[0] as HTMLElement);
     expect(first.getByText('Claude Code')).toBeInTheDocument();
     expect(first.getByText(/^(Planning and execution|計画と実行)$/)).toBeInTheDocument();
-    expect(first.getByText(/^(Up to 3 at once|同時に3件まで)$/)).toBeInTheDocument();
+    expect(
+      first.getByText(/^(Up to 3 plans and 3 runs at once|計画・実行 各3件まで)$/),
+    ).toBeInTheDocument();
     expect(first.getByText(/^(Waiting|待機中)$/)).toBeInTheDocument();
     expect(within(rows[1] as HTMLElement).getByText(/^(In use|使用中)$/)).toBeInTheDocument();
     expect(dialog.queryByText(/@|terms|規約|連絡先/i)).toBeNull();

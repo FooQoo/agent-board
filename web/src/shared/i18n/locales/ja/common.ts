@@ -49,6 +49,8 @@ export const commonJa = {
   },
   agentConnection: {
     maxSessions: '同時に動かす数',
+    maxSessionsHint:
+      '計画と実行にそれぞれ適用します。計画は、カードを選ばない「AI に依頼」で始まるものです。カードの実行など、それ以外はすべて実行に数えます。3なら、計画3件と実行3件を同時に動かせます。',
     sessionLimitReached: 'エージェント {{name}} が上限 {{limit}} に達しています。',
     entryTitle: 'エージェント',
     entryBody: 'エージェントの登録と、ツールと役割の選択ができます。',
@@ -66,7 +68,7 @@ export const commonJa = {
     saveFailed: '保存できませんでした。名前を確認して、もう一度お試しください。',
     connected: '使用中',
     disconnected: '待機中',
-    limitChip: '同時に{{count}}件まで',
+    limitChip: '計画・実行 各{{count}}件まで',
     tool: {
       label: 'ツール',
       none: 'ツールなし',

@@ -102,6 +102,9 @@ it('edits the session limit and rejects zero or a fraction', async () => {
   const limit = screen.getByRole('spinbutton', { name: 'Concurrent sessions' }) as HTMLInputElement;
   const save = screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement;
   expect(limit.value).toBe('3');
+  // The field says that the one number applies to plans and to runs separately.
+  const hint = document.getElementById(limit.getAttribute('aria-describedby') ?? '');
+  expect(hint?.textContent).toContain('Applies to plans and to runs separately.');
   for (const value of ['0', '2.5']) {
     fireEvent.change(limit, { target: { value } });
     expect(save.disabled).toBe(true);

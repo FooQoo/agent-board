@@ -1,6 +1,6 @@
 //! The session limit of an agent, read in one place for the scheduler and the run state.
 
-use super::facts::{agent_full, open_read_only};
+use super::facts::{SlotKind, agent_full, open_read_only};
 use super::facts_tests::{Db, derived};
 use crate::domain::{RunReason, RunState};
 
@@ -85,9 +85,15 @@ fn the_session_limit_is_read_in_one_place_and_an_archived_agent_keeps_it() {
     db.set_limit(1);
     let full = |agent: &str| {
         let connection = open_read_only(&db.path).unwrap();
-        agent_full(&db.files, &connection, db.project.as_str(), agent)
-            .unwrap()
-            .unwrap()
+        agent_full(
+            &db.files,
+            &connection,
+            db.project.as_str(),
+            agent,
+            SlotKind::Execution,
+        )
+        .unwrap()
+        .unwrap()
     };
     assert_eq!(full(&db.agent).map(|limit| limit.limit), Some(1));
     // An agent archived while a run of it waits keeps its limit, so the run waits for a slot

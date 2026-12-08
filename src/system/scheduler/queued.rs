@@ -294,6 +294,58 @@ mod tests {
             work
         }
 
+        /// A request sent from the board, for the card `target` or, with `None`, for no card.
+        fn request(&self, target: Option<i64>) -> String {
+            self.files
+                .send_request(
+                    &self.project,
+                    crate::business::decisions::SendRequestInput {
+                        text: "Plan this".into(),
+                        target,
+                        ..Default::default()
+                    },
+                    crate::clock::now(),
+                )
+                .unwrap()
+                .id
+        }
+
+        /// The planning run of a request that names no card ("Ask AI" with no card), as the
+        /// board queues it for `agent`.
+        fn request_plan(&self, dir: usize, agent: &str) -> WorkId {
+            let request = self.request(None);
+            self.linked_plan(dir, agent, &request)
+        }
+
+        /// The planning run linked to the request `request`.
+        fn linked_plan(&self, dir: usize, agent: &str, request: &str) -> WorkId {
+            let work = self.agent_work(dir, true, None, Provider::ClaudeCode, agent);
+            self.store
+                .link_request_run(work, self.project.as_str(), request, "plan", "{}")
+                .unwrap();
+            work
+        }
+
+        /// A card created on the board, for a note to name.
+        fn card(&self) -> i64 {
+            self.files
+                .create_task(
+                    &self.project,
+                    crate::domain::NewTask {
+                        title: "Card".into(),
+                        description:
+                            "---\nacceptance:\n  - id: AC-1\n    text: Works\n    done: false\n---\n\nx\n"
+                                .into(),
+                        assignee: crate::domain::Assignee::Ai,
+                        actor: crate::domain::Actor::Human,
+                        draft: None,
+                    },
+                    crate::clock::now(),
+                )
+                .unwrap()
+                .id
+        }
+
         fn hold(&self, dir: usize) -> Option<Hold> {
             self.scheduler
                 .run_hold(&self.project, &self.agent, &self.dirs[dir])
@@ -302,7 +354,8 @@ mod tests {
     }
 
     #[test]
-    fn planning_and_execution_share_only_their_own_agent_limit() {
+    fn a_plan_for_no_request_and_card_runs_share_only_their_own_agents_execution_limit() {
+        // A plan that is not the plan of a request with no card takes an execution slot.
         let fx = Fixture::new();
         let adapter = Fake::default();
         let runner = RuntimeRunner::new(&fx.store, &fx.scheduler, &adapter);
@@ -389,7 +442,7 @@ mod tests {
     }
 
     #[test]
-    fn an_agent_with_three_slots_can_run_three_plans() {
+    fn an_agent_with_three_slots_runs_three_plans_and_three_runs_at_once() {
         let fx = Fixture::new();
         let agent = fx
             .files
@@ -404,16 +457,92 @@ mod tests {
         let adapter = Fake::default();
         let runner = RuntimeRunner::new(&fx.store, &fx.scheduler, &adapter);
         for dir in 0..3 {
-            let plan = fx.agent_work(dir, true, None, Provider::ClaudeCode, &agent.id);
+            let plan = fx.request_plan(dir, &agent.id);
             assert!(runner.dispatch_work_now(plan, 10, &P).unwrap().is_some());
         }
-        let fourth = fx.agent_work(3, true, None, Provider::ClaudeCode, &agent.id);
-        fx.store
-            .link_request_run(fourth, fx.project.as_str(), "Q-1", "plan", "{}")
+        // The plans fill the plan slots only: three card runs of the same agent still start.
+        for dir in 0..3 {
+            let run = fx.agent_work(
+                dir,
+                false,
+                Some(dir as i64 + 1),
+                Provider::ClaudeCode,
+                &agent.id,
+            );
+            assert!(runner.dispatch_work_now(run, 10, &P).unwrap().is_some());
+        }
+        let fourth_plan = fx.request_plan(3, &agent.id);
+        let fourth_run = fx.agent_work(4, false, Some(4), Provider::ClaudeCode, &agent.id);
+        dispatch_queued(&fx.scheduler, &runner, 11, &P);
+        assert_eq!(adapter.starts.get(), 6);
+        assert_eq!(
+            fx.scheduler.queued_board_runs().unwrap(),
+            vec![fourth_plan, fourth_run]
+        );
+    }
+
+    #[test]
+    fn a_full_kind_of_slot_holds_back_only_its_own_runs_until_one_of_them_ends() {
+        // The fixture's agent has a limit of 1.
+        let fx = Fixture::new();
+        let adapter = Fake::default();
+        let runner = RuntimeRunner::new(&fx.store, &fx.scheduler, &adapter);
+        let plan = fx.request_plan(0, &fx.agent);
+        let plan_claim = runner.dispatch_work_now(plan, 10, &P).unwrap().unwrap();
+        // The plan slot is full: the next plan waits, and says for which agent and limit.
+        let next_plan = fx.request_plan(1, &fx.agent);
+        assert!(
+            runner
+                .dispatch_work_now(next_plan, 10, &P)
+                .unwrap()
+                .is_none()
+        );
+        assert_eq!(
+            fx.scheduler.queued_agent_limit(next_plan).unwrap(),
+            Some(AgentLimit {
+                name: "Claude".into(),
+                limit: 1
+            })
+        );
+        // The execution slot is still free: a card's run starts beside the plan.
+        let run = fx.work(2, false, Some(1));
+        assert_eq!(fx.hold(2), None);
+        let run_claim = runner.dispatch_work_now(run, 10, &P).unwrap().unwrap();
+        let next_run = fx.work(3, false, Some(2));
+        assert!(matches!(fx.hold(3), Some(Hold::Capacity(_))));
+        assert!(fx.scheduler.queued_agent_limit(next_run).unwrap().is_some());
+
+        // The run ends: the queued run starts, and the queued plan still waits.
+        fx.scheduler
+            .confirm_stopped(&run_claim, StoppedOutcome::Verify)
             .unwrap();
         dispatch_queued(&fx.scheduler, &runner, 11, &P);
         assert_eq!(adapter.starts.get(), 3);
-        assert_eq!(fx.scheduler.queued_board_runs().unwrap(), vec![fourth]);
+        assert_eq!(fx.scheduler.queued_board_runs().unwrap(), vec![next_plan]);
+
+        // The plan ends at its questions: its slot is free, and the queued plan starts.
+        fx.scheduler
+            .confirm_stopped(&plan_claim, StoppedOutcome::Planned)
+            .unwrap();
+        dispatch_queued(&fx.scheduler, &runner, 12, &P);
+        assert_eq!(adapter.starts.get(), 4);
+        assert!(fx.scheduler.queued_board_runs().unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_plan_that_revises_a_card_for_a_note_takes_an_execution_slot() {
+        let fx = Fixture::new();
+        let adapter = Fake::default();
+        let runner = RuntimeRunner::new(&fx.store, &fx.scheduler, &adapter);
+        let note = fx.request(Some(fx.card()));
+        let revise = fx.linked_plan(0, &fx.agent, &note);
+        runner.dispatch_work_now(revise, 10, &P).unwrap().unwrap();
+        // The note's plan holds the execution slot, as before plans had slots of their own.
+        let run = fx.work(1, false, Some(100));
+        assert!(runner.dispatch_work_now(run, 10, &P).unwrap().is_none());
+        // A request with no card plans in its own slot.
+        let plan = fx.request_plan(2, &fx.agent);
+        assert!(runner.dispatch_work_now(plan, 10, &P).unwrap().is_some());
     }
 
     #[test]

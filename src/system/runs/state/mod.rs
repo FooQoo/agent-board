@@ -14,8 +14,8 @@ mod request;
 pub mod view;
 
 pub use facts::{
-    AgentLimit, CardKey, EpicKey, agent_full, open_read_only, read_epic_run_keys, read_facts,
-    run_of_card, starting_agent,
+    AgentLimit, CardKey, EpicKey, SlotKind, agent_full, open_read_only, read_epic_run_keys,
+    read_facts, run_of_card, starting_agent,
 };
 pub use overlay::{
     STALL_MINUTES_VAR, apply, apply_states, card_facts, derive, derive_cards, is_board_managed,

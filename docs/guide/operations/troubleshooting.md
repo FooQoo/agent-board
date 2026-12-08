@@ -26,7 +26,7 @@ The card's state and the bar under its run log say why a run is not going; the m
 
 | What you see | Cause | What to do |
 | --- | --- | --- |
-| **Waiting for a free slot** | Every session of the card's agent is in use; each agent has its own limit (**Concurrent sessions**, 3 by default). | Wait, raise the limit in **Settings** → **Agents**, or give the card to another agent. |
+| **Waiting for a free slot** | Every run slot of the card's agent is in use; each agent has its own limit (**Concurrent sessions**, 3 by default), which applies to runs and to the plans of **Ask AI** separately. | Wait, raise the limit in **Settings** → **Agents**, or give the card to another agent. |
 | **Retry at** a time, or **Failed** | The run failed or could not start. The board retries by itself a few times, then stops. | Open the run log, fix the cause it shows, and choose **Resume**. |
 | **Limit until** a time, or **Sign-in required** | The agent reached its usage limit, or its own tool needs a sign-in. The board hands the card to another agent when one is free. | Wait for the limit to end, or sign in to the tool yourself, then choose **Resume**. You can also resume with another agent. |
 | **Stalled** | The run is alive but recorded nothing for 30 minutes. | Read the run log. The board stops and resumes it once by itself; if it is stuck again, send a note from **Ask AI** or stop the run. |

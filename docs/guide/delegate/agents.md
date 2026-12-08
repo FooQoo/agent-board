@@ -96,7 +96,12 @@ Open **Settings** and choose **Manage** in the **Agents** row. The **Agents** di
 2. To register another agent, choose **Add agent**, enter a name, the tool, and the role, then choose **Save**. The tool can stay **No tool** and the role **None**.
 3. To limit an agent, set **Concurrent sessions** in **Edit** to a whole number of at least 1. The default is 3.
 
-The limit belongs to each agent: the board-started runs and plans of one agent share its limit, and there is no limit across agents. When an agent's slots are full, the next run waits and the run log shows the agent's name and limit; other agents start within their own limits. The board sets no limit on how many worktrees exist.
+The number you enter applies to plans and to runs separately. With 3, the agent can run 3 plans and 3 runs at once; the row's chip says so (**Up to 3 plans and 3 runs at once**).
+
+- **Plans** are the planning sessions that **Ask AI** starts for a request with no card, both when they start and when your answer resumes them.
+- **Runs** are everything else the board starts: **Run now**, **Run epic**, resumes, and the planning agent that revises a card for a note.
+
+The limit belongs to each agent, and there is no limit across agents. When one kind is full, the next of that kind waits, and the run log shows the agent's name and limit; it starts by itself when one of that kind ends, is stopped, fails to start, or, for a plan, ends at its questions. The other kind, and other agents, start within their own limits meanwhile. The board sets no limit on how many worktrees exist.
 
 ### Choose roles {#choose-roles}
 

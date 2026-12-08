@@ -129,7 +129,8 @@ pub fn read_facts(
             if !full.contains_key(&key) {
                 // A registry that cannot be read shows no wait: the scheduler, which reads the
                 // same limit, refuses the claim and says why.
-                let limited = agent_full(agents, connection, &key.0, &key.1)?
+                // Every run listed here is a card's or an epic's, which takes an execution slot.
+                let limited = agent_full(agents, connection, &key.0, &key.1, SlotKind::Execution)?
                     .is_ok_and(|full| full.is_some());
                 full.insert(key.clone(), limited);
             }
@@ -200,25 +201,51 @@ impl std::fmt::Display for AgentLimit {
     }
 }
 
-/// Whether the agent `agent` of `project` has every slot taken now: the one check of the session
-/// limit, which the scheduler makes before it claims a run and the run state makes to say a run
-/// waits for a slot. `Ok(Ok(None))` when a slot is free or the registry has no such agent; the
-/// inner error is a registry that cannot be read.
+/// The two kinds of session slot of an agent. The agent's one limit applies to each kind on its
+/// own, so with a limit of 3 an agent runs three plans and three runs at once.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SlotKind {
+    /// The planning run of a request that names no card ("Ask AI" with no card), started or
+    /// resumed.
+    Plan,
+    /// Every other run: a card's run, an epic's run, and the plan that revises a card for a note.
+    Execution,
+}
+
+impl SlotKind {
+    /// The kind of slot the run linked to the request `request` takes (`board_runs.request_id`,
+    /// `None` for the run of a card or an epic). The request's own file says whether it names a
+    /// card; a request that cannot be read counts as execution, as every run did before plans
+    /// had slots of their own.
+    pub fn of_run(agents: &FileStore, project: &ProjectId, request: Option<&str>) -> Self {
+        match request {
+            Some(id) if agents.is_request_without_card(project, id) => Self::Plan,
+            _ => Self::Execution,
+        }
+    }
+}
+
+/// Whether the agent `agent` of `project` has every slot of the kind `kind` taken now: the one
+/// check of the session limit, which the scheduler makes before it claims a run and the run state
+/// makes to say a run waits for a slot. `Ok(Ok(None))` when a slot is free or the registry has no
+/// such agent; the inner error is a registry that cannot be read.
 pub fn agent_full(
     agents: &FileStore,
     connection: &Connection,
     project: &str,
     agent: &str,
+    kind: SlotKind,
 ) -> rusqlite::Result<Result<Option<AgentLimit>, CliError>> {
-    let limit = project
-        .parse::<ProjectId>()
-        .and_then(|project| agents.session_limit(&project, agent));
-    let (name, limit) = match limit {
+    let project_id = match project.parse::<ProjectId>() {
+        Ok(id) => id,
+        Err(error) => return Ok(Err(error)),
+    };
+    let (name, limit) = match agents.session_limit(&project_id, agent) {
         Ok(Some(found)) => found,
         Ok(None) => return Ok(Ok(None)),
         Err(error) => return Ok(Err(error)),
     };
-    let busy = busy_sessions(connection, project, agent)?;
+    let busy = busy_sessions(agents, connection, &project_id, agent, kind)?;
     let limit = limit.get();
     Ok(Ok(
         (busy >= i64::from(limit)).then_some(AgentLimit { name, limit })
@@ -243,14 +270,30 @@ pub fn starting_agent(
     agents.agent_of_card(&project, task_id).ok().flatten()
 }
 
-/// The sessions of an agent that hold a slot: a session waiting for an answer holds none.
-fn busy_sessions(connection: &Connection, project: &str, agent: &str) -> rusqlite::Result<i64> {
-    connection.query_row(
-        "SELECT COUNT(*) FROM scheduler_dispatches d
+/// The sessions of an agent that hold a slot of the kind `kind`: a session waiting for an answer
+/// holds none.
+fn busy_sessions(
+    agents: &FileStore,
+    connection: &Connection,
+    project: &ProjectId,
+    agent: &str,
+    kind: SlotKind,
+) -> rusqlite::Result<i64> {
+    let mut statement = connection.prepare(
+        "SELECT b.request_id FROM scheduler_dispatches d
          JOIN work_items w ON w.id = d.work_id
+         LEFT JOIN board_runs b ON b.work_id = d.work_id
          WHERE d.state != 'released' AND w.project_id = ?1 AND d.agent_id = ?2
             AND d.work_id NOT IN (SELECT work_id FROM scheduler_waiting)",
-        [project, agent],
-        |row| row.get(0),
-    )
+    )?;
+    let requests = statement
+        .query_map([project.as_str(), agent], |row| {
+            row.get::<_, Option<String>>(0)
+        })?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    let busy = requests
+        .iter()
+        .filter(|request| SlotKind::of_run(agents, project, request.as_deref()) == kind)
+        .count();
+    Ok(i64::try_from(busy).unwrap_or(i64::MAX))
 }
