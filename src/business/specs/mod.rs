@@ -10,6 +10,10 @@
 //! [`read`] prints files of the commit that the scope rules include, and [`check`] verifies the
 //! evidence references of a draft against the commit. Both read git objects only, never the
 //! working tree, and write nothing. [`repo`] holds what the three share.
+//!
+//! [`save`] is the one writer: it puts a reviewed draft that passes [`check`] in place of the
+//! feature's spec file in the Docs, whole or not at all, and only over the revision the review
+//! started from.
 
 mod catalog;
 mod check;
@@ -18,6 +22,7 @@ mod model;
 mod read;
 mod repo;
 pub mod rules;
+mod save;
 
 pub use self::catalog::{Catalog, CatalogFeature, SPEC_FILE};
 pub use self::check::{CheckReport, CheckRequest, ProblemKind, Statement, Status, check};
@@ -25,7 +30,9 @@ pub use self::model::*;
 pub use self::read::{ReadAnswer, ReadRequest, read};
 use self::repo::{Repo, Verdict, short};
 pub use self::rules::Exclusion;
-use crate::business::docs::DocsRoot;
+pub use self::save::{Base, SaveAnswer, SaveRequest, save};
+use crate::business::docs::reader::read_file;
+use crate::business::docs::{DocsPath, DocsRoot};
 use crate::business::store::FileStore;
 use crate::domain::ProjectMeta;
 use crate::error::CliError;
@@ -58,6 +65,34 @@ fn normalize_entry(raw: &str) -> Result<String, CliError> {
         ));
     }
     Ok(parts.join("/"))
+}
+
+/// The spec file of a feature, relative to the Docs folder: the catalog feature's `SPEC.md`, or
+/// `<ID>/SPEC.md` beside the catalog's features, or `features/<ID>/SPEC.md` without a catalog.
+fn destination_of(docs: &catalog::DocsScan, id: &str) -> Result<String, CliError> {
+    if let Some(feature) = docs
+        .catalog
+        .as_ref()
+        .and_then(|c| c.features.iter().find(|f| f.id == id))
+    {
+        return Ok(feature.spec_path.clone());
+    }
+    if !valid_feature_id(id) {
+        return Err(CliError::SpecFeatureInvalid {
+            feature: id.to_owned(),
+        });
+    }
+    Ok(match docs.catalog.as_ref().map(|c| c.folder.as_str()) {
+        Some("") => format!("{id}/{SPEC_FILE}"),
+        Some(folder) => format!("{folder}/{id}/{SPEC_FILE}"),
+        None => format!("features/{id}/{SPEC_FILE}"),
+    })
+}
+
+/// The revision of the spec file now, or `None` when it cannot be read as a Docs file.
+fn destination_revision(root: &DocsRoot, path: &str) -> Option<String> {
+    let path = DocsPath::parse(path).ok()?;
+    read_file(root, &path).ok().map(|file| file.revision)
 }
 
 /// The feature list when no feature is named, else the scope of the named feature.
@@ -103,17 +138,7 @@ pub fn scope(
             )
         }
         None => {
-            if !valid_feature_id(id) {
-                return Err(CliError::SpecFeatureInvalid {
-                    feature: id.to_owned(),
-                });
-            }
-            let folder = docs.catalog.as_ref().map(|c| c.folder.as_str());
-            let path = match folder {
-                Some("") => format!("{id}/{SPEC_FILE}"),
-                Some(folder) => format!("{folder}/{id}/{SPEC_FILE}"),
-                None => format!("features/{id}/{SPEC_FILE}"),
-            };
+            let path = destination_of(&docs, id)?;
             (
                 FeatureInfo {
                     id: id.to_owned(),
@@ -214,6 +239,7 @@ pub fn scope(
         uncommitted_changes,
         destination: Destination {
             exists: docs.has_file(&destination_path),
+            revision: destination_revision(&root, &destination_path),
             path: destination_path,
         },
         included,

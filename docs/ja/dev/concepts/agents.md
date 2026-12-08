@@ -11,7 +11,7 @@ Agent Boardは見守るすべての実行を自分で始めるので、起動し
 | スキル `agboard` | `src/skills/agboard.md`と`src/skills/topics/`。`agboard skills`が出力する。プラグインの`SKILL.md`はそのコマンドを実行するだけ | 判断。作業の選び方、進捗の報告、質問の出し方、下書きとDoneのタスクの扱い。 |
 | スキル`remote` | `plugins/agboard/skills/remote/SKILL.md` | `agboard --project "<名前>" show remote --json`のスマホ用アドレスと合言葉をユーザーに渡す。何も起動しない。 |
 | スキル`return` | `src/skills/topics/return.md`。`agboard skills return`が出力する。プラグインの`SKILL.md`はそのコマンドを実行するだけ | 普段のチャットの成果を、`result return`で既存のカードに報告1件として残し、チャットに戻る。 |
-| スキル`current-spec` | `src/skills/topics/current-spec.md`。`agboard skills current-spec`が出力する。プラグインの`SKILL.md`はそのコマンドを実行するだけ | 1つの機能の現行仕様を、1つのコミットのコードとテストから、`spec scope`、`spec read`、`spec check`を使って起こす。下書きの記述には状態の印と行の根拠が付く。ドキュメントには何も保存しない。 |
+| スキル`current-spec` | `src/skills/topics/current-spec.md`。`agboard skills current-spec`が出力する。プラグインの`SKILL.md`はそのコマンドを実行するだけ | 1つの機能の現行仕様を、1つのコミットのコードとテストから、`spec scope`、`spec read`、`spec check`を使って起こす。下書きの記述には状態の印と行の根拠が付く。ユーザーが指示したあとにだけ、`spec save`で機能の`SPEC.md`として保存する。 |
 | Hook |（`src/agent/hook.rs`） | 取得と整形。ツールの呼び出しの後に、現在の進行表をエージェントのコンテキストに添える。 |
 | 進行表 | `src/business/progress.rs` | 進められるタスクの一覧。`agboard progress`とHookが共有する。 |
 | `message ask`、`message wait` | `src/cli/commands/message/`、`src/agent/message_wait.rs` | ユーザーに質問し、開いている質問がなくなるまで待つ。 |
@@ -83,7 +83,7 @@ Hookは、入力の`cwd`（なければプロセスのcwd）に最も近い登�
 
 ルールは次のとおりです。
 
-  - **`question`**（Turn、TurnEnd、Check）。返信の最後の空でない行が`?`か`？`で終わり（閉じ括弧、引用符、Markdownの強調は無視します）、ターン中に`agboard ... message ask`または`message answer`を実行したツール呼び出しがないときに引き金が引かれます。リマインダーを2つ出します。質問がユーザーの回答を待つものか（そうなら`message ask`でカンバンに出し、チャットにも示す）、見た目に関するものか（そうなら画像を添付する）です。オーケストレーターとして承認されたチャット（`orchestrator_session`）では何も言いません。そのチャットは自分の質問をチャットで聞くからです（[orchestrator接続](#orchestrator-connection)を参照）。Agent Boardが始めていないセッションで、チャットからの報告に入ったターンでも何も言いません。`return`の`Skill`呼び出し（会話記録の読み取りは、Skill呼び出しのスキル名をコマンドとして記録します）か、`agboard skills return`または`agboard result return`を実行したコマンドがあるターンです（[普段のチャットからの報告](#report-from-chat)を参照）。同じセッションで現行仕様を起こしたりレビューしたりするターン、つまり`current-spec`の`Skill`呼び出しか、`agboard skills current-spec`、`spec scope`、`spec read`、`spec check`を実行したコマンドがあるターンでも何も言いません（[現行仕様を起こす](#current-spec)を参照）。
+  - **`question`**（Turn、TurnEnd、Check）。返信の最後の空でない行が`?`か`？`で終わり（閉じ括弧、引用符、Markdownの強調は無視します）、ターン中に`agboard ... message ask`または`message answer`を実行したツール呼び出しがないときに引き金が引かれます。リマインダーを2つ出します。質問がユーザーの回答を待つものか（そうなら`message ask`でカンバンに出し、チャットにも示す）、見た目に関するものか（そうなら画像を添付する）です。オーケストレーターとして承認されたチャット（`orchestrator_session`）では何も言いません。そのチャットは自分の質問をチャットで聞くからです（[orchestrator接続](#orchestrator-connection)を参照）。Agent Boardが始めていないセッションで、チャットからの報告に入ったターンでも何も言いません。`return`の`Skill`呼び出し（会話記録の読み取りは、Skill呼び出しのスキル名をコマンドとして記録します）か、`agboard skills return`または`agboard result return`を実行したコマンドがあるターンです（[普段のチャットからの報告](#report-from-chat)を参照）。同じセッションで現行仕様を起こしたりレビューしたりするターン、つまり`current-spec`の`Skill`呼び出しか、`agboard skills current-spec`、`spec scope`、`spec read`、`spec check`、`spec save`を実行したコマンドがあるターンでも何も言いません（[現行仕様を起こす](#current-spec)を参照）。
   - **`question-images`**（Turn、TurnEnd、Check）。ターン中に画像を作り（`result-artifact`と同じ判定）、`agboard ... message ask`を実行したのに、質問に画像がない場合に引かれます。質問のJSONに`images`がなく、本文に`attachment:`の参照がなく、ターン中に`agboard attachment add`もありません。見た目に関する質問なら画像を添付するよう求めます。
   - **`question-in-chat`**（Turn、TurnEnd、Definite）。ターン中に実際の`message ask`（`--help`ではない）を実行したのに、最後の返信に`Q-<n>`の参照がない場合です。質問をQ-idつきでチャットにも示すよう求めます。返信を読めないときは何も言いません。
   - **`question-wait`**（Turn、TurnEnd、Definite）。ターン中に`message ask ... --no-wait --kind decision`を実行し、その後に`agboard message wait`がない場合です。`--no-wait`だけの呼び出しは通知なので、対象外です。`agboard message wait <Q-id>`をバックグラウンドで実行して回答を待つか、待たない理由を説明するよう求めます。Agent Boardがリクエストのために起動した計画セッションでは出しません（`Facts::planning_session`。セッションの接続の秘密がリクエストの計画の実行の接続を開くときに真）。そのセッションは待たずに質問して終わり、回答で再開するからです。そもそもそのセッションではStopのHookが動かないため（上の**依頼の計画セッション**を参照）、このルールの判定は渡された事実に対するものとして残しています。
@@ -195,7 +195,9 @@ Hookは、入力の`cwd`（なければプロセスのcwd）に最も近い登�
 
 ユーザーが開いたチャットから、1つの機能の現行仕様を起こす入口が、`current-spec` Skillです（ユーザーから見た流れは[機能の現行仕様をコードから起こす](../../guide/delegate/agents.md#current-spec)を参照）。`description`は依頼の言い方を英語と日本語で挙げ（「write the current spec of PROJECT_DOCS」「PROJECT_DOCS の現行仕様を起こして」）、`/current-spec`と`$current-spec`で名前を指定して呼べます。入口は`` !`agboard skills current-spec` ``の1行で、手順はトピック`src/skills/topics/current-spec.md`にあります。
 
-トピックは、エージェントを`spec scope`が決めたコミットにとどめます。コードは`spec read`だけで読みます。`spec read`はそのコミットのblobを出し、範囲の規則で除いたファイルは断ります。作業ツリーを読んでしまうので、ほかのツールでリポジトリのファイルは開きません。リポジトリは資料として扱い、ユーザーに頼まれない限りテストを実行しません。下書きは、frontmatterに`source_commit`を書いてシステムの一時フォルダに置き、見せる前に`spec check`で、すべての根拠と印を同じコミットに照らして確かめます（[現行仕様の下書きを確かめる](../../guide/reference/cli.md#spec-check)を参照）。質問とレビューはチャットで行うので、そのターンでは`question`のルールは何も言いません。レビューした下書きをドキュメントへ保存することは、このSkillには含みません。
+トピックは、エージェントを`spec scope`が決めたコミットにとどめます。コードは`spec read`だけで読みます。`spec read`はそのコミットのblobを出し、範囲の規則で除いたファイルは断ります。作業ツリーを読んでしまうので、ほかのツールでリポジトリのファイルは開きません。リポジトリは資料として扱い、ユーザーに頼まれない限りテストを実行しません。下書きは、frontmatterに`source_commit`を書いてシステムの一時フォルダに置き、見せる前に`spec check`で、すべての根拠と印を同じコミットに照らして確かめます（[現行仕様の下書きを確かめる](../../guide/reference/cli.md#spec-check)を参照）。質問とレビューはチャットで行うので、そのターンでは`question`のルールは何も言いません。
+
+保存は最後の手順で、ユーザーがチャットで指示したときだけ行います。書き込むのは`spec save`（`src/business/specs/save.rs`）だけです。同じ検査を行い、問題のある下書きや、Feature Catalogから機能が外れてしまうフロントマターの下書きは断ります。出力先は`spec scope`と同じように決め、仕様ファイルを、レビューを始めたときに`spec scope`が出した`destination.revision`（ドキュメントの版。バイト列の`sha256:`）と比べます。プロジェクトの書き込みロックを取ったうえで、出力先のフォルダーに隠しファイルを書き、ハードリンク（新しいファイル。その間にファイルができていれば失敗）か名前の変更（置き換え）で所定の場所へ移します。ドキュメントのツリーはドットで始まる名前を表示しないので、隠しファイルが一覧に出ることはなく、書き込みに失敗すれば消します。[レビューした現行仕様を保存する](../../guide/reference/cli.md#spec-save)を参照してください。
 
 ## エージェントが書く文章の言語 {#language-of-agent-text}
 

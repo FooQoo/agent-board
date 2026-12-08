@@ -24,7 +24,7 @@ title: CLIリファレンス
 | 成果を依頼者に届ける | `result add`、`result return`、`result ls` |
 | タスクをまとめて順序づける | `epic`、`progress` |
 | プロジェクトとフォルダを管理する | `project`、`workspace` |
-| コードを読む前に現行仕様の対象範囲を確認する、コミット時点のファイルを読む、下書きの根拠を検査する | `spec scope`、`spec read`、`spec check` |
+| コードを読む前に現行仕様の対象範囲を確認する、コミット時点のファイルを読む、下書きの根拠を検査する、レビューした仕様を保存する | `spec scope`、`spec read`、`spec check`、`spec save` |
 | カンバンをブラウザーで開く | `open` |
 | スマホ用のアドレスと合言葉を確認する、リモートアクセスの設定を見る | `show remote` |
 | リモートアクセスの設定（ngrokかTailscale、ドメイン、トークン）を保存する | `setup remote` |
@@ -414,7 +414,7 @@ agboard --project "My project" spec scope --feature AUTH_LOGIN --commit v1.2.0 -
 
 機能カタログは、プロジェクトの[ドキュメント](../watch/docs)のどこかにある、フロントマターに`kind: feature_catalog`を持つMarkdownまたはMDXのファイルです。複数ある場合は、パスがもっとも浅いものを使い、深さが同じならパス順です。カタログの機能は、カタログと同じ階層にあるフォルダのうち、`kind: feature`と`id`・`title`・`summary`・`code_refs`（リポジトリからの相対パス）を持つ`SPEC.md`があるものです。
 
-- **カタログの機能**（`--feature`にカタログのIDを指定）: 対象は、`--entry`があればその値、なければその機能の`code_refs`です。出力先はその機能にすでにある`SPEC.md`で、範囲を確認したあとの手順で上書きされます。コミットに存在しない対象は警告になり、1つも残らないときは`spec_entry_not_found`で失敗します。
+- **カタログの機能**（`--feature`にカタログのIDを指定）: 対象は、`--entry`があればその値、なければその機能の`code_refs`です。出力先はその機能にすでにある`SPEC.md`で、下書きをレビューして保存を指示したときに[`spec save`](#spec-save)が置き換えます。コミットに存在しない対象は警告になり、1つも残らないときは`spec_entry_not_found`で失敗します。
 - **手動の機能**（それ以外のID、またはカタログがない場合）: IDは英大文字で始まり、英大文字・数字・アンダースコアだけで構成します。`--entry`は1つ以上必要で、すべて存在しなければ失敗します。出力先は、カタログがあれば`<カタログのフォルダ>/ID/SPEC.md`、なければドキュメントの`features/ID/SPEC.md`です。そのファイルがすでにあるかどうかも表示します。
 
 ### 範囲に含まれるもの
@@ -435,7 +435,7 @@ agboard --project "My project" spec scope --feature AUTH_LOGIN --commit v1.2.0 -
 
 フォルダの規則はパスのフォルダ部分だけを見て、ファイル名は見ません。対象に指定したものが除外されたファイルしか含まない場合は、存在しないものとして扱い、警告またはエラーに理由を示します。
 
-テキストの出力には、プロジェクト、機能（ID、タイトル、カタログ由来か手動か）、カタログのパス、対象と警告、リポジトリのルート、コミット、未コミットの変更についての注記、出力先（上書きされるかどうか）、含まれるファイルの数、除外されたファイルの理由ごとの数と例のパスを表示します。`--json`では、含まれるすべてのファイル（`path`・`size`）と除外されたすべてのファイル（`path`・`reason`）も出力します。
+テキストの出力には、プロジェクト、機能（ID、タイトル、カタログ由来か手動か）、カタログのパス、対象と警告、リポジトリのルート、コミット、未コミットの変更についての注記、出力先（上書きされるかどうか）、含まれるファイルの数、除外されたファイルの理由ごとの数と例のパスを表示します。`--json`では、含まれるすべてのファイル（`path`・`size`）と除外されたすべてのファイル（`path`・`reason`）も出力します。`destination`には`path`・`exists`・`revision`が入ります。`revision`はいまの仕様ファイルの版（ドキュメントと同じく`sha256:`とバイト列のハッシュ）で、ファイルがなければnullです。これを`spec save --base`に渡します。
 
 失敗時のコードは`spec_feature_invalid`・`spec_entry_required`・`spec_entry_not_found`・`spec_commit_not_found`・`spec_not_a_repository`・`spec_folder_not_bound`・`spec_git_failed`・`project_has_no_folder`です。[エラー](../../dev/reference/errors)を参照してください。
 
@@ -512,6 +512,35 @@ cat draft.md | agboard --project "My project" spec check -
 `--json`では、`ok`、`draft`（パス、または`stdin`）、`commit`（`sha`・`shortSha`）、`note`（あるとき）、`counts`（`statements`・`confirmed`・`unverified`・`conflict`・`testRead`・`testPassed`・`testFailed`・`references`・`brokenReferences`）、`statements`（それぞれ`line`・`status`・`text`・`references`。参照は`text`・`path`・`start`・`end`・`symbol`・`problem`）、`problems`（`line`・`kind`・`detail`）を返します。行番号は、フロントマターを含む下書きファイルの先頭行から数えます。タグがない項目と複数ある項目の`status`はnullで、タグ別の件数はタグがちょうど1つの項目だけを数えます。
 
 失敗時のコードは`spec_draft_invalid`・`spec_commit_not_found`・`spec_not_a_repository`・`spec_folder_not_bound`・`spec_git_failed`です。[エラー](../../dev/reference/errors)を参照してください。
+
+## レビューした現行仕様を保存する {#spec-save}
+
+`spec save`は、レビューした下書きを、機能の`SPEC.md`としてプロジェクトの[ドキュメント](../watch/docs)に置きます。`spec`のコマンドで書き込むのはこれだけで、[`current-spec`スキル](../delegate/agents#current-spec)は、あなたが保存を指示したあとにだけ実行します。保存しなかった下書きは、ドキュメントを何も変えません。
+
+```sh
+agboard --project "My project" spec save draft.md --feature AUTH_LOGIN --base sha256:3f5a...e1
+agboard --project "My project" spec save draft.md --feature BILLING --base new --json
+```
+
+| オプション | 意味 |
+| --- | --- |
+| `DRAFT` | レビューしたMarkdownの下書きのパス、または標準入力を表す`-`。`spec check`と同じように読みます。 |
+| `--feature ID` | 下書きがどの機能の仕様か。Feature Catalogに載り続けるよう、下書きのフロントマターは`kind: feature`とこの`id`でなければならず、違えば`spec_draft_invalid`で失敗します。 |
+| `--base REVISION` | 仕様ファイルがいまも何であるべきか。`spec scope`が出力先の版を出さなかったときは`new`、出したときはその`destination.revision`です。 |
+| `--commit REV`、`--folder PATH` | `spec check`と同じです。 |
+
+コマンドは次の順に進み、最初に失敗したところで止まります。そのときは何も書きません。
+
+1. `spec check`と同じように下書きを確かめます。問題が1つでもあれば`spec_draft_unchecked`で失敗します。`spec check`が`Result: OK`を出すまで直してください。
+2. `spec scope`と同じように出力先を決めます。カタログの機能の`SPEC.md`、`<カタログのフォルダー>/ID/SPEC.md`、`features/ID/SPEC.md`のいずれかです。足りないフォルダーは作ります。途中のフォルダーがリンクやファイルのときは`spec_save_conflict`で失敗します。
+3. 仕様ファイルを`--base`と比べます。レビューを始めたあとに誰かがファイルを編集した、作った、消したときは`spec_save_conflict`で失敗し、ファイルはそのまま残ります。`spec scope`をやり直し、いまのファイルに照らしてレビューしてから、新しい版で保存してください。
+4. 下書きを同じフォルダーの隠しファイルに書き、1回の操作で所定の場所へ移します。新しいファイルはハードリンクで置き、その間にファイルができていれば失敗します。既存のファイルは名前の変更で置き換えます。ドキュメントは名前がドットで始まるファイルを表示しないので、見えるのは古いファイルか新しいファイルのどちらかで、書きかけのファイルは見えません。書き込みに失敗したときは隠しファイルを消します。
+
+保存はプロジェクトの書き込みロックで1つずつ行います。同じレビューから2回保存すると、先のほうがファイルを置き換え、あとのほうは`spec_save_conflict`で失敗します。下書きは状態の印と根拠を含めてそのまま保存するので、あとでもう一度コードと照らし合わせられます。既存の仕様は置き換わり、別に残しません。
+
+テキストの出力には、`Created`か`Replaced`、ドキュメントの中のパス、コミット、印ごとの記述の数、保存した版を表示します。`--json`では、`feature`・`path`・`replaced`・`revision`・`commit`（`sha`・`shortSha`）と、`spec check`と同じ`counts`を返します。
+
+失敗時のコードは`spec_draft_unchecked`・`spec_save_conflict`・`spec_draft_invalid`・`spec_feature_invalid`・`invalid_value`（`--base`の形が違うとき）・`spec_commit_not_found`・`spec_not_a_repository`・`spec_folder_not_bound`・`spec_git_failed`です。[エラー](../../dev/reference/errors)を参照してください。
 
 ## プロジェクト {#projects}
 

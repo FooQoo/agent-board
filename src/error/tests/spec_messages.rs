@@ -53,6 +53,14 @@ fn spec_messages_and_reasons_follow_the_design_table() {
             "the draft cannot be checked.",
             "Give --commit or source_commit.",
         ),
+        (
+            "the draft draft.md has 2 problem(s) in spec check.",
+            "Only a draft that passes spec check is saved. Fix it until spec check prints Result: OK, then save again. Nothing was written.",
+        ),
+        (
+            "features/AUTH/SPEC.md was not saved.",
+            "The spec file was changed after the review started. Nothing was written. Run spec scope again, review the draft against the spec file as it is now, and save with its new destination revision.",
+        ),
     ];
     let expected: Vec<(String, String)> = expected
         .into_iter()

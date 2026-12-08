@@ -105,6 +105,8 @@ impl CliError {
             CliError::SpecLinesOutOfRange { .. } => "spec_lines_out_of_range",
             CliError::SpecReadTooLarge { .. } => "spec_read_too_large",
             CliError::SpecDraftInvalid { .. } => "spec_draft_invalid",
+            CliError::SpecDraftUnchecked { .. } => "spec_draft_unchecked",
+            CliError::SpecSaveConflict { .. } => "spec_save_conflict",
             CliError::RequestInvalid { .. } => "invalid_request",
             CliError::RecordNotFound { .. } => "not_found",
             CliError::Refused { .. } => "conflict",

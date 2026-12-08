@@ -79,6 +79,9 @@ pub struct Destination {
     /// The spec file, relative to the Docs folder.
     pub path: String,
     pub exists: bool,
+    /// The revision of the spec file now (the SHA-256 of its bytes), or null when it does not
+    /// exist. `spec save --base` takes it, so a save never replaces a newer edit.
+    pub revision: Option<String>,
 }
 
 #[derive(Debug, Serialize)]

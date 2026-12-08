@@ -160,12 +160,14 @@ A refused run that no agent can take answers `no_agent_for_role` (409), the same
 | `spec_commit_not_found` | `spec scope --commit` does not name a commit of the repository, or starts with `-`. | 1 | n/a |
 | `spec_not_a_repository` | The folder `spec scope` reads is not inside a git repository. | 1 | n/a |
 | `spec_folder_not_bound` | `spec scope --folder` is not a bound folder of the project, or does not exist. | 1 | n/a |
-| `spec_git_failed` | A git command of `spec scope`, `spec read`, or `spec check` could not start or did not finish within its time limit. | 1 | n/a |
+| `spec_git_failed` | A git command of `spec scope`, `spec read`, `spec check`, or `spec save` could not start or did not finish within its time limit. | 1 | n/a |
 | `spec_path_excluded` | `spec read` named a file the scope rules exclude (or a folder whose tracked files are all excluded). The message names the path and the exclusion reason. Nothing is printed. | 1 | n/a |
 | `spec_path_not_found` | `spec read` named a file or folder that is not tracked at the commit. A file that exists only in the working tree, or was added after the commit, is not found. | 1 | n/a |
 | `spec_lines_out_of_range` | `spec read` asked for lines past the end of a file. The message gives the number of lines in the file. | 1 | n/a |
 | `spec_read_too_large` | `spec read` would print more than 100 files or more than 1 MiB of content. Narrow the targets. | 1 | n/a |
-| `spec_draft_invalid` | `spec check` cannot check the draft: it cannot be read, is not UTF-8, is over 2 MiB, has an unclosed front matter, or gives no commit (neither `--commit` nor `source_commit`). | 2 | n/a |
+| `spec_draft_invalid` | `spec check` or `spec save` cannot check the draft: it cannot be read, is not UTF-8, is over 2 MiB, has an unclosed front matter, or gives no commit (neither `--commit` nor `source_commit`). `spec save` also refuses a draft whose front matter is not `kind: feature` with the `id` of `--feature`. | 2 | n/a |
+| `spec_draft_unchecked` | `spec save` was given a draft in which `spec check` finds problems. Nothing is written. | 1 | n/a |
+| `spec_save_conflict` | `spec save` found the spec file edited, created, or removed since the revision given with `--base`, or a folder on the way to it that is a link or a file. Nothing is written, and the spec file stays as it is. | 1 | n/a |
 | `cursor_invalid` | The cursor is malformed or belongs to another project. | 1 | n/a |
 | `hook_cwd_unavailable` | The hook's input `cwd` is an absolute path that does not exist or cannot be read. It is reported as `AGBOARD_ERROR`; a folder that cannot be checked is never treated as unbound. | n/a (hook output) | n/a |
 | `invalid_hook_input` | The hook input is not valid JSON, is too large, or has a `cwd` that is not a string or not an absolute path. Reported as `AGBOARD_ERROR`. | n/a (hook output) | n/a |

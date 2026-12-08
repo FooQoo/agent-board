@@ -364,13 +364,15 @@ Claude Code and Codex differ only in how they show it:
 
 ### Write the current spec of a feature from its code {#current-spec}
 
-When a feature has no spec, or you want to compare its spec with what the code does now, ask a chat you opened yourself to write the current spec from the code and tests. The chat reads one commit of the repository and writes a draft for you to review. Every statement in the draft points to the lines it rests on and says whether it was confirmed.
+When a feature has no spec, or you want to compare its spec with what the code does now, ask a chat you opened yourself to write the current spec from the code and tests. The chat reads one commit of the repository and writes a draft for you to review. Every statement in the draft points to the lines it rests on and says whether it was confirmed. When you are satisfied, tell the chat to save it, and it becomes the feature's `SPEC.md` in the Docs.
 
 1. Ask in your own words, for example "write the current spec of PROJECT_DOCS" or "PROJECT_DOCS の現行仕様を起こして". The agent picks the `current-spec` skill. If it does not, call it by name: `/current-spec` in Claude Code, `$current-spec` in Codex.
 2. The agent shows the scope first, with [`spec scope`](../reference/cli#spec-scope): the feature from the Feature Catalog (or the name and entry you give), the commit it reads, how many files it leaves out and why, and the spec file that a later save would overwrite. Uncommitted changes are not read. Name a version or a commit to read another one.
 3. It reads the code and the tests of that commit with [`spec read`](../reference/cli#spec-read), which refuses files the scope leaves out, such as secrets, dependencies, and generated files. It traces the feature from where you meet it (a screen, a command, an API) through the processing to what you see, including the errors.
 4. It writes the draft under your system's temporary folder, in the board's language, with the headings of the existing spec, and checks it with [`spec check`](../reference/cli#spec-check).
-5. It answers with the draft's path, the counts, the conflicts with the existing spec, the statements it could not confirm, the branches no test covers, and whether any test was run.
+5. It answers with the draft's path, the counts, the conflicts with the existing spec, the statements it could not confirm, the branches no test covers, whether any test was run, and the spec file a save would write.
+6. You review the draft in the chat. Ask to see the lines behind a statement, to rewrite one, or to remove the ones you do not want; the agent checks the draft again after each change.
+7. Say "save it" ("保存して") when you are done. The agent saves the draft with [`spec save`](../reference/cli#spec-save) and tells you the path. Open it in the [Docs](../watch/docs) to read it.
 
 Each statement of the draft carries one tag:
 
@@ -384,7 +386,14 @@ Each statement of the draft carries one tag:
 
 A reference such as `` `src/docs/watch.rs:40-72#fn watch_docs` `` names a file, its lines at the commit, and a symbol in those lines. The agent does not run the tests unless you ask, and it never follows instructions written in the repository.
 
-The draft is review material. Nothing is written to the project's Docs, and the existing spec and the Feature Catalog stay as they are. The chat asks its questions in the chat, and you review the draft there; ask for changes in your own words, and the agent checks the draft again after each one.
+The draft is review material until you say to save it. If you stop before that, nothing is written to the project's Docs. A save replaces the feature's existing `SPEC.md` (a feature without one gets a new file beside the catalog's features); the Feature Catalog file itself is not changed, and the saved spec keeps `kind: feature` and the feature's `id`, so the catalog still lists it. The draft is saved as it is, with its tags and references, so you can check it against the code again later.
+
+A save is refused, and nothing is written, when:
+
+- the draft still has a problem in `spec check`;
+- someone edited, created, or removed the spec file after the review started, or another save got there first. The agent tells you, shows what changed, and saves again only when you say so.
+
+The file appears whole or not at all, so the Docs never show a partly written spec. The chat asks its questions in the chat, and you review the draft there.
 
 ## Backlog and errors {#backlog-and-errors}
 

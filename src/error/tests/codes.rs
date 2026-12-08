@@ -89,6 +89,8 @@ fn codes_and_exit_codes_follow_the_design_table() {
             ("spec_lines_out_of_range", 1),
             ("spec_read_too_large", 1),
             ("spec_draft_invalid", 2),
+            ("spec_draft_unchecked", 1),
+            ("spec_save_conflict", 1),
         ]
     );
 }

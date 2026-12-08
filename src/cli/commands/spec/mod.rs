@@ -1,7 +1,9 @@
-//! `spec scope`, `spec read`, and `spec check`: the read-only commands of the current-spec job.
+//! `spec scope`, `spec read`, and `spec check`: the read-only commands of the current-spec job;
+//! `spec save`: the one that writes, after the user's review.
 
 mod check;
 mod read;
+mod save;
 mod scope;
 
 use crate::cli::args::{SpecArgs, SpecCommand};
@@ -13,6 +15,7 @@ pub fn run(ctx: &mut Context, args: &SpecArgs) -> Result<Outcome, CliError> {
         SpecCommand::Scope(args) => scope::run(ctx, args),
         SpecCommand::Read(args) => read::run(ctx, args),
         SpecCommand::Check(args) => check::run(ctx, args),
+        SpecCommand::Save(args) => save::run(ctx, args),
     }
 }
 
