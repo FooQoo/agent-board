@@ -42,6 +42,15 @@ async function choose(from: string, name: string | RegExp) {
 }
 
 describe('the planned version of the phone card detail', () => {
+  it('shows the tag alone, without a chooser frame or a down arrow', () => {
+    picker();
+    const button = screen.getByRole('button', { name: 'Planned version: v1.8.0' });
+    expect(button.className).toBe('ver-tag-pick');
+    expect(button.querySelector('.picker-button__chevron')).toBeNull();
+    expect(button.querySelectorAll('svg')).toHaveLength(1);
+    expect(button.querySelector('.ver-tag')?.getAttribute('data-kind')).toBe('release');
+  });
+
   it('saves a version of the list at once, over the version the tag showed', async () => {
     const { onSave } = picker();
     await choose('v1.8.0', /v1\.9\.0/);
