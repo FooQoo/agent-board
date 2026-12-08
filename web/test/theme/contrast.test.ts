@@ -2,11 +2,13 @@
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { ACCENTS } from '../../src/shared/theme';
 
-const css = readFileSync(
-  join(resolve(import.meta.dirname, '../..'), 'src/shared/styles/theme.css'),
-  'utf8',
-).replace(/\/\*[\s\S]*?\*\//g, '');
+const root = resolve(import.meta.dirname, '../..');
+const css = readFileSync(join(root, 'src/shared/styles/theme.css'), 'utf8').replace(
+  /\/\*[\s\S]*?\*\//g,
+  '',
+);
 
 function tokens(selector: string): Record<string, string> {
   const out: Record<string, string> = {};
@@ -51,11 +53,32 @@ describe('text contrast of the neutral tokens', () => {
     );
   });
 
+  it('dark: the text of a primary button reads at 4.5:1 on every accent', () => {
+    for (const accent of ACCENTS) {
+      const fill = tokens(`:root[data-mode="dark"][data-accent="${accent}"]`)['--r-accent'];
+      const value = ratio(dark['--r-on-accent'] as string, fill as string);
+      expect({ accent, ok: value >= 4.5 }).toEqual({ accent, ok: true });
+    }
+  });
+
   it('light: the contrast of the neutral text tokens does not get worse', () => {
     expect(ratio(light['--r-text'] as string, light['--r-surface'] as string)).toBeGreaterThan(15);
     expect(ratio(light['--r-text2'] as string, light['--r-surface'] as string)).toBeGreaterThan(6);
     expect(ratio(light['--r-muted'] as string, light['--r-surface'] as string)).toBeGreaterThan(
       3.2,
+    );
+  });
+});
+
+describe('the text color of a primary button', () => {
+  const read = (path: string) => readFileSync(join(root, path), 'utf8');
+
+  it('comes from the one on-accent token', () => {
+    expect(read('src/shared/styles/ui.css')).toMatch(
+      /--color-primary-foreground:\s*var\(--r-on-accent\);/,
+    );
+    expect(read('src/shared/ui/button.tsx')).toMatch(
+      /default: 'bg-primary text-primary-foreground /,
     );
   });
 });
