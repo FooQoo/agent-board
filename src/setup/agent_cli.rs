@@ -39,13 +39,32 @@ impl CliOutput {
 }
 
 /// The first executable regular file called `name` in the absolute `PATH`
-/// folders.
+/// folders. On Windows a name without an extension also matches the name with
+/// each extension of `PATHEXT` (`claude.exe`, `codex.cmd`), in that order.
 pub fn find_on_path(name: &str, path_var: Option<&OsStr>) -> Option<PathBuf> {
     let path_var = path_var?;
+    let names = candidate_names(name, std::env::var_os("PATHEXT").as_deref(), cfg!(windows));
     std::env::split_paths(path_var)
         .filter(|dir| dir.is_absolute())
-        .map(|dir| dir.join(name))
+        .flat_map(|dir| names.iter().map(move |name| dir.join(name)))
         .find(|candidate| is_executable(candidate))
+}
+
+/// The file names `name` may have: on Windows, with the extensions of `PATHEXT`.
+fn candidate_names(name: &str, pathext: Option<&OsStr>, windows: bool) -> Vec<String> {
+    if windows && Path::new(name).extension().is_none() {
+        let extensions = pathext
+            .and_then(OsStr::to_str)
+            .filter(|text| !text.trim().is_empty())
+            .unwrap_or(".COM;.EXE;.BAT;.CMD");
+        return extensions
+            .split(';')
+            .map(str::trim)
+            .filter(|extension| extension.starts_with('.'))
+            .map(|extension| format!("{name}{}", extension.to_ascii_lowercase()))
+            .collect();
+    }
+    vec![name.to_string()]
 }
 
 #[cfg(unix)]
@@ -158,6 +177,26 @@ fn reader(pipe: Option<impl Read + Send + 'static>) -> Reader {
         let _ = sender.send(String::from_utf8_lossy(&bytes).into_owned());
     });
     Reader(receiver)
+}
+
+#[cfg(test)]
+mod name_tests {
+    use super::*;
+
+    #[test]
+    fn windows_tries_each_executable_extension_and_unix_the_name_alone() {
+        let pathext = OsStr::new(".COM;.EXE;.BAT;.CMD");
+        assert_eq!(
+            candidate_names("claude", Some(pathext), true),
+            ["claude.com", "claude.exe", "claude.bat", "claude.cmd"]
+        );
+        assert_eq!(
+            candidate_names("codex", None, true),
+            ["codex.com", "codex.exe", "codex.bat", "codex.cmd"]
+        );
+        assert_eq!(candidate_names("git.exe", Some(pathext), true), ["git.exe"]);
+        assert_eq!(candidate_names("claude", Some(pathext), false), ["claude"]);
+    }
 }
 
 #[cfg(all(test, unix))]
