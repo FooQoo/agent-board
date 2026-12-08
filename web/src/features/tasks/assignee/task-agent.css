@@ -1,7 +1,7 @@
 .task-agent {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 6px;
   min-width: 0;
   max-width: 100%;
 }
@@ -12,23 +12,27 @@
   white-space: nowrap;
 }
 
-.task-agent--trigger {
-  padding: 0.2rem 0.35rem;
-  border: 0;
-  border-radius: 0.25rem;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
+/* The chooser keeps its tooltip while an agent works on the card and the button is disabled. */
+.task-agent.picker-button:disabled {
+  pointer-events: auto;
+  cursor: default;
 }
 
-.task-agent--trigger:hover {
-  background: var(--muted);
+/*
+ * A done card's agent, which cannot change: the chooser's box without its border and arrow, so the
+ * name keeps the same room before the button beside it.
+ */
+.task-agent--static {
+  box-sizing: border-box;
+  height: var(--btn-s-h);
+  padding-inline: 8px;
+  border: 1px solid transparent;
 }
 
 .task-agent-run {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
 }
 
 /* On the phone, why a start failed goes on its own line under the agent and the button. */
@@ -46,7 +50,7 @@
 .task-agent-run .task-agent {
   flex: 0 1 auto;
   min-width: 0;
-  max-width: 8rem;
+  max-width: 11rem;
   font-size: 12px;
 }
 

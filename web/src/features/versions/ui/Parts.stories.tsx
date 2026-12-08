@@ -65,7 +65,7 @@ export const PlanTagPickerSheet: Story = {
   },
 };
 
-/** A refused save leaves the tag as it was and says which version the task has now. */
+/** A refused save leaves the tag as it was, and a notice says which version the task has now. */
 export const PlanTagPickerConflict: Story = {
   render: () => (
     <PlanContext.Provider value={{ versions: ['v1.8.0', 'v1.9.0'], release: 'v1.8.0' }}>
@@ -84,7 +84,9 @@ export const PlanTagPickerConflict: Story = {
     const page = within(canvasElement.ownerDocument.body);
     await userEvent.click(view.getByRole('button', { name: 'Planned version: Unplanned' }));
     await userEvent.click(await page.findByRole('radio', { name: /v1\.8\.0/ }));
-    await expect(await view.findByRole('alert')).toHaveTextContent('v1.9.0');
+    await expect(
+      await page.findByText(/Another change set the planned version to v1\.9\.0/),
+    ).toBeVisible();
   },
 };
 

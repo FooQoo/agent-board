@@ -927,10 +927,70 @@ export const DoneCardWithRun: Story = {
   },
   play: async ({ canvasElement }) => {
     const view = within(canvasElement);
-    expect(await view.findByRole('button', { name: 'Execution log' })).toBeEnabled();
+    const log = await view.findByRole('button', { name: 'Execution log' });
+    expect(log).toBeEnabled();
     await runStateRead();
     expect(view.queryByRole('button', { name: 'Run now' })).toBeNull();
+    // The agent, which cannot change on a done card, keeps the chooser's room before the button.
+    const agent = canvasElement.querySelector('.detail__meta .task-agent') as HTMLElement;
+    const name = agent.querySelector('span:not(.agent-avatar)') as HTMLElement;
+    expect(agent.classList.contains('task-agent--static')).toBe(true);
+    expect(log.getBoundingClientRect().left - name.getBoundingClientRect().right).toBeGreaterThan(
+      12,
+    );
+    expect(agent.getBoundingClientRect().height).toBeCloseTo(log.getBoundingClientRect().height, 0);
   },
+};
+
+export const DoneCardWithRunJapaneseDark: Story = {
+  ...DoneCardWithRun,
+  globals: { locale: 'ja', mode: 'dark' },
+  play: async ({ canvasElement }) => {
+    const view = within(canvasElement);
+    expect(await view.findByRole('button', { name: '実行ログ' })).toBeEnabled();
+    await runStateRead();
+  },
+};
+
+/**
+ * The header's first row, the title and the row under it are spaced alike, and the agent's chooser
+ * is an outline button as tall as the run button beside it, with its down arrow inside at the right.
+ */
+async function expectEvenHeader(canvasElement: HTMLElement) {
+  const view = within(canvasElement);
+  const run = await view.findByRole('button', { name: /Run now|今すぐ実行/ });
+  await runStateRead();
+  const top = canvasElement.querySelector('.detail__top') as HTMLElement;
+  const title = canvasElement.querySelector('.detail__title') as HTMLElement;
+  const meta = canvasElement.querySelector('.detail__meta') as HTMLElement;
+  const above = title.getBoundingClientRect().top - top.getBoundingClientRect().bottom;
+  const below = meta.getBoundingClientRect().top - title.getBoundingClientRect().bottom;
+  expect(above).toBeCloseTo(below, 0);
+  const chooser = meta.querySelector('.picker-button') as HTMLElement;
+  const style = getComputedStyle(chooser);
+  expect(style.borderTopStyle).toBe('solid');
+  expect(chooser.getBoundingClientRect().height).toBeCloseTo(run.getBoundingClientRect().height, 0);
+  const arrow = chooser.querySelector('.picker-button__chevron') as SVGElement;
+  expect(arrow.getBoundingClientRect().right).toBeLessThanOrEqual(
+    chooser.getBoundingClientRect().right,
+  );
+  expect(chooser.getBoundingClientRect().right).toBeLessThanOrEqual(
+    run.getBoundingClientRect().left,
+  );
+  expect(meta.getBoundingClientRect().right).toBeLessThanOrEqual(
+    (canvasElement.querySelector('.detail') as HTMLElement).getBoundingClientRect().right,
+  );
+}
+
+export const HeaderEvenSpacing: Story = {
+  ...AgentRow,
+  play: async ({ canvasElement }) => expectEvenHeader(canvasElement),
+};
+
+export const HeaderEvenSpacingNarrowPcJapaneseDark: Story = {
+  ...AgentRow,
+  globals: { locale: 'ja', mode: 'dark', width: 'desktop-900' },
+  play: async ({ canvasElement }) => expectEvenHeader(canvasElement),
 };
 
 /** A done card with no recorded run hides the Execution log button. */

@@ -63,6 +63,26 @@
       ]
     },
     {
+      "file": "features/versions/ui/PlanSheetHost.tsx",
+      "exports": [
+        {
+          "name": "PlanSheetHost",
+          "stories": [
+            {
+              "id": "pages-monitor-components-monitordetaildrawer--planned-version-tag",
+              "states": ["card detail closed", "sheet of versions", "sheet closed without detail"],
+              "interaction": true
+            },
+            {
+              "id": "versions-parts--plan-tag-picker-conflict",
+              "states": ["conflict notice"],
+              "interaction": true
+            }
+          ]
+        }
+      ]
+    },
+    {
       "file": "features/versions/ui/ReleaseVersionMenu.tsx",
       "exports": [
         {

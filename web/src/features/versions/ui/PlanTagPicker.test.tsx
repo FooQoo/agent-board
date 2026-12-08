@@ -4,9 +4,16 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../../../shared/i18n';
 import { PlannedVersionChangedError, type VersionChoice } from '../api/versions';
 import { PlanContext, type PlanProject } from './PlanContext';
+import { useState } from 'react';
+import { useExclusiveModal } from '../../../shared/lib/modals/useExclusiveModal';
+import { resetModalSwitch } from '../../../shared/lib/modals/modalSwitch';
+import { PlanSheetHost } from './PlanSheetHost';
 import { PlanTagPicker } from './PlanTagPicker';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  resetModalSwitch();
+});
 
 const PROJECT: PlanProject = { versions: ['v1.8.0', 'v1.9.0'], release: 'v1.8.0' };
 
@@ -61,7 +68,9 @@ describe('the planned version of the phone card detail', () => {
       }),
     });
     await choose('Unplanned', /v1\.8\.0/);
-    expect((await screen.findByRole('alert')).textContent).toContain('v1.9.0');
+    expect(
+      await screen.findByText(/Another change set the planned version to v1\.9\.0/),
+    ).toBeTruthy();
   });
 
   it('says a failed save was not kept', async () => {
@@ -71,7 +80,7 @@ describe('the planned version of the phone card detail', () => {
       }),
     });
     await choose('v1.8.0', /v1\.9\.0/);
-    expect((await screen.findByRole('alert')).textContent).toBe(
+    expect((await screen.findByRole('status')).textContent).toBe(
       'Could not save the planned version.',
     );
   });
@@ -90,5 +99,33 @@ describe('the planned version of the phone card detail', () => {
     cleanup();
     picker({ planned: null, project: { versions: [], release: null } });
     expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('closes the card detail it sits in when the sheet opens, and does not reopen it', async () => {
+    const onSave = vi.fn(async (_choice: VersionChoice, _expected: string | null) => undefined);
+    // A stand-in for the phone's card detail sheet: an exclusive drawer holding the picker.
+    function Detail() {
+      const [open, setOpen] = useState(true);
+      useExclusiveModal(open, { onClose: () => setOpen(false) });
+      return open ? (
+        <section aria-label="Card detail">
+          <PlanTagPicker planned="v1.8.0" onSave={onSave} />
+        </section>
+      ) : null;
+    }
+    render(
+      <PlanContext.Provider value={PROJECT}>
+        <PlanSheetHost>
+          <Detail />
+        </PlanSheetHost>
+      </PlanContext.Provider>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Planned version: v1.8.0' }));
+    expect(await screen.findByRole('radio', { name: /v1\.9\.0/ })).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'Card detail' })).toBeNull();
+    await userEvent.click(screen.getByRole('radio', { name: /v1\.9\.0/ }));
+    expect(onSave).toHaveBeenCalledWith({ choice: 'named', version: 'v1.9.0' }, 'v1.8.0');
+    expect(screen.queryByRole('radio')).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Card detail' })).toBeNull();
   });
 });

@@ -820,9 +820,9 @@ ol {
   margin-right: calc((var(--btn-s-icon) - 16px) / -2);
 }
 
+/* The panel's own gap spaces the first row, the title and the row under it alike. */
 .detail__title {
   flex: none;
-  margin-top: 8px;
   font-family: var(--font-sans);
   font-size: 22px;
   font-weight: 600;
@@ -842,6 +842,27 @@ ol {
 .detail__meta .assignee-label {
   width: 15px;
   height: 15px;
+  color: var(--r-muted);
+}
+
+/*
+ * A button that opens a chooser (the card's agent, its planned version): the S outline Button with
+ * what is chosen, then a down arrow at its right end. It may shrink in a narrow row, where what is
+ * chosen is cut and the arrow stays.
+ */
+.picker-button {
+  flex-shrink: 1;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  padding-inline: 8px 6px;
+  font-weight: 400;
+}
+
+.picker-button > .picker-button__chevron {
+  flex: none;
+  width: 14px;
+  height: 14px;
   color: var(--r-muted);
 }
 

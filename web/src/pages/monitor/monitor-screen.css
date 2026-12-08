@@ -587,8 +587,12 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 12px;
+  /* The same space between the parts as in the PC panel, and between its lines when it wraps. */
+  gap: 8px;
   align-self: stretch;
+  min-width: 0;
+}
+.monitor-detail-drawer__meta > .task-agent-run {
   min-width: 0;
 }
 .monitor-detail-drawer__meta > .assignee-label {
@@ -596,19 +600,29 @@
   height: 15px;
   color: var(--r-muted);
 }
-/* The card detail sheet's header has one padding on both sides. The close button is a 16px icon centered
-   in its button, so it reaches out by the empty part of the button: the icon, and
-   the run button under it (the label row), end as far from the right edge as the title starts from the
-   left. */
+/* The card detail sheet's header has one padding on both sides. The close button sits in the first
+   row, beside the number and the epic label, so the title and the row under it take the header's
+   whole width and end as far from the right edge as they start from the left. The close button is a
+   16px icon centered in its button, so it reaches out by the empty part of the button: the icon ends
+   at the padding too. Its button is centered on the first row and reaches into the header's top
+   padding; the first row leaves room for it, so nothing is under it. */
 .monitor-detail-drawer {
   --detail-header-pad-x: 16px;
+  --detail-header-pad-top: 16px;
 }
 .monitor-detail-drawer .mobile-drawer__header {
+  position: relative;
+  padding-top: var(--detail-header-pad-top);
   padding-right: var(--detail-header-pad-x);
   padding-left: var(--detail-header-pad-x);
 }
+.monitor-detail-drawer .mobile-drawer__identity {
+  padding-right: calc(var(--btn-s-icon) - (var(--btn-s-icon) - 16px) / 2 + 8px);
+}
 .monitor-detail-drawer .mobile-drawer__close {
-  margin-right: calc((var(--btn-s-icon) - 16px) / -2);
+  position: absolute;
+  top: calc(var(--detail-header-pad-top) + (18px - var(--btn-s-icon)) / 2);
+  right: calc(var(--detail-header-pad-x) - (var(--btn-s-icon) - 16px) / 2);
 }
 .mobile-drawer__tabs {
   display: flex;
