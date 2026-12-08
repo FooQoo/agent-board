@@ -114,7 +114,7 @@ Titles, descriptions, reasons, and answers are written by agents and users, so t
 - Text is rendered through React and never interpreted as HTML (no `dangerouslySetInnerHTML`). Markdown is rendered with raw HTML shown as text. No external scripts or fonts are loaded.
 - Only `http` and `https` links are active; they open in a new tab with `noopener noreferrer`. `javascript:` and other schemes are shown as text.
 - Body images resolve only to `assets/<id>.<ext>` (or `attachment:<id>`) owned by the same task or epic, through the image API that checks ProjectId, owner, and image ID. `../`, absolute paths, `file:`, `data:`, `javascript:`, other owners, other projects, and symbolic links are not shown. External images load only from `http` and `https` URLs, without a Referer.
-- As defense in depth, HTML responses carry a `Content-Security-Policy` (scripts and connections from self only; images from self, `data:`, `http`, `https`), so a rendering bug cannot run external scripts. Split scripts load from the server's own `/assets/`.
+- As defense in depth, HTML responses carry a `Content-Security-Policy` (scripts and connections from self only; images from self, `data:`, `http`, `https`; the web app manifest from self), so a rendering bug cannot run external scripts. Split scripts load from the server's own `/assets/`.
 - Mermaid renders with `securityLevel: 'strict'`, disabling HTML, click handlers, and scripts in diagrams.
 
 ## Files and paths

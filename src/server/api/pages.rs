@@ -11,8 +11,9 @@ use crate::server::{AppState, assets, web_assets};
 /// What the board page may load and do. Scripts, fonts and connections stay on
 /// this server; images may come from anywhere so a description can show them.
 /// `'unsafe-inline'` for styles is needed because the editor inserts `<style>`
-/// elements at run time.
-pub(super) const CONTENT_SECURITY_POLICY: &str = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: http: https:; font-src 'self'; connect-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+/// elements at run time. `manifest-src 'self'` lets the page load its web app
+/// manifest, which a phone reads for the home screen name and icon.
+pub(super) const CONTENT_SECURITY_POLICY: &str = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: http: https:; font-src 'self'; connect-src 'self'; frame-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
 pub(super) fn text_response(content_type: &'static str, body: String) -> Response {
     (
