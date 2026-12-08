@@ -77,6 +77,7 @@ export function AgentRegistrationForm({
   const { t } = useTranslation();
   const nameId = useId();
   const limitId = useId();
+  const limitHintId = useId();
   const [name, setName] = useState(agent?.name ?? '');
   const [role, setRole] = useState<AgentRoleChoice>(agent ? roleChoiceOf(agent.roles) : 'none');
   const [tool, setTool] = useState<AgentTool | null>(agent?.tool ?? null);
@@ -163,9 +164,13 @@ export function AgentRegistrationForm({
             max={0xffffffff}
             step={1}
             required
+            aria-describedby={limitHintId}
             value={maxSessions}
             onChange={(event) => setMaxSessions(event.target.value)}
           />
+          <p id={limitHintId} className="agent-settings__hint">
+            {t('agentConnection.maxSessionsHint')}
+          </p>
         </>
       )}
       {failure !== null && <p role="alert">{failure || t('agentConnection.saveFailed')}</p>}

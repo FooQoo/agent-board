@@ -12,7 +12,8 @@ use crate::system::{resources, store::AttemptState, store::BoardLane, store::Wor
 /// Reads the top-level candidates directly from the board. A work item with an
 /// outstanding reservation comes before fresh work. Rank and id stabilize ties.
 const CANDIDATES: &str = "
-    SELECT w.id, w.phase, w.workspace, sw.provider, c.id, w.project_id, sw.agent_id, b.task_id
+    SELECT w.id, w.phase, w.workspace, sw.provider, c.id, w.project_id, sw.agent_id, b.task_id,
+        b.request_id
     FROM work_items w JOIN scheduler_work sw ON sw.work_id = w.id
     LEFT JOIN board_runs b ON b.work_id = w.id
     LEFT JOIN execution_contracts c ON c.id = w.current_contract_id
@@ -45,6 +46,8 @@ struct Candidate {
     agent_id: Option<String>,
     /// The card (or the key of an epic's run) the run was started from.
     task_id: Option<i64>,
+    /// The request the run plans or revises a card for, which decides its kind of slot.
+    request_id: Option<String>,
 }
 
 struct Reservation {
@@ -97,6 +100,7 @@ impl SchedulerStore {
                     project: row.get(5)?,
                     agent_id: row.get(6)?,
                     task_id: row.get(7)?,
+                    request_id: row.get(8)?,
                 })
             })?;
 
@@ -117,7 +121,12 @@ impl SchedulerStore {
                     candidate.task_id,
                 );
                 if self
-                    .agent_limit_in(tx, &candidate.project, agent.as_deref())?
+                    .agent_limit_in(
+                        tx,
+                        &candidate.project,
+                        agent.as_deref(),
+                        candidate.request_id.as_deref(),
+                    )?
                     .is_some()
                 {
                     continue;

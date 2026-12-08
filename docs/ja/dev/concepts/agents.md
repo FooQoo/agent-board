@@ -160,7 +160,14 @@ Hookは、入力の`cwd`（なければプロセスのcwd）に最も近い登�
 
 共有ファイルを直接書き換える操作は拒否できません。エディターはロックを取らずに書くためです（[保存と復旧](./saving-and-recovery.md)）。保護の対象は、CLIとWebサーバーが行うすべての書き込みです。それ以外で行われた編集は、これまでどおり変更として読み戻されます。
 
-エージェントにはセッションの上限`maxSessions`もあります（正の整数で、未設定なら3です。`src/business/store/ops/assignment/registry.rs`の`default_session_limit`）。上限はエージェントごとで、プロジェクト全体の上限はありません。スケジューラが仕事を確保するとき（`src/system/scheduler/capacity.rs`の`agent_limit_in`）、回答待ちのセッションを除いて、そのエージェントの未解放のディスパッチを、計画と実行を合わせて数えます。上限を超える実行は理由`slot_wait`で待ちます。上限と数え方は`src/system/runs/state/facts.rs`の`agent_full`の 1 か所で読み、稼働状態の導出もこれを使います。アーカイブしたエージェントも上限を保ちます（[導き出した稼働状態](./tasks-and-states.md#導き出した稼働状態)を参照）。別のエージェントの実行同士が枠を奪い合うことはありません。worktreeにも既定の上限はありません。[Agent Boardから始める実行](#runs-from-the-board)の**カードのworktree**を参照してください。
+エージェントにはセッションの上限`maxSessions`もあります（正の整数で、未設定なら3です。`src/business/store/ops/assignment/registry.rs`の`default_session_limit`）。上限はエージェントごとで、プロジェクト全体の上限はありません。
+
+この1つの値は、2種類の枠にそれぞれ別々に適用します（`src/system/runs/state/facts.rs`の`SlotKind`）。上限が3のエージェントは、計画3件と実行3件を同時に動かせます。
+
+- **計画。** カードを選ばない依頼の計画で、開始と再開の両方です。`board_runs.request_id`が指す依頼の`QA.md`に対象のカードがないとき、計画に数えます（`FileStore::is_request_without_card`）。
+- **実行。** それ以外のすべてです。カードの実行、エピックの実行、メモに沿ってカードを見直す計画（メモのIDに結び付きます）が入ります。読めない依頼もこちらに数えます。
+
+スケジューラが仕事を確保するとき（`src/system/scheduler/capacity.rs`の`agent_limit_in`）、回答待ちのセッションを除いて、そのエージェントの未解放のディスパッチのうち、候補と同じ種類のものを数えます。上限を超える実行は理由`slot_wait`で待ちます。枠が埋まって待つのはその種類の実行だけです。スイープ（`dispatch_queued`）は、もう一方の種類や別のエージェントの待機中の実行をそのまま始めます。同じ種類のディスパッチが解放されると（実行の終了、停止、起動の失敗、質問で終わる計画）、待っていたものを始めます。種類は確保と同じトランザクションの中で読むため、同時に2つ始めても最後の枠を両方が取ることはありません。上限と数え方は`src/system/runs/state/facts.rs`の`agent_full`の 1 か所で読み、稼働状態の導出もこれを使います。アーカイブしたエージェントも上限を保ちます（[導き出した稼働状態](./tasks-and-states.md#導き出した稼働状態)を参照）。別のエージェントの実行同士が枠を奪い合うことはありません。worktreeにも既定の上限はありません。[Agent Boardから始める実行](#runs-from-the-board)の**カードのworktree**を参照してください。
 
 ### orchestrator接続 {#orchestrator-connection}
 

@@ -59,6 +59,12 @@
   font-size: 13px;
 }
 
+.agent-settings__hint {
+  margin: -0.375rem 0 0;
+  color: var(--r-text2);
+  font-size: 12px;
+}
+
 .agent-settings__group {
   display: grid;
   gap: 0.375rem;

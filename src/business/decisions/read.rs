@@ -11,6 +11,16 @@ use crate::domain::ProjectId;
 use crate::error::CliError;
 
 impl FileStore {
+    /// Whether `id` is a request that names no card, read from its own file only. A note on a
+    /// card, a question, and a message that cannot be read are not.
+    pub fn is_request_without_card(&self, project: &ProjectId, id: &str) -> bool {
+        let dir = layout::project_dir(self.shared_dir(), project);
+        matches!(
+            record::read_message(self.shared_dir(), &dir, id),
+            Ok(record::Message::Request(request)) if request.target.is_none()
+        )
+    }
+
     /// The notes in a card's inbox, oldest first. An unknown card is `task_not_found`.
     pub fn card_notes(
         &self,
