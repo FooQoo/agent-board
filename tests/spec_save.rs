@@ -240,7 +240,8 @@ fn a_spec_created_or_removed_after_the_review_started_is_a_conflict() {
     let revision = base(&fx, &["AUTH"]);
     let (code, error) = fx.error(&["save", &new_path, "--feature", "NEWF", "--base", &revision]);
     assert_eq!((code, error.as_str()), (1, "spec_save_conflict"));
-    assert!(!docs.join(FEATURES).join("NEWF").join("SPEC.md").exists());
+    // A refused save makes no folder either.
+    assert!(!docs.join(FEATURES).join("NEWF").exists());
 }
 
 #[test]

@@ -533,9 +533,10 @@ agboard --project "My project" spec save draft.md --feature BILLING --base new -
 The command works in this order, and stops at the first failure with nothing written:
 
 1. It checks the draft as `spec check` does. A draft with any problem fails with `spec_draft_unchecked`: fix it until `spec check` prints `Result: OK`.
-2. It finds the destination as `spec scope` does: the catalog feature's `SPEC.md`, or `<catalog folder>/ID/SPEC.md`, or `features/ID/SPEC.md`. Missing folders are made. A folder on the way that is a link or a file fails with `spec_save_conflict`.
+2. It finds the destination as `spec scope` does: the catalog feature's `SPEC.md`, or `<catalog folder>/ID/SPEC.md`, or `features/ID/SPEC.md`.
 3. It compares the spec file with `--base`. When the file was edited, created, or removed since the review started, the command fails with `spec_save_conflict`, and the file stays as it is. Run `spec scope` again, review against the file as it is now, and save with the new revision.
-4. It writes the draft to a hidden temporary file in the same folder and moves it into place in one step: a new file by a hard link, which fails when a file appeared meanwhile, and an existing one by a rename. The Docs hide names that start with a dot, so they show the old file or the new one, never a partial one. A failed write removes the temporary file.
+4. It makes the missing folders on the way. A folder on the way that is a link or a file fails with `spec_save_conflict`.
+5. It writes the draft to a hidden temporary file in the same folder and moves it into place in one step: a new file by a hard link, which fails when a file appeared meanwhile, and an existing one by a rename. The Docs hide names that start with a dot, so they show the old file or the new one, never a partial one. A failed write removes the temporary file.
 
 The project's write lock keeps saves apart: of two saves from the same review, the first one replaces the file and the second fails with `spec_save_conflict`. The draft is saved byte for byte, with its status tags and references, so a later review can check it against the code again. The existing spec is replaced, not kept beside it.
 

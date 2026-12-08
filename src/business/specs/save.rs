@@ -126,12 +126,15 @@ fn conflict(path: &str, detail: String) -> CliError {
     }
 }
 
-/// The folder of the spec file, made when missing. An existing element that is a link or a
-/// file is refused, so the save never writes outside the Docs folder.
-fn prepare_folder(root: &DocsRoot, path: &DocsPath) -> Result<PathBuf, CliError> {
+/// The folder of the spec file. An existing element that is a link or a file is refused, so the
+/// save never writes outside the Docs folder. With `make`, missing folders are made; without
+/// it, the walk stops at the first missing one.
+fn prepare_folder(root: &DocsRoot, path: &DocsPath, make: bool) -> Result<PathBuf, CliError> {
     let label = path.as_string();
     let mut dir = root.dir().to_path_buf();
-    fs::create_dir_all(&dir).map_err(|e| io::write_error(&label, e))?;
+    if make {
+        fs::create_dir_all(&dir).map_err(|e| io::write_error(&label, e))?;
+    }
     let elements = path.elements();
     for element in &elements[..elements.len() - 1] {
         dir.push(element);
@@ -149,6 +152,7 @@ fn prepare_folder(root: &DocsRoot, path: &DocsPath) -> Result<PathBuf, CliError>
                     format!("{element} is a file, not a folder."),
                 ));
             }
+            Err(error) if error.kind() == ErrorKind::NotFound && !make => break,
             Err(error) if error.kind() == ErrorKind::NotFound => {
                 fs::create_dir(&dir).map_err(|e| io::write_error(&label, e))?;
             }
@@ -199,7 +203,8 @@ fn put_whole(
         } else {
             fs::rename(&temp, &target)?;
         }
-        io::sync_dir(dir)?;
+        // The file is in place; a failed folder sync must not report the save as failed.
+        let _ = io::sync_dir(dir);
         Ok(true)
     })();
     let _ = fs::remove_file(&temp);
@@ -231,13 +236,13 @@ pub fn save(
 
     let shared = files.shared_dir();
     let root = DocsRoot::of_project(shared, &project.id);
+    let (_project_dir, _lock) = lock_project(shared, &project.id)?;
     let docs = catalog::scan(&root)?;
     let path_text = destination_of(&docs, &request.feature)?;
     let path = DocsPath::parse(&path_text)?;
     let name = path.elements().last().cloned().unwrap_or_default();
-
-    let (_project_dir, _lock) = lock_project(shared, &project.id)?;
-    let dir = prepare_folder(&root, &path)?;
+    // Check and compare first, so a refused save makes no folder.
+    prepare_folder(&root, &path, false)?;
     let current = current_revision(&root, &path)?;
     let create = match (&request.base, &current) {
         (Base::New, None) => true,
@@ -261,6 +266,7 @@ pub fn save(
             ));
         }
     };
+    let dir = prepare_folder(&root, &path, true)?;
     let bytes = request.draft.as_bytes();
     if !put_whole(&dir, &name, bytes, create, &path_text)? {
         return Err(conflict(
