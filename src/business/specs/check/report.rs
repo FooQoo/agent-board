@@ -16,6 +16,8 @@ pub enum ProblemKind {
     NotInScope,
     BadLines,
     SymbolNotFound,
+    /// An HTML comment is never closed, so it hides the rest of the draft.
+    UnclosedComment,
 }
 
 impl ProblemKind {
@@ -27,6 +29,7 @@ impl ProblemKind {
             ProblemKind::NotInScope => "not_in_scope",
             ProblemKind::BadLines => "bad_lines",
             ProblemKind::SymbolNotFound => "symbol_not_found",
+            ProblemKind::UnclosedComment => "unclosed_comment",
         }
     }
 }

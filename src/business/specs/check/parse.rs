@@ -1,7 +1,10 @@
 //! Reads a current-spec draft: the front matter's `source_commit`, and the body split into
 //! items (list items and paragraphs) with the line each starts on.
 
+use self::text::{only_images, without_comments};
 use crate::error::CliError;
+
+mod text;
 
 /// Headings whose items are not statements about the code.
 const RELATED_HEADINGS: [&str; 3] = ["関連情報", "Related", "Related information"];
@@ -18,14 +21,18 @@ pub(super) struct Item {
 pub(super) struct Draft {
     pub source_commit: Option<String>,
     pub items: Vec<Item>,
+    /// The line of an HTML comment that is never closed; the rest of the draft is hidden by it.
+    pub unclosed_comment: Option<usize>,
 }
 
 pub(super) fn parse(text: &str) -> Result<Draft, CliError> {
     let lines: Vec<&str> = text.lines().collect();
     let (source_commit, body_start) = front_matter(&lines)?;
+    let (items, unclosed_comment) = items(&lines, body_start);
     Ok(Draft {
         source_commit,
-        items: items(&lines, body_start),
+        items,
+        unclosed_comment,
     })
 }
 
@@ -52,10 +59,20 @@ fn indent_of(line: &str) -> usize {
 
 /// The fence a line opens or closes: its character and length.
 fn fence_of(line: &str) -> Option<(char, usize)> {
+    let lead: String = line.chars().take_while(|c| c.is_whitespace()).collect();
+    if lead
+        .chars()
+        .map(|c| if c == '\t' { 4 } else { 1 })
+        .sum::<usize>()
+        > 3
+    {
+        return None;
+    }
     let t = line.trim_start();
     let c = t.chars().next().filter(|c| *c == '`' || *c == '~')?;
     let n = t.chars().take_while(|x| *x == c).count();
-    (n >= 3).then_some((c, n))
+    // The info string of a backtick fence cannot hold a backtick: that is an inline code span.
+    (n >= 3 && !(c == '`' && t[n..].contains('`'))).then_some((c, n))
 }
 
 fn heading_of(line: &str) -> Option<(usize, &str)> {
@@ -94,42 +111,6 @@ fn thematic_break(line: &str) -> bool {
         && ["-", "*", "_"]
             .iter()
             .any(|m| t.chars().all(|c| m.starts_with(c)))
-}
-
-/// Removes HTML comments from a line; `open` carries a comment across lines.
-fn without_comments(line: &str, open: &mut bool) -> String {
-    let mut out = String::new();
-    let mut rest = line;
-    loop {
-        if *open {
-            match rest.find("-->") {
-                Some(at) => {
-                    rest = &rest[at + 3..];
-                    *open = false;
-                }
-                None => return out,
-            }
-        } else {
-            match rest.find("<!--") {
-                Some(at) => {
-                    out.push_str(&rest[..at]);
-                    rest = &rest[at + 4..];
-                    *open = true;
-                }
-                None => {
-                    out.push_str(rest);
-                    return out;
-                }
-            }
-        }
-    }
-}
-
-fn only_images(text: &str) -> bool {
-    text.lines().all(|l| {
-        let l = l.trim();
-        l.starts_with("![") && l.ends_with(')')
-    })
 }
 
 struct Current {
@@ -205,10 +186,11 @@ impl Splitter {
     }
 }
 
-fn items(lines: &[&str], from: usize) -> Vec<Item> {
+fn items(lines: &[&str], from: usize) -> (Vec<Item>, Option<usize>) {
     let mut split = Splitter::default();
     let mut fence: Option<(char, usize)> = None;
     let mut comment = false;
+    let mut comment_line = 0;
     for (index, raw) in lines.iter().enumerate().skip(from) {
         let number = index + 1;
         if let Some((c, n)) = fence {
@@ -219,7 +201,11 @@ fn items(lines: &[&str], from: usize) -> Vec<Item> {
             }
             continue;
         }
+        let was_open = comment;
         let line = without_comments(raw, &mut comment);
+        if comment && !was_open {
+            comment_line = number;
+        }
         if line.trim().is_empty() {
             // A comment alone on its lines separates nothing and adds nothing.
             if raw.trim().is_empty() {
@@ -241,7 +227,7 @@ fn items(lines: &[&str], from: usize) -> Vec<Item> {
         }
     }
     split.flush();
-    split.items
+    (split.items, comment.then_some(comment_line))
 }
 
 #[cfg(test)]

@@ -50,6 +50,19 @@ pub struct FileSlice {
     pub content: String,
 }
 
+impl FileSlice {
+    /// What the file adds to the text output: its content plus, for each line, the line-number
+    /// prefix (`{:>6}  `, 8 bytes) and the line break.
+    pub(super) fn printed_size(&self) -> usize {
+        let lines = if self.end_line == 0 {
+            0
+        } else {
+            self.end_line - self.start_line + 1
+        };
+        self.content.len() + lines * 9
+    }
+}
+
 type Lines = Option<(usize, usize)>;
 
 /// `FILE`, `FILE:LINE`, or `FILE:START-END`.
@@ -215,9 +228,9 @@ pub fn read(
     for (path, lines) in picks {
         let text = repo.blob_text(&path)?;
         let file = slice(path, &text, lines)?;
-        bytes += file.content.len();
+        bytes += file.printed_size();
         if bytes > MAX_BYTES {
-            return Err(too_large("more than 1 MiB of content".into()));
+            return Err(too_large("more than 1 MiB of printed output".into()));
         }
         slices.push(file);
     }
@@ -259,5 +272,13 @@ mod tests {
         );
         assert_eq!(file.content, "2\n3");
         assert!(slice("a".into(), "1\n", Some((1, 2))).is_err());
+    }
+
+    #[test]
+    fn the_printed_size_counts_the_prefix_and_the_line_break() {
+        let file = slice("a".into(), "\n\n\n", None).unwrap();
+        assert_eq!(file.content, "\n\n");
+        assert_eq!(file.printed_size(), 2 + 3 * 9);
+        assert_eq!(slice("a".into(), "", None).unwrap().printed_size(), 0);
     }
 }

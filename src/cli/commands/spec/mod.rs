@@ -16,6 +16,21 @@ pub fn run(ctx: &mut Context, args: &SpecArgs) -> Result<Outcome, CliError> {
     }
 }
 
+/// A value shown inside a line (a path, a symbol, a detail): every control character is escaped,
+/// the line break too, so it cannot start a line of its own.
+fn inline(text: &str) -> String {
+    text.chars()
+        .flat_map(|c| {
+            let escaped: Vec<char> = if c.is_control() {
+                c.escape_default().collect()
+            } else {
+                vec![c]
+            };
+            escaped
+        })
+        .collect()
+}
+
 /// The text with every control character escaped except a line break and the characters in
 /// `keep`, so content from the repository or a draft cannot send terminal escape sequences.
 fn printable(text: &str, keep: &[char]) -> String {

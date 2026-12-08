@@ -67,3 +67,44 @@ fn an_indented_line_after_a_blank_continues_the_list_item() {
         ]
     );
 }
+
+#[test]
+fn a_comment_opener_in_inline_code_is_not_a_comment() {
+    let draft = parse("- uses `<!--` as a marker [confirmed]\n- second\n").unwrap();
+    assert_eq!(draft.items.len(), 2);
+    assert_eq!(draft.unclosed_comment, None);
+    let draft = parse("- ``a ` <!-- b`` ok\n- second\n").unwrap();
+    assert_eq!(draft.items.len(), 2);
+}
+
+#[test]
+fn an_unclosed_comment_is_reported_with_its_line() {
+    let draft = parse("- one\n\n<!-- never closed\n- hidden\n").unwrap();
+    assert_eq!(draft.items.len(), 1);
+    assert_eq!(draft.unclosed_comment, Some(3));
+    assert_eq!(parse("<!-- a -->\n- x\n").unwrap().unclosed_comment, None);
+}
+
+#[test]
+fn a_paragraph_with_text_after_an_image_is_an_item() {
+    let got = texts("![x](a.png) Login skips the check (see auth)\n\n![a](b.png) ![c](d.png)\n");
+    assert_eq!(
+        got,
+        vec![(
+            1,
+            "![x](a.png) Login skips the check (see auth)".to_string()
+        )]
+    );
+}
+
+#[test]
+fn fence_openers_follow_commonmark() {
+    assert_eq!(fence_of("```rust"), Some(('`', 3)));
+    assert_eq!(fence_of("   ~~~"), Some(('~', 3)));
+    assert_eq!(fence_of("```foo``` does X"), None);
+    assert_eq!(fence_of("    ```"), None);
+    assert_eq!(fence_of("\t```"), None);
+    assert_eq!(fence_of("~~~ a`b"), Some(('~', 3)));
+    let got = texts("```foo``` does X [confirmed]\n\n- next\n");
+    assert_eq!(got.len(), 2);
+}

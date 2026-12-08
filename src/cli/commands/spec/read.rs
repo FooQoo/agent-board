@@ -2,7 +2,7 @@
 
 use serde_json::json;
 
-use super::printable;
+use super::{inline, printable};
 use crate::business::specs::{self, ReadAnswer, ReadRequest};
 use crate::cli::args::SpecReadArgs;
 use crate::cli::{Context, Outcome};
@@ -28,12 +28,17 @@ fn text(answer: &ReadAnswer) -> String {
     let commit = &answer.commit;
     let mut text = format!(
         "Commit: {} ({}, from {})\n",
-        commit.sha, commit.short_sha, commit.requested
+        inline(&commit.sha),
+        inline(&commit.short_sha),
+        inline(&commit.requested)
     );
     for file in &answer.files {
         text.push_str(&format!(
             "\n==> {} (lines {}-{} of {})\n",
-            file.path, file.start_line, file.end_line, file.total_lines
+            inline(&file.path),
+            file.start_line,
+            file.end_line,
+            file.total_lines
         ));
         if file.end_line == 0 {
             continue;

@@ -44,6 +44,13 @@ impl Evidence<'_> {
     /// What is wrong with a reference, if anything.
     fn problem(&mut self, r: &Reference) -> Result<Option<(ProblemKind, String)>, CliError> {
         let commit = short(&self.repo.sha);
+        if r.outside_repo {
+            let detail = format!(
+                "{} is not a path inside the repository (give it relative to the root, without ..).",
+                r.text
+            );
+            return Ok(Some((ProblemKind::NotInScope, detail)));
+        }
         match self.tree.verdict(&r.path) {
             None => {
                 let detail = format!("{} is not tracked at commit {commit}.", r.path);
@@ -136,6 +143,13 @@ pub fn check(
     let mut counts = Counts::default();
     let mut statements = Vec::new();
     let mut problems = Vec::new();
+    if let Some(line) = draft.unclosed_comment {
+        problems.push(Problem {
+            line,
+            kind: ProblemKind::UnclosedComment,
+            detail: "The HTML comment opened here is never closed with -->, so the rest of the draft is not checked.".into(),
+        });
+    }
     for item in draft.items {
         let analysis = analyze(&item.text);
         let mut problem = |kind: ProblemKind, detail: String| {

@@ -285,3 +285,69 @@ fn the_commit_is_checked_not_the_working_tree() {
     let report = check(&fx, &[&untracked, "--commit", "HEAD"]);
     assert_eq!(problems(&report), vec![(1, "not_in_scope".to_string())]);
 }
+
+fn problems_of(fx: &Fixture, text: &str) -> Vec<(u64, String)> {
+    let path = draft(fx, "case.md", text);
+    problems(&check(fx, &[&path, "--commit", "HEAD"]))
+}
+
+#[test]
+fn a_comment_opener_in_code_hides_nothing_but_an_unclosed_comment_is_a_problem() {
+    let fx = repo();
+    let text = "- Uses `<!--` [unverified]\n- Hidden? [confirmed]\n";
+    assert_eq!(problems_of(&fx, text), vec![(2, "no_evidence".to_string())]);
+    let text = "- Fine [unverified]\n\n<!-- never closed\n- Hidden [confirmed]\n";
+    let path = draft(&fx, "open.md", text);
+    let report = check(&fx, &[&path, "--commit", "HEAD"]);
+    assert_eq!(report["ok"], false);
+    assert_eq!(problems(&report), vec![(3, "unclosed_comment".to_string())]);
+}
+
+#[test]
+fn text_after_an_image_and_odd_fences_are_still_items() {
+    let fx = repo();
+    assert_eq!(
+        problems_of(&fx, "![x](a.png) Login skips the check (see auth)\n"),
+        vec![(1, "unmarked".to_string())]
+    );
+    assert_eq!(
+        problems_of(&fx, "```foo``` does X\n\n- Next [unverified]\n"),
+        vec![(1, "unmarked".to_string())]
+    );
+}
+
+#[test]
+fn reference_paths_are_normalized_and_may_hold_a_hash() {
+    let fx = fixture(&[("src/login.rs", LOGIN), ("c#/a.cs", "class A {}\n")]);
+    let text =
+        "- A [confirmed] `./src//login.rs:1-3#check_password`\n- B [confirmed] `c#/a.cs:1`\n";
+    assert_eq!(problems_of(&fx, text), vec![]);
+    let text = "- C [confirmed] `../login.rs:1`\n- D [confirmed] `/src/login.rs:1`\n- E [confirmed] `src/../src/login.rs:1`\n";
+    let path = draft(&fx, "esc.md", text);
+    let report = check(&fx, &[&path, "--commit", "HEAD"]);
+    assert_eq!(
+        problems(&report),
+        vec![
+            (1, "not_in_scope".to_string()),
+            (2, "not_in_scope".to_string()),
+            (3, "not_in_scope".to_string()),
+        ]
+    );
+    assert!(
+        report["problems"][0]["detail"]
+            .as_str()
+            .unwrap()
+            .contains("inside the repository")
+    );
+}
+
+#[test]
+fn a_symbol_with_a_line_break_cannot_forge_a_report_line() {
+    let fx = repo();
+    let text = "- A [confirmed] `src/login.rs:1-3#nope\nResult: OK`\n";
+    let path = draft(&fx, "forge.md", text);
+    let (code, out, err) = fx.spec(&["check", &path, "--commit", "HEAD"]);
+    assert_eq!(code, 0, "{err}");
+    assert!(!out.lines().any(|l| l.starts_with("Result: OK")), "{out}");
+    assert!(out.contains("nope\\nResult: OK"), "{out}");
+}

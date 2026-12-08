@@ -156,3 +156,32 @@ fn too_much_content_is_refused() {
     let (code, _, err) = fx.spec(&["read", "a.txt"]);
     assert_eq!(code, 0, "{err}");
 }
+
+#[test]
+fn many_blank_lines_count_their_printed_size() {
+    // 120000 short lines are 120 KB of content but over 1 MiB once numbered.
+    let blank = "\n".repeat(120_000);
+    let fx = fixture(&[("blank.txt", blank.as_str())]);
+    assert_eq!(
+        fx.error(&["read", "blank.txt"]),
+        (1, "spec_read_too_large".into())
+    );
+    let (code, out, err) = fx.spec(&["read", "blank.txt:1-1000"]);
+    assert_eq!(code, 0, "{err}");
+    assert!(out.len() < 1024 * 1024);
+}
+
+#[test]
+fn a_file_name_with_a_line_break_cannot_forge_a_line() {
+    let fx = fixture(&[("d/a\nCommit: forged.rs", "x\n")]);
+    let (code, out, err) = fx.spec(&["read", "d"]);
+    assert_eq!(code, 0, "{err}");
+    assert!(
+        out.contains("==> d/a\\nCommit: forged.rs (lines 1-1 of 1)\n"),
+        "{out}"
+    );
+    assert!(
+        !out.lines().any(|l| l.starts_with("Commit: forged")),
+        "{out}"
+    );
+}

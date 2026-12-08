@@ -461,8 +461,9 @@ Rules:
 - Every file must be tracked at the commit and included by the scope rules. A file the rules exclude fails with `spec_path_excluded`, naming the path and the reason; a file or folder that is not tracked at the commit fails with `spec_path_not_found`.
 - A folder expands to its included files in path order. Excluded files under it are skipped and counted, and a folder whose files are all excluded fails with `spec_path_excluded`.
 - A line range needs `1 <= START <= END`. A range past the end of the file fails with `spec_lines_out_of_range`, which says how many lines the file has. A range on a folder is not found.
-- One read prints at most 100 files and 1 MiB of content. Beyond that it fails with `spec_read_too_large`: narrow the targets or give line ranges.
-- Content is decoded as UTF-8, with replacement characters for invalid bytes, and line breaks are shown as `\n`. Control characters other than the line break and the tab are shown escaped (`\u{1b}`), so repository content cannot send terminal escape sequences.
+- One read prints at most 100 files and 1 MiB of output, counted as printed: the content plus each line's number prefix and line break, so many short or blank lines add up. Beyond that it fails with `spec_read_too_large`: narrow the targets or give line ranges.
+- Content is decoded as UTF-8, with replacement characters for invalid bytes, and line breaks are shown as `\n`. Control characters other than the line break and the tab are shown escaped (`\u{1b}`), so repository content cannot send terminal escape sequences. In the header lines, which show a path or a commit, the line break is escaped too, so a file name cannot forge a line of output.
+- On git older than 2.44, reading a blob in a partial clone may fetch the missing object from the remote. On newer git, a missing object fails with `spec_git_failed` instead.
 
 The text output starts with `Commit: SHA (SHORT, from REQUESTED)`. Each file then has a header `==> PATH (lines A-B of N)` followed by its lines, each as a right-aligned line number and the text. When a folder skipped excluded files, the last line is `Skipped excluded files: N`. With `--json`, the output is `commit` (`sha`, `shortSha`, `requested`), `files` (each with `path`, `startLine`, `endLine`, `totalLines`, and `content`, the lines joined with `\n`), and `skippedExcluded`. An empty file has `startLine` and `endLine` of 0.
 
@@ -484,11 +485,11 @@ cat draft.md | agboard --project "My project" spec check -
 | `--commit REV` | The commit to check against. Without it, the draft's front matter `source_commit` is used. With neither, the command fails with `spec_draft_invalid`. |
 | `--folder PATH` | Which bound folder's repository to read, as in `spec scope`. |
 
-The draft has the front matter of a feature `SPEC.md` (`id`, `kind: feature`, `title`, `summary`, `code_refs`) plus `source_commit: SHA`. When `--commit` and `source_commit` name different commits, `--commit` wins and the report carries a note.
+The draft has the front matter of a feature `SPEC.md` (`id`, `kind: feature`, `title`, `summary`, `code_refs`) plus `source_commit: SHA`. When `--commit` and `source_commit` name different commits, `--commit` wins and the report carries a note. The commit is resolved to a full commit id once, and the report names that id. If `source_commit` is a branch or `HEAD`, the draft can later be checked against a different commit, so write the full commit id that `spec scope` reports.
 
 ### Items, tags, and references
 
-Outside fenced code blocks and HTML comments, the body is split into items: each list item (`-`, `*`, `+`, `1.`, or `1)`, with its indented continuation lines; a nested list item is its own item) and each paragraph. Headings are not items, and neither is a paragraph that only holds images. Items under a heading named `関連情報`, `Related`, or `Related information` are skipped, until the next heading of the same or a higher level.
+Outside fenced code blocks and HTML comments, the body is split into items: each list item (`-`, `*`, `+`, `1.`, or `1)`, with its indented continuation lines; a nested list item is its own item) and each paragraph. Headings are not items, and neither is a paragraph that only holds images (text next to an image makes it an item). A `<!--` inside inline code does not start a comment. A comment that is never closed hides the rest of the draft, so it is reported as a problem (`unclosed_comment`, at the line where it opens). Items under a heading named `関連情報`, `Related`, or `Related information` are skipped, until the next heading of the same or a higher level.
 
 Each item carries exactly one status tag in square brackets, anywhere in the item and outside inline code:
 
@@ -501,13 +502,13 @@ Each item carries exactly one status tag in square brackets, anywhere in the ite
 | `[test-passed]` | `[テスト成功]` | A test states it and the test passed. |
 | `[test-failed]` | `[テスト失敗]` | A test states it and the test failed. |
 
-A reference is an inline code span (single backticks) whose whole content is `PATH:START` or `PATH:START-END`, optionally followed by `#SYMBOL`. Any other inline code is ordinary code and ignored. A reference is broken when the file is not tracked at the commit or is excluded by the scope rules (`not_in_scope`), when lines do not satisfy `1 <= START <= END <= the file's line count` (`bad_lines`), or when the symbol does not occur as text in those lines (`symbol_not_found`).
+A reference is an inline code span (single backticks) whose whole content is `PATH:START` or `PATH:START-END`, optionally followed by `#SYMBOL`. The path is read as `spec read` reads a target: `//` and `.` segments collapse, and an absolute path or a `..` segment is `not_in_scope`. The path ends at the first colon, so it may contain `#`. Any other inline code is ordinary code and ignored. A reference is broken when the file is not tracked at the commit or is excluded by the scope rules (`not_in_scope`), when lines do not satisfy `1 <= START <= END <= the file's line count` (`bad_lines`), or when the symbol does not occur as text in those lines (`symbol_not_found`).
 
 An item has a problem when it has no tag (`unmarked`), more than one tag (`several_statuses`), or a tag other than `[unverified]` and no reference (`no_evidence`).
 
 ### Report
 
-The command exits 0 whether or not it found problems; `ok` says which. The text report shows `Draft`, `Commit`, a note when there is one, the counts of statements (by tag) and references, the items that conflict with the existing spec, are unverified, have tests that were read but not run, or have failed tests (each with its line and the first 80 characters, tags removed; empty sections are left out), the problems (`- L12 bad_lines: ...`), and `Result: OK` or `Result: N problem(s) found`. Control characters are escaped as in `spec read`.
+The command exits 0 whether or not it found problems; `ok` says which. The text report shows `Draft`, `Commit`, a note when there is one, the counts of statements (by tag) and references, the items that conflict with the existing spec, are unverified, have tests that were read but not run, or have failed tests (each with its line and the first 80 characters, tags removed; empty sections are left out), the problems (`- L12 bad_lines: ...`), and `Result: OK` or `Result: N problem(s) found`. Control characters are escaped as in `spec read`, and the line break too in paths, symbols, and details.
 
 With `--json`, the output has `ok`, `draft` (the path, or `stdin`), `commit` (`sha`, `shortSha`), `note` when present, `counts` (`statements`, `confirmed`, `unverified`, `conflict`, `testRead`, `testPassed`, `testFailed`, `references`, `brokenReferences`), `statements` (each with `line`, `status`, `text`, and `references` with `text`, `path`, `start`, `end`, `symbol`, and `problem`), and `problems` (`line`, `kind`, `detail`). Lines count from the first line of the draft file, front matter included. `status` is null for an item with no tag or several, and the counts by tag include only items with exactly one tag.
 

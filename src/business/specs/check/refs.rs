@@ -67,6 +67,8 @@ pub(super) struct Reference {
     pub start: usize,
     pub end: usize,
     pub symbol: Option<String>,
+    /// The path is absolute or climbs out of the repository with `..`.
+    pub outside_repo: bool,
 }
 
 /// An item split into its status tags, its references, and its text without the tags.
@@ -146,20 +148,29 @@ fn digits(text: &str) -> Option<usize> {
         .flatten()
 }
 
+/// The path as `spec read` takes it: `//` and `.` segments collapse. The flag is set for an
+/// absolute path or one with `..`.
+fn normalize_path(path: &str) -> (String, bool) {
+    let parts: Vec<&str> = path
+        .split('/')
+        .filter(|p| !p.is_empty() && *p != ".")
+        .collect();
+    let outside = path.starts_with('/') || parts.is_empty() || parts.contains(&"..");
+    (parts.join("/"), outside)
+}
+
 fn reference(span: &str) -> Option<Reference> {
-    let (head, symbol) = match span.split_once('#') {
-        Some((head, symbol)) if !symbol.is_empty() => (head, Some(symbol.to_owned())),
-        Some(_) => return None,
-        None => (span, None),
-    };
-    let (path, lines) = head.rsplit_once(':')?;
-    if path.is_empty()
-        || path
-            .chars()
-            .any(|c| c.is_whitespace() || c == ':' || c == '`')
-    {
+    // The path ends at the first colon, so a `#` in it is part of the path; the symbol comes
+    // after the line numbers.
+    let (path, tail) = span.split_once(':')?;
+    if path.is_empty() || path.chars().any(|c| c.is_whitespace() || c == '`') {
         return None;
     }
+    let (lines, symbol) = match tail.split_once('#') {
+        Some((_, "")) => return None,
+        Some((lines, symbol)) => (lines, Some(symbol.to_owned())),
+        None => (tail, None),
+    };
     let (start, end) = match lines.split_once('-') {
         Some((start, end)) => (digits(start)?, digits(end)?),
         None => {
@@ -167,12 +178,18 @@ fn reference(span: &str) -> Option<Reference> {
             (line, line)
         }
     };
+    let (normal, outside_repo) = normalize_path(path);
     Some(Reference {
         text: span.to_owned(),
-        path: path.strip_prefix("./").unwrap_or(path).to_owned(),
+        path: if outside_repo {
+            path.to_owned()
+        } else {
+            normal
+        },
         start,
         end,
         symbol,
+        outside_repo,
     })
 }
 
@@ -221,5 +238,19 @@ mod tests {
             got,
             vec![("src/a.rs", 10, 20, None), ("src/b.rs", 7, 7, Some("run"))]
         );
+    }
+
+    #[test]
+    fn paths_are_normalized_and_a_hash_in_a_path_is_kept() {
+        let one = |s: &str| analyze(s).references.into_iter().next().unwrap();
+        assert_eq!(one("`./src//a.rs:3`").path, "src/a.rs");
+        let r = one("`c#/a.cs:3`");
+        assert_eq!((r.path.as_str(), r.start, r.symbol), ("c#/a.cs", 3, None));
+        let r = one("`c#/a.cs:3-4#Run::go`");
+        assert_eq!(r.symbol.as_deref(), Some("Run::go"));
+        assert!(one("`../a.rs:3`").outside_repo);
+        assert!(one("`/etc/a.rs:3`").outside_repo);
+        assert!(one("`a/../b.rs:3`").outside_repo);
+        assert!(!one("`a.rs:3`").outside_repo);
     }
 }

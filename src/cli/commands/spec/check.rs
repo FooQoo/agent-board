@@ -4,7 +4,7 @@ use std::io::Read;
 
 use serde_json::json;
 
-use super::printable;
+use super::{inline, printable};
 use crate::business::specs::{self, CheckReport, CheckRequest, Statement};
 use crate::cli::args::SpecCheckArgs;
 use crate::cli::{Context, Outcome};
@@ -77,7 +77,7 @@ fn section(text: &mut String, title: &str, statements: &[&Statement]) {
         text.push_str(&format!(
             "- L{}: {}\n",
             statement.line,
-            excerpt(&statement.text)
+            inline(&excerpt(&statement.text))
         ));
     }
 }
@@ -86,10 +86,12 @@ fn text(report: &CheckReport) -> String {
     let c = &report.counts;
     let mut text = format!(
         "Draft: {}\nCommit: {} ({})\n",
-        report.draft, report.commit.sha, report.commit.short_sha
+        inline(&report.draft),
+        inline(&report.commit.sha),
+        inline(&report.commit.short_sha)
     );
     if let Some(note) = &report.note {
-        text.push_str(&format!("Note: {note}\n"));
+        text.push_str(&format!("Note: {}\n", inline(note)));
     }
     text.push_str(&format!(
         "Statements: {} (confirmed {}, unverified {}, conflict {}, test-read {}, test-passed {}, test-failed {})\n",
@@ -124,7 +126,7 @@ fn text(report: &CheckReport) -> String {
             "- L{} {}: {}\n",
             problem.line,
             problem.kind.as_str(),
-            problem.detail
+            inline(&problem.detail)
         ));
     }
     if report.ok {
