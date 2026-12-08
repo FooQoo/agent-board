@@ -106,6 +106,16 @@ pub fn all() -> Vec<Case> {
         ),
         case(
             "question",
+            "a chat asks which changes to review after comparing a saved spec",
+            false,
+            Scenario::turn(
+                "Shall I read the changed statements again?",
+                vec![call("agboard --project demo spec diff --feature AUTH")],
+                None,
+            ),
+        ),
+        case(
+            "question",
             "a card's session that checks a draft still asks on the board",
             true,
             Scenario::turn(

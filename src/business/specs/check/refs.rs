@@ -61,7 +61,7 @@ impl Status {
 
 /// An inline code span of the form `PATH:START[-END][#SYMBOL]`.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) struct Reference {
+pub(in crate::business::specs) struct Reference {
     pub text: String,
     pub path: String,
     pub start: usize,

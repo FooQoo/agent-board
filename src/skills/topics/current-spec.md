@@ -100,3 +100,29 @@ agboard --project "<name>" spec save "$TMPDIR/agboard-current-spec/<ID>-<short s
 `spec save` checks the draft again and refuses it (`spec_draft_unchecked`) unless `spec check` passes, and refuses a draft whose front matter is not `kind: feature` with this `id`. It writes the whole file in one step, so the Docs never show a partial file. When the spec file was edited, created, or removed after the review started, it fails with `spec_save_conflict` and writes nothing: tell the user, run `spec scope` again, show what changed in the spec file, and save with the new `destination.revision` only when they tell you to again.
 
 After the save, answer with the saved path (the user opens it in the Docs) and the counts.
+
+## Compare a saved spec with the code now
+
+The user asks whether a saved spec still holds: "compare the spec of PROJECT_DOCS with the code now", "PROJECT_DOCS の仕様と今のコードの差分を確認して". The saved `SPEC.md` was read at its `source_commit`; compare that commit with the current one, and update only what changed. The rules above still apply.
+
+```sh
+agboard --project "<name>" spec diff --feature <ID> --json
+```
+
+Add `--commit <rev>` when the user named a version. Read `outcome`:
+
+- `no_baseline`: there is no saved spec, or it has no `source_commit` that names a commit of the repository (`reason` says which). Tell the user and, if they agree, write the current spec from the start (steps 1 to 9).
+- `same`: no evidence of the spec changed, and no file of the entries or tests was added or removed. Tell the user that the spec still holds at the new commit and that no new spec is needed. Write no draft and save nothing.
+- `moved`: only the lines of some evidence moved (or a file was renamed); what they show is the same. Tell the user. If they want the spec's references and `source_commit` brought up to date, go on as for `changed`.
+- `changed`: some evidence changed or is gone, or files were added or removed.
+
+Show the user the comparison in a few lines first: the two commits, the counts, each `changed` and `removed` statement with its reference and where the lines are now, and each listed file with whether it was added, removed, or renamed and whether it is an entry file or a test. Keep the three kinds apart: a moved reference is not a change of behavior, a changed one may be, and a removed one leaves its statement without evidence.
+
+Then write the draft of the update and review it:
+
+1. Run `spec diff` again with `--write-draft "$TMPDIR/agboard-current-spec/<ID>-<short sha>.md"`. The new file is the saved spec with `source_commit` set to the compared commit and every moved reference pointing at its new lines. Keep `specRevision` from the answer: it is the `--base` of the save.
+2. For each `changed` statement, read the new lines with `spec read` and rewrite the statement and its references: keep its tag if the code still does this, or write what it does now. For each `removed` statement, look for the code that does it now; if there is none, change its tag to `[unverified]` and say the evidence is gone. Read each listed file and add statements for new entries and tests; drop the references to removed ones. Do not touch the `same` statements.
+3. Write the differences in the differences section: each behavior that changed, from what to what, and each statement whose evidence is gone.
+4. Check the draft with `spec check` until it passes, and show it as in step 8.
+
+Save it only when the user says so, as in step 9, with `--base <specRevision>`. The save replaces the feature's `SPEC.md`.

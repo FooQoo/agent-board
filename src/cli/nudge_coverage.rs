@@ -133,6 +133,7 @@ pub const COMMANDS: &[(&str, Cover)] = &[
     ("skills", READ_ONLY),
     ("snapshot", READ_ONLY),
     ("spec check", READ_ONLY),
+    ("spec diff", READ_ONLY),
     ("spec read", READ_ONLY),
     ("spec save", OWN_CHAT),
     ("spec scope", READ_ONLY),

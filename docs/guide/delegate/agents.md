@@ -395,6 +395,19 @@ A save is refused, and nothing is written, when:
 
 The file appears whole or not at all, so the Docs never show a partly written spec. The chat asks its questions in the chat, and you review the draft there.
 
+#### Compare a saved spec with the code now {#compare-spec}
+
+A saved spec records the commit it was read at (`source_commit`). When the code has moved on, ask the chat to compare, for example "compare the spec of PROJECT_DOCS with the code now" or "PROJECT_DOCS の仕様と今のコードの差分を確認して". The agent runs [`spec diff`](../reference/cli#spec-diff), which follows every reference of the spec from that commit to the current one, and tells you what it found:
+
+- **Moved**: the lines a statement rests on moved, or their file was renamed, but say the same thing. The statement still holds.
+- **Changed**: a line it rests on changed, so the behavior may differ. The agent reads the new lines again.
+- **Removed**: the file or the function it rests on is gone, so the statement has lost its evidence.
+- **Files**: files added or removed under the feature's entries, and tests added or removed beside the tests the spec cites. The agent reads them for statements the spec does not have yet.
+
+When nothing the spec rests on changed, the agent tells you that the spec still holds and writes no new one. When the spec has no `source_commit`, it offers to write the current spec from the start.
+
+Otherwise it writes a draft of the update: the saved spec with the moved references brought up to date, and the changed and removed statements read again. You review it in the chat as before, and it is saved only when you say "save it". The save replaces the feature's `SPEC.md`, as the first save does.
+
 ## Backlog and errors {#backlog-and-errors}
 
 A draft a person is writing (`draft: "human"`) is read-only for agents: `edit`, `mv`, `state`, and `history add` fail with `task_is_draft`. Work on other tasks until the user finalizes it.
