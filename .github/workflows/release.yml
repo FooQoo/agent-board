@@ -105,7 +105,12 @@ jobs:
           pnpm --dir web install --frozen-lockfile
           pnpm --dir web build
       - name: Check that the notices are up to date
-        run: python3 scripts/release/generate-notices.py --check
+        # On a mismatch, the first lines that differ are printed.
+        run: |
+          if ! python3 scripts/release/generate-notices.py --check; then
+            python3 scripts/release/generate-notices.py --stdout | diff THIRD_PARTY_NOTICES.txt - | head -n 60
+            exit 1
+          fi
       - name: Build the binary
         run: cargo build --release --locked --target "${{ matrix.target }}"
       - name: Strip before any signing
