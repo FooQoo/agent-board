@@ -21,6 +21,8 @@ pub(crate) const ALLOWED: &[(&str, &str)] = &[
     // Run and stop a card.
     ("POST", "/api/projects/{}/tasks/{}/run"),
     ("POST", "/api/projects/{}/tasks/{}/run/stop"),
+    // Start an epic's run, as its Run button does.
+    ("POST", "/api/projects/{}/epics/{}/run"),
     // Delete a card.
     ("DELETE", "/api/projects/{}/tasks/{}"),
     // Hand a card to an agent.
@@ -71,6 +73,11 @@ mod tests {
             project_of(&post, "/api/projects/abc/tasks/7/run").as_deref(),
             Some("abc")
         );
+        assert_eq!(
+            project_of(&post, "/api/projects/abc/epics/PLAN/run").as_deref(),
+            Some("abc")
+        );
+        assert!(project_of(&post, "/api/projects/abc/epics/PLAN/run/stop").is_none());
         assert!(project_of(&post, "/api/projects/abc/tasks/7/run/extra").is_none());
         assert!(project_of(&Method::GET, "/api/projects/abc/tasks/7/run").is_none());
         assert!(project_of(&post, "/api/projects//tasks/7/run").is_none());

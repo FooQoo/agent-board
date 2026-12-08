@@ -1,7 +1,8 @@
 //! An approved orchestrator does not start a card of a planned epic alone unless the user asked
 //! for it (`orchestrate run --force`): the cards of a planned epic run in the epic's run. The
 //! open-ended `BUG` and `ENHANCEMENT` epics and cards outside an epic run as before, and a run
-//! started with `--force` is continued without it.
+//! started with `--force` is continued without it. The orchestrator starts the epic's run itself
+//! (`orchestrate run-epic`) with the checks of the epic's Run button.
 
 mod common;
 
@@ -296,5 +297,87 @@ fn a_request_without_an_approved_orchestrator_does_nothing() {
     let (status, _) = run(&server, &project, 1, "orch_invented", r#"{"force":true}"#);
     assert_eq!(status, 403);
     assert!(runs_of(home.path(), &project, 1).is_empty());
+    server.stop();
+}
+
+fn run_epic(
+    server: &Running,
+    project: &ProjectId,
+    epic: &str,
+    secret: &str,
+    body: &str,
+) -> (u16, Value) {
+    let reply = server.request(
+        "POST",
+        &format!("/api/projects/{project}/epics/{epic}/run"),
+        Some(body),
+        &[(ORCH.to_string(), secret.to_string())],
+        Some("application/json"),
+    );
+    let value = serde_json::from_str(&reply.body).unwrap_or(Value::Null);
+    (reply.status, value)
+}
+
+#[test]
+fn an_approved_orchestrator_starts_an_epics_run_with_the_run_buttons_checks() {
+    let home = tempfile::tempdir().unwrap();
+    let (store, project) = board(home.path());
+    let coder = store
+        .list_agents(&project)
+        .unwrap()
+        .into_iter()
+        .find(|agent| agent.name == "Coder")
+        .unwrap()
+        .id;
+    let server = Running::start(home.path());
+
+    // Without an approved orchestrator the route is refused and nothing starts.
+    let (status, _) = run_epic(&server, &project, "PLAN", "orch_invented", "{}");
+    assert_eq!(status, 403);
+    assert!(runs_of(home.path(), &project, 1).is_empty());
+
+    let secret = approved_live(home.path());
+    // An epic with nothing left to run is refused with the reason the button's call gets.
+    store
+        .create_epic(
+            &project,
+            NewEpic {
+                id: "EMPTY".into(),
+                name: "EMPTY".into(),
+                color: None,
+                draft: None,
+                document: None,
+            },
+            Utc::now(),
+        )
+        .unwrap();
+    let (status, body) = run_epic(&server, &project, "EMPTY", &secret, "{}");
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(
+        body["error"]["reason"], "No card of this epic is left to run.",
+        "{body}"
+    );
+
+    // With an agent that can run it, the epic's run starts as a press of its Run button does.
+    let history_before = store.task(&project, 1).unwrap().history.len();
+    let (status, body) = run_epic(
+        &server,
+        &project,
+        "PLAN",
+        &secret,
+        &serde_json::json!({ "agentId": coder }).to_string(),
+    );
+    assert_eq!(status, 202, "{body}");
+    assert_eq!(body["remainingTaskIds"], serde_json::json!([1]), "{body}");
+    assert!(body["hasRun"].as_bool().unwrap_or(false), "{body}");
+    assert_eq!(
+        store.task(&project, 1).unwrap().agent_id.as_deref(),
+        Some(coder.as_str())
+    );
+    assert!(store.task(&project, 1).unwrap().history.len() >= history_before);
+
+    // The card of the epic still does not run alone; the epic's run is the way.
+    let (status, body) = run(&server, &project, 1, &secret, "{}");
+    assert_eq!(status, 409, "{body}");
     server.stop();
 }

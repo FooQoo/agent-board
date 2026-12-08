@@ -1,4 +1,4 @@
-# Error codes
+`orchestrate run-epic` starts the epic's run; `orchestrate run --force` runs the card alone when the user explicitly asked for it. | n/a | 409 |# Error codes
 
 Every failure has a stable machine-readable `code`, a one-line `message`, and a `reason` that says what to do. The CLI prints them (with `--json`, as `{"error": {...}}`) and exits with a code; the web API returns them with an HTTP status. The codes are defined in `src/error.rs`.
 

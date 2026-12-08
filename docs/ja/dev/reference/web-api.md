@@ -1,4 +1,4 @@
-# Web API
+で`GET`と同じ本文を返します。呼べるのはカンバンのページと、承認されたオーケストレーター(`orchestrate run-epic`)だけです。 |# Web API
 
 `agboard serve`のHTTP APIです。書き込みの保護を含むリクエストの処理は、[サーバーと画面](../concepts/server-and-ui.md)で説明しています。
 

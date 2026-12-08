@@ -106,6 +106,7 @@ pub const COMMANDS: &[(&str, Cover)] = &[
     ("orchestrate assign", OWN_CHAT),
     ("orchestrate rm", OWN_CHAT),
     ("orchestrate run", OWN_CHAT),
+    ("orchestrate run-epic", OWN_CHAT),
     ("orchestrate send", OWN_CHAT),
     ("orchestrate stop", OWN_CHAT),
     ("orchestrate status", READ_ONLY),

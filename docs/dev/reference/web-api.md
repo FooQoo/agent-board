@@ -1,4 +1,4 @@
-# Web API
+ Only the board page and an approved orchestrator (`orchestrate run-epic`) can call it. |# Web API
 
 The HTTP API of `agboard serve`. How a request is handled, including the write guard, is described in [Server and web UI](../concepts/server-and-ui.md).
 
