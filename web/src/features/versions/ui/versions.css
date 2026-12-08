@@ -87,10 +87,42 @@
 }
 
 /*
- * The phone's card detail: the tag sits in the chooser button that changes the planned version (see
- * `.picker-button`). The tag stays on one line in the button; a long version name is cut.
+ * The phone's card detail: the tag itself is the button that changes the planned version, with no
+ * frame or arrow of its own. A transparent area above and below the tag makes it a 44px tap target
+ * without moving the row. The tag stays on one line; a long version name is cut.
  */
+.ver-tag-pick {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 1;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.ver-tag-pick::before {
+  content: "";
+  position: absolute;
+  inset: -11px 0;
+}
+
+.ver-tag-pick:disabled {
+  cursor: default;
+}
+
+.ver-tag-pick:not(:disabled):hover > .ver-tag {
+  filter: brightness(0.96);
+}
+
 .ver-tag-pick > .ver-tag {
+  cursor: inherit;
   flex-wrap: nowrap;
   min-width: 0;
   overflow: hidden;

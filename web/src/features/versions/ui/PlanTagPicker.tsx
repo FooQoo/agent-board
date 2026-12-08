@@ -1,6 +1,4 @@
-import { ChevronDownIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/shared/ui/button';
 import { usePlanProject } from './PlanContext';
 import { PlanSheetHost, type PlanSheetRequest, useOpenPlanSheet } from './PlanSheetHost';
 import { VersionTag, showsVersionTag } from './VersionTag';
@@ -9,10 +7,10 @@ import './versions.css';
 type PlanTagPickerProps = PlanSheetRequest & { disabled?: boolean };
 
 /**
- * The planned version in the phone's card detail: the card's tag in a chooser button, which opens a
- * bottom sheet with the same rows as the PC editor's picker. The sheet is the nearest
- * `PlanSheetHost`'s: opening it closes the card detail, and choosing a row saves it at once, over
- * the value the tag showed (see `PlanSheetHost`). A screen without planning provides no versions,
+ * The planned version in the phone's card detail: the card's tag alone, with no button frame or
+ * arrow around it. Pressing the tag opens a bottom sheet with the same rows as the PC editor's
+ * picker. The sheet is the nearest `PlanSheetHost`'s: opening it closes the card detail, and
+ * choosing a row saves it at once, over the value the tag showed (see `PlanSheetHost`). A screen without planning provides no versions,
  * and a project that has never used versions shows no tag, so neither draws anything.
  */
 export function PlanTagPicker(props: PlanTagPickerProps) {
@@ -35,11 +33,9 @@ function PlanTagButton({ planned, disabled = false, onSave }: PlanTagPickerProps
   if (project === null || open === null || !showsVersionTag(planned, project)) return null;
   const shown = planned ?? t('versions.tag.none');
   return (
-    <Button
+    <button
       type="button"
-      variant="outline"
-      size="s"
-      className="picker-button ver-tag-pick"
+      className="ver-tag-pick"
       disabled={disabled}
       aria-haspopup="dialog"
       aria-label={`${t('versions.detail.title')}: ${shown}`}
@@ -48,7 +44,6 @@ function PlanTagButton({ planned, disabled = false, onSave }: PlanTagPickerProps
       onClick={() => open({ planned, onSave })}
     >
       <VersionTag planned={planned} release={project.release} />
-      <ChevronDownIcon aria-hidden="true" className="picker-button__chevron" />
-    </Button>
+    </button>
   );
 }

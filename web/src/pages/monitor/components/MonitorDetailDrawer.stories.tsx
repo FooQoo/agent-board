@@ -301,26 +301,30 @@ export const PlannedVersionTag: Story = {
 };
 
 /**
- * The choosers of the row under the title (the agent and the planned version) are one kind of
- * button: the same height and outline as the run button beside them, with the down arrow inside at
- * the right end.
+ * The row under the title: the agent is a chooser button, with the down arrow inside at the right
+ * end, and the planned version is the card's tag alone, with no frame or arrow around it.
  */
 async function expectChoosersAlike() {
   const sheet = await within(document.body).findByRole('dialog');
   const meta = sheet.querySelector('.monitor-detail-drawer__meta') as HTMLElement;
-  await waitFor(() => expect(meta.querySelectorAll('.picker-button')).toHaveLength(2));
-  const choosers = [...meta.querySelectorAll<HTMLElement>('.picker-button')];
-  const heights = choosers.map((button) => button.getBoundingClientRect().height);
-  await expect(heights[0]).toBeCloseTo(heights[1] ?? 0, 0);
-  for (const button of choosers) {
-    const style = getComputedStyle(button);
-    await expect(style.borderTopStyle).toBe('solid');
-    await expect(style.borderTopWidth).toBe('1px');
-    const arrow = button.querySelector('.picker-button__chevron') as SVGElement;
-    const box = button.getBoundingClientRect();
-    await expect(arrow.getBoundingClientRect().right).toBeLessThanOrEqual(box.right);
-    await expect(arrow.getBoundingClientRect().right).toBeGreaterThan(box.right - 16);
-  }
+  await waitFor(() => expect(meta.querySelector('.ver-tag-pick')).not.toBeNull());
+  const agent = meta.querySelector<HTMLElement>('.picker-button') as HTMLElement;
+  const style = getComputedStyle(agent);
+  await expect(style.borderTopStyle).toBe('solid');
+  await expect(style.borderTopWidth).toBe('1px');
+  const arrow = agent.querySelector('.picker-button__chevron') as SVGElement;
+  const box = agent.getBoundingClientRect();
+  await expect(arrow.getBoundingClientRect().right).toBeLessThanOrEqual(box.right);
+  await expect(arrow.getBoundingClientRect().right).toBeGreaterThan(box.right - 16);
+  const plan = meta.querySelector('.ver-tag-pick') as HTMLElement;
+  await expect(plan.classList.contains('picker-button')).toBe(false);
+  await expect(plan.querySelector('.picker-button__chevron')).toBeNull();
+  await expect(getComputedStyle(plan).borderTopStyle).toBe('none');
+  const tag = plan.querySelector('.ver-tag') as HTMLElement;
+  await expect(plan.getBoundingClientRect().height).toBeCloseTo(
+    tag.getBoundingClientRect().height,
+    0,
+  );
   // The title spans the header: the close button sits in the first row, not beside the title.
   const header = sheet.querySelector('.mobile-drawer__header') as HTMLElement;
   const title = sheet.querySelector('.mobile-drawer__title') as HTMLElement;
