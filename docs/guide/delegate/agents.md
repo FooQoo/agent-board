@@ -257,10 +257,12 @@ You step in from the request screen, **Ask AI**. Choose the card the request is 
 | Card | What the board does with what you write |
 | --- | --- |
 | None | Starts a planning session. |
-| Backlog or Todo | Saves it as a note on the card; it is added to the first instruction when the card starts. |
+| Backlog or Todo | Saves it as a note on the card and starts the planning agent, which revises the card to follow it: its title, body, acceptance conditions, and planned results. The card's own agent is not started, and the card stays in its lane. A Todo card that has already run is treated like a stopped card in Doing. |
 | Doing, Running | Delivers it to the running session. |
-| Doing, Paused or Idle | Resumes the saved session with your note. A card of a planned epic keeps the note for the epic's run instead, unless you had it run alone (see [Start from a card](../watch/epics#start-from-a-card)). |
+| Doing, Paused or Idle | Resumes the saved session with your note, or starts the card's agent with it when there is no saved session. A card of a planned epic keeps the note for the epic's run instead, unless you had it run alone (see [Start from a card](../watch/epics#start-from-a-card)). |
 | Doing, Awaiting answer | Records it as the answer to the open question, or withdraws the question and keeps your text as a note. |
+
+The board starts the agent by itself and asks you nothing. The card's history says what it did, and the card's run log shows the run, including the planning agent's run. When the board cannot start an agent, for example because the card waits for an earlier card of its epic or no agent has the planning role, it keeps the note on the card, and both the note in the run log and the card's history say why.
 
 A card in Done cannot be chosen. The whole screen, with its toolbar, pictures, and the choice between planning only and going on to implementation, is in [Ask AI](../watch/editing#ask-ai).
 
@@ -271,7 +273,8 @@ A request you send to a card is a **note**. The card keeps every note sent to it
 - **Delivered live.** The session takes messages while it works, so the note is typed into it at once, in the turn it is running or as the next one.
 - **Delivered at its next step.** The session does not take live messages, so the hook shows the note to the agent after its next tool call.
 - **Delivered on resume.** The card was stopped with a saved session, so the session is resumed with the note as its first message.
-- **Delivered with the first instruction.** The card had not started, so the note is added to the first instruction when it starts.
+- **Delivered with the first instruction.** The note is added to the first instruction of a new session of the card's agent: one the note started, or the card's next start.
+- **Delivered to the planning agent.** The card had not run yet, so the planning agent took the note and revised the card.
 - **Seen by the agent.** The agent acknowledged the note on the card (`message ack`), which also writes one line in the card's history.
 
 A card that is Done or archived takes no note, except that a Done card whose session is still running does. See [Requests](./decisions#requests).

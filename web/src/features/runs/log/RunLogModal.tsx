@@ -43,7 +43,8 @@ export function RunLogModal({
   /** Starts the run although a card before it in its epic is not done (a person's choice). */
   onStartOutOfOrder?: () => Promise<string | null>;
 }) {
-  // A note that resumes the card's saved session starts a new run; the log follows it.
+  // A note to a card that is not running starts a run (the card's, or the planning agent's
+  // before the card has run); the log follows it.
   const [followKey, setFollowKey] = useState(0);
   const { log, status, error, loadEarlier, earlierError } = useRunLog(projectId, taskId, {
     workId,
@@ -73,7 +74,8 @@ export function RunLogModal({
   const sender = useNoteSender(projectId, taskId, {
     refresh,
     onSent: (outcome) => {
-      if (outcome.resumedWorkId !== null) setFollowKey((n) => n + 1);
+      const started = outcome.resumedWorkId ?? outcome.startedWorkId ?? outcome.plannedWorkId;
+      if (started !== null) setFollowKey((n) => n + 1);
     },
   });
   return (

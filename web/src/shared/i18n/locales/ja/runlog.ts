@@ -108,6 +108,7 @@ export const runlogJa = {
       resume: '再開で配信済み',
       hook: '次のステップで配信済み',
       brief: '最初の指示と一緒に配信済み',
+      plan: '計画用のエージェントに配信済み',
       delivered: '配信済み',
       seen: '確認済み',
     },

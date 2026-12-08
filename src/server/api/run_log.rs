@@ -153,6 +153,7 @@ async fn owner_log(
         owner,
         dir: crate::system::mode::data_dir_of(&state.shared).join(crate::id_name!("-logs")),
         lang: crate::foundation::lang::saved_lang(&state.shared),
+        notes: Vec::new(),
     };
     if let Some(before) = before {
         let body = tokio::task::spawn_blocking(move || card::earlier(&ctx, before))
@@ -185,9 +186,21 @@ pub(super) async fn run_log(
         Err(response) => return *response,
     };
     let check = project.clone();
-    if let Err(error) = with_files(&state, move |store| store.task(&check, task_id)).await {
-        return runtime_error_response(&error);
-    }
+    // The card's notes, whose planning runs the card's log shows with its own runs.
+    let notes = match with_files(&state, move |store| {
+        store.task(&check, task_id)?;
+        Ok(store
+            .card_notes(&check, task_id)
+            .unwrap_or_default()
+            .into_iter()
+            .map(|note| note.id)
+            .collect::<Vec<_>>())
+    })
+    .await
+    {
+        Ok(notes) => notes,
+        Err(error) => return runtime_error_response(&error),
+    };
     let store = state.runtime.store.clone(); // RuntimeStore is a cheap handle
     let lang = crate::foundation::lang::saved_lang(&state.shared);
     let dir = crate::system::mode::data_dir_of(&state.shared).join(crate::id_name!("-logs"));
@@ -198,6 +211,7 @@ pub(super) async fn run_log(
             owner: RunOwner::Card(task_id),
             dir,
             lang,
+            notes,
         };
         if let Some(before) = query.before {
             let body = tokio::task::spawn_blocking(move || card::earlier(&ctx, before))

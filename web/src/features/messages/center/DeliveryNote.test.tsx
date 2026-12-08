@@ -11,9 +11,9 @@ describe('DeliveryNote', () => {
     expect(screen.getByText('The card’s session acknowledged it.')).toBeTruthy();
   });
 
-  it('says nothing for a stored note or a request with no card', () => {
+  it('says a stored note is not handed over yet, and nothing for a request with no card', () => {
     const { container, rerender } = render(<DeliveryNote delivery="pending" />);
-    expect(container.textContent).toBe('');
+    expect(container.textContent).toContain('Not handed to the card’s agent yet.');
     rerender(<DeliveryNote delivery={null} />);
     expect(container.textContent).toBe('');
   });

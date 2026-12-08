@@ -109,6 +109,7 @@ export const runlogEn = {
       resume: 'Delivered on resume',
       hook: 'Delivered at its next step',
       brief: 'Delivered with the first instruction',
+      plan: 'Delivered to the planning agent',
       delivered: 'Delivered',
       seen: 'Seen by the agent',
     },

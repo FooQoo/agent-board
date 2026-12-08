@@ -3,6 +3,7 @@
 
 mod list;
 mod live;
+mod plan;
 mod route;
 
 pub(super) use list::list_task_notes;

@@ -104,6 +104,8 @@ export const messagesJa = {
       delivery: {
         delivered: 'カードのセッションに届けました。',
         acknowledged: 'カードのセッションが受け取りました。',
+        pending:
+          'まだカードのエージェントに渡していません。ボードがエージェントを起動できなかったときは、理由をカードの履歴に残しています。',
       },
       plan: {
         label: '依頼の進み具合',

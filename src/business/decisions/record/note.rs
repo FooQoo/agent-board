@@ -22,6 +22,8 @@ pub enum DeliveryWay {
     Hook,
     /// Added to the first instruction when the card started.
     Brief,
+    /// Handed to the planning agent the board started to revise a card that has not run yet.
+    Plan,
 }
 
 impl DeliveryWay {
@@ -31,6 +33,7 @@ impl DeliveryWay {
             DeliveryWay::Resume => "resume",
             DeliveryWay::Hook => "hook",
             DeliveryWay::Brief => "brief",
+            DeliveryWay::Plan => "plan",
         }
     }
 }

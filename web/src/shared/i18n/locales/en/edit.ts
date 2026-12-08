@@ -28,7 +28,7 @@ export const editEn = {
       'The planning agent has no tool. Choose another agent here, or set its tool in Settings > Agents.',
     agentMissingAll:
       'No agent can plan yet. Set up an agent with a tool and the planning role in Settings > Agents.',
-    previewQueued: 'Saved on the card; added to the first instruction when it starts',
+    previewQueued: 'Saved on the card; the planning agent revises the card to follow it',
     previewRunning: 'Delivered to the running session after its next tool call',
     previewResume: 'Resumes the saved session with this note',
     previewAnswer: 'Recorded as the answer to the open question',

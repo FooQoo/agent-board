@@ -107,6 +107,8 @@ export const messagesEn = {
       delivery: {
         delivered: 'Delivered to the card’s session.',
         acknowledged: 'The card’s session acknowledged it.',
+        pending:
+          'Not handed to the card’s agent yet. When the board cannot start an agent for it, the card’s history says why.',
       },
       plan: {
         label: 'Progress of the request',

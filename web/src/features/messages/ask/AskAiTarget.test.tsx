@@ -74,8 +74,8 @@ describe('the card target of the Ask AI composer', () => {
     const user = userEvent.setup();
     render(<AskAiDialog tasks={TASKS} onClose={vi.fn()} onSubmit={vi.fn()} />);
     const lines: [number, string][] = [
-      [660, 'Saved on the card; added to the first instruction when it starts'],
-      [648, 'Saved on the card; added to the first instruction when it starts'],
+      [660, 'Saved on the card; the planning agent revises the card to follow it'],
+      [648, 'Saved on the card; the planning agent revises the card to follow it'],
       [552, 'Delivered to the running session after its next tool call'],
       [651, 'Resumes the saved session with this note'],
       [633, 'Resumes the saved session with this note'],

@@ -208,14 +208,22 @@ impl Drop for Board {
 #[test]
 fn a_note_for_a_stopped_card_resumes_its_saved_session_and_is_delivered_by_resume() {
     let board = Board::start(true);
-    // A card that never ran has no session to resume: the note waits (the hook delivers it).
+    // A card in Doing that never ran has no session to resume: the note starts the card's agent
+    // in a new session, with no question to the person, and the card's history says so.
     assert_eq!(board.run_state()["savedSession"], false);
     let (status, body) = board.send("Before any run.");
     assert_eq!(status, 201, "{body}");
     assert!(body.get("resumedWorkId").is_none(), "{body}");
-    assert_eq!(body["request"]["delivery"]["state"], "pending");
-
-    assert_eq!(board.run_now(), 202);
+    assert!(body["startedWorkId"].as_i64().is_some(), "{body}");
+    assert!(body.get("deliveryRefused").is_none(), "{body}");
+    let task = board.store.task(&board.project, board.card).unwrap();
+    assert!(
+        task.history
+            .iter()
+            .any(|h| h.reason.contains("the board started its agent")),
+        "{:?}",
+        task.history
+    );
     board.wait_for("the first run to end", |b| {
         b.run_state()["state"] == "ended"
     });
@@ -312,7 +320,7 @@ fn a_note_is_refused_without_a_tool_and_starts_a_new_session_for_another_tool() 
     reassign("Other tool", Some("codex"));
     let (status, body) = board.send("Anyone there?");
     assert_eq!(status, 201, "{body}");
-    assert!(body["resumedWorkId"].as_i64().is_some(), "{body}");
+    assert!(body["startedWorkId"].as_i64().is_some(), "{body}");
     let task = board.store.task(&board.project, board.card).unwrap();
     assert!(
         task.history
@@ -552,6 +560,17 @@ fn a_note_starts_no_run_of_a_planned_epics_card_alone_and_waits() {
     assert_eq!(status, 201, "{body}");
     assert!(body.get("resumedWorkId").is_none(), "{body}");
     assert_eq!(body["request"]["delivery"]["state"], "pending");
+    // The person and the card's history are told why the board started nothing.
+    let reason = body["deliveryRefused"].as_str().unwrap_or_default();
+    assert!(reason.contains("epic PLAN"), "{body}");
+    let task = board.store.task(&board.project, board.card).unwrap();
+    assert!(
+        task.history
+            .iter()
+            .any(|h| h.reason.contains("run of its epic PLAN")),
+        "{:?}",
+        task.history
+    );
     std::thread::sleep(Duration::from_secs(1));
     assert!(board.args(2).is_empty(), "no second run starts");
     // Nor does the board page's start.
@@ -580,4 +599,124 @@ fn a_note_continues_a_run_a_person_had_started_alone_with_force() {
     });
     // The continued run keeps the exception.
     assert_eq!(board.run_state()["forced"], true);
+}
+
+impl Board {
+    fn to_lane(&self, lane: Column) {
+        self.store
+            .move_work_task_for_user(
+                &self.project,
+                self.card,
+                lane,
+                ChangeContext {
+                    actor: Actor::Human,
+                    reason: String::new(),
+                },
+                Utc::now(),
+            )
+            .unwrap();
+    }
+
+    fn add_planner(&self) {
+        self.store
+            .register_agent(
+                &self.project,
+                "Planner",
+                board_core::business::store::AgentRoles {
+                    planning: true,
+                    execution: false,
+                },
+                Some("claude-code"),
+                Utc::now(),
+            )
+            .unwrap();
+    }
+
+    fn request_run_state(&self, id: &str) -> Value {
+        let reply = self.server.get(&self.url(&format!("messages/{id}/run")));
+        serde_json::from_str(&reply.body).unwrap_or(Value::Null)
+    }
+
+    fn card_log(&self) -> String {
+        let reply = self
+            .server
+            .get(&self.url(&format!("tasks/{}/run/log", self.card)));
+        reply.body
+    }
+}
+
+#[test]
+fn a_note_to_a_todo_card_that_never_ran_starts_the_planning_agent_not_the_cards_own() {
+    let board = Board::start(true);
+    board.to_lane(Column::Todo);
+    board.add_planner();
+    let (status, body) = board.send("Also cover the phone layout.");
+    assert_eq!(status, 201, "{body}");
+    let planned = body["plannedWorkId"].as_i64().expect("a planning run");
+    assert!(body.get("startedWorkId").is_none(), "{body}");
+    assert_eq!(body["request"]["delivery"]["way"], "plan", "{body}");
+    let note = body["request"]["id"].as_str().unwrap().to_owned();
+    board.wait_for("the planning run to end", |b| {
+        b.request_run_state(&note)["state"] == "ended"
+    });
+    // The planning session got the card and the note, in plan mode.
+    let first = board.stdin(1);
+    assert!(first.contains("Revise board task"), "{first}");
+    assert!(first.contains("Also cover the phone layout."), "{first}");
+    assert!(board.args(1).contains("plan"), "{}", board.args(1));
+    // The card did not run, stays in Todo, and its history says what the board did.
+    assert_eq!(board.run_state()["savedSession"], false);
+    let task = board.store.task(&board.project, board.card).unwrap();
+    assert_eq!(task.task_status, Column::Todo);
+    assert!(
+        task.history
+            .iter()
+            .any(|h| h.reason.contains("started the planning agent")),
+        "{:?}",
+        task.history
+    );
+    // The card's run log shows the planning run among its runs.
+    let log = board.card_log();
+    assert!(log.contains(&format!("\"workId\":{planned}")), "{log}");
+}
+
+#[test]
+fn a_note_to_a_card_that_cannot_start_is_kept_and_says_why() {
+    let board = Board::start(true);
+    board.to_lane(Column::Todo);
+    // No agent has the planning role: the note is kept, and the person and the history are told.
+    let (status, body) = board.send("Revise it.");
+    assert_eq!(status, 201, "{body}");
+    assert_eq!(body["request"]["delivery"]["state"], "pending");
+    let reason = body["deliveryRefused"].as_str().unwrap_or_default();
+    assert!(reason.contains("planning role"), "{body}");
+    let task = board.store.task(&board.project, board.card).unwrap();
+    assert!(
+        task.history
+            .iter()
+            .any(|h| h.reason.contains("planning role")),
+        "{:?}",
+        task.history
+    );
+    assert!(board.args(1).is_empty(), "nothing started");
+
+    // A card that ran and was moved back to Todo resumes its own agent instead.
+    board.to_lane(Column::Doing);
+    assert_eq!(board.run_now(), 202);
+    board.wait_for("the run to end", |b| b.run_state()["state"] == "ended");
+    board.to_lane(Column::Todo);
+    board.add_planner();
+    let (status, body) = board.send("Later.");
+    assert_eq!(status, 201, "{body}");
+    assert!(body["resumedWorkId"].as_i64().is_some(), "{body}");
+    std::fs::write(board.out.join("go"), "").unwrap();
+    board.wait_for("the resumed run to end", |b| {
+        b.run_state()["state"] == "ended"
+    });
+
+    // A card that is done takes no note at all.
+    board.to_lane(Column::Done);
+    let (status, body) = board.send("One more thing.");
+    assert_eq!(status, 400, "{body}");
+    assert_eq!(body["error"]["code"], "note_target_closed", "{body}");
 }

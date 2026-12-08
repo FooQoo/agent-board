@@ -11,13 +11,14 @@ use axum::http::{HeaderMap, StatusCode};
 use axum::response::Response;
 
 use super::live as note_live;
+use super::plan as note_plan;
 use crate::business::decisions::record::AnswerVia;
 use crate::business::decisions::{AnswerItem, SendRequestInput};
 use crate::server::AppState;
 use crate::server::api::run_stop::stop_card_run;
 use crate::server::messages_send::{IfAwaiting, RequestForm, read_request_form, store_request};
 use crate::server::response::{json_response, refused, refused_as, runtime_error_response};
-use crate::server::runs::note_resume;
+use crate::server::runs::note_resume::{self, NoteRoute};
 use crate::server::store::{parse_project_id, refresh_index, with_files, with_request_files};
 
 /// `POST …/messages/requests`: a person sends a request, usually to a card. See the module
@@ -164,10 +165,10 @@ async fn note(
         // is stopped resumes its saved session. A resume that cannot happen is refused before
         // anything is written, so the person can fix the cause and send again.
         let live = note_live::live_work(&shared, &project, task_id);
-        let plan = match live {
-            Some(_) => None,
+        let route = match live {
+            Some(_) => NoteRoute::Elsewhere,
             None => match note_resume::plan(&shared, &store, &project, task_id) {
-                Ok(plan) => plan,
+                Ok(route) => route,
                 Err(reason) => return Ok(Err(reason)),
             },
         };
@@ -186,16 +187,39 @@ async fn note(
         if let Some(id) = &withdrawn {
             store.withdraw_question_for_note(&project, id, crate::clock::now())?;
         }
-        let delivery = match (live, plan) {
+        let lang = crate::foundation::lang::saved_lang(&shared.shared);
+        let delivery = match (live, route) {
             (Some(work), _) => Some(
                 note_live::deliver(&shared, &store, &project, task_id, work)
                     .map(|()| ("liveWorkId", work)),
             ),
-            (None, Some(plan)) => Some(
-                note_resume::deliver(&shared, &store, &project, task_id, plan)
-                    .map(|work| ("resumedWorkId", work.0)),
+            (None, NoteRoute::Run(plan)) => Some(
+                note_resume::deliver(&shared, &store, &project, task_id, plan).map(|run| {
+                    let key = if run.resumed {
+                        "resumedWorkId"
+                    } else {
+                        "startedWorkId"
+                    };
+                    (key, run.work.0)
+                }),
             ),
-            (None, None) => None,
+            // A card that has not run is revised by the planning agent.
+            (None, NoteRoute::Plan) => Some(
+                match note_plan::deliver(&shared, &store, &project, task_id, &request.id) {
+                    Ok(work) => Ok(("plannedWorkId", work.0)),
+                    Err(held) => {
+                        note_resume::record_held(&store, &project, task_id, &held);
+                        Err(held.in_lang(lang).to_owned())
+                    }
+                },
+            ),
+            // The note waits for the card's next run: the person and the card's history are
+            // told why the board did not start it.
+            (None, NoteRoute::Held(held)) => {
+                note_resume::record_held(&store, &project, task_id, &held);
+                Some(Err(held.in_lang(lang).to_owned()))
+            }
+            (None, NoteRoute::Elsewhere) => None,
         };
         let request = store.request(&project, &request.id).unwrap_or(request);
         Ok(Ok((request, withdrawn, delivery)))

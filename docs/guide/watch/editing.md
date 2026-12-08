@@ -64,9 +64,9 @@ The card you choose appears above the toolbar, with one line that says what a se
 | Card | What the line says | What happens |
 | --- | --- | --- |
 | None | Starts a planning session | The request is saved and its planning session starts at once. The agent asks its questions and puts an epic and its tasks in the Backlog. When it asks, the session ends and frees its slot until you answer; your answer resumes it. |
-| Backlog or Todo | Saved on the card; added to the first instruction when it starts | The request is saved as a note on the card. Every note you send is added to the card's first instruction when it starts. |
+| Backlog or Todo | Saved on the card; the planning agent revises the card to follow it | The request is saved as a note on the card, and the board starts the planning agent, which revises the card to follow it. The card's own agent is not started. |
 | Doing, Running | Delivered to the running session after its next tool call | The note reaches the session that is working on the card. |
-| Doing, Paused or Idle | Resumes the saved session with this note | The agent's saved session starts again with your note. |
+| Doing, Paused or Idle | Resumes the saved session with this note | The agent's saved session starts again with your note. With no saved session, the board starts the card's agent with it. |
 | Doing, Awaiting answer | Recorded as the answer to the open question | The text is recorded as your answer to the card's open question. The question is shown small and read-only above the line, so you can write with it in view, and the send button reads **Send answer**. |
 
 How each kind of note reaches the agent, and how you see that it did, is in [Notes](../delegate/agents#notes). Two states offer a choice, drawn as two cells of the same size just above the line:

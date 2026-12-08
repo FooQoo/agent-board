@@ -3,7 +3,7 @@ import type { NoteImage } from '../../../shared/ui/note-images/NoteImages';
 import { getJson, projectPath } from '../../../shared/api/http';
 
 export type NoteState = 'pending' | 'delivered' | 'acknowledged';
-export type NoteWay = 'live' | 'resume' | 'hook' | 'brief';
+export type NoteWay = 'live' | 'resume' | 'hook' | 'brief' | 'plan';
 
 /** One note of a card's inbox, as `GET …/tasks/{id}/notes` sends it. */
 export interface TaskNote {
@@ -18,7 +18,7 @@ export interface TaskNote {
 }
 
 const STATES: readonly string[] = ['pending', 'delivered', 'acknowledged'];
-const WAYS: readonly string[] = ['live', 'resume', 'hook', 'brief'];
+const WAYS: readonly string[] = ['live', 'resume', 'hook', 'brief', 'plan'];
 
 function noteOf(raw: unknown, projectId: ProjectId): TaskNote | null {
   if (typeof raw !== 'object' || raw === null) return null;
