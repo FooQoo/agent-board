@@ -520,7 +520,7 @@ fn workflow_builds_both_cpus_natively_and_keeps_release_writes_out() {
 }
 
 #[test]
-fn check_version_requires_both_cpu_archives_and_nothing_else() {
+fn check_version_requires_all_four_archives_and_nothing_else() {
     let fixture = fixture_root("1.0.0", "1.0.0");
     let root = fixture.path().to_str().unwrap();
     let assets = tempfile::tempdir().unwrap();
@@ -550,6 +550,29 @@ fn check_version_requires_both_cpu_archives_and_nothing_else() {
             .path()
             .join("agboard-1.0.0-x86_64-apple-darwin.tar.gz"),
         "b",
+    )
+    .unwrap();
+    // Both macOS CPUs are not enough: Linux and Windows are required too.
+    let two_cpus = run();
+    assert_eq!(two_cpus.status.code(), Some(1), "{}", text(&two_cpus));
+    assert!(
+        text(&two_cpus).contains("x86_64-unknown-linux-gnu.tar.gz")
+            && text(&two_cpus).contains("x86_64-pc-windows-msvc.zip"),
+        "{}",
+        text(&two_cpus)
+    );
+    fs::write(
+        assets
+            .path()
+            .join("agboard-1.0.0-x86_64-unknown-linux-gnu.tar.gz"),
+        "c",
+    )
+    .unwrap();
+    fs::write(
+        assets
+            .path()
+            .join("agboard-1.0.0-x86_64-pc-windows-msvc.zip"),
+        "d",
     )
     .unwrap();
     assert!(run().status.success());
