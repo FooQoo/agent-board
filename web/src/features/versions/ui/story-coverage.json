@@ -69,7 +69,7 @@
           "name": "PlanSheetHost",
           "stories": [
             {
-              "id": "pages-monitor-components-monitordetaildrawer--planned-version-tag",
+              "id": "versions-parts--plan-sheet-host-closes-detail",
               "states": ["card detail closed", "sheet of versions", "sheet closed without detail"],
               "interaction": true
             },
