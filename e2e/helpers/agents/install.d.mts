@@ -16,6 +16,7 @@ export interface FakeAgents {
   useScript(name: string, agent?: 'claude' | 'codex' | 'provider'): void;
   signal(name: string): void;
   hasMark(name: string): boolean;
+  pid(name: string): number | undefined;
   output(name: string): { code: number; stdout: string; stderr: string } | undefined;
   launches(agent?: 'claude' | 'codex' | 'provider'): Launch[];
   messages(agent?: 'claude' | 'codex' | 'provider'): { agent: string; text: string }[];

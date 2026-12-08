@@ -156,6 +156,14 @@ pub fn own_group(command: &mut Command) -> &mut Command {
     imp::own_group(command)
 }
 
+/// Starts the child as the leader of a group of its own, as [`own_group`] sets up, and returns
+/// it. On Windows the child also goes into a job object, so [`kill_group`] ends the whole
+/// tree, grandchildren whose parent has exited included. Start every process that is later
+/// stopped with [`stop_group`], [`terminate_group`], or [`kill_group`] with this.
+pub fn spawn_group(command: &mut Command) -> std::io::Result<std::process::Child> {
+    imp::spawn_group(command)
+}
+
 /// Detaches the child from this process's terminal, so that closing the terminal does not
 /// stop it, and it opens no window of its own.
 pub fn detach(command: &mut Command) -> &mut Command {
@@ -226,9 +234,7 @@ mod tests {
 
     #[test]
     fn a_group_is_stopped_with_the_tools_it_started() {
-        let mut child = own_group(Command::new("sh").args(["-c", "sleep 30 & wait"]))
-            .spawn()
-            .unwrap();
+        let mut child = spawn_group(Command::new("sh").args(["-c", "sleep 30 & wait"])).unwrap();
         let pid = child.id();
         let print = fingerprint_of(pid);
         assert!(stop_group(pid, &print, Duration::from_secs(2)));

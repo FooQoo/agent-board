@@ -16,6 +16,11 @@ use crate::system::store::SessionPhase;
 /// Why an external provider's session is held to the allow-list.
 pub(super) const NO_BOARD_SANDBOX: &str = "the agent does not run in a sandbox of the board's";
 
+/// Why a Codex session on Windows is held to the allow-list: the board asks Codex for its
+/// `workspace-write` sandbox, but cannot tell whether Codex enforces one on this machine.
+pub(super) const NO_CODEX_SANDBOX_WINDOWS: &str =
+    "the board cannot confirm that Codex runs in a sandbox on Windows";
+
 /// Which rules of the permission table judge a session's commands.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(in crate::system::execution) enum Table {
@@ -39,6 +44,8 @@ impl Table {
                 Self::AllowList(reason) => {
                     let reason = if reason == NO_BOARD_SANDBOX {
                         "エージェントはボードが用意したサンドボックスでは動きません"
+                    } else if reason == NO_CODEX_SANDBOX_WINDOWS {
+                        "Windows で Codex がサンドボックスの中で動くことをボードは確認できません"
                     } else {
                         reason.as_str()
                     };
@@ -113,6 +120,11 @@ impl Permissions {
             .then(|| permissions::launch_with(workspace, data_dir, &user));
         let table = match (phase, provider, &launch) {
             (SessionPhase::Planning, _, _) => Table::Planning,
+            // Codex enforces its own sandbox. On Windows the board cannot tell whether it does, so
+            // the session is held to the allow-list and the run log says why.
+            (_, Provider::Codex, _) if cfg!(windows) => {
+                Table::AllowList(NO_CODEX_SANDBOX_WINDOWS.to_owned())
+            }
             (_, Provider::Codex, _) => Table::Sandboxed,
             (_, Provider::ClaudeCode, Some(Launch::Fallback { reason, .. })) => {
                 Table::AllowList(reason.clone())

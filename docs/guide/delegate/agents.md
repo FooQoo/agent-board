@@ -288,6 +288,22 @@ A card that is Done or archived takes no note, except that a Done card whose ses
 
 You can stop a run the board started: choose **Stop the run** in the run log, or **Stop the run** in **Ask AI** for a running card. The agent is asked to stop what it is doing, and a run that does not leave within a few seconds is ended. The card goes to Paused, and its history gets one entry, "A person stopped the run." The agent's session stays saved, so the next note you send to the card resumes it from where it stopped. While the card is stopped, **Run now** does not start another run; send a note instead, or use **Resume**. Only you can stop a run from the board: an agent cannot stop its own or another agent's run. Stopping a card that is not running changes nothing.
 
+### What protects a run on each system {#protections}
+
+The protections of a run depend on the system the board runs on. The first line of the run log says which one applies, and why when the OS sandbox is not used, so a run never goes without protection unannounced.
+
+| System | Claude Code | Codex | Stopping a run |
+| --- | --- | --- | --- |
+| macOS | Runs inside Claude Code's OS sandbox (Seatbelt, `sandbox-exec`). | The board asks Codex for its `workspace-write` sandbox (`read-only` for planning). | The board signals the run's process group. |
+| Linux | Runs inside the OS sandbox (bubblewrap, `bwrap`; install it when the log says it is missing). | The same as on macOS. | The board signals the run's process group. |
+| Windows | Claude Code has no OS sandbox that the board can use here, so the run is held to the allow-list instead. The log says "without the OS sandbox (the platform has no supported sandbox)". | The board cannot confirm that Codex runs in a sandbox on Windows, so it holds the run to the allow-list too and says so in the log. | The run, and every process it started, is put in a job object, and the stop ends the whole job. |
+
+Inside an OS sandbox, a session may write only to the card's worktree, the data folder, the repository's git folder, the temporary folder, and the tool caches, and reaches only a short list of hosts and the board. Every command that no deny rule matches runs without a question. Without it (the allow-list), only single commands from the allow-list and read-only commands run; chains, pipes, loops, and substitutions are denied, and the reason names the missing sandbox. `"sandbox": "off"` in `agent-policy.json` has the same effect on any system. An agent that is not Claude Code or Codex (a provider you registered) always runs on the allow-list.
+
+On Windows, a stop first asks the run to leave and, when it stays for a few seconds, ends its job: the agent, its tools, and a tool whose parent has already exited all end, and the card's slot is free for the next run at once. A run that ends by itself with an error frees its slot the same way. The job does not end when the server stops, so a run keeps going across a restart, as it does on macOS and Linux.
+
+A project's worktree setup command runs with `sh -c` on macOS and Linux and with `cmd /C` on Windows, so write it for the shell of the system.
+
 ### Resume a stopped run with another agent {#resume-with-another-agent}
 
 When a run has stopped, the bar under its log shows why it stopped and offers **Resume** with a choice of agent. The choice is the same agent chip as in **Ask AI**: it shows the agent and its tool, and pressing it opens a drawer of the agents (a dialog on a PC, a bottom sheet on a phone). As in **Ask AI**, the chip sits on the left and the button on the right of the same row, on a PC, a tablet, and a phone; the **Run** button of a card that has never run has the same chip beside it. On a narrow screen the chip cuts a long agent name and leaves out the tool, so the button keeps its whole label. When only one agent can run cards, there is no chip and the button takes the whole row. It starts on the agent the card runs with now, and **Resume** continues its saved session, which is cheap and keeps what the agent already knows.

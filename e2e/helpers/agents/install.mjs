@@ -5,7 +5,8 @@
 //   fake.useScript('chat-plain');                          // the script the next launches play
 //
 // Nothing here changes the PATH of the process that calls it: `fake.env` is for the child that needs the fakes.
-import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -14,6 +15,16 @@ const repoRoot = path.resolve(here, '..', '..', '..');
 
 /** The folder of the scripts, `e2e/fixtures/runs`. */
 export const scriptsDir = path.resolve(here, '..', '..', 'fixtures', 'runs');
+
+const windows = process.platform === 'win32';
+const exe = windows ? '.exe' : '';
+
+/** Compiles `shim.rs` (the program a Windows command is a copy of) into `dir`, once. */
+function buildShim(dir) {
+  const out = path.join(dir, 'shim.exe');
+  if (!existsSync(out)) execFileSync('rustc', ['--edition', '2021', '-O', path.join(here, 'shim.rs'), '-o', out], { stdio: 'inherit' });
+  return out;
+}
 
 const quote = (text) => `'${String(text).replaceAll("'", "'\\''")}'`;
 
@@ -31,12 +42,25 @@ export function installFakeAgents(dir, { binary, version = '0.0.0' } = {}) {
   const tools = path.join(state, 'tools');
   mkdirSync(bin, { recursive: true });
   mkdirSync(tools, { recursive: true });
-  const link = path.join(tools, 'agboard');
+  const link = path.join(tools, `agboard${exe}`);
   rmSync(link, { force: true });
-  symlinkSync(agboard, link);
+  try {
+    symlinkSync(agboard, link);
+  } catch {
+    // Windows lets only a privileged user make a symlink.
+    copyFileSync(agboard, link);
+  }
   const commands = { claude: 'fake-claude.mjs', codex: 'fake-codex.mjs', 'fake-provider': 'fake-provider.mjs' };
   for (const [name, entry] of Object.entries(commands)) {
-    const file = path.join(bin, name);
+    const file = path.join(bin, `${name}${exe}`);
+    if (windows) {
+      copyFileSync(buildShim(dir), file);
+      writeFileSync(
+        path.join(bin, `${name}.shim`),
+        [process.execPath, path.join(here, entry), `AGBOARD_FAKE_STATE=${state}`, `AGBOARD_FAKE_SCRIPTS=${scriptsDir}`, `AGBOARD_FAKE_VERSION=${version}`, ''].join('\n'),
+      );
+      continue;
+    }
     writeFileSync(
       file,
       [
@@ -69,7 +93,7 @@ export function installFakeAgents(dir, { binary, version = '0.0.0' } = {}) {
     /** Environment for the child that needs the fakes: its PATH with `bin` first. Merge it over the child's own. */
     env: { PATH: `${bin}${path.delimiter}${process.env.PATH ?? ''}` },
     /** The command to register as an external provider: `agboard provider add -- <this>`. */
-    providerCommand: path.join(bin, 'fake-provider'),
+    providerCommand: path.join(bin, `fake-provider${exe}`),
     /** Chooses the script the next launches play: a file name in `e2e/fixtures/runs` (without `.json`) or a path. */
     useScript(name, agent) {
       writeFileSync(path.join(state, agent ? `script.${agent}` : 'script'), name);
@@ -81,6 +105,11 @@ export function installFakeAgents(dir, { binary, version = '0.0.0' } = {}) {
     },
     /** Whether a script has reached `{"mark": name}`. */
     hasMark: (name) => existsSync(path.join(marks, name)),
+    /** The process id a `{"spawn": name}` step recorded as `<name>-child` or `<name>-orphan`, or undefined until it ran. */
+    pid(name) {
+      const file = path.join(state, 'pids', name);
+      return existsSync(file) ? Number(readFileSync(file, 'utf8')) : undefined;
+    },
     /** What a script step saved with `"save": name`: `{code, stdout, stderr}`, or undefined until it ran. */
     output(name) {
       const file = path.join(state, 'outputs', `${name}.json`);
@@ -100,6 +129,7 @@ export function installFakeAgents(dir, { binary, version = '0.0.0' } = {}) {
       rmSync(marks, { recursive: true, force: true });
       rmSync(signals, { recursive: true, force: true });
       rmSync(path.join(state, 'outputs'), { recursive: true, force: true });
+      rmSync(path.join(state, 'pids'), { recursive: true, force: true });
     },
   };
 }

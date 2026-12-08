@@ -47,8 +47,13 @@ pub enum CowResult {
 /// Copies the folder `from` to the new path `to` by cloning, never by a full copy.
 pub type CowCopier = fn(&Path, &Path) -> CowResult;
 
-/// The real copier: `cp -c -R` on macOS, `cp --reflink=always -R` elsewhere.
+/// The real copier: `cp -c -R` on macOS, `cp --reflink=always -R` elsewhere; on Windows it
+/// reports that the volume cannot clone.
 pub fn cow_copy(from: &Path, to: &Path) -> CowResult {
+    // Windows has no `cp` to clone with, and a copy of the whole folder is never made here.
+    if cfg!(windows) {
+        return CowResult::Unsupported;
+    }
     let script = if cfg!(target_os = "macos") {
         "cp -c -R \"$1\" \"$2\""
     } else {

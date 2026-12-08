@@ -141,17 +141,15 @@ impl ProviderAdapter for CliProviderAdapter {
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::from(err));
-        // The child leads its own process group, so stopping it later reaches the tools it
-        // started too, and a signal sent to the server does not reach it.
-        crate::foundation::process::own_group(&mut command);
         command.envs(env);
         // The secret travels in the environment only: not in the arguments, a file, or a log.
         match &request.connection_secret {
             Some(secret) => command.env(SECRET_ENV, secret),
             None => command.env_remove(SECRET_ENV),
         };
-        let mut child = command
-            .spawn()
+        // The child leads its own process group (and on Windows its own job), so stopping it later
+        // reaches the tools it started too, and a signal sent to the server does not reach it.
+        let mut child = crate::foundation::process::spawn_group(&mut command)
             .map_err(|e| AdapterError::Failed(e.to_string()))?;
 
         let pid = child.id();

@@ -63,6 +63,7 @@ The handle (`FakeAgents`, `helpers/agents/install.d.mts`) has these members:
 | `providerCommand` | The command to register as an external provider: `agboard provider add -- <providerCommand>`. Its tool is then `external:fake-provider`. |
 | `useScript(name, agent?)` | Chooses the script the next launches play: a file name in `e2e/fixtures/runs/` without `.json`, or an absolute path. With `agent` (`claude`, `codex`, or `provider`) it applies to that fake only. A launch with no choice plays `default`. |
 | `signal(name)` | Lets a script that waits on `{"wait": {"file": name}}` go on. |
+| `pid(name)` | The process id a `{"spawn": name}` step recorded (`<name>-child` or `<name>-orphan`), or `undefined` before it ran. |
 | `hasMark(name)` | Whether a script has reached `{"mark": name}`. |
 | `output(name)` | What a step saved with `"save": name`: `{code, stdout, stderr}`, or `undefined` before it ran. |
 | `launches(agent?)` | What the fakes were started with, oldest first: `{agent, args, cwd, resumed, session}`. |
@@ -71,6 +72,10 @@ The handle (`FakeAgents`, `helpers/agents/install.d.mts`) has these members:
 | `reset()` | Forgets the script choice, signals, marks, outputs, and logs. |
 
 Wait for what the fake does the way the rest of the suite waits: on the screen (`expect(...).toBeVisible()`), on an API response, or on a file. Use `{"mark": …}` with `expect.poll(() => fake.hasMark(name))` when no screen shows the point. A spec never needs a fixed wait, and neither does a script (see [How a script waits](#how-a-script-waits)).
+
+## The fakes on Windows
+
+The board starts `claude`, `codex`, and a provider as programs, and Windows finds only `.exe` files that way, so the installer cannot write a `.cmd` wrapper there. On Windows `installFakeAgents` compiles `e2e/helpers/agents/shim.rs` once with `rustc`, copies the result to `claude.exe`, `codex.exe`, and `fake-provider.exe`, and writes the node program, the script, and the environment of each next to it (`<name>.shim`). The `agboard` of the tools folder is a copy when a symlink cannot be made. The `run`, `question`, and `result` steps run `sh -c`, so a script that uses them needs `sh` on `PATH` (Git for Windows has one); `scripts/ci/run-smoke.mjs` uses only steps that need none.
 
 ## Use the fakes in a capture script
 
@@ -144,6 +149,7 @@ Each step is an object with one of these keys. Strings in a step can use [variab
 | `{"subagent": {"description": text, "prompt": text, "steps": […], "output": text}}` | A call of the subagent tool (`Agent`) whose nested steps belong to that call. For `codex` the nested steps are on a thread of their own, which the board's agent ignores, as it ignores a real subagent's. |
 | `{"wait": "message"}` | Waits for the next message from the board (a note typed into the live session, or the next prompt after the turn ended) and keeps its text in `message`. |
 | `{"wait": {"file": name}}` | Waits until `fake.signal(name)` (a file in `signals/` of the state folder) appears. |
+| `{"spawn": name}` | Starts two idle processes that the fake never tracks or kills: `<name>-child`, a child of the fake, and `<name>-orphan`, a grandchild whose parent has already exited. Their ids are in `fake.pid(...)`, so a spec can check that stopping the agent ended the whole tree. Each ends by itself after five minutes. |
 | `{"mark": name}` | Leaves `marks/<name>` in the state folder, so a spec can tell that the script got there (`fake.hasMark(name)`). |
 | `{"repeat": n, "as": "i", "steps": […]}` | Plays its steps `n` times, with the variable `i` (or the name in `as`) set to 1, 2, and so on. |
 | `{"end": true}` | Ends the turn successfully. |
@@ -194,6 +200,7 @@ When the board stops a run it sends the agent an interrupt (a control request fo
 | `subagent` | Hands part of its work to a subagent. |
 | `usage-limit` | Works a little, then hits the usage limit. |
 | `crash` | Works a little, then exits with code 3. |
+| `process-tree` | Starts a child and an orphaned grandchild, then waits until the board stops it. For `scripts/ci/run-smoke.mjs`, which checks on Windows that a stop ends the whole tree. |
 | `stop-and-resume` | Waits until the board stops it; a launch that resumes says so. |
 | `recovery-ends-early` | The recovery smoke spec: does a little work and ends its turn without meeting the card's condition, so the run stops as ended with conditions unmet. |
 | `recovery-finish` | The recovery smoke spec: an execution session that takes a card over, meets its condition, and delivers the final result; a planning session files one Backlog card. |
