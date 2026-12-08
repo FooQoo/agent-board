@@ -15,9 +15,9 @@ use crate::server::epic_run::brief::{CardLine, Plan, brief};
 use crate::server::epic_run::collect::collect;
 use crate::server::epic_run::facts::{Agent, Facts, gather};
 use crate::server::epic_run::progress::render;
+use crate::system::runs::RunOwner;
 use crate::system::runs::state::overlay_tasks;
 use crate::system::scheduler::Provider;
-use crate::system::{runs::RunOwner, store::RuntimeError};
 
 use super::RUN_START_LOCK;
 use super::agent::provider_for_tool;
@@ -28,30 +28,10 @@ use super::resume_note::{Recovery, Stop, build as resume_note};
 use super::session::{CardRun, SessionChoice, choose_session};
 use super::workspace::card_workspace;
 
-/// Why the epic's run did not start.
-#[derive(Debug)]
-pub(crate) enum StartFail {
-    Cli(CliError),
-    Runtime(RuntimeError),
-    /// The epic cannot run now; the reason is for the person.
-    Refused(String),
-}
+mod fail;
 
-impl From<CliError> for StartFail {
-    fn from(error: CliError) -> Self {
-        StartFail::Cli(error)
-    }
-}
-
-impl From<RuntimeError> for StartFail {
-    fn from(error: RuntimeError) -> Self {
-        StartFail::Runtime(error)
-    }
-}
-
-fn refused(reason: impl Into<String>) -> StartFail {
-    StartFail::Refused(reason.into())
-}
+pub(crate) use fail::StartFail;
+use fail::refused;
 
 /// What a person asks along with the start of the epic's run.
 #[derive(Debug, Default, Clone, Copy)]

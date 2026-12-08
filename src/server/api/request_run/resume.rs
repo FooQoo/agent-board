@@ -12,7 +12,7 @@ use crate::server::AppState;
 use crate::server::runs::agent::provider_for_tool;
 use crate::server::runs::blockers::{RunBlock, run_blocker};
 use crate::server::runs::brief::plan_brief;
-use crate::server::runs::log_notes::{self, LoggedNote};
+use crate::server::runs::log_notes;
 use crate::server::runs::stop::stop_active;
 use crate::server::runs::{RUN_START_LOCK, now_secs};
 use crate::system::cleanup::{Ended, RunEnd};
@@ -49,40 +49,9 @@ fn refused<T>(reason: impl Into<String>) -> Result<T, ResumeError> {
     Err(ResumeError::Refused(reason.into()))
 }
 
-/// What the person gives a plan that continues.
-#[derive(Debug, Clone, Copy)]
-pub(crate) enum Note<'a> {
-    /// A note the person wrote for the plan.
-    Person(&'a str),
-    /// The answers to questions the planning session asked, as [`super::super::plan_answers`]
-    /// writes them.
-    Answers(&'a str),
-}
+mod note;
 
-impl Note<'_> {
-    /// The message typed into a live session.
-    fn live(self, request_id: &str, project: &str) -> String {
-        match self {
-            Note::Person(text) => format!(
-                "The person sent a note for the plan of request {request_id}. Follow it as you continue.\n\n{text}"
-            ),
-            Note::Answers(text) => format!(
-                "The person answered questions you asked for the plan of request {request_id}. Check what is on the board already (`agboard --project \"{project}\" epic ls` and `agboard --project \"{project}\" ls`), then continue the plan with these answers.\n\n{text}"
-            ),
-        }
-    }
-}
-
-impl Note<'_> {
-    /// Writes a person's note into the log of the run `work_id`, so the plan's log shows it.
-    /// Answers are not a note: the question they answer shows them.
-    fn record(self, state: &AppState, work_id: i64, way: DeliveryWay) {
-        if let Note::Person(text) = self {
-            let note = LoggedNote { text, id: None };
-            log_notes::record(state, work_id, &[note], way);
-        }
-    }
-}
+pub(crate) use note::Note;
 
 /// What continuing did.
 #[derive(Debug, PartialEq, Eq)]
