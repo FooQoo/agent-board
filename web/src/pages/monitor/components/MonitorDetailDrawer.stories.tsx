@@ -329,9 +329,11 @@ async function expectChoosersAlike() {
   await expect(
     header.getBoundingClientRect().right - title.getBoundingClientRect().right,
   ).toBeCloseTo(16, 0);
+  // The number and the epic label end before the close button: the first row leaves it room.
   const closeBox = close.getBoundingClientRect();
-  const identityBox = identity.getBoundingClientRect();
-  await expect(identityBox.right).toBeLessThanOrEqual(closeBox.left);
+  for (const part of identity.children) {
+    await expect(part.getBoundingClientRect().right).toBeLessThanOrEqual(closeBox.left);
+  }
 }
 
 export const HeaderChoosersAlike: Story = {
