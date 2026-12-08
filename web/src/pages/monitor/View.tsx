@@ -32,6 +32,7 @@ import { useResultLinkDrawer } from './hooks/useResultLinkDrawer';
 import { useReportOpen } from './hooks/useReportOpen';
 import { useSummaryLinkOpen } from './hooks/useSummaryLinkOpen';
 import { RunLogHost } from '@/features/runs';
+import { PlanSheetHost } from '@/features/versions';
 import { useMonitorWrites } from './hooks/useMonitorWrites';
 import { unconnectedMonitorReadResolvers } from './contracts';
 import { preloadable } from '../../shared/lib/lazy/preloadable';
@@ -150,120 +151,122 @@ export function MonitorView(props: MonitorViewProps) {
       projectId={props.projectId ?? null}
       useAwaitingAnswer={useAwaitingAnswer}
     >
-      <main className="monitor-shell">
-        <Header {...props.header} withSettings={false} logoOnly />
-        {panel.target !== null && props.messagesApi && props.projectId && props.messages && (
-          <MessagesSurface
-            projectId={props.projectId}
-            messages={props.messages}
-            kind="sheet"
-            target={panel.target}
-            api={props.messagesApi}
-            onChanged={props.onMessagesChanged ?? (() => {})}
-            onClose={panel.close}
-            onLeaveForResult={panel.leaveForResult}
+      <PlanSheetHost>
+        <main className="monitor-shell">
+          <Header {...props.header} withSettings={false} logoOnly />
+          {panel.target !== null && props.messagesApi && props.projectId && props.messages && (
+            <MessagesSurface
+              projectId={props.projectId}
+              messages={props.messages}
+              kind="sheet"
+              target={panel.target}
+              api={props.messagesApi}
+              onChanged={props.onMessagesChanged ?? (() => {})}
+              onClose={panel.close}
+              onLeaveForResult={panel.leaveForResult}
+              onRefresh={props.onRefresh}
+              refreshing={props.refreshing}
+              resolveAttachment={resolveAttachment}
+            />
+          )}
+          <LaneTabs
+            ref={tabsRef}
+            lane={lane}
+            controlsId={lanesId}
+            counts={{
+              backlog: ordered.backlog.length,
+              todo: ordered.todo.length,
+              doing: ordered.doing.length,
+              done: ordered.done.length,
+            }}
+            onLaneChange={setLane}
+          />
+          <MonitorLanes
+            id={lanesId}
+            tabsRef={tabsRef}
+            lanes={ordered}
+            lane={lane}
+            onLaneChange={setLane}
+            onMove={(item, target) =>
+              // A Backlog card goes to Todo through the send, which confirms an open question first.
+              writes && item.task.taskStatus === 'backlog' && target === 'todo'
+                ? backlogMove.request(item.task.id)
+                : void moveNow(item, target)
+            }
+            onArchive={(item) => ask({ kind: 'archive', item })}
+            onOpenDetail={(item, tab) => {
+              detail.show(item, tab);
+              props.onOpenDetail?.(item, tab);
+            }}
             onRefresh={props.onRefresh}
             refreshing={props.refreshing}
-            resolveAttachment={resolveAttachment}
-          />
-        )}
-        <LaneTabs
-          ref={tabsRef}
-          lane={lane}
-          controlsId={lanesId}
-          counts={{
-            backlog: ordered.backlog.length,
-            todo: ordered.todo.length,
-            doing: ordered.doing.length,
-            done: ordered.done.length,
-          }}
-          onLaneChange={setLane}
-        />
-        <MonitorLanes
-          id={lanesId}
-          tabsRef={tabsRef}
-          lanes={ordered}
-          lane={lane}
-          onLaneChange={setLane}
-          onMove={(item, target) =>
-            // A Backlog card goes to Todo through the send, which confirms an open question first.
-            writes && item.task.taskStatus === 'backlog' && target === 'todo'
-              ? backlogMove.request(item.task.id)
-              : void moveNow(item, target)
-          }
-          onArchive={(item) => ask({ kind: 'archive', item })}
-          onOpenDetail={(item, tab) => {
-            detail.show(item, tab);
-            props.onOpenDetail?.(item, tab);
-          }}
-          onRefresh={props.onRefresh}
-          refreshing={props.refreshing}
-          onSend={writes ? backlogSend.request : undefined}
-          sendBusy={backlogSend.busy}
-          onArchiveSelected={writes ? archiveSelected.archive : undefined}
-          archiveBusy={archiveSelected.busy}
-          onOpenAnswer={
-            props.messagesApi
-              ? (item) =>
-                  panel.open({
-                    tab: 'fromAi',
-                    openId: firstQuestionOfTask(props.messages ?? [], item.task.id)?.id ?? null,
-                  })
-              : undefined
-          }
-        />
-        <TransientNotice message={notice} onDismiss={dismissNotice} />
-        <TransientNotice
-          message={archiveSelected.notice}
-          onDismiss={archiveSelected.dismissNotice}
-        />
-        <BacklogSendLayer send={backlogSend} kind="sheet" />
-        <BacklogSendLayer send={backlogMove} kind="sheet" />
-        {writes && (
-          <MonitorLaneDialogs
-            pending={pending}
-            projectName={props.projectName ?? ''}
-            onCancel={closePending}
-            onArchive={archiveOne}
-            {...archiveSheet}
-          />
-        )}
-        <Suspense fallback={null}>
-          <detailDrawer.Component
-            item={detail.target}
-            open={detail.open}
-            tab={detail.tab}
-            onOpenChange={closeDrawer}
-            onSwitchClose={closeDrawerForSwitch}
-            focusResultVersion={
-              resultLink != null && detail.target?.task.id === resultLink.taskId
-                ? resultLink.version
-                : null
+            onSend={writes ? backlogSend.request : undefined}
+            sendBusy={backlogSend.busy}
+            onArchiveSelected={writes ? archiveSelected.archive : undefined}
+            archiveBusy={archiveSelected.busy}
+            onOpenAnswer={
+              props.messagesApi
+                ? (item) =>
+                    panel.open({
+                      tab: 'fromAi',
+                      openId: firstQuestionOfTask(props.messages ?? [], item.task.id)?.id ?? null,
+                    })
+                : undefined
             }
-            onTabChange={detail.setTab}
-            resolvers={props.readResolvers ?? unconnectedMonitorReadResolvers}
-            problems={freshness.snapshotProblems}
           />
-        </Suspense>
-        <Freshness
-          state={freshness.state}
-          lastFetchedAt={freshness.lastFetchedAt}
-          problemCount={freshness.snapshotProblems.length}
-        />
-        <PhoneNav
-          settings={settings}
-          questionCount={countMessages(props.messages ?? []).fromAi}
-          archiveDisabled={!writes}
-          open={
-            panel.target !== null
-              ? 'messages'
-              : (pendingNavItem(pending) ?? (props.asking ? 'ask' : null))
-          }
-          onMessages={() => panel.open({ tab: 'fromAi' })}
-          onAsk={() => props.onAsk?.()}
-          onArchive={() => ask({ kind: 'list' })}
-        />
-      </main>
+          <TransientNotice message={notice} onDismiss={dismissNotice} />
+          <TransientNotice
+            message={archiveSelected.notice}
+            onDismiss={archiveSelected.dismissNotice}
+          />
+          <BacklogSendLayer send={backlogSend} kind="sheet" />
+          <BacklogSendLayer send={backlogMove} kind="sheet" />
+          {writes && (
+            <MonitorLaneDialogs
+              pending={pending}
+              projectName={props.projectName ?? ''}
+              onCancel={closePending}
+              onArchive={archiveOne}
+              {...archiveSheet}
+            />
+          )}
+          <Suspense fallback={null}>
+            <detailDrawer.Component
+              item={detail.target}
+              open={detail.open}
+              tab={detail.tab}
+              onOpenChange={closeDrawer}
+              onSwitchClose={closeDrawerForSwitch}
+              focusResultVersion={
+                resultLink != null && detail.target?.task.id === resultLink.taskId
+                  ? resultLink.version
+                  : null
+              }
+              onTabChange={detail.setTab}
+              resolvers={props.readResolvers ?? unconnectedMonitorReadResolvers}
+              problems={freshness.snapshotProblems}
+            />
+          </Suspense>
+          <Freshness
+            state={freshness.state}
+            lastFetchedAt={freshness.lastFetchedAt}
+            problemCount={freshness.snapshotProblems.length}
+          />
+          <PhoneNav
+            settings={settings}
+            questionCount={countMessages(props.messages ?? []).fromAi}
+            archiveDisabled={!writes}
+            open={
+              panel.target !== null
+                ? 'messages'
+                : (pendingNavItem(pending) ?? (props.asking ? 'ask' : null))
+            }
+            onMessages={() => panel.open({ tab: 'fromAi' })}
+            onAsk={() => props.onAsk?.()}
+            onArchive={() => ask({ kind: 'list' })}
+          />
+        </main>
+      </PlanSheetHost>
     </RunLogHost>
   );
 }

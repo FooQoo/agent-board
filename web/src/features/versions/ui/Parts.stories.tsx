@@ -1,8 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
-import { expect, fn, userEvent, within } from 'storybook/test';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
+import { useExclusiveModal } from '@/shared/lib/modals/useExclusiveModal';
 import { PlannedVersionChangedError, type VersionChoice } from '../api/versions';
 import { PlanContext, PlanTag } from './PlanContext';
+import { PlanSheetHost } from './PlanSheetHost';
 import { PlanTagPicker } from './PlanTagPicker';
 import { VersionTag } from './VersionTag';
 
@@ -65,7 +67,44 @@ export const PlanTagPickerSheet: Story = {
   },
 };
 
-/** A refused save leaves the tag as it was and says which version the task has now. */
+/** A stand-in for the phone's card detail sheet: an exclusive drawer that holds the picker. */
+function CardDetail({ planned, onSave }: { planned: string; onSave: () => Promise<unknown> }) {
+  const [open, setOpen] = useState(true);
+  useExclusiveModal(open, { onClose: () => setOpen(false) });
+  return open ? (
+    <section aria-label="Card detail" style={{ display: 'flex', gap: 8 }}>
+      <PlanTagPicker planned={planned} onSave={onSave} />
+    </section>
+  ) : (
+    <p>Back on the board</p>
+  );
+}
+
+/**
+ * The host opens the sheet over the screen: the card detail that held the tag closes, and closing
+ * the sheet returns to the board without opening the detail again.
+ */
+export const PlanSheetHostClosesDetail: Story = {
+  render: () => (
+    <PlanContext.Provider value={{ versions: ['v1.8.0', 'v1.9.0'], release: 'v1.8.0' }}>
+      <PlanSheetHost>
+        <CardDetail planned="v1.8.0" onSave={fn(async () => undefined)} />
+      </PlanSheetHost>
+    </PlanContext.Provider>
+  ),
+  play: async ({ canvasElement }) => {
+    const view = within(canvasElement);
+    const page = within(canvasElement.ownerDocument.body);
+    await userEvent.click(view.getByRole('button', { name: 'Planned version: v1.8.0' }));
+    const sheet = within(await page.findByRole('dialog', { name: 'Planned version' }));
+    await expect(view.queryByRole('region', { name: 'Card detail' })).toBeNull();
+    await userEvent.click(sheet.getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(page.queryByRole('dialog')).toBeNull());
+    await expect(view.getByText('Back on the board')).toBeVisible();
+  },
+};
+
+/** A refused save leaves the tag as it was, and a notice says which version the task has now. */
 export const PlanTagPickerConflict: Story = {
   render: () => (
     <PlanContext.Provider value={{ versions: ['v1.8.0', 'v1.9.0'], release: 'v1.8.0' }}>
@@ -84,7 +123,9 @@ export const PlanTagPickerConflict: Story = {
     const page = within(canvasElement.ownerDocument.body);
     await userEvent.click(view.getByRole('button', { name: 'Planned version: Unplanned' }));
     await userEvent.click(await page.findByRole('radio', { name: /v1\.8\.0/ }));
-    await expect(await view.findByRole('alert')).toHaveTextContent('v1.9.0');
+    await expect(
+      await page.findByText(/Another change set the planned version to v1\.9\.0/),
+    ).toBeInTheDocument();
   },
 };
 

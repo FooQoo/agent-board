@@ -5,7 +5,7 @@ import type { MonitorDetailTab, MonitorReadResolvers } from '../contracts';
 import { withMonitorFixtureData } from '../fixture-provider';
 import { createMonitorFixture, createMonitorFixtureProps, type MonitorFixture } from '../mock';
 import type { FixtureAdapterOptions } from '../mock-adapter';
-import { PlanContext } from '@/features/versions';
+import { PlanContext, PlanSheetHost } from '@/features/versions';
 import { MonitorDetailDrawer } from './MonitorDetailDrawer';
 
 const meta = {
@@ -53,6 +53,7 @@ function DrawerStory({
   retryWait = false,
   startOpen = true,
   human = false,
+  agent = false,
   plan = false,
   options = {},
 }: {
@@ -61,6 +62,8 @@ function DrawerStory({
   heavy?: boolean;
   /** The card is a person's. */
   human?: boolean;
+  /** The card has an assigned agent, whose chooser shows in the row under the title. */
+  agent?: boolean;
   /** The card's run waits to be tried again: the longest state the head line shows. */
   retryWait?: boolean;
   startOpen?: boolean;
@@ -75,6 +78,7 @@ function DrawerStory({
       first.summary.title = 'Mobile drawer example';
       if (heavy) first.blocks = heavyBlocks();
       if (plan) first.summary.plannedVersion = 'v1.8.0';
+      if (agent) first.summary.assignedAgent = { id: 'A-1', name: 'Parser agent' };
       if (human) {
         first.summary.assignee = 'human';
         first.summary.assignedAgent = undefined;
@@ -93,7 +97,7 @@ function DrawerStory({
       }
     }
     return { fixture: value, item: createMonitorFixtureProps(value).todo[0] };
-  }, [heavy, retryWait, human, plan]);
+  }, [heavy, retryWait, human, plan, agent]);
   if (!item) return null;
   return withMonitorFixtureData(
     fixture,
@@ -104,14 +108,17 @@ function DrawerStory({
       <PlanContext.Provider
         value={plan ? { versions: ['v1.8.0', 'v1.9.0', 'v2.0.0'], release: 'v1.8.0' } : null}
       >
-        <MonitorDetailDrawer
-          item={item}
-          open={open}
-          tab={tab}
-          onOpenChange={setOpen}
-          onTabChange={setTab}
-          resolvers={resolvers}
-        />
+        <PlanSheetHost>
+          <MonitorDetailDrawer
+            item={item}
+            open={open}
+            tab={tab}
+            onOpenChange={setOpen}
+            onSwitchClose={() => setOpen(false)}
+            onTabChange={setTab}
+            resolvers={resolvers}
+          />
+        </PlanSheetHost>
       </PlanContext.Provider>
     </>,
     options,
@@ -262,15 +269,16 @@ export const PersonCardJapaneseDark: Story = {
 };
 
 /**
- * The row under the title ends with the card's planned-version tag. Tapping it opens a sheet of the
- * project's versions, newest first, with Unplanned at the end.
+ * The row under the title ends with the card's planned-version tag. Tapping it closes the card
+ * detail and opens a sheet of the project's versions, newest first, with Unplanned at the end.
+ * Closing that sheet does not bring the card detail back.
  */
 export const PlannedVersionTag: Story = {
   args: { plan: true },
   globals: { width: 'phone-390' },
   play: async () => {
     const body = within(document.body);
-    const sheet = within(await body.findByRole('dialog'));
+    const sheet = within(await body.findByRole('dialog', { name: 'Mobile drawer example' }));
     await userEvent.click(sheet.getByRole('button', { name: 'Planned version: v1.8.0' }));
     const rows = await body.findAllByRole('radio');
     await expect(rows.map((row) => row.textContent)).toEqual([
@@ -283,7 +291,61 @@ export const PlannedVersionTag: Story = {
       'aria-checked',
       'true',
     );
+    await waitFor(() =>
+      expect(body.queryByRole('dialog', { name: 'Mobile drawer example' })).toBeNull(),
+    );
+    const chooser = within(await body.findByRole('dialog', { name: 'Planned version' }));
+    await userEvent.click(chooser.getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(body.queryByRole('dialog')).toBeNull());
   },
+};
+
+/**
+ * The choosers of the row under the title (the agent and the planned version) are one kind of
+ * button: the same height and outline as the run button beside them, with the down arrow inside at
+ * the right end.
+ */
+async function expectChoosersAlike() {
+  const sheet = await within(document.body).findByRole('dialog');
+  const meta = sheet.querySelector('.monitor-detail-drawer__meta') as HTMLElement;
+  await waitFor(() => expect(meta.querySelectorAll('.picker-button')).toHaveLength(2));
+  const choosers = [...meta.querySelectorAll<HTMLElement>('.picker-button')];
+  const heights = choosers.map((button) => button.getBoundingClientRect().height);
+  await expect(heights[0]).toBeCloseTo(heights[1] ?? 0, 0);
+  for (const button of choosers) {
+    const style = getComputedStyle(button);
+    await expect(style.borderTopStyle).toBe('solid');
+    await expect(style.borderTopWidth).toBe('1px');
+    const arrow = button.querySelector('.picker-button__chevron') as SVGElement;
+    const box = button.getBoundingClientRect();
+    await expect(arrow.getBoundingClientRect().right).toBeLessThanOrEqual(box.right);
+    await expect(arrow.getBoundingClientRect().right).toBeGreaterThan(box.right - 16);
+  }
+  // The title spans the header: the close button sits in the first row, not beside the title.
+  const header = sheet.querySelector('.mobile-drawer__header') as HTMLElement;
+  const title = sheet.querySelector('.mobile-drawer__title') as HTMLElement;
+  const close = sheet.querySelector('.mobile-drawer__close') as HTMLElement;
+  const identity = sheet.querySelector('.mobile-drawer__identity') as HTMLElement;
+  await expect(
+    header.getBoundingClientRect().right - title.getBoundingClientRect().right,
+  ).toBeCloseTo(16, 0);
+  // The number and the epic label end before the close button: the first row leaves it room.
+  const closeBox = close.getBoundingClientRect();
+  for (const part of identity.children) {
+    await expect(part.getBoundingClientRect().right).toBeLessThanOrEqual(closeBox.left);
+  }
+}
+
+export const HeaderChoosersAlike: Story = {
+  args: { plan: true, agent: true },
+  globals: { width: 'phone-390' },
+  play: expectChoosersAlike,
+};
+
+export const HeaderChoosersAlikeNarrowJapaneseDark: Story = {
+  args: { plan: true, agent: true },
+  globals: { width: 'phone-320', locale: 'ja', mode: 'dark' },
+  play: expectChoosersAlike,
 };
 
 export const PlannedVersionTagJapaneseDark: Story = {

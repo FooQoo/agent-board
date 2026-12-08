@@ -238,7 +238,22 @@
             },
             {
               "id": "task-detail-detailpanel--done-card-with-run",
-              "states": ["done card with run", "Execution log button"],
+              "states": ["done card with run", "Execution log button", "room after the agent"],
+              "interaction": true
+            },
+            {
+              "id": "task-detail-detailpanel--done-card-with-run-japanese-dark",
+              "states": ["done card with run", "Japanese", "dark"],
+              "interaction": true
+            },
+            {
+              "id": "task-detail-detailpanel--header-even-spacing",
+              "states": ["even header spacing", "agent chooser button"],
+              "interaction": true
+            },
+            {
+              "id": "task-detail-detailpanel--header-even-spacing-narrow-pc-japanese-dark",
+              "states": ["even header spacing", "narrow PC", "Japanese", "dark"],
               "interaction": true
             },
             {

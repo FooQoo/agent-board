@@ -219,6 +219,16 @@
 }
 
 /*
+ * In a narrow panel the agent's chooser and the run button take a line of their own under the
+ * state, whatever the button reads, so the button never jumps between the lines as its label changes.
+ */
+@container (max-width: 340px) {
+  .detail__meta > .task-agent-run {
+    flex-basis: 100%;
+  }
+}
+
+/*
  * With a run note under it, the agent and the button take the rest of the state's line, or a line of
  * their own when little is left, so the note wraps in the panel's width rather than running past it.
  */

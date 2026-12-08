@@ -49,6 +49,16 @@
               "interaction": true
             },
             {
+              "id": "pages-monitor-components-monitordetaildrawer--header-choosers-alike",
+              "states": ["chooser buttons alike", "title spans the header", "phone 390"],
+              "interaction": true
+            },
+            {
+              "id": "pages-monitor-components-monitordetaildrawer--header-choosers-alike-narrow-japanese-dark",
+              "states": ["chooser buttons alike", "phone 320", "Japanese", "dark"],
+              "interaction": true
+            },
+            {
               "id": "pages-monitor-components-monitordetaildrawer--header-padding-even",
               "states": [
                 "header padding even on both sides",

@@ -10,7 +10,7 @@ import { useToolLabel } from '../../../shared/ui/agent/useToolLabel';
 import { loadAgents, type Agent } from '../../../shared/model/agents';
 import { HttpError } from '../../../shared/api/errors';
 import { assignAgent } from '../api/edit';
-import { RowButton } from '@/shared/ui/row-button';
+import { Button } from '@/shared/ui/button';
 import './task-agent.css';
 
 /** The name of an agent's tool, as the settings call it. */
@@ -99,11 +99,15 @@ export function TaskAgentPicker({
       <span>{agent.name}</span>
     </>
   );
-  if (readOnly || !core) return <span className="task-agent">{content}</span>;
+  // A done card's agent cannot change: it keeps the button's box, so it stands as far from its
+  // neighbours as the button does.
+  if (readOnly || !core) return <span className="task-agent task-agent--static">{content}</span>;
   const trigger = (
-    <RowButton
+    <Button
       type="button"
-      className="task-agent task-agent--trigger"
+      variant="outline"
+      size="s"
+      className="task-agent picker-button"
       aria-label={`${t('agentConnection.reassign')} · ${agent.name}`}
       aria-haspopup="dialog"
       title={locked ? t('detail.lockedRunning') : undefined}
@@ -111,8 +115,8 @@ export function TaskAgentPicker({
       onClick={() => openPicker(true)}
     >
       {content}
-      <ChevronDownIcon size={14} aria-hidden="true" />
-    </RowButton>
+      <ChevronDownIcon aria-hidden="true" className="picker-button__chevron" />
+    </Button>
   );
 
   return (

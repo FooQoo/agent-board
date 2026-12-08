@@ -7,6 +7,7 @@ export { EpicPlan } from './ui/EpicPlan';
 export { HeaderReleaseVersion } from './ui/HeaderReleaseVersion';
 export { PlanContext, PlanTag } from './ui/PlanContext';
 export type { PlanProject } from './ui/PlanContext';
+export { PlanSheetHost } from './ui/PlanSheetHost';
 export { PlanTagPicker } from './ui/PlanTagPicker';
 export { TaskPlanField } from './ui/TaskPlanField';
 export { showsVersionTag, VersionTag } from './ui/VersionTag';
