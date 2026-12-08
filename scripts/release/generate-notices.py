@@ -25,7 +25,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG = Path(__file__).with_name("notices-config.json")
 OUT = ROOT / "THIRD_PARTY_NOTICES.txt"
-LABELS = {"aarch64-apple-darwin": "macOS arm64", "x86_64-apple-darwin": "macOS x86_64"}
+LABELS = {"aarch64-apple-darwin": "macOS arm64", "x86_64-apple-darwin": "macOS x86_64",
+          "x86_64-unknown-linux-gnu": "Linux x86_64"}
 FILE_NAME = re.compile(r"^(LICEN[CS]E|COPYING|NOTICE|UNLICENSE|COPYRIGHT)", re.I)
 KEYWORDS = {"MIT": "MIT", "Apache-2.0": "APACHE", "ISC": "ISC", "Zlib": "ZLIB", "Unlicense": "UNLICENSE"}
 COPYLEFT = re.compile(r"MPL-|EPL-")
@@ -33,7 +34,7 @@ HEADER = """Agent Board - Third-Party Notices
 
 Agent Board's original code is licensed under the MIT License (see LICENSE).
 Third-party components retain their own copyrights and licenses.
-This file covers components distributed with the macOS binaries, embedded
+This file covers components distributed with the macOS and Linux binaries, embedded
 web UI and monitor, and the documentation site, and the fonts that draw the
 captured documentation images and videos (labelled Capture only; they are not
 part of any release archive). Distribution labels below
