@@ -26,6 +26,22 @@ fn the_first_claude_or_codex_ancestor_is_the_chat() {
 }
 
 #[test]
+fn a_windows_executable_names_the_chat_without_its_extension() {
+    for (command, tool) in [
+        ("claude.exe", "claude-code"),
+        ("C:\\Users\\u\\.local\\bin\\CLAUDE.EXE", "claude-code"),
+        ("codex.exe", "codex"),
+    ] {
+        let chain = [
+            process(7, "cmd.exe", "cmd.exe"),
+            process(8, command, command),
+        ];
+        let found = identify(&chain, "C:\\work", None).unwrap();
+        assert_eq!((found.tool, found.pid), (tool, 8), "{command}");
+    }
+}
+
+#[test]
 fn a_script_run_by_an_interpreter_names_the_chat() {
     for (command, arguments, tool) in [
         ("node", "node /opt/lib/bin/codex --flag", "codex"),

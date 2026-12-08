@@ -32,18 +32,30 @@ pub(crate) struct Identity {
     pub chain: Vec<String>,
 }
 
+/// The last part of a path, with either separator, and without the `.exe` that Windows
+/// executables end in.
 fn base(text: &str) -> &str {
-    text.trim_end_matches('/')
-        .rsplit('/')
+    let name = text
+        .trim_end_matches(['/', '\\'])
+        .rsplit(['/', '\\'])
         .next()
-        .unwrap_or(text)
+        .unwrap_or(text);
+    match name.len().checked_sub(4) {
+        Some(stem) if name.is_char_boundary(stem) && name[stem..].eq_ignore_ascii_case(".exe") => {
+            &name[..stem]
+        }
+        _ => name,
+    }
 }
 
+/// The tool an executable name is. Windows names are not case-sensitive.
 fn tool_named(name: &str) -> Option<&'static str> {
-    match name {
-        "claude" => Some("claude-code"),
-        "codex" => Some("codex"),
-        _ => None,
+    if name.eq_ignore_ascii_case("claude") {
+        Some("claude-code")
+    } else if name.eq_ignore_ascii_case("codex") {
+        Some("codex")
+    } else {
+        None
     }
 }
 
