@@ -112,6 +112,19 @@ impl Ring {
     }
 }
 
+const KEEP_ALIVE: std::time::Duration = std::time::Duration::from_secs(15);
+
+/// The response that streams the events `rx` receives, with a keep-alive every 15 seconds.
+pub(super) fn stream(
+    rx: tokio::sync::mpsc::Receiver<Result<Event, Infallible>>,
+) -> axum::response::Response {
+    use axum::response::IntoResponse;
+    use axum::response::sse::{KeepAlive, Sse};
+    Sse::new(tokio_stream::wrappers::ReceiverStream::new(rx))
+        .keep_alive(KeepAlive::new().interval(KEEP_ALIVE))
+        .into_response()
+}
+
 pub(super) fn send(tx: &Out, name: &str, id: Option<u64>, data: &serde_json::Value) -> bool {
     let mut event = Event::default().event(name).data(data.to_string());
     if let Some(id) = id {

@@ -1,14 +1,18 @@
-//! Delivering the notes of a card that is not running by starting its next run at once. The
-//! run picks its session by the same rule as "Run now" (see `session`): it resumes the
-//! saved session, or starts a new one with the reason in the card's history. It is refused
-//! while another run of the card is queued or running, while a paused run reserves the workspace, and
-//! when the assignee has no tool. A card in the Backlog or Done, or archived, starts no run: its
-//! notes wait for its next run. So does a card of a planned epic, which runs in its epic's run,
-//! unless its latest run was one a person had started alone (`start::alone`).
+//! Delivering the notes of an AI card that is not running, with no question to the person who
+//! sent them. A card that has not run from the board yet and waits in the Backlog or Todo is still
+//! a plan: the note starts the planning agent, which revises the card (`NoteRoute::Plan`, see
+//! `server::api::notes::plan`). Any other card starts its next run at once. The run picks its
+//! session by the same rule as "Run now" (see `session`): it resumes the saved session, or starts
+//! a new one, whose first instruction carries the notes. It is refused while another run of the
+//! card is queued or running, while a paused run reserves the workspace, and when the card has no
+//! agent that can run it. A card of a planned epic starts no run of its own, since it runs in its
+//! epic's run, in the epic's order, unless its latest run was one a person had started alone
+//! (`start::alone`): it keeps the note for its next run, and the person is told why ([`Held`]).
+//! A card that is Done or archived takes no note at all.
 
 use crate::business::store::FileStore;
 use crate::business::store::bindings::resolve_project;
-use crate::domain::{Assignee, ProjectId, RunState};
+use crate::domain::{Assignee, Column, ProjectId, RunState};
 use crate::server::AppState;
 use crate::system::scheduler::Provider;
 use crate::system::store::WorkId;
@@ -18,15 +22,40 @@ use super::blockers::{RunBlock, duplicate_run_blocker, lane_blocker, run_blocker
 use super::enqueue::enqueue_card_run;
 use super::notes::pending_notes;
 use super::resume_note::ResumeNote;
-use super::session::{CardRun, choose_session};
+use super::session::{CardRun, SessionChoice, choose_session};
 use super::start::{Refusal, StartError};
 use super::workspace::card_workspace;
 use super::{RUN_START_LOCK, now_secs};
+
+mod held;
+pub(crate) use held::Held;
+
+/// How a note for a card reaches its agent, found before the note is stored.
+pub(crate) enum NoteRoute {
+    /// Another way delivers it: the card is running (a live session or the hook), or is a
+    /// person's card. A card that is Done or archived refuses the note when it is stored.
+    Elsewhere,
+    /// The note starts the card's next run now.
+    Run(ResumePlan),
+    /// The card has not run from the board yet and waits in the Backlog or Todo: the note starts
+    /// a session of the planning agent that revises the card, and the card's own agent is not
+    /// started (see `server::api::notes::plan`).
+    Plan,
+    /// The card keeps the note for its next run, which the board does not start now.
+    Held(Held),
+}
 
 /// What delivering by a new run needs, found before the note is stored.
 pub(crate) struct ResumePlan {
     provider: Provider,
     agent_id: String,
+}
+
+/// The run a note started: its work item, and whether it resumed a saved session or started
+/// the card's agent in a new one.
+pub(crate) struct Started {
+    pub work: WorkId,
+    pub resumed: bool,
 }
 
 /// Why a note-triggered resume could not start.
@@ -44,64 +73,87 @@ impl ResumeRefusal {
     }
 }
 
-/// Whether a note for the card is delivered by starting its next run, and if so whether that
-/// can happen now. `Ok(None)` means another way delivers it: the card is running (a live
-/// session or the hook), is a person's card, or has no saved session (the first instruction
-/// or the hook). `Err(refusal)` means a run would start but cannot, and says why.
+/// How a note for the card reaches its agent (see [`NoteRoute`]). `Err(refusal)` means a run
+/// would start but cannot, and says why: the note is then not stored, so the person can fix
+/// the cause and send it again.
 pub(crate) fn plan(
     state: &AppState,
     files: &FileStore,
     project: &ProjectId,
     task_id: i64,
-) -> Result<Option<ResumePlan>, ResumeRefusal> {
+) -> Result<NoteRoute, ResumeRefusal> {
     let task = crate::system::runs::state::view::task(files, project, task_id)
         .map_err(|e| ResumeRefusal::plain(e.to_string()))?;
-    // A card that cannot run where it is (the Backlog, Done, or archived) keeps the note for its
-    // next run.
-    if task.agent_status == RunState::Running
-        || task.assignee != Assignee::Ai
-        || lane_blocker(&task).is_some()
-    {
-        return Ok(None);
+    if task.agent_status == RunState::Running || task.assignee != Assignee::Ai {
+        return Ok(NoteRoute::Elsewhere);
     }
+    // A card that has not started is still a plan: the planning agent revises it. A card in the
+    // Backlog has never started (only such a card can go back there), and runs only once a
+    // person sends it to Todo.
+    if task.archived_at.is_none() {
+        let plan = match task.task_status {
+            Column::Backlog => true,
+            Column::Todo => !state
+                .runtime
+                .store
+                .board_card_has_run(project.as_str(), task_id)
+                .map_err(|e| ResumeRefusal::plain(e.to_string()))?,
+            Column::Doing | Column::Done => false,
+        };
+        if plan {
+            return Ok(NoteRoute::Plan);
+        }
+    }
+    // Done or archived: storing the note refuses it.
+    if lane_blocker(&task).is_some() {
+        return Ok(NoteRoute::Elsewhere);
+    }
+    // A card of a planned epic runs in its epic's run, in the epic's order: a note starts no run
+    // of the card alone. Only a run a person had started alone is continued.
+    let standing = super::start::alone::standing(state, project, task_id, task.epic_id.as_deref())
+        .map_err(|e| ResumeRefusal::plain(e.to_string()))?;
+    if let super::start::alone::Standing::EpicRun(epic) = standing {
+        let before = crate::server::epic_order::order_blocker(files, project, task_id)
+            .ok()
+            .flatten();
+        return Ok(NoteRoute::Held(Held::epic_run(&epic, before)));
+    }
+    // A stopped session that cannot be resumed refuses the note before it is stored, so the person
+    // can fix the cause and send it again. A card with no saved session keeps the note for its next
+    // run, and the person is told why the board could not start it.
     let saved = state
         .runtime
         .store
         .board_saved_session(project.as_str(), task_id)
-        .map_err(|e| ResumeRefusal::plain(e.to_string()))?;
-    if saved.is_none() {
-        return Ok(None);
-    }
-    // A card of a planned epic runs in its epic's run: a note starts no run of the card alone,
-    // and waits for the card's next run. Only a run a person had started alone is continued.
-    let standing = super::start::alone::standing(state, project, task_id, task.epic_id.as_deref())
-        .map_err(|e| ResumeRefusal::plain(e.to_string()))?;
-    if let super::start::alone::Standing::EpicRun(_) = standing {
-        return Ok(None);
-    }
+        .map_err(|e| ResumeRefusal::plain(e.to_string()))?
+        .is_some();
+    let refuse = |code: Option<&'static str>, reason: String| {
+        if saved {
+            Err(ResumeRefusal { code, reason })
+        } else {
+            Ok(NoteRoute::Held(Held::not_started(&reason)))
+        }
+    };
     let (agent_id, provider) = match resolve_card_agent(files, project, &task) {
         Ok(resolved) => resolved,
         Err(StartError::Refused {
             kind: Refusal::NoAgentForRole,
             reason,
-        }) => {
-            return Err(ResumeRefusal {
-                code: Some("no_agent_for_role"),
-                reason,
-            });
-        }
-        Err(StartError::Refused { reason, .. }) => return Err(ResumeRefusal::plain(reason)),
-        Err(StartError::Cli(error)) => return Err(ResumeRefusal::plain(error.to_string())),
-        Err(StartError::Runtime(error)) => return Err(ResumeRefusal::plain(error.to_string())),
+        }) => return refuse(Some("no_agent_for_role"), reason),
+        Err(StartError::Refused { reason, .. }) => return refuse(None, reason),
+        Err(StartError::Cli(error)) => return refuse(None, error.to_string()),
+        Err(StartError::Runtime(error)) => return refuse(None, error.to_string()),
     };
     let (_, repo) =
         resolve_project(files, project).map_err(|e| ResumeRefusal::plain(e.to_string()))?;
     if let Some(reason) = duplicate_run_blocker(state, project, task_id) {
-        return Err(ResumeRefusal::plain(reason));
+        return refuse(None, reason);
     }
     // The saved session continues in the card's own worktree, the one it started in.
-    let workspace = card_workspace(state, project, task_id, &task.title, &repo)
-        .map_err(ResumeRefusal::plain)?;
+    let workspace = match card_workspace(state, project, task_id, &task.title, &repo) {
+        Ok(workspace) => workspace,
+        Err(error) => return refuse(None, error.reason),
+    };
     if let Some(RunBlock::Refused(reason)) = run_blocker(
         state,
         &workspace,
@@ -109,21 +161,33 @@ pub(crate) fn plan(
         (project, &agent_id),
         now_secs(),
     ) {
-        return Err(ResumeRefusal::plain(reason));
+        return refuse(None, reason);
     }
-    Ok(Some(ResumePlan { provider, agent_id }))
+    Ok(NoteRoute::Run(ResumePlan { provider, agent_id }))
+}
+
+/// Records in the card's history that the board kept the note without starting the run.
+pub(crate) fn record_held(files: &FileStore, project: &ProjectId, task_id: i64, held: &Held) {
+    files.note_board_history(
+        project,
+        task_id,
+        &held.english,
+        &held.japanese,
+        crate::clock::now(),
+    );
 }
 
 /// Start the card's next run with every pending note of the card, and record them delivered.
 /// The checks of [`plan`] are repeated under the lock that serializes runs, so two notes
-/// sent together start one run. Returns the new work item, or why nothing started.
+/// sent together start one run. The card's history says the board started the run for the
+/// note. Returns the new run, or why nothing started.
 pub(crate) fn deliver(
     state: &AppState,
     files: &FileStore,
     project: &ProjectId,
     task_id: i64,
     plan: ResumePlan,
-) -> Result<WorkId, String> {
+) -> Result<Started, String> {
     start_resume(state, files, project, task_id, plan, None)
 }
 
@@ -136,7 +200,7 @@ pub(crate) fn start_resume(
     task_id: i64,
     plan: ResumePlan,
     note: Option<&ResumeNote>,
-) -> Result<WorkId, String> {
+) -> Result<Started, String> {
     let _guard = RUN_START_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     if note.is_none() && pending_notes(files, project, task_id).is_empty() {
         return Err("The notes were delivered already.".to_owned());
@@ -162,7 +226,8 @@ pub(crate) fn start_resume(
     }
     let choice = choose_session(state, project, task_id, plan.provider, &plan.agent_id)
         .map_err(|e| e.to_string())?;
-    enqueue_card_run(
+    let resumed = matches!(choice, SessionChoice::Resume(_));
+    let work = enqueue_card_run(
         state,
         &CardRun {
             project,
@@ -180,9 +245,24 @@ pub(crate) fn start_resume(
         },
         &choice,
     )
-    .map_err(|e| e.to_string())
-    .inspect(|_| {
-        // A person's note took the card up again: what the board counted against it starts over.
-        crate::server::recovery::person_acted(state, project, task_id);
-    })
+    .map_err(|e| e.to_string())?;
+    // A person's note took the card up again: what the board counted against it starts over.
+    crate::server::recovery::person_acted(state, project, task_id);
+    // The answers of `run_answers` have their own history line, written when they are accepted.
+    if note.is_some() {
+        return Ok(Started { work, resumed });
+    }
+    let (english, japanese) = if resumed {
+        (
+            "A note arrived while the card was stopped, so the board resumed its agent's session to deliver it.",
+            "カードが止まっている間に依頼が届いたため、ボードがエージェントのセッションを再開して渡しました。",
+        )
+    } else {
+        (
+            "A note arrived while the card was not running, so the board started its agent to deliver it.",
+            "カードが実行されていない間に依頼が届いたため、ボードがエージェントを起動して渡しました。",
+        )
+    };
+    files.note_board_history(project, task_id, english, japanese, crate::clock::now());
+    Ok(Started { work, resumed })
 }

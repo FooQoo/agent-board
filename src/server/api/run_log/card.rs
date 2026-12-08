@@ -66,7 +66,7 @@ fn read_run(
     let mut next_seq = base + 1;
     // What the project's setup command printed belongs to a card's first run; a request's
     // planning run has none.
-    if run.ordinal == 1
+    if ctx.is_first_own_run(run)
         && let RunOwner::Card(task) | RunOwner::Epic(task) = &ctx.owner
         && let Some(mut event) = setup_event(&ctx.store, &ctx.project, *task, ctx.lang)
     {
@@ -92,6 +92,44 @@ pub(super) struct Ctx {
     pub(super) dir: std::path::PathBuf,
     /// The board's saved language, which the lines the board adds are written in.
     pub(super) lang: crate::foundation::lang::Lang,
+    /// The notes of a card, by request ID: the planning run a note started before the card ran
+    /// (see `notes::plan`) shows among the card's runs.
+    pub(super) notes: Vec<String>,
+}
+
+impl Ctx {
+    /// Every run the log shows, in the order they started and numbered from 1: the owner's
+    /// own runs and the planning runs of its notes.
+    pub(super) fn runs(&self) -> Result<Vec<CardRun>, crate::system::store::RuntimeError> {
+        let mut runs = self.store.owner_runs(&self.project, &self.owner)?;
+        if self.notes.is_empty() {
+            return Ok(runs);
+        }
+        for note in &self.notes {
+            runs.extend(
+                self.store
+                    .owner_runs(&self.project, &RunOwner::Request(note.clone()))?,
+            );
+        }
+        runs.sort_by_key(|run| run.work_id);
+        for (index, run) in runs.iter_mut().enumerate() {
+            run.ordinal = u32::try_from(index + 1).unwrap_or(u32::MAX);
+        }
+        Ok(runs)
+    }
+
+    /// Whether `run` is the first run of the owner itself, which the output of the project's
+    /// setup command belongs to; a note's planning run never is.
+    fn is_first_own_run(&self, run: &CardRun) -> bool {
+        if self.notes.is_empty() {
+            return run.ordinal == 1;
+        }
+        self.store
+            .owner_runs(&self.project, &self.owner)
+            .ok()
+            .and_then(|runs| runs.first().map(|first| first.work_id))
+            == Some(run.work_id)
+    }
 }
 
 /// Events of the newest runs before `upto` (all of them without it), oldest first.
@@ -142,13 +180,13 @@ pub(super) fn runs_before(runs: Vec<CardRun>, upto: u64) -> Vec<CardRun> {
 }
 
 fn state_of(ctx: &Ctx, work_id: i64) -> Option<CardRun> {
-    let runs = ctx.store.owner_runs(&ctx.project, &ctx.owner).ok()?;
+    let runs = ctx.runs().ok()?;
     runs.into_iter().find(|run| run.work_id == work_id)
 }
 
 /// Sends the snapshot of a card's whole log, then follows its newest run while it is live.
 pub(super) fn follow_card(ctx: &Ctx, after: Option<u64>, tx: &Out) {
-    let Ok(runs) = ctx.store.owner_runs(&ctx.project, &ctx.owner) else {
+    let Ok(runs) = ctx.runs() else {
         return;
     };
     let Some(last) = runs.last().cloned() else {
@@ -236,8 +274,7 @@ pub(super) fn follow_card(ctx: &Ctx, after: Option<u64>, tx: &Out) {
 /// The JSON of `before=<seq>`: the events of the runs before that number.
 pub(super) fn earlier(ctx: &Ctx, before: u64) -> serde_json::Value {
     let runs = ctx
-        .store
-        .owner_runs(&ctx.project, &ctx.owner)
+        .runs()
         .map(|runs| runs_before(runs, before))
         .unwrap_or_default();
     let page = read_back(ctx, &runs, Some(before));

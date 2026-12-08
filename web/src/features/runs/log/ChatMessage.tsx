@@ -68,6 +68,7 @@ const STAGE_ICONS: Record<NoteStage, LucideIcon> = {
   resume: CheckIcon,
   hook: CheckIcon,
   brief: CheckIcon,
+  plan: CheckIcon,
   delivered: CheckIcon,
   seen: CheckCheckIcon,
 };

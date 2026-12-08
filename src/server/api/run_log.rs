@@ -19,12 +19,11 @@ use std::time::Duration;
 
 use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, StatusCode};
-use axum::response::sse::{KeepAlive, Sse};
-use axum::response::{IntoResponse, Response};
+use axum::response::Response;
 use serde::Deserialize;
-use tokio_stream::wrappers::ReceiverStream;
 
 mod card;
+mod card_notes;
 pub(crate) mod handoff;
 mod read;
 
@@ -36,11 +35,10 @@ use crate::server::store::{parse_project_id, with_files};
 use crate::system::run_log::source::RunLogState;
 use crate::system::{runs::RunOwner, store::RuntimeStore, store::WorkId};
 use card::Ctx;
-use read::{Follower, Out, Ring, SNAPSHOT_LIMIT, send, setup_event};
+use read::{Follower, Out, Ring, SNAPSHOT_LIMIT, send, setup_event, stream};
 
 /// How often the output file is looked at for new lines.
 const POLL: Duration = Duration::from_millis(250);
-const KEEP_ALIVE: Duration = Duration::from_secs(15);
 
 #[derive(Deserialize)]
 pub(crate) struct LogQuery {
@@ -153,6 +151,7 @@ async fn owner_log(
         owner,
         dir: crate::system::mode::data_dir_of(&state.shared).join(crate::id_name!("-logs")),
         lang: crate::foundation::lang::saved_lang(&state.shared),
+        notes: Vec::new(),
     };
     if let Some(before) = before {
         let body = tokio::task::spawn_blocking(move || card::earlier(&ctx, before))
@@ -185,9 +184,10 @@ pub(super) async fn run_log(
         Err(response) => return *response,
     };
     let check = project.clone();
-    if let Err(error) = with_files(&state, move |store| store.task(&check, task_id)).await {
-        return runtime_error_response(&error);
-    }
+    let notes = match card_notes::of(&state, check, task_id).await {
+        Ok(notes) => notes,
+        Err(error) => return runtime_error_response(&error),
+    };
     let store = state.runtime.store.clone(); // RuntimeStore is a cheap handle
     let lang = crate::foundation::lang::saved_lang(&state.shared);
     let dir = crate::system::mode::data_dir_of(&state.shared).join(crate::id_name!("-logs"));
@@ -198,6 +198,7 @@ pub(super) async fn run_log(
             owner: RunOwner::Card(task_id),
             dir,
             lang,
+            notes,
         };
         if let Some(before) = query.before {
             let body = tokio::task::spawn_blocking(move || card::earlier(&ctx, before))
@@ -220,14 +221,6 @@ pub(super) async fn run_log(
     let tail = Follower::new(dir, 0).with_lang(lang);
     tokio::task::spawn_blocking(move || follow(&store, work, tail, after, &tx));
     stream(rx)
-}
-
-fn stream(
-    rx: tokio::sync::mpsc::Receiver<Result<axum::response::sse::Event, std::convert::Infallible>>,
-) -> Response {
-    Sse::new(ReceiverStream::new(rx))
-        .keep_alive(KeepAlive::new().interval(KEEP_ALIVE))
-        .into_response()
 }
 
 fn state_of(store: &RuntimeStore, work: WorkId) -> Option<RunLogState> {

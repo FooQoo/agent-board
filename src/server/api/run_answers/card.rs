@@ -6,7 +6,7 @@ use crate::business::store::FileStore;
 use crate::domain::{ProjectId, RunState};
 use crate::server::AppState;
 use crate::server::runs::log_notes::{self, LoggedNote};
-use crate::server::runs::note_resume::{plan, start_resume};
+use crate::server::runs::note_resume::{NoteRoute, plan, start_resume};
 use crate::server::runs::resume_note::ResumeNote;
 use crate::server::runs::stop::stop_active;
 use crate::system::runs::RunOwner;
@@ -96,9 +96,9 @@ pub(super) fn deliver(
 fn resume(state: &AppState, project: &ProjectId, task_id: i64, text: &str) -> Outcome {
     let files = FileStore::open(&state.shared);
     let plan = match plan(state, &files, project, task_id) {
-        // The card is running, or waits for its epic's run, or has no session to resume.
-        Ok(None) => return Outcome::Waiting,
-        Ok(Some(plan)) => plan,
+        Ok(NoteRoute::Run(plan)) => plan,
+        // The card is running, waits for its epic's run, has not run yet, or cannot start now.
+        Ok(NoteRoute::Elsewhere | NoteRoute::Plan | NoteRoute::Held(_)) => return Outcome::Waiting,
         Err(refusal) => return Outcome::Refused(refusal.reason),
     };
     let note = answers_note(text);

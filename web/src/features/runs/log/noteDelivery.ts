@@ -11,6 +11,7 @@ export type NoteStage =
   | 'resume'
   | 'hook'
   | 'brief'
+  | 'plan'
   | 'delivered'
   | 'seen';
 

@@ -89,6 +89,31 @@ describe('useNoteSender', () => {
     expect(result.current.locals).toEqual([]);
     expect(onSent).toHaveBeenCalledWith(expect.objectContaining({ resumedWorkId: 3 }));
   });
+
+  it('passes on the run the board started for the note, or the planning run', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(reply(201, { request: { id: 'Q-7' }, startedWorkId: 4 }))
+      .mockResolvedValueOnce(reply(201, { request: { id: 'Q-8' }, plannedWorkId: 5 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const onSent = vi.fn();
+    const { result } = renderHook(() => useNoteSender(P1, 7, { refresh: async () => {}, onSent }));
+    await act(async () => {
+      await result.current.send('Start it.');
+    });
+    await act(async () => {
+      await result.current.send('Revise it.');
+    });
+    expect(onSent).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({ startedWorkId: 4, plannedWorkId: null }),
+    );
+    expect(onSent).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({ startedWorkId: null, plannedWorkId: 5 }),
+    );
+    expect(result.current.locals).toEqual([]);
+  });
 });
 
 describe('useTaskNotes', () => {

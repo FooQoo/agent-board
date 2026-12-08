@@ -134,10 +134,13 @@ export function PlanChain({ plan }: { plan: RequestPlan | null | undefined }) {
   );
 }
 
-/** How far a note for a card has come; nothing while it is only stored. */
+/**
+ * How far a note for a card has come. A note that is only stored says so: the board could not
+ * start the card's agent or the planning agent for it, and the card's history says why.
+ */
 export function DeliveryNote({ delivery }: { delivery: NoteDelivery | null | undefined }) {
   const { t } = useTranslation();
-  if (delivery !== 'delivered' && delivery !== 'acknowledged') return null;
+  if (!delivery) return null;
   return <p className="message-detail__blocks">{t(`messages.detail.delivery.${delivery}`)}</p>;
 }
 

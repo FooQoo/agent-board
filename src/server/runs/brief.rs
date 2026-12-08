@@ -5,6 +5,9 @@
 
 use super::publish::Publish;
 
+mod note_plan;
+pub(crate) use note_plan::note_plan_brief;
+
 /// The brief for `task_id`: its title and description, `handoff` (what the card's earlier
 /// runs did, when a new session cannot resume theirs), every note waiting in the card's inbox
 /// (oldest first), then the short rules. `project` is named in the first command so that the
