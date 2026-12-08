@@ -185,6 +185,7 @@ pub(crate) fn run<F: Future<Output = ()>>(
         super::api::request_implement::sweep_implementations(&state);
         super::api::request_plan_end::sweep_plan_ends(&state);
         super::api::plan_answers::sweep_plan_answers(&state);
+        super::api::run_answers::sweep_run_answers(&state);
         // Before `serve.json`, so a command that finds the server also finds its secret. Without
         // the file, only `message send --plan` is unavailable.
         let _ = super::cli_secret::publish(&data_dir, &state.cli_secret);

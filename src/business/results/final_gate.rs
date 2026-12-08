@@ -31,6 +31,12 @@ const CONTINUE: &str = "continue";
 /// The choice that stops the run.
 pub(super) const STOP: &str = "stop";
 
+/// Whether the choice IDs of a question are the three the board offers for a held final result.
+/// The held record is cleared when the answer is saved, so the question is known by its choices.
+pub fn is_gate_choices(ids: &[&str]) -> bool {
+    ids == [REMOVE, CONTINUE, STOP]
+}
+
 /// The cleaned fields of the result that would have been saved.
 pub(super) struct Candidate<'a> {
     pub title: &'a str,

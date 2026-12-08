@@ -106,6 +106,7 @@ pub(super) fn start(
     let ask = Ask {
         agent,
         note: None,
+        answers: None,
         recovery: Some((recovery, stop)),
     };
     match start_run(state, project, &epic.id, ask) {
@@ -152,6 +153,7 @@ pub(super) fn resume(state: &AppState, project: &ProjectId, key: i64, agent: Opt
     let ask = Ask {
         agent,
         note: None,
+        answers: None,
         recovery: None,
     };
     let reason = match start_run(state, project, &epic, ask) {

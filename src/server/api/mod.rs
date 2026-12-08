@@ -31,6 +31,7 @@ pub(in crate::server) mod request_plan;
 mod request_plan_detail;
 pub(in crate::server) mod request_plan_end;
 pub(crate) mod request_run;
+pub(crate) mod run_answers;
 pub(crate) mod run_log;
 pub(crate) mod run_stop;
 mod runtime;

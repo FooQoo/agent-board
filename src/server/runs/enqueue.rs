@@ -198,7 +198,9 @@ pub(crate) fn enqueue_prepared(
             crate::clock::now(),
         );
     }
-    if let Some(note) = run.note {
+    // A note without a history line (the answers a resume carries, whose acceptance is its record)
+    // adds none.
+    if let Some(note) = run.note.filter(|note| !note.english.is_empty()) {
         files.note_board_history(
             run.project,
             run.task_id,
