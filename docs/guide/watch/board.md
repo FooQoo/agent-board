@@ -294,13 +294,13 @@ The same board after choosing a dark theme.
 
 ## The first-run guide
 
-The first-run guide runs in your browser, on the PC board and on the phone screen, and it works the same way through the remote access address. The text is the same in both. On a phone, the welcome and finish messages are centered cards. Each explanation sits at the bottom of the screen, and the buttons are full width; two buttons in a row, such as **Skip** and **Start guide**, share the row evenly.
+The first-run guide runs in your browser, on the PC board and on the phone screen, and it works the same way through the remote access address. The text is the same in both. On a phone, the welcome and finish messages are centered cards. Each explanation sits at the bottom of the screen, just above the bottom bar, and the buttons are full width; two buttons in a row, such as **Skip** and **Start guide**, share the row evenly.
 
 The guide has five steps. At each one, the cards are drawn in a frame at the top of the lane the step is about, over the dimmed board. On a phone, the screen switches to that lane for you. They are not part of your board: they are not saved, they do not change the counts, and agents never see them. While the guide is on screen the rest of the board is covered, so you cannot open or move cards until the guide ends.
 
 1. **Ask AI.** The real **Ask AI** window (on a phone, its bottom sheet) opens with a sample request already written. Choose **Card** to pick a sample card for the request, as you would pick a real card, then press **Send request**. The request is not sent anywhere. If you close the window, **Open Ask AI** brings it back.
 2. **A plan.** The request becomes an epic and cards in To do. For a plan-only request the cards wait in the Backlog, and each shows how many acceptance conditions it has.
-3. **A question.** Before it starts, the agent asks a question on the first card. Choose **Answer the question** on the card to open the same answer dialog (on a phone, the same bottom sheet) that real questions use, choose an option, and send it. The answer only moves the guide on; it is not sent to the server. While the answer sheet is open on a phone, the explanation shrinks to a slim strip at the top of the screen.
+3. **A question.** Before it starts, the agent asks a question on the first card. Choose **Answer the question** on the card to open the same answer dialog (on a phone, the same bottom sheet) that real questions use, choose an option, and send it. The answer only moves the guide on; it is not sent to the server. While a sheet is open on a phone, such as the request form, the answer sheet, or one opened from the bottom bar, the explanation shrinks to a slim strip at the top of the screen, and the sheet stops below it. The strip shows the step and its hint; the step goes on after you close the sheet.
 4. **The plan starts.** The plan is sent to Todo, and the first card moves to In progress with its acceptance conditions being checked.
 5. **Done.** The cards reach Done by themselves once all their acceptance conditions are checked.
 

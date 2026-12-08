@@ -52,9 +52,10 @@ export function OnboardingGuidePanel({
           <p className="onboarding-panel__body">{body}</p>
         </>
       )}
+      {/* The strip keeps one line: the open sheet is the step's action, so it offers none of its own. */}
       <div
         className={
-          waitingBadge
+          waitingBadge || compact
             ? 'onboarding-panel__foot'
             : 'onboarding-panel__foot onboarding-panel__foot--action'
         }
@@ -64,7 +65,7 @@ export function OnboardingGuidePanel({
           <Badge variant="pending" className="onboarding-panel__badge">
             {waitingBadge}
           </Badge>
-        ) : (
+        ) : compact ? null : (
           <Button ref={actionRef} size="m" disabled={actionDisabled} onClick={onAction}>
             {actionLabel}
           </Button>
