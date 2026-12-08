@@ -84,6 +84,11 @@ fn codes_and_exit_codes_follow_the_design_table() {
             ("spec_not_a_repository", 1),
             ("spec_folder_not_bound", 1),
             ("spec_git_failed", 1),
+            ("spec_path_excluded", 1),
+            ("spec_path_not_found", 1),
+            ("spec_lines_out_of_range", 1),
+            ("spec_read_too_large", 1),
+            ("spec_draft_invalid", 2),
         ]
     );
 }

@@ -2,21 +2,16 @@
 
 use serde_json::json;
 
+use super::printable;
 use crate::business::specs::{self, Exclusion, FeatureList, ScopeAnswer, ScopeRequest, SpecScope};
-use crate::cli::args::{SpecArgs, SpecCommand, SpecScopeArgs};
+use crate::cli::args::SpecScopeArgs;
 use crate::cli::{Context, Outcome};
 use crate::error::CliError;
 
 /// How many example paths the human text shows for each exclusion reason.
 const EXAMPLES: usize = 3;
 
-pub fn run(ctx: &mut Context, args: &SpecArgs) -> Result<Outcome, CliError> {
-    match &args.command {
-        SpecCommand::Scope(args) => scope(ctx, args),
-    }
-}
-
-fn scope(ctx: &mut Context, args: &SpecScopeArgs) -> Result<Outcome, CliError> {
+pub fn run(ctx: &mut Context, args: &SpecScopeArgs) -> Result<Outcome, CliError> {
     let request = ScopeRequest {
         feature: args.feature.clone(),
         title: args.title.clone(),
@@ -34,24 +29,9 @@ fn scope(ctx: &mut Context, args: &SpecScopeArgs) -> Result<Outcome, CliError> {
     };
     Ok(Outcome {
         changed: false,
-        human: printable(&human),
+        human: printable(&human, &[]),
         json: flatten(json),
     })
-}
-
-/// The text with every control character other than a line break escaped, so a path from the
-/// repository cannot send terminal escape sequences.
-fn printable(text: &str) -> String {
-    text.chars()
-        .flat_map(|c| {
-            let escaped: Vec<char> = if c.is_control() && c != '\n' {
-                c.escape_default().collect()
-            } else {
-                vec![c]
-            };
-            escaped
-        })
-        .collect()
 }
 
 /// The JSON of the chosen answer at the top level, with `mode` saying which one it is.

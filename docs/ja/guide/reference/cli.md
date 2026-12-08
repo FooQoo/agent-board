@@ -24,7 +24,7 @@ title: CLIリファレンス
 | 成果を依頼者に届ける | `result add`、`result return`、`result ls` |
 | タスクをまとめて順序づける | `epic`、`progress` |
 | プロジェクトとフォルダを管理する | `project`、`workspace` |
-| コードを読む前に、現行仕様の対象範囲を確認する | `spec scope` |
+| コードを読む前に現行仕様の対象範囲を確認する、コミット時点のファイルを読む、下書きの根拠を検査する | `spec scope`、`spec read`、`spec check` |
 | カンバンをブラウザーで開く | `open` |
 | スマホ用のアドレスと合言葉を確認する、リモートアクセスの設定を見る | `show remote` |
 | リモートアクセスの設定（ngrokかTailscale、ドメイン、トークン）を保存する | `setup remote` |
@@ -438,6 +438,80 @@ agboard --project "My project" spec scope --feature AUTH_LOGIN --commit v1.2.0 -
 テキストの出力には、プロジェクト、機能（ID、タイトル、カタログ由来か手動か）、カタログのパス、対象と警告、リポジトリのルート、コミット、未コミットの変更についての注記、出力先（上書きされるかどうか）、含まれるファイルの数、除外されたファイルの理由ごとの数と例のパスを表示します。`--json`では、含まれるすべてのファイル（`path`・`size`）と除外されたすべてのファイル（`path`・`reason`）も出力します。
 
 失敗時のコードは`spec_feature_invalid`・`spec_entry_required`・`spec_entry_not_found`・`spec_commit_not_found`・`spec_not_a_repository`・`spec_folder_not_bound`・`spec_git_failed`・`project_has_no_folder`です。[エラー](../../dev/reference/errors)を参照してください。
+
+## コミット時点のファイルを読む {#spec-read}
+
+`spec read`は、1つのコミットにあるファイル・フォルダ・行をそのまま表示します。機能の現行仕様を書く作業が、[対象範囲](#spec-scope)の規則に含まれるものだけを読むようにするためです。読み取り専用で、内容はコミットのgitオブジェクトから取り、作業ツリーは読みません。コミットしていない編集は表示されず、作業ツリーにしかないファイルは見つかりません。
+
+```sh
+agboard --project "My project" spec read src/auth/login.rs:10-40
+agboard --project "My project" spec read src/auth tests/auth.rs --commit v1.2.0
+agboard --project "My project" spec read src/auth/login.rs --json
+```
+
+| 引数・オプション | 意味 |
+| --- | --- |
+| `TARGET` | 1つ以上を必ず指定します。リポジトリからの相対パスのファイルかフォルダ、`FILE:LINE`、`FILE:START-END`（1始まり、両端を含む）です。 |
+| `--commit REV` | 読むコミット・タグ・ブランチ。既定は`HEAD`です。出力にはフルのコミットIDと短いIDを示します。 |
+| `--folder PATH` | `spec scope`と同じく、どの結び付けたフォルダのリポジトリを読むかを指定します。 |
+
+規則は次のとおりです。
+
+- 対象のファイルは、コミットで追跡されていて、対象範囲の規則に含まれている必要があります。規則で除外されるファイルは、パスと理由を示して`spec_path_excluded`で失敗します。コミットで追跡されていないファイルやフォルダは`spec_path_not_found`で失敗します。
+- フォルダは、含まれるファイルをパス順に展開します。配下の除外されるファイルは読み飛ばして件数を数えます。配下のファイルがすべて除外されるフォルダは`spec_path_excluded`で失敗します。
+- 行の範囲は`1 <= START <= END`が必要です。ファイルの末尾を超える範囲は`spec_lines_out_of_range`で失敗し、そのファイルの行数を示します。フォルダに行の範囲は指定できません（見つからない扱いです）。
+- 1回の出力は100ファイル・1 MiBまでです。大きさは表示する出力で数え、内容に加えて各行の行番号と改行も含むので、短い行や空行が多くても超えます。超えると`spec_read_too_large`で失敗するので、対象を絞るか行の範囲を指定してください。
+- 内容はUTF-8として読み、不正なバイトは置換文字にします。改行は`\n`にそろえます。改行とタブ以外の制御文字はエスケープして表示する（`\u{1b}`）ので、リポジトリの内容が端末の制御シーケンスを送ることはありません。パスやコミットを示すヘッダー行では改行もエスケープするので、ファイル名で出力の行を偽造することはできません。
+- git 2.44より古いときは、部分クローンでblobを読むと足りないオブジェクトをリモートから取得することがあります。新しいgitでは、足りないオブジェクトは`spec_git_failed`で失敗します。
+
+テキスト出力の先頭は`Commit: SHA (SHORT, from REQUESTED)`です。続けて、ファイルごとに見出し`==> PATH (lines A-B of N)`と、行番号を右寄せにした各行を示します。フォルダで除外されるファイルを読み飛ばしたときは、最後に`Skipped excluded files: N`を示します。`--json`では、`commit`（`sha`・`shortSha`・`requested`）、`files`（それぞれ`path`・`startLine`・`endLine`・`totalLines`・`content`。`content`は各行を`\n`でつないだもの）、`skippedExcluded`を返します。空のファイルは`startLine`と`endLine`が0です。
+
+失敗時のコードは`spec_path_excluded`・`spec_path_not_found`・`spec_lines_out_of_range`・`spec_read_too_large`・`spec_commit_not_found`・`spec_not_a_repository`・`spec_folder_not_bound`・`spec_git_failed`で、形式の誤ったTARGETは`invalid_value`です。[エラー](../../dev/reference/errors)を参照してください。
+
+## 現行仕様の下書きを検査する {#spec-check}
+
+`spec check`は、機能の現行仕様のMarkdown下書きにある根拠を、1つのコミットに照らして検査します。読むのは下書きとコミットのgitオブジェクトだけで、作業ツリーは読まず、何も書きません。
+
+```sh
+agboard --project "My project" spec check draft.md
+agboard --project "My project" spec check draft.md --commit v1.2.0 --json
+cat draft.md | agboard --project "My project" spec check -
+```
+
+| 引数・オプション | 意味 |
+| --- | --- |
+| `DRAFT` | ローカルのMarkdownファイルのパス、または標準入力を表す`-`。UTF-8のテキストで2 MiBまで。超えると`spec_draft_invalid`で失敗します。 |
+| `--commit REV` | 照らし合わせるコミット。省略すると、下書きのフロントマターの`source_commit`を使います。どちらもないときは`spec_draft_invalid`で失敗します。 |
+| `--folder PATH` | `spec scope`と同じく、どの結び付けたフォルダのリポジトリを読むかを指定します。 |
+
+下書きは、機能の`SPEC.md`と同じフロントマター（`id`・`kind: feature`・`title`・`summary`・`code_refs`）に`source_commit: SHA`を加えたものです。`--commit`と`source_commit`が別のコミットを指すときは`--commit`を使い、報告に注記を付けます。コミットは最初に1度だけ完全なコミットIDに解決し、報告にそのIDを示します。`source_commit`がブランチや`HEAD`だと、あとから別のコミットに照らすことになるので、`spec scope`が示す完全なコミットIDを書いてください。
+
+### 項目・タグ・参照
+
+本文のうち、コードブロック（フェンス）とHTMLコメントの外を項目に分けます。項目は、リストの各項目（`-`・`*`・`+`・`1.`・`1)`。字下げした続きの行を含み、入れ子の項目は別の項目）と、各段落です。見出しは項目ではなく、画像だけの段落も項目ではありません（画像の横に文章があれば項目です）。インラインコード内の`<!--`はコメントの開始ではありません。閉じていないコメントは下書きの残りを隠してしまうので、問題（`unclosed_comment`、コメントを開いた行）として報告します。見出し`関連情報`・`Related`・`Related information`の下にある項目は、同じかそれより上のレベルの次の見出しまで読み飛ばします。
+
+各項目には、角かっこで書いた状態タグをちょうど1つ付けます。項目の中のどこでもかまいませんが、インラインコードの中は対象外です。
+
+| タグ | 英語名 | 意味 |
+| --- | --- | --- |
+| `[確認済み]` | `[confirmed]` | コードまたはテストで確かめた。 |
+| `[未確認]` | `[unverified]` | コードからは確かめられていない。参照は要りません。 |
+| `[矛盾]` | `[conflict]` | コードが既存の仕様と食い違う。 |
+| `[テスト未実行]` | `[test-read]` | テストに書かれているが、テストは実行していない。 |
+| `[テスト成功]` | `[test-passed]` | テストに書かれていて、テストが成功した。 |
+| `[テスト失敗]` | `[test-failed]` | テストに書かれていて、テストが失敗した。 |
+
+参照は、インラインコード（バッククォート1つ）で、内容全体が`PATH:START`または`PATH:START-END`、その後ろに`#SYMBOL`を付けた形のものです。パスは`spec read`の対象と同じ扱いで、`//`と`.`の区間はまとめられ、絶対パスや`..`を含むパスは`not_in_scope`です。パスは最初のコロンまでなので、`#`を含めてかまいません。ほかのインラインコードは通常のコードとして無視します。参照が壊れているのは、ファイルがコミットで追跡されていない、または対象範囲の規則で除外されている（`not_in_scope`）、行が`1 <= START <= END <= ファイルの行数`を満たさない（`bad_lines`）、シンボルがその行の範囲に文字列として現れない（`symbol_not_found`）、のいずれかです。
+
+項目に問題があるのは、タグがない（`unmarked`）、タグが複数ある（`several_statuses`）、`[未確認]`以外のタグなのに参照がない（`no_evidence`）ときです。
+
+### 報告
+
+問題の有無にかかわらず終了コードは0で、`ok`が結果を表します。テキストの報告には、`Draft`・`Commit`、注記（あるとき）、文の数（タグ別）と参照の数、既存の仕様と食い違う項目・未確認の項目・テストを読んだが実行していない項目・テストが失敗した項目（それぞれ行番号と、タグを除いた先頭80文字。空の節は省略）、問題（`- L12 bad_lines: ...`）、最後に`Result: OK`または`Result: N problem(s) found`を示します。制御文字は`spec read`と同じくエスケープし、パス・シンボル・詳細では改行もエスケープします。
+
+`--json`では、`ok`、`draft`（パス、または`stdin`）、`commit`（`sha`・`shortSha`）、`note`（あるとき）、`counts`（`statements`・`confirmed`・`unverified`・`conflict`・`testRead`・`testPassed`・`testFailed`・`references`・`brokenReferences`）、`statements`（それぞれ`line`・`status`・`text`・`references`。参照は`text`・`path`・`start`・`end`・`symbol`・`problem`）、`problems`（`line`・`kind`・`detail`）を返します。行番号は、フロントマターを含む下書きファイルの先頭行から数えます。タグがない項目と複数ある項目の`status`はnullで、タグ別の件数はタグがちょうど1つの項目だけを数えます。
+
+失敗時のコードは`spec_draft_invalid`・`spec_commit_not_found`・`spec_not_a_repository`・`spec_folder_not_bound`・`spec_git_failed`です。[エラー](../../dev/reference/errors)を参照してください。
 
 ## プロジェクト {#projects}
 

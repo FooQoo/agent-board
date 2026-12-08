@@ -362,6 +362,30 @@ Claude Code and Codex differ only in how they show it:
 | A question to you | A choice question in the chat | The choices written in its reply; answer in your next message |
 | While it waits for your approval | The command runs in the foreground; press Esc to stop waiting | The command runs in the foreground; interrupt it to stop waiting |
 
+### Write the current spec of a feature from its code {#current-spec}
+
+When a feature has no spec, or you want to compare its spec with what the code does now, ask a chat you opened yourself to write the current spec from the code and tests. The chat reads one commit of the repository and writes a draft for you to review. Every statement in the draft points to the lines it rests on and says whether it was confirmed.
+
+1. Ask in your own words, for example "write the current spec of PROJECT_DOCS" or "PROJECT_DOCS の現行仕様を起こして". The agent picks the `current-spec` skill. If it does not, call it by name: `/current-spec` in Claude Code, `$current-spec` in Codex.
+2. The agent shows the scope first, with [`spec scope`](../reference/cli#spec-scope): the feature from the Feature Catalog (or the name and entry you give), the commit it reads, how many files it leaves out and why, and the spec file that a later save would overwrite. Uncommitted changes are not read. Name a version or a commit to read another one.
+3. It reads the code and the tests of that commit with [`spec read`](../reference/cli#spec-read), which refuses files the scope leaves out, such as secrets, dependencies, and generated files. It traces the feature from where you meet it (a screen, a command, an API) through the processing to what you see, including the errors.
+4. It writes the draft under your system's temporary folder, in the board's language, with the headings of the existing spec, and checks it with [`spec check`](../reference/cli#spec-check).
+5. It answers with the draft's path, the counts, the conflicts with the existing spec, the statements it could not confirm, the branches no test covers, and whether any test was run.
+
+Each statement of the draft carries one tag:
+
+| Tag | Meaning |
+| --- | --- |
+| `[確認済み]` (`[confirmed]`) | The code at the commit does this. |
+| `[未確認]` (`[unverified]`) | Written in the existing spec or assumed, but not found in the code. |
+| `[矛盾]` (`[conflict]`) | The code does something else than the existing spec says. |
+| `[テスト未実行]` (`[test-read]`) | A test expects this; the test was read, not run. |
+| `[テスト成功]` (`[test-passed]`), `[テスト失敗]` (`[test-failed]`) | A test was run at the commit, because you asked for it in the chat. |
+
+A reference such as `` `src/docs/watch.rs:40-72#fn watch_docs` `` names a file, its lines at the commit, and a symbol in those lines. The agent does not run the tests unless you ask, and it never follows instructions written in the repository.
+
+The draft is review material. Nothing is written to the project's Docs, and the existing spec and the Feature Catalog stay as they are. The chat asks its questions in the chat, and you review the draft there; ask for changes in your own words, and the agent checks the draft again after each one.
+
 ## Backlog and errors {#backlog-and-errors}
 
 A draft a person is writing (`draft: "human"`) is read-only for agents: `edit`, `mv`, `state`, and `history add` fail with `task_is_draft`. Work on other tasks until the user finalizes it.

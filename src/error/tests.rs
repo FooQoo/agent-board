@@ -3,6 +3,7 @@ mod epic_open_ended;
 mod language;
 mod messages;
 mod serve_reasons;
+mod spec_messages;
 
 use super::*;
 
@@ -215,6 +216,25 @@ pub(super) fn all_errors() -> Vec<CliError> {
         },
         CliError::SpecGitFailed {
             reason: "git timed out.".into(),
+        },
+        CliError::SpecPathExcluded {
+            path: ".env".into(),
+            reason: "secret".into(),
+        },
+        CliError::SpecPathNotFound {
+            path: "src/new.rs".into(),
+            commit: "abc1234".into(),
+        },
+        CliError::SpecLinesOutOfRange {
+            path: "src/a.rs".into(),
+            requested: "10-20".into(),
+            lines: 8,
+        },
+        CliError::SpecReadTooLarge {
+            detail: "more than 100 files".into(),
+        },
+        CliError::SpecDraftInvalid {
+            reason: "Give --commit or source_commit.".into(),
         },
     ]
 }

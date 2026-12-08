@@ -97,22 +97,41 @@ fn mentions_question_id(text: &str) -> bool {
     })
 }
 
-/// A call of this turn takes up a report from an ordinary chat: the `return` Skill, its
-/// instructions (`agboard skills return`), or the return itself.
-fn reports_from_chat(call: &Call) -> bool {
-    (call.name == "Skill" && (call.command == "return" || call.command.ends_with(":return")))
+fn runs_skill(call: &Call, name: &str) -> bool {
+    call.name == "Skill"
+        && (call.command == name
+            || call
+                .command
+                .strip_suffix(name)
+                .is_some_and(|plugin| plugin.ends_with(':')))
+}
+
+/// A call of this turn belongs to work that asks its questions in the chat: a report from an
+/// ordinary chat (the `return` Skill, its instructions, or the return itself), or a current
+/// spec written for review (the `current-spec` Skill, its instructions, or the `spec`
+/// commands).
+fn asks_in_chat(call: &Call) -> bool {
+    runs_skill(call, "return")
+        || runs_skill(call, "current-spec")
         || runs_cli(
             &call.command,
-            &[&["skills", "return"], &["result", "return"]],
+            &[
+                &["skills", "return"],
+                &["result", "return"],
+                &["skills", "current-spec"],
+                &["spec", "scope"],
+                &["spec", "read"],
+                &["spec", "check"],
+            ],
         )
 }
 
 /// The last reply is a question to the user and none was put on the board.
 pub fn question(facts: &Facts) -> Vec<Finding> {
     // An orchestrator chat asks its own questions in the chat, not on the board, and so does
-    // a chat the user opened when it confirms a report to a card.
+    // a chat the user opened when it confirms a report to a card or reviews a current spec.
     if facts.orchestrator_session
-        || (!facts.board_session && facts.calls().iter().any(reports_from_chat))
+        || (!facts.board_session && facts.calls().iter().any(asks_in_chat))
     {
         return Vec::new();
     }

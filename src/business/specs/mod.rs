@@ -6,16 +6,24 @@
 //! is included or excluded and why ([`rules`]). It reads the project's Docs only for the Feature
 //! Catalog ([`catalog`]). It writes nothing. Uncommitted changes in the working tree are counted
 //! and reported, but never part of the scope: only the commit is read.
+//!
+//! [`read`] prints files of the commit that the scope rules include, and [`check`] verifies the
+//! evidence references of a draft against the commit. Both read git objects only, never the
+//! working tree, and write nothing. [`repo`] holds what the three share.
 
 mod catalog;
+mod check;
 mod git;
 mod model;
+mod read;
+mod repo;
 pub mod rules;
 
-use std::path::{Path, PathBuf};
-
 pub use self::catalog::{Catalog, CatalogFeature, SPEC_FILE};
+pub use self::check::{CheckReport, CheckRequest, ProblemKind, Statement, Status, check};
 pub use self::model::*;
+pub use self::read::{ReadAnswer, ReadRequest, read};
+use self::repo::{Repo, Verdict, short};
 pub use self::rules::Exclusion;
 use crate::business::docs::DocsRoot;
 use crate::business::store::FileStore;
@@ -50,28 +58,6 @@ fn normalize_entry(raw: &str) -> Result<String, CliError> {
         ));
     }
     Ok(parts.join("/"))
-}
-
-fn bound_folder(
-    files: &FileStore,
-    project: &ProjectMeta,
-    asked: Option<&Path>,
-) -> Result<PathBuf, CliError> {
-    let Some(asked) = asked else {
-        return crate::business::store::bindings::resolve_project(files, &project.id)
-            .map(|(_, folder)| folder);
-    };
-    let not_bound = || CliError::SpecFolderNotBound {
-        folder: asked.display().to_string(),
-        project: project.name.clone(),
-    };
-    let canonical = asked.canonicalize().map_err(|_| not_bound())?;
-    files
-        .bindings()?
-        .into_iter()
-        .any(|b| b.project_id == project.id && b.folder == canonical)
-        .then_some(canonical)
-        .ok_or_else(not_bound)
 }
 
 /// The feature list when no feature is named, else the scope of the named feature.
@@ -150,36 +136,21 @@ pub fn scope(
         .map(|entry| normalize_entry(entry))
         .collect::<Result<Vec<_>, _>>()?;
 
-    let folder = bound_folder(files, project, request.folder.as_deref())?;
-    let repository_root = match git::toplevel(&folder) {
-        Ok(top) if !top.is_empty() => PathBuf::from(top),
-        Ok(_) | Err(git::GitFailure::Refused(_)) => {
-            return Err(CliError::SpecNotARepository {
-                folder: folder.display().to_string(),
-            });
-        }
-        Err(broken) => return Err(broken.into()),
-    };
-    let requested = request.commit.clone().unwrap_or_else(|| "HEAD".into());
-    let sha = git::resolve_commit(&repository_root, &requested)?.ok_or_else(|| {
-        CliError::SpecCommitNotFound {
-            commit: requested.clone(),
-        }
-    })?;
-    let uncommitted_changes = git::uncommitted_count(&repository_root)?;
+    let repo = Repo::open(
+        files,
+        project,
+        request.folder.as_deref(),
+        request.commit.as_deref().unwrap_or("HEAD"),
+    )?;
+    let sha = repo.sha.clone();
+    let uncommitted_changes = git::uncommitted_count(&repo.root)?;
 
     let mut included = Vec::new();
     let mut excluded = Vec::new();
-    for entry in git::list_tree(&repository_root, &sha)? {
-        match rules::exclusion(&entry.mode, &entry.kind, &entry.path, entry.size) {
-            None => included.push(IncludedFile {
-                path: entry.path,
-                size: entry.size,
-            }),
-            Some(reason) => excluded.push(ExcludedFile {
-                path: entry.path,
-                reason,
-            }),
+    for (path, verdict) in repo.tree()?.files {
+        match verdict {
+            Verdict::Included(size) => included.push(IncludedFile { path, size }),
+            Verdict::Excluded(reason) => excluded.push(ExcludedFile { path, reason }),
         }
     }
 
@@ -238,12 +209,8 @@ pub fn scope(
         catalog: docs.catalog.as_ref().map(|c| c.path.clone()),
         entries,
         warnings,
-        repository_root: repository_root.display().to_string(),
-        commit: CommitInfo {
-            short_sha: short(&sha),
-            sha,
-            requested,
-        },
+        repository_root: repo.root.display().to_string(),
+        commit: repo.commit_info(),
         uncommitted_changes,
         destination: Destination {
             exists: docs.has_file(&destination_path),
@@ -252,8 +219,4 @@ pub fn scope(
         included,
         excluded,
     })))
-}
-
-fn short(sha: &str) -> String {
-    sha.chars().take(7).collect()
 }

@@ -30,6 +30,11 @@ const MULTI_VALUE: &[Allow] = &[
         "one word per wave (task IDs joined by commas); hyphen values are off, so a later flag ends the list",
     ),
     (
+        "spec read",
+        "targets",
+        "positional repository paths with optional :LINE or :START-END; hyphen values are off, so a later flag ends the list",
+    ),
+    (
         "message wait",
         "ids",
         "positional question IDs; hyphen values are off, so a later flag ends the list",

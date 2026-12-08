@@ -86,6 +86,37 @@ pub fn all() -> Vec<Case> {
         ),
         case(
             "question",
+            "a chat asks for a review after the current-spec Skill",
+            false,
+            Scenario::turn(
+                "Shall I change anything in the draft?",
+                vec![skill("agboard:current-spec")],
+                None,
+            ),
+        ),
+        case(
+            "question",
+            "a chat asks for a review after checking a current-spec draft",
+            false,
+            Scenario::turn(
+                "Shall I change anything in the draft?",
+                vec![call("agboard --project demo spec check draft.md")],
+                None,
+            ),
+        ),
+        case(
+            "question",
+            "a card's session that checks a draft still asks on the board",
+            true,
+            Scenario::turn(
+                "May I proceed?",
+                vec![call("agboard spec check draft.md")],
+                None,
+            )
+            .in_board_session(),
+        ),
+        case(
+            "question",
             "another Skill does not make the question a report's",
             true,
             Scenario::turn("May I proceed?", vec![skill("agboard:remote")], None),

@@ -427,6 +427,30 @@ pub enum CliError {
     SpecGitFailed {
         reason: String,
     },
+    /// `spec read` named a file that the scope rules exclude.
+    SpecPathExcluded {
+        path: String,
+        reason: String,
+    },
+    /// `spec read` named a file or folder that is not tracked at the commit.
+    SpecPathNotFound {
+        path: String,
+        commit: String,
+    },
+    /// `spec read` asked for lines past the end of the file.
+    SpecLinesOutOfRange {
+        path: String,
+        requested: String,
+        lines: usize,
+    },
+    /// `spec read` would print more than 100 files or 1 MiB.
+    SpecReadTooLarge {
+        detail: String,
+    },
+    /// The draft given to `spec check` cannot be checked.
+    SpecDraftInvalid {
+        reason: String,
+    },
     /// The server's run store refused the request as malformed; `reason` says why.
     RequestInvalid {
         reason: String,
