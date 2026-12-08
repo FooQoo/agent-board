@@ -12,7 +12,8 @@
     "BSL-1.0"
   ],
   "choose": {
-    "eventsource-stream": "MIT"
+    "eventsource-stream": "MIT",
+    "khroma": "MIT"
   },
   "texts": {
     "embla-carousel": [
