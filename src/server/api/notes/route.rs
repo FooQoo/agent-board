@@ -206,7 +206,15 @@ async fn note(
             // A card that has not run is revised by the planning agent.
             (None, NoteRoute::Plan) => Some(
                 match note_plan::deliver(&shared, &store, &project, task_id, &request.id) {
-                    Ok(work) => Ok(("plannedWorkId", work.0)),
+                    Ok(Some(work)) => Ok(("plannedWorkId", work.0)),
+                    // A planning run started for another note meanwhile took this one too.
+                    Ok(None) => {
+                        return Ok(Ok((
+                            store.request(&project, &request.id).unwrap_or(request),
+                            withdrawn,
+                            None,
+                        )));
+                    }
                     Err(held) => {
                         note_resume::record_held(&store, &project, task_id, &held);
                         Err(held.in_lang(lang).to_owned())

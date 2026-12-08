@@ -54,15 +54,16 @@ fn no_tool() -> Held {
 }
 
 /// Starts the planning session for the pending notes of card `task_id`, as the planning run of
-/// the note `note_id`. Returns its work item, or why the board started nothing; the notes then
-/// stay pending for the card's first run, and the card's history says why.
+/// the note `note_id`. Returns its work item, `None` when a planning run started for another
+/// note meanwhile took this one too, or why the board started nothing; the notes then stay
+/// pending for the card's first run, and the card's history says why.
 pub(super) fn deliver(
     state: &AppState,
     files: &FileStore,
     project: &ProjectId,
     task_id: i64,
     note_id: &str,
-) -> Result<WorkId, Held> {
+) -> Result<Option<WorkId>, Held> {
     let (agent_id, provider) = planning_agent(state, files, project)?;
     let failed = |error: String| Held {
         english: format!("The board could not start the planning agent: {error}"),
@@ -74,7 +75,7 @@ pub(super) fn deliver(
     let _guard = RUN_START_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let notes = pending_notes(files, project, task_id);
     if notes.is_empty() {
-        return Err(failed("the notes were delivered already.".to_owned()));
+        return Ok(None);
     }
     if let Some(RunBlock::Refused(reason)) = run_blocker(
         state,
@@ -126,5 +127,5 @@ pub(super) fn deliver(
         "カードを実行する前に依頼が届いたため、ボードが計画用のエージェントを起動して、依頼に沿ってカードを見直しています。カードの実行エージェントは起動していません。",
         crate::clock::now(),
     );
-    Ok(item.id)
+    Ok(Some(item.id))
 }
