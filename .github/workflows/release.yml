@@ -3,8 +3,9 @@ name: Release build
 # Two separate paths share this file.
 #
 # 1. CANDIDATE path (every trigger): the `version`, `build` and `candidates`
-#    jobs build and check the per-CPU macOS archives with no secrets, no
-#    notarization and no write access. Their output is an UNSIGNED CANDIDATE
+#    jobs build and check the per-CPU macOS archives and the GNU/Linux x86_64
+#    archive with no secrets, no notarization and no write access, and
+#    `linux-clean` runs the Linux archive in clean containers. Their output is an UNSIGNED CANDIDATE
 #    (candidate.json says signed:false) and is never a release asset.
 # 2. FORMAL path (only a pushed or re-run `v*` tag, never a pull request): the
 #    `sign` jobs run in the protected `release-signing` Environment, the only
@@ -81,6 +82,9 @@ jobs:
             runner: macos-15
           - target: x86_64-apple-darwin
             runner: macos-15-intel
+          # The oldest supported Ubuntu, so the binary asks for glibc 2.35 at most.
+          - target: x86_64-unknown-linux-gnu
+            runner: ubuntu-22.04
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -101,7 +105,12 @@ jobs:
           pnpm --dir web install --frozen-lockfile
           pnpm --dir web build
       - name: Check that the notices are up to date
-        run: python3 scripts/release/generate-notices.py --check
+        # On a mismatch, the first lines that differ are printed.
+        run: |
+          if ! python3 scripts/release/generate-notices.py --check; then
+            python3 scripts/release/generate-notices.py --stdout | diff THIRD_PARTY_NOTICES.txt - | head -n 60
+            exit 1
+          fi
       - name: Build the binary
         run: cargo build --release --locked --target "${{ matrix.target }}"
       - name: Strip before any signing
@@ -122,6 +131,42 @@ jobs:
           path: dist/
           if-no-files-found: error
           retention-days: 14
+
+  linux-clean:
+    # Runs the Linux candidate where it was not built: unpacked in clean containers of the oldest
+    # supported systems, which add nothing to their base image. Node is the runner's, mounted read
+    # only, to run the board smoke test: it starts the server, writes cards from the command line
+    # and the board's API, and restarts it.
+    needs: [version, build]
+    strategy:
+      fail-fast: false
+      matrix:
+        image:
+          - debian:12-slim
+          - ubuntu:22.04
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
+        with:
+          name: candidate-x86_64-unknown-linux-gnu
+          path: candidate
+      - name: Unpack and run in ${{ matrix.image }}
+        env:
+          ARCHIVE: agboard-${{ needs.version.outputs.version }}-x86_64-unknown-linux-gnu.tar.gz
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          mkdir unpacked
+          tar -xzf "candidate/${ARCHIVE}" -C unpacked
+          node_dir=$(dirname "$(command -v node)")
+          docker run --rm -v "$PWD:/work:ro" -v "${node_dir}:/opt/node:ro" -e VERSION -w /tmp "${{ matrix.image }}" sh -euc '
+            cp /work/unpacked/agboard /usr/local/bin/agboard
+            agboard --version | grep -F "$VERSION"
+            /opt/node/node /work/scripts/ci/board-smoke.mjs /usr/local/bin/agboard
+          '
 
   candidates:
     # Both CPUs must have produced a candidate of the same version and SHA.
