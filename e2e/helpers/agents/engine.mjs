@@ -13,7 +13,7 @@
 //   io.stop() / io.crash({code, stderr})       end the process
 import fs from 'node:fs';
 import path from 'node:path';
-import { AbortedError, markFile, recordMessage, runCommand, shellQuote, signalFile, stateDir, waitForFile } from './util.mjs';
+import { AbortedError, markFile, recordMessage, runCommand, shellQuote, signalFile, spawnTree, stateDir, waitForFile } from './util.mjs';
 
 /** Reads a script file: a JSON object or array, or JSONL (one step per line). */
 export function loadScript(file) {
@@ -103,7 +103,7 @@ function promptVars(prompt) {
   return vars;
 }
 
-const STEP_KINDS = ['say', 'tool', 'run', 'question', 'result', 'permission', 'subagent', 'wait', 'mark', 'end', 'error', 'limit', 'stop', 'crash', 'repeat'];
+const STEP_KINDS = ['say', 'tool', 'run', 'question', 'result', 'permission', 'subagent', 'wait', 'mark', 'spawn', 'end', 'error', 'limit', 'stop', 'crash', 'repeat'];
 
 /** Keeps what a command printed for the spec (`fake.output(name)`); the file appears whole or not at all. */
 function saveOutput(name, output) {
@@ -217,6 +217,8 @@ class Runner {
         fs.writeFileSync(file, '');
         return undefined;
       }
+      case 'spawn':
+        return spawnTree(expand(raw.spawn, vars));
       case 'end':
         return io.end();
       case 'error':

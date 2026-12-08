@@ -63,6 +63,7 @@ test.afterAll(async () => {
 | `providerCommand` | 外部プロバイダーとして登録するコマンド。`agboard provider add -- <providerCommand>`で登録すると、ツールは`external:fake-provider`になります。 |
 | `useScript(name, agent?)` | 以降の起動が再生するスクリプトを選びます。`e2e/fixtures/runs/`のファイル名（`.json`なし）か絶対パスです。`agent`（`claude`、`codex`、`provider`）を渡すと、その偽のコマンドだけに効きます。何も選ばない起動は`default`を再生します。 |
 | `signal(name)` | `{"wait": {"file": name}}`で待っているスクリプトを進めます。 |
+| `pid(name)` | `{"spawn": name}`のステップが記録したプロセスID(`<name>-child`または`<name>-orphan`)。実行前は`undefined`。 |
 | `hasMark(name)` | スクリプトが`{"mark": name}`まで来たかどうか。 |
 | `output(name)` | `"save": name`を付けたステップが残した`{code, stdout, stderr}`。実行前は`undefined`。 |
 | `launches(agent?)` | 偽のコマンドの起動を古い順に返します。`{agent, args, cwd, resumed, session}`。 |
@@ -71,6 +72,10 @@ test.afterAll(async () => {
 | `reset()` | スクリプトの選択、シグナル、マーク、出力、ログを消します。 |
 
 偽のコマンドの動きは、ほかのテストと同じように、画面（`expect(...).toBeVisible()`）、APIの応答、ファイルで待ちます。画面に現れない地点は`{"mark": …}`と`expect.poll(() => fake.hasMark(name))`で確かめます。スペックに固定の待ち時間は要りません。スクリプトにも要りません（[スクリプトの待ち方](#how-a-script-waits)）。
+
+## Windowsでの偽のエージェント
+
+ボードは`claude`、`codex`、プロバイダーをプログラムとして起動しますが、Windowsではこの方法で見つかるのは`.exe`ファイルだけなので、インストーラーは`.cmd`のラッパーを書けません。Windowsでは`installFakeAgents`が`e2e/helpers/agents/shim.rs`を`rustc`で一度コンパイルし、その結果を`claude.exe`、`codex.exe`、`fake-provider.exe`としてコピーし、それぞれのnodeプログラム、スクリプト、環境を隣の`<name>.shim`に書きます。シンボリックリンクを作れないときは、ツールフォルダの`agboard`はコピーになります。`run`、`question`、`result`のステップは`sh -c`を実行するので、これらを使うスクリプトには`PATH`上の`sh`が必要です(Git for Windowsにあります)。`scripts/ci/run-smoke.mjs`は`sh`を必要としないステップだけを使います。
 
 ## キャプチャのスクリプトで使う
 
@@ -144,6 +149,7 @@ spawn(binary, ['serve', '--port', String(port)], { env: { ...process.env, ...fak
 | `{"subagent": {"description": text, "prompt": text, "steps": […], "output": text}}` | サブエージェントのツール（`Agent`）の呼び出し。入れ子のステップはその呼び出しに属します。`codex`では、入れ子のステップは専用のスレッドに載り、ボードのエージェントは本物のサブエージェントのときと同じように無視します。 |
 | `{"wait": "message"}` | ボードからの次のメッセージ（動いているセッションに入れたノート、またはターンが終わったあとの次のプロンプト）を待ち、その本文を`message`に入れます。 |
 | `{"wait": {"file": name}}` | `fake.signal(name)`（状態フォルダの`signals/`のファイル）が現れるまで待ちます。 |
+| `{"spawn": name}` | フェイクが追跡も終了もしない待機中のプロセスを2つ起動します。フェイクの子の`<name>-child`と、親がすでに終わった孫の`<name>-orphan`です。IDは`fake.pid(...)`で読めるので、スペックはエージェントを止めたときにツリー全体が終わったかを確かめられます。どちらも5分たつと自分で終わります。 |
 | `{"mark": name}` | 状態フォルダに`marks/<name>`を置き、スペックがそこまで来たことを知れるようにします（`fake.hasMark(name)`）。 |
 | `{"repeat": n, "as": "i", "steps": […]}` | ステップを`n`回再生します。変数`i`（`as`で付けた名前）は1、2、…になります。 |
 | `{"end": true}` | ターンを成功で終えます。 |
@@ -194,6 +200,7 @@ spawn(binary, ['serve', '--port', String(port)], { env: { ...process.env, ...fak
 | `subagent` | 作業の一部をサブエージェントに任せます。 |
 | `usage-limit` | 少し作業してから利用上限に当たります。 |
 | `crash` | 少し作業してから終了コード3で終了します。 |
+| `process-tree` | 子と、親が終わった孫を起動してから、ボードに止められるまで待ちます。Windowsで停止がツリー全体を終わらせることを確かめる`scripts/ci/run-smoke.mjs`が使います。 |
 | `stop-and-resume` | ボードに止められるまで待ちます。再開した起動はそう言います。 |
 | `recovery-ends-early` | 復帰のスモーク用です。少し作業して、カードの完了条件を満たさないままターンを終えるので、実行は「完了条件が未達で終了」として止まります。 |
 | `recovery-finish` | 復帰のスモーク用です。実行のセッションはカードを引き継ぎ、完了条件を満たして最終結果を届けます。計画のセッションは Backlog にカードを 1 枚作ります。 |

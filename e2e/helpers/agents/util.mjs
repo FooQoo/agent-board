@@ -196,3 +196,37 @@ export class Mailbox {
     });
   }
 }
+
+/** Where a script leaves the process id of a process it started (`{"spawn": "name"}`), so a spec can check it ended. */
+export const pidFile = (name) => path.join(stateDir(), 'pids', name);
+
+// Ends by itself after five minutes, so a test that fails halfway leaves nothing running for long.
+// On Windows Node ends a child that is not detached when its parent exits, which would do the stop's work for it. A
+// detached child stays in the job of whoever started the agent. On unix it would leave the process group, so it is not.
+const DETACHED = process.platform === 'win32';
+const IDLE = 'setInterval(() => {}, 1000); setTimeout(() => process.exit(0), 300000)';
+
+/**
+ * Starts two idle processes below this one and resolves once both have written their ids:
+ * `<name>-child`, a child that stays, and `<name>-orphan`, a grandchild whose parent has already exited. Nothing
+ * here is tracked or killed by the fake: only whoever stops the agent's process tree ends them.
+ */
+export async function spawnTree(name) {
+  const dir = path.dirname(pidFile(name));
+  fs.mkdirSync(dir, { recursive: true });
+  const idle = spawn(process.execPath, ['-e', IDLE], { stdio: 'ignore', detached: DETACHED });
+  idle.unref();
+  fs.writeFileSync(pidFile(`${name}-child`), String(idle.pid));
+  const parent = [
+    "const { spawn } = require('node:child_process');",
+    "const fs = require('node:fs');",
+    `const orphan = spawn(process.execPath, ['-e', ${JSON.stringify(IDLE)}], { stdio: 'ignore', detached: ${DETACHED} });`,
+    `fs.writeFileSync(${JSON.stringify(pidFile(`${name}-orphan`))}, String(orphan.pid));`,
+    'orphan.unref();',
+  ].join('\n');
+  const helper = spawn(process.execPath, ['-e', parent], { stdio: 'ignore' });
+  await new Promise((resolve, reject) => {
+    helper.on('error', reject);
+    helper.on('exit', resolve);
+  });
+}

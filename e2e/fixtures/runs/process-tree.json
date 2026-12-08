@@ -1,0 +1,14 @@
+{
+  "description": "A run that starts a child and a grandchild whose parent has exited, then waits until the board stops it (the stop interrupts the wait). For the Windows smoke test of stopping a whole process tree (scripts/ci/run-smoke.mjs).",
+  "sessions": [
+    {
+      "steps": [
+        { "say": "Starting a tree of tools." },
+        { "spawn": "tree" },
+        { "mark": "tree-ready" },
+        { "wait": "message" },
+        { "end": true }
+      ]
+    }
+  ]
+}

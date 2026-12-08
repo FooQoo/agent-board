@@ -134,6 +134,7 @@ jobs:
       - run: cargo clippy --locked -- -D warnings
       - run: node scripts/ci/board-smoke.mjs target/debug/agboard.exe
       - run: node scripts/ci/setup-hook-smoke.mjs target/debug/agboard.exe
+      - run: node scripts/ci/run-smoke.mjs target/debug/agboard.exe
 
   web:
     name: Web (typecheck, lint, unit, Storybook)

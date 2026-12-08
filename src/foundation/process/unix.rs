@@ -1,7 +1,7 @@
 //! The process table and process groups on unix: `/proc` or `ps`, and signals.
 
 use std::os::unix::process::CommandExt;
-use std::process::Command;
+use std::process::{Child, Command};
 
 use super::{Inspected, Lineage};
 
@@ -138,4 +138,8 @@ pub(super) fn detach(command: &mut Command) -> &mut Command {
             Ok(())
         })
     }
+}
+
+pub(super) fn spawn_group(command: &mut Command) -> std::io::Result<Child> {
+    own_group(command).spawn()
 }

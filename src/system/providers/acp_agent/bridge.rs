@@ -31,7 +31,7 @@ pub type Lines = UnboundedReceiver<Option<String>>;
 impl Bridge {
     /// Start the child. A program that is not there is a clear error naming it.
     pub fn spawn(launch: &Launch) -> Result<(Self, Lines), String> {
-        let mut child = process::own_group(
+        let mut child = process::spawn_group(
             Command::new(&launch.program)
                 .args(&launch.args)
                 .envs(launch.env.iter().map(|(k, v)| (k, v)))
@@ -40,7 +40,6 @@ impl Bridge {
                 .stdout(Stdio::piped())
                 .stderr(Stdio::inherit()),
         )
-        .spawn()
         .map_err(|e| match e.kind() {
             std::io::ErrorKind::NotFound => format!(
                 "`{}` was not found. Install it and make sure it is on PATH.",

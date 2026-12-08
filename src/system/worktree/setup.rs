@@ -33,10 +33,10 @@ impl SetupOutcome {
     }
 }
 
-/// Runs `command` with `sh -c` in `dir`, killing its whole process group at `timeout`. A
-/// command that cannot start is reported in `lang`.
+/// Runs `command` in `dir` with `sh -c` (`cmd /C` on Windows), killing its whole process group
+/// (its job on Windows) at `timeout`. A command that cannot start is reported in `lang`.
 pub fn run_setup(dir: &Path, command: &str, timeout: Duration, lang: Lang) -> SetupOutcome {
-    let mut outcome = run_shell(dir, &format!("exec 2>&1; {command}"), timeout, OUTPUT_KEEP);
+    let mut outcome = run_shell(dir, &merge_errors(command), timeout, OUTPUT_KEEP);
     if lang == Lang::Ja
         && outcome.exit.is_none()
         && !outcome.timed_out
@@ -47,17 +47,45 @@ pub fn run_setup(dir: &Path, command: &str, timeout: Duration, lang: Lang) -> Se
     outcome
 }
 
-fn run_shell(dir: &Path, script: &str, timeout: Duration, keep: usize) -> SetupOutcome {
+/// The script that runs `command` with its standard error in its standard output.
+#[cfg(unix)]
+fn merge_errors(command: &str) -> String {
+    format!("exec 2>&1; {command}")
+}
+
+#[cfg(windows)]
+fn merge_errors(command: &str) -> String {
+    format!("({command}) 2>&1")
+}
+
+/// The shell that runs `script`: `sh -c`, or `cmd /C` on Windows, which every Windows has. The
+/// script reaches `cmd` as it is, with no quoting added, so its own quotes keep their meaning.
+#[cfg(unix)]
+fn shell(script: &str) -> Command {
     let mut command = Command::new("sh");
+    command.arg("-c").arg(script);
     command
-        .arg("-c")
-        .arg(script)
+}
+
+#[cfg(windows)]
+fn shell(script: &str) -> Command {
+    use std::os::windows::process::CommandExt;
+    let mut command = Command::new("cmd");
+    command
+        .args(["/D", "/S", "/C"])
+        .raw_arg(format!("\"{script}\""));
+    command
+}
+
+fn run_shell(dir: &Path, script: &str, timeout: Duration, keep: usize) -> SetupOutcome {
+    let mut command = shell(script);
+    command
         .current_dir(dir)
         .env("GIT_TERMINAL_PROMPT", "0")
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::null());
-    let spawned = process::own_group(&mut command).spawn();
+    let spawned = process::spawn_group(&mut command);
     let mut child = match spawned {
         Ok(child) => child,
         Err(e) => {
@@ -136,22 +164,52 @@ pub fn seed(repo: &Path, worktree: &Path, paths: &[String], lang: Lang) -> Vec<S
         if let Some(parent) = to.parent() {
             let _ = std::fs::create_dir_all(parent);
         }
-        let flags = if cfg!(target_os = "macos") {
-            "-cR"
-        } else {
-            "-R --reflink=auto"
-        };
-        let script = format!("cp {flags} \"$1\" \"$2\"");
-        let outcome = run_shell_args(&script, &[&from, &to], SEED_TIMEOUT);
+        let copied = copy_folder(&from, &to);
         notes.push(
-            match outcome.exit {
-                Some(0) => SeedNote::Seeded(path),
-                _ => SeedNote::Failed(path, outcome.output.trim()),
+            match &copied {
+                Ok(()) => SeedNote::Seeded(path),
+                Err(why) => SeedNote::Failed(path, why),
             }
             .line(lang),
         );
     }
     notes
+}
+
+/// Copies the folder `from` to `to`, by copy-on-write where the file system supports it. The
+/// error is what the copier said.
+#[cfg(unix)]
+fn copy_folder(from: &Path, to: &Path) -> Result<(), String> {
+    let flags = if cfg!(target_os = "macos") {
+        "-cR"
+    } else {
+        "-R --reflink=auto"
+    };
+    let script = format!("cp {flags} \"$1\" \"$2\"");
+    let outcome = run_shell_args(&script, &[from, to], SEED_TIMEOUT);
+    match outcome.exit {
+        Some(0) => Ok(()),
+        _ => Err(outcome.output.trim().to_owned()),
+    }
+}
+
+/// Windows has no `cp` to call, so the folder is copied file by file.
+#[cfg(windows)]
+fn copy_folder(from: &Path, to: &Path) -> Result<(), String> {
+    fn copy_tree(from: &Path, to: &Path) -> std::io::Result<()> {
+        std::fs::create_dir_all(to)?;
+        for entry in std::fs::read_dir(from)? {
+            let entry = entry?;
+            let target = to.join(entry.file_name());
+            if entry.file_type()?.is_dir() {
+                copy_tree(&entry.path(), &target)?;
+            } else {
+                std::fs::copy(entry.path(), &target)?;
+            }
+        }
+        Ok(())
+    }
+    copy_tree(from, to).map_err(|error| error.to_string())
 }
 
 pub(super) fn run_shell_args(script: &str, args: &[&Path], timeout: Duration) -> SetupOutcome {

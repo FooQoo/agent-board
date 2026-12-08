@@ -99,7 +99,7 @@ pub fn initialize(
     env: &BTreeMap<String, String>,
     wait: Duration,
 ) -> Result<Initialized, String> {
-    let mut child = crate::foundation::process::own_group(
+    let mut child = crate::foundation::process::spawn_group(
         Command::new(command)
             .args(args)
             .envs(env)
@@ -107,9 +107,9 @@ pub fn initialize(
             .stdout(Stdio::piped())
             .stderr(Stdio::null()),
     )
-    .spawn()
     .map_err(|e| format!("{command} cannot be started: {e}"))?;
     let (Some(mut stdin), Some(stdout)) = (child.stdin.take(), child.stdout.take()) else {
+        crate::foundation::process::kill_group(child.id());
         let _ = child.kill();
         return Err(format!("{command} has no stdio"));
     };
@@ -130,6 +130,8 @@ pub fn initialize(
         Err(_) => None,
     };
     drop(stdin);
+    // The tools it started go too, as the whole group.
+    crate::foundation::process::kill_group(child.id());
     let _ = child.kill();
     let _ = child.wait();
     match reply {
