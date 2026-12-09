@@ -43,7 +43,7 @@ The `requests` and `answers` arrays of the progress table are for you to take in
 
 Get the folder paths from the selected project's progress table; never assume or hard-code their location. For Doing and later tasks use `agboard edit` for text and `agboard acceptance check <id> <AC-n>` for verified conditions; never edit their `TASK.md` directly. For epic documents and Backlog or Todo plans, direct edits of non-drafts use a temporary file in the same folder renamed over the original, preserving history and unknown frontmatter. To record a decision, use the decision rule in section 6: only a decision that matters later, through `history add` or a `--reason`, and no routine progress.
 
-- Never edit `epic.json` or `.internal/`. Never delete a task or epic folder.
+- Never edit `.internal/`. Never delete a task or epic folder.
 - Keep machine-specific absolute paths out of shared files.
 - If a write to the shared folder is refused, report it to the user. Do not run `agboard setup` or edit Codex or Claude Code settings yourself.
 

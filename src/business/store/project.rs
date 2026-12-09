@@ -25,10 +25,9 @@ use crate::error::CliError;
 pub fn readme_text() -> String {
     "# Project files\n\
 \n\
-This folder is one Agent Board project. Its name, its counters, and each task's status and assignee are kept in the Agent Board database; the documents are kept in these files.\n\
+This folder is one Agent Board project. Its name and counters, each task's status and assignee, and each epic's name and color are kept in the Agent Board database; the documents are kept in these files.\n\
 \n\
 - `tasks/<task-id>/TASK.md`: a task's body, acceptance conditions, and operation history. TASK.md history is the source of truth for task operation history.\n\
-- `epics/<epic-id>/epic.json`: an epic's fields. Do not edit it; use the `agboard` CLI.\n\
 - `epics/<epic-id>/EPIC.md`: an epic's document. Write a temporary file in the same folder and rename it over EPIC.md.\n\
 - `.internal/`: lock files. Do not edit or delete them.\n\
 \n\
@@ -221,6 +220,12 @@ impl FileStore {
                 .map(|mut entries| entries.next().is_some())
                 .unwrap_or(false)
         };
+        // The records of the tasks and epics go first, so a failure below leaves folders without
+        // records, which the board does not show, rather than records without folders.
+        crate::foundation::database::write(&layout::database_file(shared), |tx| {
+            super::records::delete_all(tx, id.as_str())?;
+            super::file_intents::bump_revision(tx, id.as_str()).map(drop)
+        })?;
         let had_content = !reader::task_ids(&dir)?.is_empty()
             || has_entries(layout::epics_dir(&dir))
             || has_entries(crate::business::decisions::record::qa_dir(&dir));

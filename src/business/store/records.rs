@@ -1,23 +1,70 @@
 //! The board records that live in the database, addressed by the path their file used to have.
 //!
-//! A task's state was `tasks/<id>/task.json`; it is now the `doc` of its row in `board_tasks`,
-//! holding the same JSON. The save machinery and the readers still name a record by that path, so
-//! a change of a record and a change of a file (`TASK.md`) travel together in one batch, and this
-//! module decides which of the two a path is.
+//! A task's state was `tasks/<id>/task.json`, and an epic's fields were `epics/<id>/epic.json`;
+//! each is now the `doc` of its row in `board_tasks` or `board_epics`, holding the same JSON. The
+//! save machinery and the readers still name a record by that path, so a change of a record and a
+//! change of a file (`TASK.md`, `EPIC.md`) travel together in one batch, and this module decides
+//! which of the two a path is.
 
 use std::path::{Component, Path};
 
+use rusqlite::types::Value;
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 
 use super::layout;
+use super::validate::EpicId;
 use crate::error::CliError;
 use crate::foundation::database::{self, sqlite_to_cli};
 
-/// One record, named by its project and its key.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum Record {
+/// The kinds of record, each a table keyed by the project and the record's ID.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Kind {
     /// The state of one task, formerly `tasks/<id>/task.json`.
-    Task { project: String, id: i64 },
+    Task,
+    /// The fields of one epic, formerly `epics/<id>/epic.json`.
+    Epic,
+}
+
+impl Kind {
+    fn folder(self) -> &'static str {
+        match self {
+            Kind::Task => "tasks",
+            Kind::Epic => "epics",
+        }
+    }
+
+    fn file(self) -> &'static str {
+        match self {
+            Kind::Task => "task.json",
+            Kind::Epic => "epic.json",
+        }
+    }
+
+    fn table(self) -> &'static str {
+        match self {
+            Kind::Task => "board_tasks",
+            Kind::Epic => "board_epics",
+        }
+    }
+
+    /// The key a folder name stands for, or `None` when the name is not one of this kind.
+    fn key(self, name: &str) -> Option<Value> {
+        match self {
+            Kind::Task => task_number(name).map(Value::Integer),
+            Kind::Epic => name
+                .parse::<EpicId>()
+                .ok()
+                .map(|id| Value::Text(id.to_string())),
+        }
+    }
+}
+
+/// One record, named by its kind, its project, and its ID.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct Record {
+    pub(crate) kind: Kind,
+    pub(crate) project: String,
+    key: Value,
 }
 
 impl Record {
@@ -30,13 +77,22 @@ impl Record {
                 _ => None,
             })
             .collect::<Option<_>>()?;
-        match parts.as_slice() {
-            ["tasks", id, "task.json"] => Some(Record::Task {
-                project: project.to_string(),
-                id: task_number(id)?,
-            }),
-            _ => None,
-        }
+        let [folder, name, file] = parts.as_slice() else {
+            return None;
+        };
+        [Kind::Task, Kind::Epic]
+            .into_iter()
+            .find(|kind| kind.folder() == *folder && kind.file() == *file)
+            .and_then(|kind| Record::of(kind, project, name))
+    }
+
+    /// The record of `kind` with the ID `name`, or `None` when the name is not a valid ID.
+    pub(crate) fn of(kind: Kind, project: &str, name: &str) -> Option<Record> {
+        Some(Record {
+            kind,
+            project: project.to_string(),
+            key: kind.key(name)?,
+        })
     }
 
     /// The record a path below the shared folder names (`projects/<id>/...`), or `None`.
@@ -55,37 +111,38 @@ impl Record {
 
     /// The record's bytes, or `None` when it does not exist.
     pub(crate) fn read(&self, connection: &Connection) -> Result<Option<Vec<u8>>, CliError> {
-        match self {
-            Record::Task { project, id } => connection
-                .query_row(
-                    "SELECT doc FROM board_tasks WHERE project_id = ?1 AND id = ?2",
-                    params![project, id],
-                    |row| row.get::<_, String>(0),
-                )
-                .optional()
-                .map(|doc| doc.map(String::into_bytes))
-                .map_err(sqlite_to_cli),
-        }
+        let sql = format!(
+            "SELECT doc FROM {} WHERE project_id = ?1 AND id = ?2",
+            self.kind.table()
+        );
+        connection
+            .query_row(&sql, params![self.project, self.key], |row| {
+                row.get::<_, String>(0)
+            })
+            .optional()
+            .map(|doc| doc.map(String::into_bytes))
+            .map_err(sqlite_to_cli)
     }
 
     /// Replace the record with `bytes`, or delete it.
     pub(crate) fn write(&self, tx: &Transaction<'_>, bytes: Option<&[u8]>) -> Result<(), CliError> {
-        let text = bytes
-            .map(|bytes| {
-                std::str::from_utf8(bytes).map_err(|_| CliError::DatabaseError {
+        let table = self.kind.table();
+        let result = match bytes {
+            Some(bytes) => {
+                let doc = std::str::from_utf8(bytes).map_err(|_| CliError::DatabaseError {
                     reason: format!("{}: the record is not UTF-8", self.label()),
-                })
-            })
-            .transpose()?;
-        let result = match (self, text) {
-            (Record::Task { project, id }, Some(doc)) => tx.execute(
-                "INSERT INTO board_tasks (project_id, id, doc) VALUES (?1, ?2, ?3)
-                 ON CONFLICT (project_id, id) DO UPDATE SET doc = excluded.doc",
-                params![project, id, doc],
-            ),
-            (Record::Task { project, id }, None) => tx.execute(
-                "DELETE FROM board_tasks WHERE project_id = ?1 AND id = ?2",
-                params![project, id],
+                })?;
+                tx.execute(
+                    &format!(
+                        "INSERT INTO {table} (project_id, id, doc) VALUES (?1, ?2, ?3)
+                         ON CONFLICT (project_id, id) DO UPDATE SET doc = excluded.doc"
+                    ),
+                    params![self.project, self.key, doc],
+                )
+            }
+            None => tx.execute(
+                &format!("DELETE FROM {table} WHERE project_id = ?1 AND id = ?2"),
+                params![self.project, self.key],
             ),
         };
         result.map(drop).map_err(sqlite_to_cli)
@@ -93,9 +150,17 @@ impl Record {
 
     /// The path the record is named by, relative to the shared folder.
     pub(crate) fn label(&self) -> String {
-        match self {
-            Record::Task { project, id } => format!("projects/{project}/tasks/{id}/task.json"),
-        }
+        let name = match &self.key {
+            Value::Integer(n) => n.to_string(),
+            Value::Text(text) => text.clone(),
+            _ => String::new(),
+        };
+        format!(
+            "projects/{}/{}/{name}/{}",
+            self.project,
+            self.kind.folder(),
+            self.kind.file()
+        )
     }
 }
 
@@ -118,21 +183,53 @@ pub(crate) fn locate(project_dir: &Path) -> Option<(&Path, &str)> {
     Some((shared, project))
 }
 
-/// The bytes of the record at `relative` in the project folder `project_dir`: `Ok(None)` when it
-/// does not exist, and `None` (outer) when the path names a file, not a record.
-pub(crate) fn read_in(
+/// The record of `kind` named `name` in the project folder `project_dir`, with its shared folder.
+fn record_in<'a>(
+    project_dir: &'a Path,
+    kind: Kind,
+    name: &str,
+) -> Result<(&'a Path, Record), CliError> {
+    let invalid = || super::io::read_error(kind.folder(), "Not a project folder or a valid ID.");
+    let (shared, project) = locate(project_dir).ok_or_else(invalid)?;
+    Ok((shared, Record::of(kind, project, name).ok_or_else(invalid)?))
+}
+
+/// The stored document of the record of `kind` named `name`; `Ok(None)` when it has no row.
+pub(crate) fn doc(project_dir: &Path, kind: Kind, name: &str) -> Result<Option<Vec<u8>>, CliError> {
+    let (shared, record) = record_in(project_dir, kind, name)?;
+    record.read(&connection(shared)?)
+}
+
+/// Replace (`Some`) or delete (`None`) the record of `kind` named `name`, and move the project's
+/// revision, in one write transaction.
+pub(crate) fn put(
     project_dir: &Path,
-    relative: &Path,
-) -> Option<Result<Option<Vec<u8>>, CliError>> {
-    let (shared, project) = locate(project_dir)?;
-    let record = Record::in_project(project, relative)?;
-    Some(connection(shared).and_then(|connection| record.read(&connection)))
+    kind: Kind,
+    name: &str,
+    bytes: Option<&[u8]>,
+) -> Result<(), CliError> {
+    let (shared, record) = record_in(project_dir, kind, name)?;
+    database::write(&layout::database_file(shared), |tx| {
+        record.write(tx, bytes)?;
+        super::file_intents::bump_revision(tx, &record.project).map(drop)
+    })
+}
+
+/// Delete every record of `project`, as its folders are emptied or it is deleted.
+pub(crate) fn delete_all(tx: &Transaction<'_>, project: &str) -> Result<(), CliError> {
+    for kind in [Kind::Task, Kind::Epic] {
+        tx.execute(
+            &format!("DELETE FROM {} WHERE project_id = ?1", kind.table()),
+            [project],
+        )
+        .map_err(sqlite_to_cli)?;
+    }
+    Ok(())
 }
 
 /// The state of one task: what `task.json` held. `Ok(None)` when the task has no row.
 pub(crate) fn task_doc(project_dir: &Path, id: i64) -> Result<Option<Vec<u8>>, CliError> {
-    let relative = Path::new("tasks").join(id.to_string()).join("task.json");
-    read_in(project_dir, &relative).unwrap_or(Ok(None))
+    doc(project_dir, Kind::Task, &id.to_string())
 }
 
 /// The bytes at the absolute `path`: the record it names, or the file. `None` when neither
@@ -152,11 +249,21 @@ pub(crate) fn read_any(path: &Path) -> Option<Vec<u8>> {
     std::fs::read(path).ok()
 }
 
-/// [`task_doc`], with a missing row reported as an unreadable `label`, as a missing `task.json`
-/// was.
+/// The record of `kind` named `name`, with a missing row reported as an unreadable `label`, as a
+/// missing file was.
+pub(crate) fn bytes_of(
+    project_dir: &Path,
+    kind: Kind,
+    name: &str,
+    label: &str,
+) -> Result<Vec<u8>, CliError> {
+    doc(project_dir, kind, name)?
+        .ok_or_else(|| super::io::read_error(label, "the record is missing from the database"))
+}
+
+/// [`bytes_of`] for the state of task `id`.
 pub(crate) fn task_bytes(project_dir: &Path, id: i64, label: &str) -> Result<Vec<u8>, CliError> {
-    task_doc(project_dir, id)?
-        .ok_or_else(|| super::io::read_error(label, "the task has no record in the database"))
+    bytes_of(project_dir, Kind::Task, &id.to_string(), label)
 }
 
 #[cfg(test)]

@@ -10,7 +10,6 @@ use board_core::domain::{Actor, Assignee, Draft, NewTask, ProjectId};
 use board_core::error::CliError;
 use chrono::{TimeZone, Utc};
 use serde_json::{Value, json};
-use std::fs;
 
 fn now() -> chrono::DateTime<Utc> {
     Utc.with_ymd_and_hms(2026, 11, 17, 0, 0, 0).unwrap()
@@ -110,10 +109,11 @@ fn stored_is_draft_reads_as_draft_and_the_new_field_is_written() {
     // The same holds for an epic.
     let epic = f.epic("OLD", None);
     let epic_json = f.project_dir.join("epics/OLD/epic.json");
-    let mut stored: Value = serde_json::from_str(&fs::read_to_string(&epic_json).unwrap()).unwrap();
+    let mut stored: Value =
+        serde_json::from_str(&task_record::read_to_string(&epic_json).unwrap()).unwrap();
     stored.as_object_mut().unwrap().remove("draft");
     stored["isDraft"] = json!(true);
-    fs::write(&epic_json, serde_json::to_string_pretty(&stored).unwrap()).unwrap();
+    task_record::write(&epic_json, serde_json::to_string_pretty(&stored).unwrap()).unwrap();
     assert_eq!(
         f.store.epic(&f.project, &epic).unwrap().draft,
         Some(Draft::Human)

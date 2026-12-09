@@ -78,17 +78,8 @@ pub(in crate::business) fn create_task_folder(
 
 /// Write (or delete) the record of task `id` in one transaction that bumps the project's revision.
 fn write_record(project_dir: &Path, id: i64, doc: Option<&[u8]>) -> Result<(), CliError> {
-    use crate::business::store::records::{self, Record};
-    let (shared, project) = records::locate(project_dir)
-        .ok_or_else(|| io::write_error("tasks", "Not a project folder."))?;
-    let record = Record::Task {
-        project: project.to_string(),
-        id,
-    };
-    crate::foundation::database::write(&layout::database_file(shared), |tx| {
-        record.write(tx, doc)?;
-        crate::business::store::file_intents::bump_revision(tx, project).map(drop)
-    })
+    use crate::business::store::records::{self, Kind};
+    records::put(project_dir, Kind::Task, &id.to_string(), doc)
 }
 
 /// Remove the folder of task `id`. It is renamed to `tasks/.deleting-<random>` first, so a failure

@@ -78,8 +78,8 @@ pub fn project_version(project_dir: &Path) -> String {
         for folder in child_folders(&dir) {
             for name in files {
                 let path = folder.join(name);
-                // A task's state is its record; the version covers it while it exists.
-                let present = if *name == "task.json" {
+                // A task's state and an epic's fields are records; the version covers them while they exist.
+                let present = if name.ends_with(".json") {
                     super::records::read_any(&path).is_some()
                 } else {
                     path.is_file()

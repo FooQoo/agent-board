@@ -56,9 +56,8 @@ fn an_empty_data_area_gets_workspace_project_row_and_readme() {
     // The guidance for people and agents who touch the files directly (U9-6).
     for rule in [
         "Do not edit TASK.md of a task that is a draft.",
-        "Do not edit it; use the `agboard` CLI.",
         "Do not delete a task folder or an epic folder.",
-        "each task's status and assignee are kept in the Agent Board database",
+        "and each epic's name and color are kept in the Agent Board database",
         "a task's body, acceptance conditions, and operation history.",
         "TASK.md history is the source of truth for task operation history.",
         "The body after the frontmatter is free Markdown.",

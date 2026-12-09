@@ -75,7 +75,7 @@ fn validate_target(project: &Path, target: &Path) -> Result<(), CliError> {
                 && id.bytes().all(|b| b.is_ascii_digit())
                 && id.parse::<i64>().is_ok_and(|n| n > 0)
         }
-        [Some("epics"), Some(id), Some("epic.json")] => id.parse::<EpicId>().is_ok(),
+        [Some("epics"), Some(id), Some("epic.json" | "EPIC.md")] => id.parse::<EpicId>().is_ok(),
         _ => false,
     };
     if !ok {

@@ -1,4 +1,4 @@
-//! A task's state, formerly `tasks/<id>/task.json`, read and written straight in the data
+//! A task's state and an epic's fields, formerly `tasks/<id>/task.json` and `epics/<id>/epic.json`, read and written straight in the data
 //! area's database for tests that inspect or damage what a save stored. The functions take the
 //! path the file had and mirror `std::fs`, so a test reads as it did with the file. Any other
 //! path is passed on to `std::fs`.
@@ -9,21 +9,27 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 fn is_record(path: &Path) -> bool {
-    path.file_name().is_some_and(|n| n == "task.json")
+    path.file_name()
+        .is_some_and(|n| n == "task.json" || n == "epic.json")
 }
 
-/// The data area (the folder holding `agboard.db` and `shared/`), the project ID, and the task
-/// number of `<shared>/projects/<project>/tasks/<id>/task.json`.
-fn locate(path: &Path) -> (PathBuf, String, i64) {
-    let task_dir = path.parent().unwrap();
-    let id: i64 = task_dir
-        .file_name()
-        .unwrap()
-        .to_str()
-        .unwrap()
-        .parse()
-        .unwrap();
-    let project_dir = task_dir.parent().unwrap().parent().unwrap();
+/// The data area (the folder holding `agboard.db` and `shared/`), the table, the project ID, and
+/// the key of `<shared>/projects/<project>/tasks/<id>/task.json` or `.../epics/<id>/epic.json`.
+fn locate(path: &Path) -> (PathBuf, &'static str, String, rusqlite::types::Value) {
+    let dir = path.parent().unwrap();
+    let name = dir.file_name().unwrap().to_str().unwrap();
+    let (table, key) = if path.file_name().unwrap() == "task.json" {
+        (
+            "board_tasks",
+            rusqlite::types::Value::Integer(name.parse().unwrap()),
+        )
+    } else {
+        (
+            "board_epics",
+            rusqlite::types::Value::Text(name.to_string()),
+        )
+    };
+    let project_dir = dir.parent().unwrap().parent().unwrap();
     let project = project_dir
         .file_name()
         .unwrap()
@@ -37,7 +43,7 @@ fn locate(path: &Path) -> (PathBuf, String, i64) {
         .unwrap()
         .parent()
         .unwrap();
-    (data.to_path_buf(), project, id)
+    (data.to_path_buf(), table, project, key)
 }
 
 fn open(data: &Path) -> rusqlite::Connection {
@@ -51,10 +57,10 @@ pub fn read(path: impl AsRef<Path>) -> io::Result<Vec<u8>> {
     if !is_record(path.as_ref()) {
         return std::fs::read(path);
     }
-    let (data, project, id) = locate(path.as_ref());
+    let (data, table, project, id) = locate(path.as_ref());
     open(&data)
         .query_row(
-            "SELECT doc FROM board_tasks WHERE project_id = ?1 AND id = ?2",
+            &format!("SELECT doc FROM {table} WHERE project_id = ?1 AND id = ?2"),
             rusqlite::params![project, id],
             |r| r.get::<_, String>(0),
         )
@@ -73,12 +79,14 @@ pub fn write(path: impl AsRef<Path>, contents: impl AsRef<[u8]>) -> io::Result<(
     if !is_record(path.as_ref()) {
         return std::fs::write(path, contents);
     }
-    let (data, project, id) = locate(path.as_ref());
+    let (data, table, project, id) = locate(path.as_ref());
     let text = String::from_utf8(contents.as_ref().to_vec()).unwrap();
     let db = open(&data);
     db.execute(
-        "INSERT INTO board_tasks (project_id, id, doc) VALUES (?1, ?2, ?3)
-         ON CONFLICT (project_id, id) DO UPDATE SET doc = excluded.doc",
+        &format!(
+            "INSERT INTO {table} (project_id, id, doc) VALUES (?1, ?2, ?3)
+             ON CONFLICT (project_id, id) DO UPDATE SET doc = excluded.doc"
+        ),
         rusqlite::params![project, id, text],
     )
     .unwrap();
@@ -91,10 +99,10 @@ pub fn remove_file(path: impl AsRef<Path>) -> io::Result<()> {
     if !is_record(path.as_ref()) {
         return std::fs::remove_file(path);
     }
-    let (data, project, id) = locate(path.as_ref());
+    let (data, table, project, id) = locate(path.as_ref());
     let db = open(&data);
     db.execute(
-        "DELETE FROM board_tasks WHERE project_id = ?1 AND id = ?2",
+        &format!("DELETE FROM {table} WHERE project_id = ?1 AND id = ?2"),
         rusqlite::params![project, id],
     )
     .unwrap();

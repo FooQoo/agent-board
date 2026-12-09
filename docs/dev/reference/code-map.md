@@ -85,8 +85,8 @@ Inside `business/store`, the pieces you will touch most often are:
 | `model` | Persistent serde types (`deny_unknown_fields`, camelCase, `formatVersion`). |
 | `layout` | Builds owned paths only from validated IDs.<br>Strings never become paths directly. |
 | `frontmatter`<br>`history`<br>`validate` | Split body and frontmatter, parse acceptance and history, and validate files while keeping unknown keys. |
-| `records` | Maps the old record paths (`tasks/<id>/task.json`) to rows of `board_tasks`: `Record`, `task_doc`, `read_any`, and `task_bytes`. |
-| `transaction` | Saves task records and files together: one SQLite write transaction compares the expected old content, writes the task rows, and records a file intent for each file; the intents are applied after the commit (`batch.rs`). |
+| `records` | Maps the record paths (`tasks/<id>/task.json`, `epics/<ID>/epic.json`) to rows of `board_tasks` and `board_epics`: `Kind::Task`, `Kind::Epic`, `Record`, `records::put`, `records::delete_all`, `task_doc`, `read_any`, and `task_bytes`. |
+| `transaction` | Saves task and epic records and files together: one SQLite write transaction compares the expected old content, writes the task and epic rows, and records a file intent for each file; the intents are applied after the commit (`batch.rs`). |
 | `reader` | Combines JSON and Markdown into snapshots and `problems`. |
 | `projection` | The Summary of a project, built from a parsed snapshot, and the change sets between two projections. It holds the versions of each task and epic. |
 | `detail_version` | The versions of the two Detail sections of a task and of an epic's document: hashes of the parsed content. The Detail stream itself is built in `server/detail.rs`. |

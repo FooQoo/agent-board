@@ -46,7 +46,7 @@ The data area is `.agent-board/` in the home directory on every OS, or a non-emp
         agents.json
         README.md
         docs/<any folders>/<name>.md
-        epics/<EPIC-ID>/{epic.json, EPIC.md, assets/<attachment-id>.<ext>}
+        epics/<EPIC-ID>/{EPIC.md, assets/<attachment-id>.<ext>}
         tasks/<task-id>/{TASK.md, assets/<attachment-id>.<ext>}
         qa/Q-<n>/{QA.md, attachments/<name>}
         notify/{<YYYY-MM-DD>.ldjson, messages-set-aside.json}
@@ -77,7 +77,7 @@ The data area is `.agent-board/` in the home directory on every OS, or a non-emp
 ```
 
 - JSON is UTF-8, camelCase, two-space indented, with one trailing newline. Unknown fields are rejected.
-- `workspace.json` is `{"format":"agboard-files","formatVersion":2}`. Version 2 marks a data area whose projects keep their row in the database; a `workspace.json` of version 1 is `format_unsupported` and is not converted. A task record has `formatVersion: 3` (see [Agents and connections](#agents-and-connections)); an `epic.json` that uses the Backlog has `formatVersion: 2` and the files of other epics stay at `formatVersion: 1`, and both are read. Any other version is rejected with `format_unsupported`, reported, and left untouched. An earlier version of `agboard` cannot read a version-2 file. Old AI drafts are converted once, automatically (see [Saving and recovery](../concepts/saving-and-recovery.md#format-versions-and-the-draft-mark)).
+- `workspace.json` is `{"format":"agboard-files","formatVersion":2}`. Version 2 marks a data area whose projects keep their row in the database; a `workspace.json` of version 1 is `format_unsupported` and is not converted. A task record has `formatVersion: 3` (see [Agents and connections](#agents-and-connections)); an epic's record that uses the Backlog has `formatVersion: 2` and the records of other epics stay at `formatVersion: 1`, and both are read. Any other version is rejected with `format_unsupported`, reported, and left untouched. An earlier version of `agboard` cannot read a version-2 file. Old AI drafts are converted once, automatically (see [Saving and recovery](../concepts/saving-and-recovery.md#format-versions-and-the-draft-mark)).
 - Names starting with `.` are not source files. `README.md` describes the folder and its editing rules; the product writes it at creation.
 - Images live in the owner's `assets/`. Bodies reference images as `assets/<attachment-id>.<ext>` (or the older `attachment:<id>`). Images are PNG, JPEG, WebP, or GIF; at most 10 MiB each, 20 per owner, and 50 MiB in total.
 - `<data folder>/hook-sessions/<session key>.json` is `{version, reminders, nextTaskSent}`: what the agent hook delivered to one session (the last board `version`, the keys of the reminders shown, and the tasks the Stop hook asked to start). A file that is not used for a long time is pruned, and it is machine-local.
@@ -99,7 +99,7 @@ The data area is `.agent-board/` in the home directory on every OS, or a non-emp
 
 `docs/` holds the project's own Markdown documents, which the Docs dialog reads (see [Project docs](#project-docs)).
 
-A project's identity and counters are not a file: they are its row in the `board_projects` table of `agboard.db`, with `id`, `name` (unique, so two projects never share a name), `created_at`, `next_task_id`, `next_question_id`, `default_epics_seeded`, and `release_version` (see [Planned versions](#planned-versions)). `next_question_id` is the number of the next question. `default_epics_seeded` is `1` once the project has been offered the default epics `BUG` and `ENHANCEMENT`; it is written once, so a default epic that was deleted is not created again. Every change to the row bumps the project's revision in the same transaction (see [Notifications](../concepts/notifications.md)). A project is a folder with a row: a folder without a row fails the project's read, and a row without a folder is not listed. `epic.json` holds `formatVersion`, `id`, `name`, `color`, `isDraft`, `attachments`, `createdAt`, and `updatedAt`.
+A project's identity and counters are not a file: they are its row in the `board_projects` table of `agboard.db`, with `id`, `name` (unique, so two projects never share a name), `created_at`, `next_task_id`, `next_question_id`, `default_epics_seeded`, and `release_version` (see [Planned versions](#planned-versions)). `next_question_id` is the number of the next question. `default_epics_seeded` is `1` once the project has been offered the default epics `BUG` and `ENHANCEMENT`; it is written once, so a default epic that was deleted is not created again. Every change to the row bumps the project's revision in the same transaction (see [Notifications](../concepts/notifications.md)). A project is a folder with a row: a folder without a row fails the project's read, and a row without a folder is not listed. An epic's state is a row in `board_epics` (see [Epic records](#epic-records)).
 
 `EPIC.md` holds the epic's details in Markdown, frontmatter included. Its frontmatter may hold `waves`, the task order as a YAML list in which each item is one wave: a task ID (`566`) or task IDs joined by commas (`569,570,571`). The tasks of one wave can run in parallel, and a wave starts when every task of the earlier waves is Done. The API and `epic show --json` return the whole text as `document`, the text without frontmatter as `body`, and the parsed order as `waves` (a list of task ID lists).
 
@@ -110,6 +110,25 @@ waves:
 - 569,570,571
 ```
 
+
+### Epic records {#epic-records}
+
+An epic's state is one row of the `board_epics` table in `agboard.db`: `project_id`, `id` (the epic ID as text, such as `BUG`), and `doc`, the JSON document below, with the primary key (`project_id`, `id`) in a STRICT table. An epic exists only if it has a row; an `epics/<id>/` folder without one is not an epic. Every write of a row adds one to the project's counter in `board_revisions`, and a save that changes the epic's document writes the row and records a file write intent for `EPIC.md` in one transaction (see [Saving and recovery](../concepts/saving-and-recovery.md#file-intents)). The reader checks `doc` like a file: unknown fields, an unsupported `formatVersion`, and invalid values are `problems`. Those problems carry the label `projects/<project-id>/epics/<id>/epic.json` as `file`; the label names the record, and there is no file of that name. The folder `epics/<id>/` holds only `EPIC.md` and `assets/`. A backup of `shared/` alone therefore misses every epic's state; copy `agboard.db` with it after `agboard stop`.
+
+An epic record holds `formatVersion`, `id`, `name`, `color`, `draft`, `attachments`, `createdAt`, and `updatedAt`.
+
+```json
+{
+  "formatVersion": 1,
+  "id": "BUG",
+  "name": "Bug",
+  "color": "#D9534F",
+  "draft": null,
+  "attachments": [],
+  "createdAt": "2026-10-10T00:00:00Z",
+  "updatedAt": "2026-10-10T00:00:00Z"
+}
+```
 
 ### Task records {#task-records}
 
@@ -349,7 +368,7 @@ Back up by stopping the server with `agboard stop` and copying `agboard.db` toge
 
 ## The runtime database {#runtime-database}
 
-`<data-root>/agboard.db` is the SQLite database of the engine that runs work (`src/system/`). It holds what is about the runs, each project's row, and the state of every task (`board_tasks`); the bodies, epics, messages, and history stay in the files above. The database is machine-local and is not part of the shared area, so a backup of `shared/` alone does not include it: copy `agboard.db` together with `shared/` after `agboard stop`. Documents it refers to by hash are in `agboard.db.objects/` beside it.
+`<data-root>/agboard.db` is the SQLite database of the engine that runs work (`src/system/`). It holds what is about the runs, each project's row, and the state of every task (`board_tasks`) and epic (`board_epics`); the bodies, epic documents, messages, and history stay in the files above. The database is machine-local and is not part of the shared area, so a backup of `shared/` alone does not include it: copy `agboard.db` together with `shared/` after `agboard stop`. Documents it refers to by hash are in `agboard.db.objects/` beside it.
 
 The schema has one definition, `src/foundation/database/schema.sql`, and the file carries an application id and a `user_version` (`SCHEMA_VERSION` in `src/foundation/database/mod.rs`). The foundation opens the file for every layer (`RuntimeStore` in `src/system/store/` delegates to it): opening a new or empty file creates the whole schema in one transaction and stamps both, then switches the file to `journal_mode=WAL`, which persists in the file. Every connection uses `synchronous=FULL`, `foreign_keys=ON`, and a 5 second busy timeout. On unix the file is created owner-only, and SQLite gives its `-wal` and `-shm` files the same permissions. A process that opens the database keeps one idle connection to it until it exits, so the last connection never closes while the process runs: in WAL mode that close checkpoints the log and tears down the shared memory under a process-wide SQLite lock, which made every other open in a busy server wait. The run-state reader opens the file read-write with `query_only` set, because a read-only connection cannot create the `-shm` file. There are no migrations:
 
@@ -361,6 +380,7 @@ A change to the schema edits `schema.sql` and raises `SCHEMA_VERSION`.
 | Table | Holds |
 | --- | --- |
 | `board_tasks` | One row per task: `project_id`, `id`, and `doc`, the task's state as one JSON document (see [Task records](#task-records)). Primary key (`project_id`, `id`); a STRICT table. |
+| `board_epics` | One row per epic: `project_id`, `id` (the epic ID as text), and `doc`, the epic's state as one JSON document (see [Epic records](#epic-records)). Primary key (`project_id`, `id`); a STRICT table. |
 | `board_revisions` | One row per project: `project_id` and `revision`, a counter every board write transaction adds one to. |
 | `board_file_writes` | The file write intents of [saving and recovery](../concepts/saving-and-recovery.md#file-intents), one row per document a transaction is about to replace or delete: `project_id`, `path` (relative to `shared/`, with `/` separators, unique), `old_digest` (hex SHA-256 expected on disk first; `NULL` when the file must not exist), `new_digest` and `new_bytes` (both `NULL` for a delete), and `created_at`. The row lives from the commit until the file is replaced. |
 | `work_items`, `sessions`, `attempts` | One row per card or epic the engine knows (`lane`, `phase`), the provider sessions of a work item (`native_id` is the provider's own session id), and the attempts to run a session. |

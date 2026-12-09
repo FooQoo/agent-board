@@ -85,8 +85,8 @@ flowchart LR
 | `model` | 永続形式のserdeの型（`deny_unknown_fields`、camelCase、`formatVersion`）。 |
 | `layout` | 検証済みのIDだけから所有パスを組み立てる。<br>文字列を直接パスにしない。 |
 | `frontmatter`<br>`history`<br>`validate` | 本文とfrontmatterの分割、完了条件と履歴の解析、未知のキーを保ったファイルの検証。 |
-| `records` | 旧来のレコードのパス（`tasks/<id>/task.json`）を`board_tasks`の行に対応づける。`Record`、`task_doc`、`read_any`、`task_bytes`。 |
-| `transaction` | タスクの記録とファイルをまとめて保存する。1回のSQLite書き込みトランザクションで、期待する元の内容を照合し、タスクの行を書き、ファイルごとにファイル書き込みの意図（file intent）を記録する。意図はコミット後に反映する（`batch.rs`）。 |
+| `records` | レコードのパス（`tasks/<id>/task.json`、`epics/<ID>/epic.json`）を`board_tasks`と`board_epics`の行に対応づける。`Kind::Task`、`Kind::Epic`、`Record`、`records::put`、`records::delete_all`、`task_doc`、`read_any`、`task_bytes`。 |
+| `transaction` | タスクとエピックの記録とファイルをまとめて保存する。1回のSQLite書き込みトランザクションで、期待する元の内容を照合し、タスクとエピックの行を書き、ファイルごとにファイル書き込みの意図（file intent）を記録する。意図はコミット後に反映する（`batch.rs`）。 |
 | `reader` | JSONとMarkdownから、スナップショットと`problems`を組み立てる。 |
 | `projection` | 解析済みのスナップショットから作るプロジェクトのSummaryと、2つの投影の間の変更の組。タスクとエピックごとのversionを持つ。 |
 | `detail_version` | タスクのDetailの2つの節と、エピックの文書のversion。解析した内容のハッシュ。Detailのストリームそのものは`server/detail.rs`が作る。 |

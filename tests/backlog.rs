@@ -6,7 +6,6 @@ mod common;
 #[path = "support/qa.rs"]
 mod qa;
 
-use std::fs;
 use std::path::PathBuf;
 
 use board_core::business::store::model::{AttachmentOwner, NewEpic};
@@ -737,9 +736,10 @@ fn a_file_with_the_old_ai_draft_is_reported_invalid_and_left_unchanged() {
 
     let epic = f.epic("OLD");
     let epic_path = f.dir.join("epics/OLD/epic.json");
-    let mut stored: Value = serde_json::from_str(&fs::read_to_string(&epic_path).unwrap()).unwrap();
+    let mut stored: Value =
+        serde_json::from_str(&task_record::read_to_string(&epic_path).unwrap()).unwrap();
     stored["draft"] = json!("ai");
-    fs::write(&epic_path, serde_json::to_string_pretty(&stored).unwrap()).unwrap();
+    task_record::write(&epic_path, serde_json::to_string_pretty(&stored).unwrap()).unwrap();
     assert!(f.store.epic(&f.project, &epic).is_err());
 }
 

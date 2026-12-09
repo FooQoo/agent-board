@@ -82,7 +82,7 @@ agboard update --yes
 - Agents may edit only a non-draft task's `TASK.md` and an epic's `EPIC.md`, as the project's `README.md` allows.
 - A task's metadata is stored in the board's database and is changed through the CLI. `TASK.md` holds the body, the acceptance conditions, and the history.
 - Task operations add history automatically; a decision that changes state goes in the `--reason` of the move or state change, and one that does not but matters later is added once with `history add`. Plans and concise verification results in the body.
-- Agents never edit `epic.json`, never touch the board's database, never delete task or epic folders, and never put machine-specific absolute paths in shared files.
+- Agents never write an epic's state, never touch the board's database, never delete task or epic folders, and never put machine-specific absolute paths in shared files.
 
 The format is in [Markdown file format](../reference/file-format).
 

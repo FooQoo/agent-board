@@ -66,7 +66,7 @@ cargo run -- --project dev add "Try it" --assignee ai --actor ai
 cargo run -- serve --port <port>
 ```
 
-データ領域には、各プロジェクトの行と実行の記録を持つ`agboard.db`、プロジェクトのファイルを保存する`shared/`、サーバーの稼働情報を示す`serve.json`、多重起動を防ぐ`lifecycle.lock`と`autostart.lock`があります。タスクの現在の状態は`agboard.db`の`board_tasks`テーブルの1行なので、バックアップには`shared/`と一緒に`agboard.db`が必要です。`TASK.md`は本文・完了条件と`at`/`reason`の履歴を持ちます。`formatVersion`が1でないファイルは未対応として報告し、移行しません。すべてのファイルは[データモデル](../reference/files.md#ディスク上のファイル)で説明しています。
+データ領域には、各プロジェクトの行と実行の記録を持つ`agboard.db`、プロジェクトのファイルを保存する`shared/`、サーバーの稼働情報を示す`serve.json`、多重起動を防ぐ`lifecycle.lock`と`autostart.lock`があります。タスクとエピックの現在の状態は`agboard.db`の`board_tasks`テーブルまたは`board_epics`テーブルの1行なので、バックアップには`shared/`と一緒に`agboard.db`が必要です。`TASK.md`は本文・完了条件と`at`/`reason`の履歴を持ちます。`formatVersion`が1でないファイルは未対応として報告し、移行しません。すべてのファイルは[データモデル](../reference/files.md#ディスク上のファイル)で説明しています。
 
 ## デモビルド {#demo-build}
 

@@ -85,6 +85,12 @@ impl FileStore {
         ));
         fs::rename(&dir, &trash).map_err(|e| io::write_error(&label, e))?;
         io::sync_dir(&epics).map_err(|e| io::write_error(&label, e))?;
+        crate::business::store::records::put(
+            &project_dir,
+            crate::business::store::records::Kind::Epic,
+            id.as_str(),
+            None,
+        )?;
         fs::remove_dir_all(&trash).map_err(|e| io::write_error(&label, e))
     }
 

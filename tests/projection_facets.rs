@@ -381,7 +381,7 @@ fn projection_a_broken_file_changes_every_facet_of_its_resource() {
 
     // A broken epic.json changes both facets of the epic.
     let epic_json = fx.epic_dir("ALPHA").join("epic.json");
-    fs::write(&epic_json, "{broken").unwrap();
+    task_record::write(&epic_json, "{broken").unwrap();
     let sets = fx.reload();
     assert_eq!(
         epic_facets(&sets, "ALPHA"),

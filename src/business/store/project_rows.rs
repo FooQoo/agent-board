@@ -97,6 +97,7 @@ pub(crate) fn delete(shared: &Path, id: &ProjectId) -> Result<(), CliError> {
     database::write(&layout::database_file(shared), |tx| {
         tx.execute("DELETE FROM board_projects WHERE id = ?1", [id.as_str()])
             .map_err(sqlite_to_cli)?;
+        super::records::delete_all(tx, id.as_str())?;
         bump_revision(tx, id.as_str()).map(drop)
     })
 }

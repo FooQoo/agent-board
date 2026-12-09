@@ -6,7 +6,7 @@ Several agents, the CLI, the web server, and text editors may touch the same fil
 
 | Lock | Scope | Used for |
 | --- | --- | --- |
-| `.internal/write.lock` | One project | Every CLI and web write: a task's record, `epic.json`, the project's row, `TASK.md`, `EPIC.md`, and `qa/Q-<n>/QA.md`. |
+| `.internal/write.lock` | One project | Every CLI and web write: a task's or epic's record, the project's row, `TASK.md`, `EPIC.md`, and `qa/Q-<n>/QA.md`. |
 | `lifecycle.lock` | The data area | Held by `serve` from start to exit so only one server runs (see [Server and web UI](./server-and-ui.md#starting-and-stopping-serve)). |
 | `autostart.lock` | The data area | Taken by a command that starts the server, and handed to that server until it is ready, so commands started together start only one. A command waits up to 40 seconds for it. |
 
@@ -54,22 +54,22 @@ Each stored file has one writer. Operations call these entry points and never wr
 
 ### Saving messages
 
-Asking, answering, accepting, withdrawing, and linking messages can change several `QA.md` files and several task records at once. These are committed as one change: one database transaction that compares the expected old content of every target (a batch may hold message files, task records and files, epic files, and `.internal/connections.json`), writes the task records, and records a file write intent for each file, with its new content or a delete. Applying the intents after the commit, the recovery, and the refusal to overwrite a hand edit work as for a single task save. A message folder that is empty after a delete is removed. A request sent from the board is published with one rename of `qa/Q-<n>/`, so it is never seen without its images. The message numbers are reserved in the project's row before the files are written, so a failed ask can leave numbers unused. An answer writes its images before the batch and removes them only when the batch fails before its commit point; once the batch has committed, recovery keeps the replies, so the images they name stay.
+Asking, answering, accepting, withdrawing, and linking messages can change several `QA.md` files and several task records at once. These are committed as one change: one database transaction that compares the expected old content of every target (a batch may hold message files, task and epic records and files, and `.internal/connections.json`), writes the task and epic records, and records a file write intent for each file, with its new content or a delete. Applying the intents after the commit, the recovery, and the refusal to overwrite a hand edit work as for a single task save. A message folder that is empty after a delete is removed. A request sent from the board is published with one rename of `qa/Q-<n>/`, so it is never seen without its images. The message numbers are reserved in the project's row before the files are written, so a failed ask can leave numbers unused. An answer writes its images before the batch and removes them only when the batch fails before its commit point; once the batch has committed, recovery keeps the replies, so the images they name stay.
 
-Only a task's record with its `TASK.md`, and a message change with the task records it touches, are atomic. Images, `EPIC.md`, and `epic.json` are saved separately; if a task save fails after its images were saved, the response states what was saved and the UI keeps the input. A web save of a task composes the whole `TASK.md` from frontmatter and body, validates it, and writes it once; if validation fails nothing is written. Unknown keys are preserved, key order follows the YAML writer, and comments are not preserved.
+Only a task's record with its `TASK.md`, an epic's record with its `EPIC.md`, and a message change with the task records it touches, are atomic. Images are saved separately; if a task save fails after its images were saved, the response states what was saved and the UI keeps the input. A web save of a task composes the whole `TASK.md` from frontmatter and body, validates it, and writes it once; if validation fails nothing is written. Unknown keys are preserved, key order follows the YAML writer, and comments are not preserved.
 
 ## Format versions and the draft mark
 
-A task's record must declare `formatVersion: 3`. A Backlog `epic.json` has `formatVersion: 2`, and the other epic files stay at `formatVersion: 1`; both are read. Any other version is `format_unsupported` (a task record of version 1 or 2 included), and the message says "Only formatVersion 3 is supported". An earlier version of `agboard` cannot read a version-2 file.
+A task's record must declare `formatVersion: 3`. A Backlog epic's record has `formatVersion: 2`, and the other epic records stay at `formatVersion: 1`; both are read. Any other version is `format_unsupported` (a task record of version 1 or 2 included), and the message says "Only formatVersion 3 is supported". An earlier version of `agboard` cannot read a version-2 file.
 
-`draft` is `null` or `"human"`. A `draft: "ai"` is not a valid value: that task record or `epic.json` fails to parse like any other invalid file, so it is reported in `problems`, left out of the board, and never rewritten. Nothing else in the project is affected.
+`draft` is `null` or `"human"`. A `draft: "ai"` is not a valid value: that task or epic record fails to parse like any other invalid file, so it is reported in `problems`, left out of the board, and never rewritten. Nothing else in the project is affected.
 
 ## Creating and deleting
 
-- Creating a task reserves `nextTaskId` under the lock, writes `TASK.md` (with its generated creation entry) and the images into `tasks/.new-<random>/`, inserts the task's row into `board_tasks`, and renames the folder to `tasks/<task-id>/`. If the rename fails the row is deleted again. Epics work the same way, with `epic.json` in the folder. A failure never exposes a half-created task; the reserved number stays unused.
-- Deleting a task, from the board or the CLI, moves its folder to `tasks/.deleting-<random>/`, deletes the task's row, and then removes the moved folder, so a failure never leaves a half-deleted task on the board. A symlinked task folder is refused. When `serve` starts, it removes `.new-` and `.deleting-` folders left by a crash, together with other stale temporary files.
+- Creating a task reserves `nextTaskId` under the lock, writes `TASK.md` (with its generated creation entry) and the images into `tasks/.new-<random>/`, inserts the task's row into `board_tasks`, and renames the folder to `tasks/<task-id>/`. If the rename fails the row is deleted again. Creating an epic works the same way: `EPIC.md` goes into `epics/.new-<random>/`, the epic's row is inserted into `board_epics`, and the folder is renamed into place; if the rename fails the row is deleted again. A failure never exposes a half-created task; the reserved number stays unused.
+- Deleting a task, from the board or the CLI, moves its folder to `tasks/.deleting-<random>/`, deletes the task's row, and then removes the moved folder, so a failure never leaves a half-deleted task on the board. Deleting an epic does the same: the folder moves to `epics/.deleting-<random>/`, the row is deleted, and the moved folder is removed. A symlinked task folder is refused. When `serve` starts, it removes `.new-` and `.deleting-` folders left by a crash, together with other stale temporary files.
 - `init` renames the project's `tasks/`, `epics/`, and `qa/` to temporary names before deleting them, keeping the ID, name, `nextTaskId`, and `nextQuestionId`.
-- `init` and `project rm` delete the named project's data, including archived tasks and images, and nothing else.
+- `init` and `project rm` delete the named project's data, including archived tasks and images, and nothing else. They also delete the project's task and epic records.
 - Bulk archive commits task by task; there is no rollback across tasks.
 
 ### Creating a task from a short request
@@ -103,7 +103,7 @@ While a project has defects, the `serve` index keeps the last good view and retu
 
 ### New task folders {#new-task-folders}
 
-A task exists only if it has a row in `board_tasks`. Placing a `tasks/<task-id>/` folder, even one with a `task.json`, registers nothing: the board does not read that file. The problems of a task are reported with the label `projects/<project-id>/tasks/<task-id>/task.json`; the label addresses the database record, and there is no such file.
+A task exists only if it has a row in `board_tasks`. Placing a `tasks/<task-id>/` folder, even one with a `task.json`, registers nothing: the board does not read that file. The problems of a task are reported with the label `projects/<project-id>/tasks/<task-id>/task.json`, and those of an epic with `projects/<project-id>/epics/<EPIC-ID>/epic.json`; the labels address database records, and there are no such files.
 
 A record that another program wrote straight into the database has no digest. Every save of the board writes the digest of `TASK.md` into the record (`contentDigest`), so a record without one belongs to a task the board has never saved.
 
@@ -134,13 +134,13 @@ The rows of a run that has ended stay in `agboard.db` as its history while its o
 
 ## The database commit point and file write intents {#file-intents}
 
-This is the mechanism task saves use (`src/foundation/database/` and `src/business/store/file_intents.rs`). Epic saves still write `epic.json` and `QA.md` as files.
+This is the mechanism task saves use (`src/foundation/database/` and `src/business/store/file_intents.rs`). An epic's record and `EPIC.md` are saved the same way, in one transaction: an edit that changes the epic's document, or a change of waves, writes the row and records the file write intent for `EPIC.md`. `QA.md` is still written as a file.
 
 A board save is one write transaction in `agboard.db` (`BEGIN IMMEDIATE`). The commit of that transaction is the commit point: before it nothing is visible, and after it the save has happened. A second writer waits up to 5 seconds for the lock and then fails with `database_busy`, the same code as a busy project lock today. Connections use `journal_mode=WAL` (set once, when the file is opened), `synchronous=FULL`, and `foreign_keys=ON`.
 
 Every board write transaction also adds one to the project's counter in `board_revisions`, so a reader can tell that the board changed.
 
-Documents stay files (`TASK.md`, with its history frontmatter, and `EPIC.md`); a task's state is its row in `board_tasks`. When a save changes a file, the transaction records a file write intent in `board_file_writes` next to the rows it changes: the path relative to `shared/` (never absolute, never containing `..`), the digest of the bytes expected on disk before (none when the file must not exist), and the new bytes with their digest (neither for a delete). The save then continues after the commit:
+Documents stay files (`TASK.md`, with its history frontmatter, and `EPIC.md`); a task's state is its row in `board_tasks`, and an epic's state is its row in `board_epics`. When a save changes a file, the transaction records a file write intent in `board_file_writes` next to the rows it changes: the path relative to `shared/` (never absolute, never containing `..`), the digest of the bytes expected on disk before (none when the file must not exist), and the new bytes with their digest (neither for a delete). The save then continues after the commit:
 
 1. Replace the file with the new bytes: a temporary file in the same folder, synced, renamed over the target, and the folder synced. A delete removes the file and syncs the folder.
 2. Delete the intent row.

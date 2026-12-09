@@ -395,3 +395,12 @@ CREATE TABLE board_tasks (
     doc TEXT NOT NULL,
     PRIMARY KEY (project_id, id)
 ) STRICT;
+
+-- One row per epic: what `epic.json` held, as one JSON document in `doc`. The epic's document
+-- stays in `EPIC.md`.
+CREATE TABLE board_epics (
+    project_id TEXT NOT NULL CHECK (length(project_id) = 32),
+    id TEXT NOT NULL CHECK (id <> ''),
+    doc TEXT NOT NULL,
+    PRIMARY KEY (project_id, id)
+) STRICT;

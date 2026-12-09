@@ -46,7 +46,7 @@ Agent Boardが保存するすべてのファイルを、項目と例とともに
         agents.json
         README.md
         docs/<任意のフォルダ>/<名前>.md
-        epics/<EPIC-ID>/{epic.json, EPIC.md, assets/<attachment-id>.<ext>}
+        epics/<EPIC-ID>/{EPIC.md, assets/<attachment-id>.<ext>}
         tasks/<task-id>/{TASK.md, assets/<attachment-id>.<ext>}
         qa/Q-<n>/{QA.md, attachments/<name>}
         notify/{<YYYY-MM-DD>.ldjson, messages-set-aside.json}
@@ -77,7 +77,7 @@ Agent Boardが保存するすべてのファイルを、項目と例とともに
 ```
 
 - JSONはUTF-8・camelCase・2スペースのインデントで、末尾に改行を一つ付けます。未知の項目は拒否します。
-- `workspace.json`は`{"format":"agboard-files","formatVersion":2}`です。バージョン2は、プロジェクトの行をデータベースに持つデータ領域を表します。バージョン1の`workspace.json`は`format_unsupported`になり、変換しません。タスクの記録は`formatVersion: 3`です（[エージェントと接続](#agents-and-connections)を参照）。バックログを使う`epic.json`は`formatVersion: 2`、ほかのエピックのファイルは`formatVersion: 1`のままで、どちらも読めます。それ以外のバージョンは`format_unsupported`を報告し、変更せずに残します。以前のバージョンの`agboard`はバージョン2のファイルを読めません。古いAI下書きは一度だけ自動で変換します（[保存と復旧](../concepts/saving-and-recovery.md#形式のバージョンとdraftの値)を参照）。
+- `workspace.json`は`{"format":"agboard-files","formatVersion":2}`です。バージョン2は、プロジェクトの行をデータベースに持つデータ領域を表します。バージョン1の`workspace.json`は`format_unsupported`になり、変換しません。タスクの記録は`formatVersion: 3`です（[エージェントと接続](#agents-and-connections)を参照）。バックログを使うエピックの記録は`formatVersion: 2`、ほかのエピックの記録は`formatVersion: 1`のままで、どちらも読めます。それ以外のバージョンは`format_unsupported`を報告し、変更せずに残します。以前のバージョンの`agboard`はバージョン2のファイルを読めません。古いAI下書きは一度だけ自動で変換します（[保存と復旧](../concepts/saving-and-recovery.md#形式のバージョンとdraftの値)を参照）。
 - `.`で始まる名前は正本ではありません。`README.md`はフォルダと編集の規則の案内で、製品が作成時に書きます。
 - 画像は所有者の`assets/`に置きます。本文からは`assets/<attachment-id>.<ext>`（または旧形式の`attachment:<id>`）で画像を参照します。画像はPNG・JPEG・WebP・GIFで、1件10 MiBまで、所有者ごとに20件・合計50 MiBまでです。
 - `<データフォルダ>/hook-sessions/<セッションキー>.json`は`{version, reminders, nextTaskSent}`で、エージェントのHookが1つのセッションに渡した内容（最後のカンバンの`version`、見せたリマインダーのキー、Stopフックが着手を促したタスク）です。長く使われないファイルは掃除されます。そのマシンだけで使うファイルです。
@@ -99,7 +99,7 @@ Agent Boardが保存するすべてのファイルを、項目と例とともに
 
 `docs/`には、プロジェクトのMarkdown文書を置きます。ドキュメントのダイアログがこれを読みます（[プロジェクトのドキュメント](#プロジェクトのドキュメント)を参照）。
 
-プロジェクトのIDと番号はファイルではなく、`agboard.db`の`board_projects`テーブルの行に持ちます。列は`id`・`name`（一意なので、2つのプロジェクトが同じ名前になることはありません）・`created_at`・`next_task_id`・`next_question_id`・`default_epics_seeded`・`release_version`です（[リリース予定のバージョン](#planned-versions)を参照）。`next_question_id`は次の質問の番号です。`default_epics_seeded`は、プロジェクトに既定のエピック`BUG`と`ENHANCEMENT`を用意済みのとき`1`になります。一度だけ書くので、削除された既定のエピックが作り直されることはありません。行を変えるたびに、同じトランザクションでプロジェクトのrevisionを進めます（[更新通知](../concepts/notifications.md)を参照）。プロジェクトは、フォルダと行の組です。行のないフォルダは読み込みに失敗し、フォルダのない行は一覧に出ません。`epic.json`は`formatVersion`・`id`・`name`・`color`・`isDraft`・`attachments`・`createdAt`・`updatedAt`を持ちます。
+プロジェクトのIDと番号はファイルではなく、`agboard.db`の`board_projects`テーブルの行に持ちます。列は`id`・`name`（一意なので、2つのプロジェクトが同じ名前になることはありません）・`created_at`・`next_task_id`・`next_question_id`・`default_epics_seeded`・`release_version`です（[リリース予定のバージョン](#planned-versions)を参照）。`next_question_id`は次の質問の番号です。`default_epics_seeded`は、プロジェクトに既定のエピック`BUG`と`ENHANCEMENT`を用意済みのとき`1`になります。一度だけ書くので、削除された既定のエピックが作り直されることはありません。行を変えるたびに、同じトランザクションでプロジェクトのrevisionを進めます（[更新通知](../concepts/notifications.md)を参照）。プロジェクトは、フォルダと行の組です。行のないフォルダは読み込みに失敗し、フォルダのない行は一覧に出ません。エピックの状態は`board_epics`の1行です（[エピックの記録](#epic-records)を参照）。
 
 `EPIC.md`には、エピックの詳細をMarkdownで保存します。frontmatterを含み、frontmatterには作業順の`waves`を置けます。`waves`はYAMLのリストで、各項目が1つのウェーブです。項目はタスクID（`566`）、またはカンマでつないだタスクID（`569,570,571`）です。同じウェーブのタスクは並行して進められ、ウェーブは、その前のウェーブのタスクがすべてDoneになってから始まります。APIと`epic show --json`は、全文を`document`、frontmatterを除いた本文を`body`、解析した作業順を`waves`（タスクIDのリストのリスト）として返します。
 
@@ -110,6 +110,25 @@ waves:
 - 569,570,571
 ```
 
+
+### エピックの記録 {#epic-records}
+
+エピックの状態は、`agboard.db`の`board_epics`テーブルの1行です。列は`project_id`・`id`（`BUG`のような文字列のエピックID）・`doc`で、`doc`は下のJSONドキュメント、主キーは（`project_id`、`id`）のSTRICTテーブルです。エピックは行があるときだけ存在し、行のない`epics/<id>/`フォルダーはエピックではありません。行を書くたびに、`board_revisions`のそのプロジェクトのカウンターが1増えます。エピックの文書を変える保存は、1回のトランザクションで行を書き、`EPIC.md`のファイル書き込みの意図を記録します（[保存と復旧](../concepts/saving-and-recovery.md#file-intents)を参照）。読み取りは`doc`をファイルと同じように検証し、未知のフィールド、未対応の`formatVersion`、不正な値は`problems`になります。その`file`には`projects/<project-id>/epics/<id>/epic.json`というラベルが入ります。ラベルは記録を指すもので、その名前のファイルはありません。フォルダー`epics/<id>/`に残るのは`EPIC.md`と`assets/`だけです。そのため、`shared/`だけのバックアップではすべてのエピックの状態が欠けます。`agboard stop`のあと、`agboard.db`も一緒にコピーしてください。
+
+エピックの記録は`formatVersion`・`id`・`name`・`color`・`draft`・`attachments`・`createdAt`・`updatedAt`を持ちます。
+
+```json
+{
+  "formatVersion": 1,
+  "id": "BUG",
+  "name": "Bug",
+  "color": "#D9534F",
+  "draft": null,
+  "attachments": [],
+  "createdAt": "2026-10-10T00:00:00Z",
+  "updatedAt": "2026-10-10T00:00:00Z"
+}
+```
 
 ### タスクの記録 {#task-records}
 
@@ -349,7 +368,7 @@ createdAt: 2026-11-14T03:00:00Z
 
 ## 実行のデータベース {#runtime-database}
 
-`<data-root>/agboard.db`は、作業を実行するエンジン（`src/system/`）のSQLiteデータベースです。実行についての情報、各プロジェクトの行、各タスクの状態（`board_tasks`）を持ち、本文・エピック・メッセージ・履歴は上のファイルに残ります。データベースはそのマシンだけで使い、共有領域に含まれないので、`shared/`だけのバックアップには入りません。`agboard stop`のあと、`shared/`と一緒に`agboard.db`をコピーしてください。ハッシュで参照する文書は、隣の`agboard.db.objects/`にあります。
+`<data-root>/agboard.db`は、作業を実行するエンジン（`src/system/`）のSQLiteデータベースです。実行についての情報、各プロジェクトの行、各タスクの状態（`board_tasks`）と各エピックの状態（`board_epics`）を持ち、本文・エピックの文書・メッセージ・履歴は上のファイルに残ります。データベースはそのマシンだけで使い、共有領域に含まれないので、`shared/`だけのバックアップには入りません。`agboard stop`のあと、`shared/`と一緒に`agboard.db`をコピーしてください。ハッシュで参照する文書は、隣の`agboard.db.objects/`にあります。
 
 スキーマの定義は`src/foundation/database/schema.sql`の1つだけで、ファイルはアプリケーションIDと`user_version`（`src/foundation/database/mod.rs`の`SCHEMA_VERSION`）を持ちます。ファイルを開く処理はfoundationにあり、すべての層が使います（`src/system/store/`の`RuntimeStore`はそこへ任せます）。新しいファイルや空のファイルを開くと、1つのトランザクションでスキーマ全体を作ってこの2つを書き込み、続けてファイルを`journal_mode=WAL`にします。WALはファイルに残ります。すべての接続は`synchronous=FULL`、`foreign_keys=ON`、5秒のビジータイムアウトで動きます。unixでは、ファイルを本人だけが読める形で作り、`-wal`と`-shm`も同じ権限になります。データベースを開いたプロセスは、終わるまで何もしない接続を1つ持ち続けます。そのため、プロセスが動いている間に最後の接続が閉じることはありません。WALでは最後の接続が閉じるときに、SQLiteがプロセス全体のロックを持ったままログのチェックポイントと共有メモリの片付けを行い、忙しいサーバーでは他の接続を開く処理がすべてそれを待っていたためです。実行状態の読み取りは、ファイルを読み書きできる形で開き`query_only`を設定します。読み取り専用の接続では`-shm`ファイルを作れないためです。マイグレーションはありません。
 
@@ -361,6 +380,7 @@ createdAt: 2026-11-14T03:00:00Z
 | テーブル | 内容 |
 | --- | --- |
 | `board_tasks` | タスクごとに1行。`project_id`・`id`・`doc`（タスクの状態を表す1つのJSONドキュメント、[タスクの記録](#task-records)を参照）。主キーは（`project_id`、`id`）で、STRICTテーブル。 |
+| `board_epics` | エピックごとに1行。`project_id`・`id`（文字列のエピックID）・`doc`（エピックの状態を表す1つのJSONドキュメント、[エピックの記録](#epic-records)を参照）。主キーは（`project_id`、`id`）で、STRICTテーブル。 |
 | `board_revisions` | プロジェクトごとに1行。`project_id`と`revision`で、ボードを書くトランザクションのたびに1増えるカウンター。 |
 | `board_file_writes` | [保存と復旧](../concepts/saving-and-recovery.md#file-intents)のファイル書き込みの意図。トランザクションが置き換えまたは削除しようとする文書ごとに1行で、`project_id`、`path`（`shared/`からの相対パス、区切りは`/`、一意）、`old_digest`（書く前にディスクにあるはずのSHA-256の16進。ファイルがないはずなら`NULL`）、`new_digest`と`new_bytes`（削除ならどちらも`NULL`）、`created_at`を持ちます。行はコミットからファイルを置き換えるまで残ります。 |
 | `work_items`、`sessions`、`attempts` | エンジンが知るカードやエピックごとの行（`lane`、`phase`）、作業項目のプロバイダーのセッション（`native_id`はプロバイダー自身のセッションID）、セッションを実行する試行。 |

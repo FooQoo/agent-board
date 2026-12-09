@@ -52,13 +52,15 @@ export function updateProjectRow(folder: string, changes: Partial<ProjectRow>): 
 
 /**
  * Replace every task state of the project whose folder is `folder` with `tasks`, the documents a task
- * once kept in `tasks/<id>/task.json`, in one transaction that bumps the project's revision.
+ * once kept in `tasks/<id>/task.json`, and drop its epic records, whose folders a seed removes, in one
+ * transaction that bumps the project's revision.
  */
 export function replaceTaskRecords(folder: string, tasks: { id: number; doc: unknown }[]): void {
   const { db, id } = open(folder);
   try {
     db.exec('BEGIN IMMEDIATE');
     db.prepare('DELETE FROM board_tasks WHERE project_id = ?').run(id);
+    db.prepare('DELETE FROM board_epics WHERE project_id = ?').run(id);
     const insert = db.prepare('INSERT INTO board_tasks (project_id, id, doc) VALUES (?, ?, ?)');
     for (const task of tasks) insert.run(id, task.id, `${JSON.stringify(task.doc, null, 2)}\n`);
     bump(db, id);
@@ -89,6 +91,34 @@ export function writeTaskRecord(folder: string, taskId: number, doc: string): vo
     db.prepare(
       'INSERT INTO board_tasks (project_id, id, doc) VALUES (?, ?, ?) ON CONFLICT (project_id, id) DO UPDATE SET doc = excluded.doc',
     ).run(id, taskId, doc);
+    bump(db, id);
+    db.exec('COMMIT');
+  } finally {
+    db.close();
+  }
+}
+
+/** The stored fields of epic `epicId`, as `epics/<id>/epic.json` once held them; `null` when it has none. */
+export function readEpicRecord(folder: string, epicId: string): string | null {
+  const { db, id } = open(folder);
+  try {
+    const row = db.prepare('SELECT doc FROM board_epics WHERE project_id = ? AND id = ?').get(id, epicId) as
+      | { doc: string }
+      | undefined;
+    return row?.doc ?? null;
+  } finally {
+    db.close();
+  }
+}
+
+/** Replace the stored fields of epic `epicId` and bump the project's revision, as a board save does. */
+export function writeEpicRecord(folder: string, epicId: string, doc: string): void {
+  const { db, id } = open(folder);
+  try {
+    db.exec('BEGIN IMMEDIATE');
+    db.prepare(
+      'INSERT INTO board_epics (project_id, id, doc) VALUES (?, ?, ?) ON CONFLICT (project_id, id) DO UPDATE SET doc = excluded.doc',
+    ).run(id, epicId, doc);
     bump(db, id);
     db.exec('COMMIT');
   } finally {

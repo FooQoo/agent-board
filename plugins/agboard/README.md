@@ -61,7 +61,7 @@ The project folder holds plain files that the CLI and the browser read. Agents m
 - A task's `TASK.md`, to record its plan and verification results in the body and to set its completion conditions (`done`) in the frontmatter. Operation history is recorded by the CLI; do not write a chronological log in the body. Never edit the `TASK.md` of a draft task: a person's draft (`"draft": "human"`) waits until the user finalizes it, and a Backlog task is changed only with `edit` until a person sends it to Todo.
 - An epic's `EPIC.md`.
 
-Never edit `epic.json` directly; use the `agboard` CLI for every change to a task, an epic, or a project. Never delete a task folder or an epic folder: ask a person to delete a task or an epic with the CLI. Do not put a machine-specific absolute path into a shared file.
+Use the `agboard` CLI for every change to a task, an epic, or a project. Never delete a task folder or an epic folder: ask a person to delete a task or an epic with the CLI. Do not put a machine-specific absolute path into a shared file.
 
 Keep your own settings. The plugin brings its own Hook, so your settings files keep your other hooks. `agboard setup` changes user-level agent settings only to add the data folder and, for Codex, to allow the `agboard` command. If `agboard` is not on the agent's `PATH`, fix your `PATH`; do not copy a machine-specific absolute path into a shared file.
 

@@ -3,15 +3,9 @@ use super::*;
 const PROJECT: &str = "0123456789abcdef0123456789abcdef";
 
 #[test]
-fn only_a_task_state_path_names_a_record() {
+fn only_a_task_or_epic_state_path_names_a_record() {
     let task = Record::in_project(PROJECT, Path::new("tasks/12/task.json"));
-    assert_eq!(
-        task,
-        Some(Record::Task {
-            project: PROJECT.into(),
-            id: 12
-        })
-    );
+    assert_eq!(task, Record::of(Kind::Task, PROJECT, "12"));
     for file in [
         "tasks/12/TASK.md",
         "tasks/012/task.json",
@@ -19,15 +13,18 @@ fn only_a_task_state_path_names_a_record() {
         "tasks/x/task.json",
         "qa/Q-1/QA.md",
         "../tasks/1/task.json",
+        "epics/bad id/epic.json",
+        "epics/ALPHA/EPIC.md",
     ] {
         assert_eq!(Record::in_project(PROJECT, Path::new(file)), None, "{file}");
     }
     assert_eq!(
         Record::in_shared(Path::new(&format!("projects/{PROJECT}/tasks/3/task.json"))),
-        Some(Record::Task {
-            project: PROJECT.into(),
-            id: 3
-        })
+        Record::of(Kind::Task, PROJECT, "3")
+    );
+    assert_eq!(
+        Record::in_project(PROJECT, Path::new("epics/ALPHA/epic.json")).map(|r| r.label()),
+        Some(format!("projects/{PROJECT}/epics/ALPHA/epic.json"))
     );
     assert_eq!(
         Record::in_shared(Path::new("other/x/tasks/3/task.json")),
@@ -41,10 +38,7 @@ fn a_task_record_is_written_read_and_deleted() {
     let shared = root.path().join("shared");
     let project_dir = shared.join("projects").join(PROJECT);
     std::fs::create_dir_all(project_dir.join("tasks/1")).unwrap();
-    let record = Record::Task {
-        project: PROJECT.into(),
-        id: 1,
-    };
+    let record = Record::of(Kind::Task, PROJECT, "1").unwrap();
     let path = layout::database_file(&shared);
     database::open(&path).unwrap();
     assert_eq!(task_doc(&project_dir, 1).unwrap(), None);
