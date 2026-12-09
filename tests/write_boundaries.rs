@@ -125,11 +125,15 @@ fn operations_write_files_only_where_the_table_allows() {
 }
 
 #[test]
-fn only_the_system_layer_writes_the_database() {
+fn only_the_system_layer_and_the_board_save_write_the_database() {
     let found: Vec<_> = code_below("")
         .into_iter()
         .filter(|(path, code)| {
+            // The database opening lives in the foundation, and the board state is written by the
+            // business layer's file intents.
             !path.starts_with("system/")
+                && !path.starts_with("foundation/database/")
+                && path != "business/store/file_intents.rs"
                 && code.contains("rusqlite")
                 && (code.contains(".execute(") || code.contains(".execute_batch("))
         })

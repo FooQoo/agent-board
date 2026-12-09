@@ -156,7 +156,12 @@ pub(super) fn resume(state: &AppState, project: &ProjectId, key: i64, agent: Opt
         answers: None,
         recovery: None,
     };
-    let reason = match start_run(state, project, &epic, ask) {
+    let started = super::answers::retry_busy(
+        |fail| matches!(fail, StartFail::Cli(crate::error::CliError::DatabaseBusy)),
+        super::answers::BUSY_WAIT,
+        || start_run(state, project, &epic, ask),
+    );
+    let reason = match started {
         Ok(_) => {
             state.runtime.wake_worker();
             return;

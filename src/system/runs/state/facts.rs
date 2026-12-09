@@ -25,13 +25,18 @@ pub fn open_read_only_checked(database: &Path) -> Result<Option<Connection>, Cli
     if !database.is_file() {
         return Ok(None);
     }
+    // Read-write without CREATE, and `query_only`: in WAL mode a read-only connection cannot
+    // create the `-shm` file, so it fails when no other connection holds the database open.
     let connection = Connection::open_with_flags(
         database,
-        OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
+        OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NO_MUTEX,
     )
     .map_err(database_error)?;
     connection
         .busy_timeout(std::time::Duration::from_secs(1))
+        .map_err(database_error)?;
+    connection
+        .pragma_update(None, "query_only", true)
         .map_err(database_error)?;
     let version: i64 = connection
         .pragma_query_value(None, "user_version", |row| row.get(0))
@@ -48,14 +53,7 @@ pub fn open_read_only_checked(database: &Path) -> Result<Option<Connection>, Cli
 
 /// A failed read of the scheduler database: a busy database is `database_busy`.
 pub fn database_error(error: rusqlite::Error) -> CliError {
-    match error.sqlite_error_code() {
-        Some(rusqlite::ErrorCode::DatabaseBusy | rusqlite::ErrorCode::DatabaseLocked) => {
-            CliError::DatabaseBusy
-        }
-        _ => CliError::DatabaseError {
-            reason: error.to_string(),
-        },
-    }
+    crate::foundation::database::sqlite_to_cli(error)
 }
 
 /// The facts of the newest run of each card, for one project or for all. `agents` is the

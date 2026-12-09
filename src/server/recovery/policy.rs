@@ -24,6 +24,12 @@ pub(super) const SWITCH_DELAY_VAR: &str = crate::env_name!("RECOVERY_SWITCH_DELA
 /// `0`, `off`, or `false` here turns the automatic recovery off, whatever the policy file says.
 pub(super) const SWITCH_VAR: &str = crate::env_name!("AUTO_RECOVERY");
 
+/// How long the action of an answer to the board's question may take before the sweep takes it
+/// as lost and runs it itself, in seconds, unless `AGBOARD_RECOVERY_ANSWER_GRACE_SECS` says
+/// otherwise.
+const DEFAULT_ANSWER_GRACE_SECS: i64 = 120;
+pub(super) const ANSWER_GRACE_VAR: &str = crate::env_name!("RECOVERY_ANSWER_GRACE_SECS");
+
 /// How many times a card may be handed to another agent before progress is made.
 pub(super) const MAX_SWITCHES: u32 = 2;
 /// The wait before the first retry, in seconds; each retry waits twice as long as the one
@@ -59,6 +65,50 @@ pub(super) fn max_age() -> i64 {
 /// The wait before a hand-over, in seconds.
 pub(super) fn switch_delay() -> i64 {
     number(SWITCH_DELAY_VAR).unwrap_or(DEFAULT_SWITCH_DELAY_SECS)
+}
+
+/// The wait for the action of an answer, in seconds.
+pub(super) fn answer_grace() -> i64 {
+    number(ANSWER_GRACE_VAR).unwrap_or(DEFAULT_ANSWER_GRACE_SECS)
+}
+
+/// What became of the question the board raised for a stop, as the sweep finds it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Raised {
+    /// It waits for its answer, so no other question is raised.
+    Waiting,
+    /// It was answered and its action runs now, or will run soon: the stop is the person's.
+    Answering,
+    /// It was answered, but its action never ran: the sweep runs it.
+    Lost,
+    /// It no longer stands for this stop: withdrawn, or answered before the run stopped again.
+    Forgotten,
+}
+
+/// Decides what the question the board raised means for the stop at `stopped_at`: `answered_at`
+/// is when it was answered, `acting` whether its action runs now (all times in Unix seconds).
+pub(super) fn raised(
+    status: crate::business::decisions::record::QuestionStatus,
+    answered_at: Option<i64>,
+    stopped_at: Option<i64>,
+    acting: bool,
+    now: i64,
+    grace: i64,
+) -> Raised {
+    use crate::business::decisions::record::QuestionStatus;
+    match (status, answered_at) {
+        (QuestionStatus::Open | QuestionStatus::Held, _) => Raised::Waiting,
+        (QuestionStatus::Answered, Some(answered)) => {
+            if stopped_at.is_some_and(|stopped| stopped > answered) {
+                Raised::Forgotten
+            } else if acting || now - answered < grace {
+                Raised::Answering
+            } else {
+                Raised::Lost
+            }
+        }
+        _ => Raised::Forgotten,
+    }
 }
 
 /// Whether the automatic recovery is on: the policy file's `autoRecovery` (on by default), unless
@@ -255,6 +305,60 @@ mod tests {
                 attempt: 1,
                 limit: 1
             }
+        );
+    }
+
+    #[test]
+    fn an_answered_question_stands_for_its_stop_until_the_run_stops_again() {
+        use crate::business::decisions::record::QuestionStatus;
+        let grace = 120;
+        // The stop at 100 was asked about, and the person answered at 146.
+        let after = |status, stopped, acting, now| {
+            raised(status, Some(146), Some(stopped), acting, now, grace)
+        };
+        assert_eq!(
+            raised(QuestionStatus::Open, None, Some(100), false, 150, grace),
+            Raised::Waiting
+        );
+        assert_eq!(
+            raised(QuestionStatus::Held, None, Some(100), false, 150, grace),
+            Raised::Waiting
+        );
+        // While the answer's action runs, or has just been recorded, the same stop is the
+        // person's and raises no second question.
+        assert_eq!(
+            after(QuestionStatus::Answered, 100, true, 152),
+            Raised::Answering
+        );
+        assert_eq!(
+            after(QuestionStatus::Answered, 100, false, 152),
+            Raised::Answering
+        );
+        assert_eq!(
+            after(QuestionStatus::Answered, 100, true, 10_000),
+            Raised::Answering,
+            "a slow action is not run twice"
+        );
+        // An action that never ran is run by the sweep.
+        assert_eq!(
+            after(QuestionStatus::Answered, 100, false, 146 + grace),
+            Raised::Lost
+        );
+        // A stop after the answer is a new one.
+        assert_eq!(
+            after(QuestionStatus::Answered, 200, false, 210),
+            Raised::Forgotten
+        );
+        assert_eq!(
+            raised(
+                QuestionStatus::Withdrawn,
+                None,
+                Some(100),
+                false,
+                150,
+                grace
+            ),
+            Raised::Forgotten
         );
     }
 
