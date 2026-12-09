@@ -86,6 +86,7 @@ pub(in crate::business) fn read_epics(
             attachments: file.attachments,
             created_at: file.created_at,
             updated_at: file.updated_at,
+            plan_request_id: file.plan_request_id,
         });
     }
     (epics, problems)
