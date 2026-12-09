@@ -5,8 +5,7 @@ use super::{
     files::{file_time, parse_task_metadata, problem_of},
     project::project_dir_checked,
 };
-use std::fs;
-use std::path::Path;
+use std::{fs, path::Path};
 
 use chrono::{DateTime, Utc};
 
