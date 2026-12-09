@@ -77,3 +77,20 @@ fn a_lease_this_process_recorded_under_another_fingerprint_is_taken_over() {
         .unwrap();
     drop(acquire(&path, "k", Duration::from_secs(1)).unwrap());
 }
+
+#[test]
+fn a_row_of_this_process_that_no_lease_holds_is_taken_over() {
+    // A release that failed leaves the row; the process that left it must not stay locked out.
+    let (_dir, path) = database();
+    let (pid, fingerprint) = me();
+    rusqlite::Connection::open(&path)
+        .unwrap()
+        .execute(
+            "INSERT INTO app_write_leases (key, owner, pid, fingerprint, acquired_at)
+             VALUES ('k', 'lost', ?1, ?2, 0)",
+            params![pid, fingerprint],
+        )
+        .unwrap();
+    drop(acquire(&path, "k", Duration::from_secs(1)).unwrap());
+    assert_eq!(rows(&path), 0);
+}
