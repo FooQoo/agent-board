@@ -1,5 +1,5 @@
 -- The one schema of `agboard.db`. A new database is created from it in one step and stamped
--- with `SCHEMA_VERSION` (`system/store/mod.rs`); a database at any other version is refused.
+-- with `SCHEMA_VERSION` (`foundation/database/mod.rs`); a database at any other version is refused.
 -- Change the schema here and raise the version; there are no migrations.
 
 -- Work and execution ---------------------------------------------------------------------------
@@ -347,4 +347,30 @@ CREATE TABLE board_worktree_projects (
     setup_timeout_seconds INTEGER NOT NULL DEFAULT 600 CHECK (setup_timeout_seconds > 0),
     seed_paths TEXT NOT NULL DEFAULT '',
     seed_explicit INTEGER NOT NULL DEFAULT 0
+) STRICT;
+
+-- Board state ------------------------------------------------------------------------------------
+
+-- Per project: a counter every board write transaction bumps, so a reader can tell that the board
+-- changed.
+CREATE TABLE board_revisions (
+    project_id TEXT PRIMARY KEY CHECK (trim(project_id) <> ''),
+    revision INTEGER NOT NULL DEFAULT 0 CHECK (revision >= 0)
+) STRICT;
+
+-- File write intents. A transaction that also changes a document (`TASK.md`, `EPIC.md`) records
+-- the new bytes here; after COMMIT the file is replaced and the row is deleted. Recovery rolls a
+-- pending row forward. `path` is relative to the data area's `shared/` folder, with `/`
+-- separators. `old_digest` is the hex SHA-256 the file must have on disk before the write
+-- (NULL: the file must not exist). `new_digest` and `new_bytes` are both NULL for a delete.
+CREATE TABLE board_file_writes (
+    id INTEGER PRIMARY KEY,
+    project_id TEXT NOT NULL CHECK (trim(project_id) <> ''),
+    path TEXT NOT NULL CHECK (path <> ''),
+    old_digest TEXT,
+    new_digest TEXT,
+    new_bytes BLOB,
+    created_at TEXT NOT NULL,
+    UNIQUE (path),
+    CHECK ((new_digest IS NULL) = (new_bytes IS NULL))
 ) STRICT;
