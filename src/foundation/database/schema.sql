@@ -404,3 +404,12 @@ CREATE TABLE board_epics (
     doc TEXT NOT NULL,
     PRIMARY KEY (project_id, id)
 ) STRICT;
+
+-- One row per message: what `qa/Q-<n>/QA.md` held, the same Markdown text, in `doc`. The
+-- message's images stay in `qa/Q-<n>/attachments/`.
+CREATE TABLE board_messages (
+    project_id TEXT NOT NULL CHECK (length(project_id) = 32),
+    id TEXT NOT NULL CHECK (id GLOB 'Q-[1-9]*'),
+    doc TEXT NOT NULL,
+    PRIMARY KEY (project_id, id)
+) STRICT;

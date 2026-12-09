@@ -1,10 +1,9 @@
 //! Where the messages live and how they are read.
 //!
-//! `qa/Q-<n>/QA.md` holds one message, `qa/Q-<n>/attachments/` its images. A folder whose
-//! name is not `Q-<n>` (a staging folder starting with a dot, a stray file) is ignored. The
-//! lenient read keeps going past a broken file and reports it; the strict read fails on it.
+//! A message is one row of `board_messages` in the database, the Markdown text that
+//! `qa/Q-<n>/QA.md` held, still named by that path; `qa/Q-<n>/attachments/` holds its images.
+//! The lenient read keeps going past a broken message and reports it; the strict read fails on it.
 
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use super::check::check_message;
@@ -14,6 +13,7 @@ use crate::business::store::io;
 use crate::business::store::layout;
 use crate::business::store::model::Problem;
 use crate::business::store::reader::problem_of;
+use crate::business::store::records::{self, Kind};
 use crate::error::CliError;
 
 pub fn qa_dir(project_dir: &Path) -> PathBuf {
@@ -39,40 +39,28 @@ pub fn message_relative(id: &str) -> PathBuf {
 
 /// The message IDs of a project in number order.
 pub fn message_ids(project_dir: &Path) -> Result<Vec<String>, CliError> {
-    let dir = qa_dir(project_dir);
-    if !dir.is_dir() {
-        return Ok(Vec::new());
+    records::ids(project_dir, Kind::Message)
+}
+
+/// Whether message `id` exists.
+pub fn message_exists(project_dir: &Path, id: &str) -> Result<bool, CliError> {
+    if question_number(id).is_none() {
+        return Ok(false);
     }
-    let label = layout::project_label(project_dir, &dir);
-    let mut ids = Vec::new();
-    for entry in fs::read_dir(&dir).map_err(|e| io::read_error(&label, e))? {
-        let entry = entry.map_err(|e| io::read_error(&label, e))?;
-        if let Some(name) = entry.file_name().to_str()
-            && question_number(name).is_some()
-            && entry.path().is_dir()
-        {
-            ids.push(name.to_string());
-        }
-    }
-    ids.sort_by_key(|id| question_number(id));
-    Ok(ids)
+    Ok(records::doc(project_dir, Kind::Message, id)?.is_some())
 }
 
 /// Read one message strictly. A message that does not exist is `message_not_found`.
 pub fn read_message(shared: &Path, project_dir: &Path, id: &str) -> Result<Message, CliError> {
-    let dir = message_dir(project_dir, id);
-    if question_number(id).is_none() || !dir.is_dir() {
-        return Err(CliError::MessageNotFound { id: id.to_string() });
+    let not_found = || CliError::MessageNotFound { id: id.to_string() };
+    if question_number(id).is_none() {
+        return Err(not_found());
     }
-    let path = message_file(&dir);
+    let path = message_file(&message_dir(project_dir, id));
     let label = layout::shared_label(shared, &path);
-    if !path.is_file() {
-        return Err(CliError::FileUnreadable {
-            file: label,
-            reason: "QA.md is missing.".into(),
-        });
-    }
-    let text = io::read_text(&path, &label)?;
+    let bytes = records::doc(project_dir, Kind::Message, id)?.ok_or_else(not_found)?;
+    let text = String::from_utf8(bytes)
+        .map_err(|_| io::read_error(&label, "the message is not valid UTF-8"))?;
     let invalid = |d: crate::business::store::validate::Defect| CliError::FileInvalid {
         file: label.clone(),
         field: d.field,

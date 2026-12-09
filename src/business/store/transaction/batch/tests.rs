@@ -144,8 +144,12 @@ fn a_crash_after_the_commit_is_rolled_forward_and_a_direct_edit_is_kept() {
 #[test]
 fn a_deleted_message_takes_its_empty_folder_and_bad_targets_are_refused() {
     let f = fixture();
+    save_batch_locked(&f.project, vec![change("qa/Q-1/QA.md", None, Some("q"))]).unwrap();
+    assert!(
+        !f.project.join("qa/Q-1/QA.md").exists(),
+        "a message is a record"
+    );
     fs::create_dir_all(f.project.join("qa/Q-1")).unwrap();
-    fs::write(f.project.join("qa/Q-1/QA.md"), "q").unwrap();
     save_batch_locked(&f.project, vec![change("qa/Q-1/QA.md", Some("q"), None)]).unwrap();
     assert!(!f.project.join("qa/Q-1").exists());
 

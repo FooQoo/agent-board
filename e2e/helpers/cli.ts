@@ -361,7 +361,7 @@ function taskFilesFor(item: FixtureTask, question?: string): { task: Record<stri
   return { task: { ...taskJson, contentDigest }, markdown };
 }
 
-/** `qa/Q-<n>/QA.md` with one open question for a fixture card that awaits an answer: frontmatter, then the Markdown body. */
+/** The stored text of a message (once `qa/Q-<n>/QA.md`) with one open question for a fixture card that awaits an answer: frontmatter, then the Markdown body. */
 function questionMarkdownFor(item: FixtureTask): string {
   const choices = item.pendingChoices?.length ? item.pendingChoices : [{ id: 'a', label: 'Plan A' }, { id: 'b', label: 'Plan B' }];
   const lines = ['---', 'from: ai', 'to: human', `tasks: [${item.id}]`, 'choices:'];
@@ -404,15 +404,14 @@ export function seedProject(project: string, file: string, home: string = mainHo
   }
   let nextQuestionId = 1;
   const records: { id: number; doc: unknown }[] = [];
+  const messages: { id: string; doc: string }[] = [];
   for (const item of fixture.tasks) {
     const dir = path.join(folder, 'tasks', String(item.id));
     mkdirSync(dir, { recursive: true });
     let question: string | undefined;
     if (item.awaitingAnswer) {
       question = `Q-${nextQuestionId++}`;
-      const questionDir = path.join(folder, 'qa', question);
-      mkdirSync(questionDir, { recursive: true });
-      replaceFileAtomically(path.join(questionDir, 'QA.md'), questionMarkdownFor(item));
+      messages.push({ id: question, doc: questionMarkdownFor(item) });
     }
     const { task, markdown } = taskFilesFor(item, question);
     // The screen shows the newer of the task's updatedAt and TASK.md's modification time, so TASK.md
@@ -423,8 +422,8 @@ export function seedProject(project: string, file: string, home: string = mainHo
     records.push({ id: item.id, doc: task });
     replaceFileAtomically(path.join(dir, 'TASK.md'), markdown, at);
   }
-  // The task states live in the database, and replace those of the cards removed above.
-  replaceTaskRecords(folder, records);
+  // The task states and the messages live in the database, and replace those of the cards removed above.
+  replaceTaskRecords(folder, records, messages);
   // The release version a release test set belongs to that test, so the board starts without it. The
   // row is written last and bumps the project's revision: a serve reloads the project then, after every
   // file of the fixture is in place, even when a poll finds the rewritten files unchanged.

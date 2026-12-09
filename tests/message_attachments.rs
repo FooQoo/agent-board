@@ -142,7 +142,11 @@ fn message_attachment_is_not_found_for_a_missing_file_or_message() {
 #[test]
 fn message_attachment_refuses_a_symbolic_link() {
     let f = fx();
-    std::os::unix::fs::symlink(f.dir.join("QA.md"), f.dir.join("attachments/link.png")).unwrap();
+    std::os::unix::fs::symlink(
+        f.dir.join("attachments/screen.png"),
+        f.dir.join("attachments/link.png"),
+    )
+    .unwrap();
     let reply = f
         .server
         .get(&format!("{}/Q-1/attachments/link.png", f.base));

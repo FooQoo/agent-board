@@ -53,7 +53,7 @@ impl Fixture {
     }
 
     fn file(&self, id: &str) -> String {
-        fs::read_to_string(self.project_dir().join(format!("qa/{id}/QA.md"))).unwrap()
+        task_record::read_to_string(self.project_dir().join(format!("qa/{id}/QA.md"))).unwrap()
     }
 
     fn task(&self, title: &str) -> i64 {
@@ -187,20 +187,12 @@ fn every_message_is_one_file_and_one_sequence_numbers_them() {
     assert_eq!(ids, ["Q-1", "Q-2"]);
     assert_eq!(f.send("Add a reset link."), "Q-3");
 
-    let qa_dir = f.project_dir().join("qa");
-    let mut names: Vec<_> = fs::read_dir(&qa_dir)
-        .unwrap()
-        .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
-        .collect();
-    names.sort();
-    assert_eq!(names, ["Q-1", "Q-2", "Q-3"]);
+    // Each message is a record in the database; a message without images has no folder.
     for id in ["Q-1", "Q-2", "Q-3"] {
-        let entries: Vec<_> = fs::read_dir(qa_dir.join(id))
-            .unwrap()
-            .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
-            .collect();
-        assert_eq!(entries, ["QA.md"], "{id}");
+        let path = f.project_dir().join("qa").join(id).join("QA.md");
+        assert!(task_record::read(&path).is_ok(), "{id}");
     }
+    assert!(!f.project_dir().join("qa").exists());
 
     let project = project_row::json(&f.project_dir());
     assert_eq!(project["nextQuestionId"], 4);
@@ -695,7 +687,7 @@ fn a_task_waits_for_an_unanswered_question_and_for_nothing_else() {
     let third = f.ask("Ship?", &[("yes", "Yes"), ("no", "No")], &[task]);
     f.answer(&third, Some("yes"), None).unwrap();
     assert!(!waits(&f));
-    fs::write(
+    task_record::write(
         f.project_dir().join("qa").join(&third).join("QA.md"),
         "broken",
     )
@@ -974,3 +966,6 @@ fn a_released_held_question_keeps_which_question_an_image_came_from() {
 
 #[path = "support/project_row.rs"]
 mod project_row;
+
+#[path = "support/task_record.rs"]
+mod task_record;

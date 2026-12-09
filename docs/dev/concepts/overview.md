@@ -138,7 +138,7 @@ When an agent runs `agboard --project demo mv 12 doing --actor ai`:
 
 1. The browser sends `POST /api/projects/{projectId}/messages/answers` with the question ID and the chosen option or text, plus the write token embedded in the page.
 2. The server checks Host, Origin, `Sec-Fetch-Site`, and the token before it reads any file.
-3. Under the write lock it confirms that the question is still open, stores the reply in `qa/Q-<n>/QA.md`, appends history to each task that refers to the question, and commits these files as one change.
+3. Under the write lock it confirms that the question is still open, stores the reply in the question's record, appends history to each task that refers to the question, and commits these records and files as one change.
 4. The version changes, browsers update through SSE, and a waiting `message ask` or `message wait` command wakes on the same SSE stream and reads its questions. It ends with the answers once none of its questions is open. `--no-wait` returns after saving and notifying.
 
 ### An agent edits TASK.md directly

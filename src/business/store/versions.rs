@@ -95,11 +95,13 @@ pub fn project_version(project_dir: &Path) -> String {
             }
         }
     }
-    for folder in child_folders(&crate::business::decisions::record::qa_dir(project_dir)) {
+    // Each message is a record; its images are files in its folder.
+    let messages =
+        super::records::ids(project_dir, super::records::Kind::Message).unwrap_or_default();
+    for id in messages {
+        let folder = crate::business::decisions::record::message_dir(project_dir, &id);
         let path = crate::business::decisions::record::message_file(&folder);
-        if path.is_file() {
-            items.push(content_item(project_dir, &path));
-        }
+        items.push(content_item(project_dir, &path));
         for path in child_files(&crate::business::decisions::record::attachments_dir(
             &folder,
         )) {
@@ -224,13 +226,17 @@ mod tests {
     #[test]
     fn messages_count_but_staging_folders_do_not() {
         let root = tempfile::tempdir().unwrap();
-        let project = root.path().join("p");
+        let shared = root.path().join("shared");
+        let project = shared
+            .join("projects")
+            .join("0123456789abcdef0123456789abcdef");
         fs::create_dir_all(project.join("qa/.new-1")).unwrap();
+        crate::foundation::database::open(&super::layout::database_file(&shared)).unwrap();
         let empty = project_version(&project);
         fs::write(project.join("qa/.new-1/QA.md"), "{}").unwrap();
         assert_eq!(project_version(&project), empty);
-        fs::create_dir_all(project.join("qa/Q-1")).unwrap();
-        fs::write(project.join("qa/Q-1/QA.md"), "{}").unwrap();
+        let kind = crate::business::store::records::Kind::Message;
+        crate::business::store::records::put(&project, kind, "Q-1", Some(b"text")).unwrap();
         assert_ne!(project_version(&project), empty);
     }
 

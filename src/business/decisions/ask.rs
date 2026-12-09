@@ -278,6 +278,10 @@ impl FileStore {
                             &project_dir,
                             &question.id,
                         ));
+                        if let Some(folder) = target.parent() {
+                            std::fs::create_dir_all(folder)
+                                .map_err(|e| io::write_error("attachments", e))?;
+                        }
                         std::fs::rename(&from, &target)
                             .map_err(|e| io::write_error("attachments", e))?;
                     }

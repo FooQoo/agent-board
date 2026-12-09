@@ -421,7 +421,7 @@ fn a_person_sends_a_request_and_one_agent_accepts_it() {
         .path();
     assert!(project.join("qa/Q-1/attachments/login.png").is_file());
     assert!(
-        std::fs::read_to_string(project.join("qa/Q-1/QA.md"))
+        task_record::read_to_string(project.join("qa/Q-1/QA.md"))
             .unwrap()
             .contains("from: human")
     );
@@ -629,7 +629,7 @@ fn a_question_carries_images_stored_under_its_own_folder() {
     );
     assert!(!project.join("qa/Q-2/attachments").exists());
     assert!(
-        std::fs::read_to_string(project.join("qa/Q-1/QA.md"))
+        task_record::read_to_string(project.join("qa/Q-1/QA.md"))
             .unwrap()
             .contains("![mock](attachments/mock.png)")
     );
@@ -724,3 +724,6 @@ fn a_question_refuses_too_many_or_duplicate_images() {
     }
     assert_eq!(msg_json(home.path(), &["ls"])["messages"], json!([]));
 }
+
+#[path = "support/task_record.rs"]
+mod task_record;

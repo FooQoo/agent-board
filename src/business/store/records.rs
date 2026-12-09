@@ -12,52 +12,12 @@ use rusqlite::types::Value;
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 
 use super::layout;
-use super::validate::EpicId;
 use crate::error::CliError;
 use crate::foundation::database::{self, sqlite_to_cli};
 
-/// The kinds of record, each a table keyed by the project and the record's ID.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Kind {
-    /// The state of one task, formerly `tasks/<id>/task.json`.
-    Task,
-    /// The fields of one epic, formerly `epics/<id>/epic.json`.
-    Epic,
-}
-
-impl Kind {
-    fn folder(self) -> &'static str {
-        match self {
-            Kind::Task => "tasks",
-            Kind::Epic => "epics",
-        }
-    }
-
-    fn file(self) -> &'static str {
-        match self {
-            Kind::Task => "task.json",
-            Kind::Epic => "epic.json",
-        }
-    }
-
-    fn table(self) -> &'static str {
-        match self {
-            Kind::Task => "board_tasks",
-            Kind::Epic => "board_epics",
-        }
-    }
-
-    /// The key a folder name stands for, or `None` when the name is not one of this kind.
-    fn key(self, name: &str) -> Option<Value> {
-        match self {
-            Kind::Task => task_number(name).map(Value::Integer),
-            Kind::Epic => name
-                .parse::<EpicId>()
-                .ok()
-                .map(|id| Value::Text(id.to_string())),
-        }
-    }
-}
+mod kind;
+use self::kind::message_number;
+pub(crate) use self::kind::{KINDS, Kind};
 
 /// One record, named by its kind, its project, and its ID.
 #[derive(Debug, Clone, PartialEq)]
@@ -80,7 +40,7 @@ impl Record {
         let [folder, name, file] = parts.as_slice() else {
             return None;
         };
-        [Kind::Task, Kind::Epic]
+        KINDS
             .into_iter()
             .find(|kind| kind.folder() == *folder && kind.file() == *file)
             .and_then(|kind| Record::of(kind, project, name))
@@ -164,11 +124,31 @@ impl Record {
     }
 }
 
-fn task_number(text: &str) -> Option<i64> {
-    if text.starts_with('0') || !text.bytes().all(|b| b.is_ascii_digit()) {
-        return None;
-    }
-    text.parse::<i64>().ok().filter(|n| *n > 0)
+/// The IDs of `kind` stored for the project of `project_dir`, in key order (messages by number).
+pub(crate) fn ids(project_dir: &Path, kind: Kind) -> Result<Vec<String>, CliError> {
+    let Some((shared, project)) = locate(project_dir) else {
+        return Ok(Vec::new());
+    };
+    let connection = connection(shared)?;
+    let mut statement = connection
+        .prepare(&format!(
+            "SELECT id FROM {} WHERE project_id = ?1",
+            kind.table()
+        ))
+        .map_err(sqlite_to_cli)?;
+    let mut ids: Vec<String> = statement
+        .query_map([project], |row| row.get::<_, Value>(0))
+        .and_then(Iterator::collect::<Result<Vec<_>, _>>)
+        .map_err(sqlite_to_cli)?
+        .into_iter()
+        .filter_map(|value| match value {
+            Value::Integer(n) => Some(n.to_string()),
+            Value::Text(text) => Some(text),
+            _ => None,
+        })
+        .collect();
+    ids.sort_by_key(|id| (message_number(id).or_else(|| id.parse().ok()), id.clone()));
+    Ok(ids)
 }
 
 /// A connection to the database of the data area whose shared folder is `shared`.
@@ -217,7 +197,7 @@ pub(crate) fn put(
 
 /// Delete every record of `project`, as its folders are emptied or it is deleted.
 pub(crate) fn delete_all(tx: &Transaction<'_>, project: &str) -> Result<(), CliError> {
-    for kind in [Kind::Task, Kind::Epic] {
+    for kind in KINDS {
         tx.execute(
             &format!("DELETE FROM {} WHERE project_id = ?1", kind.table()),
             [project],

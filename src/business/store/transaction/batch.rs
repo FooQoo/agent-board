@@ -129,6 +129,7 @@ pub fn save_batch_reporting(project: &Path, changes: Vec<FileChange>) -> Result<
         validate_target(project, &change.target).map_err(BatchFailure::before)?;
     }
     let mut connection = records::connection(shared).map_err(BatchFailure::before)?;
+    let mut emptied = Vec::new();
     let intents = database::write_on(&mut connection, |tx| {
         let mut intents: Vec<Intent> = Vec::new();
         let mut changed = false;
@@ -142,6 +143,9 @@ pub fn save_batch_reporting(project: &Path, changes: Vec<FileChange>) -> Result<
                 if change.old != change.new {
                     record.write(tx, change.new.as_deref())?;
                     changed = true;
+                }
+                if change.new.is_none() {
+                    emptied.push(project.join(&change.target));
                 }
                 continue;
             }
@@ -179,17 +183,23 @@ pub fn save_batch_reporting(project: &Path, changes: Vec<FileChange>) -> Result<
     for intent in &intents {
         apply_intent(&connection, shared, intent).map_err(BatchFailure::after)?;
         if intent.new_bytes.is_none() {
-            remove_empty_parent(shared, &intent.path);
+            remove_empty_parent(&shared_path(shared, &intent.path));
         }
+    }
+    // A deleted record's folder goes too when nothing is left in it, as a deleted message's.
+    for path in &emptied {
+        remove_empty_parent(path);
     }
     Ok(())
 }
 
+fn shared_path(shared: &Path, path: &str) -> PathBuf {
+    path.split('/')
+        .fold(shared.to_path_buf(), |acc, part| acc.join(part))
+}
+
 /// A deleted file's folder goes too when nothing is left in it, as a deleted message's folder.
-fn remove_empty_parent(shared: &Path, path: &str) {
-    let file = path
-        .split('/')
-        .fold(shared.to_path_buf(), |acc, part| acc.join(part));
+fn remove_empty_parent(file: &Path) {
     if let Some(parent) = file.parent()
         && fs::read_dir(parent).is_ok_and(|mut entries| entries.next().is_none())
     {

@@ -70,7 +70,7 @@ flowchart LR
 | `store/` | 共有領域のデータ形式と読み書き全般。パス、保存、検証、索引、監視。カードはファイルにあるとおりに読み、実行状態は`system::runs`のカードの見え方の関数が重ねる。`ops/`は、操作が共有するもの（プロジェクトのロック、`save.rs`のタスクの組の保存、`history_event.rs`の履歴の項目、`text.rs`の本文の書き込み）と、まだ自分の層へ移っていない操作を持つ。エージェントの登録と接続（`assignment/`）、稼働状態（`run_state.rs`）、画像（`attachment.rs`）、初回のガイドを見たかどうか（`onboarding/`）。`session_secret.rs`は、セッションが接続の秘密値を見つける場所と、orchestratorのチャットが自分の秘密値を置く場所を持つ。 |
 | `tasks/` | カードの作成・編集・アーカイブ・戻し・削除と、エージェントが加える履歴（`mod.rs`）。レーンの間の移動（`move_card.rs`）。人によるバックログのタスクの未着手への送信。1件かエピック全体（`send.rs`）、選んだ一部（`send_group.rs`）を一回の保存で行い、CLIのバックログのタスクへの`mv <id> todo`も同じコードに行き着く。AIのカードがバックログを出る前や開始の前に必要なもの（`ready.rs`）。シンプルな依頼のAPIによる一括の作成（`request_create.rs`）。 |
 | `epics/` | エピックの作成・編集・削除と、タスクが属するエピック（`membership.rs`）。 |
-| `decisions/` | メッセージ。質問、回答、お知らせ、承認、依頼の送信と受け付け、取り下げ、質問とタスクの紐付け、読み出し。`record/`はメッセージのファイルそのもので、質問と依頼のモデル（`model.rs`）、`QA.md`の読み書き（`codec.rs`）、ファイルが満たす規則（`check.rs`）、メッセージの置き場所と読み方（`store.rs`）、タスクに導く状態（`derive.rs`）、質問の種類（`kind.rs`）、呼び出し側が受け取るビュー（`view.rs`）を持つ。`message.rs`は質問と依頼の共通の形（`Message`、`MessageSource`トレイト、`Question`・`Request`の2つの型）と、Summaryの`messages`の一覧。 |
+| `decisions/` | メッセージ。質問、回答、お知らせ、承認、依頼の送信と受け付け、取り下げ、質問とタスクの紐付け、読み出し。`record/`はメッセージそのもので、質問と依頼のモデル（`model.rs`）、`QA.md`のテキストの読み書き（`codec.rs`）、メッセージが満たす規則（`check.rs`）、記録からのメッセージの読み出し（`store.rs`の`message_ids`・`message_exists`・`read_message`）、タスクに導く状態（`derive.rs`）、質問の種類（`kind.rs`）、呼び出し側が受け取るビュー（`view.rs`）を持つ。`message.rs`は質問と依頼の共通の形（`Message`、`MessageSource`トレイト、`Question`・`Request`の2つの型）と、Summaryの`messages`の一覧。 |
 | `results/` | 成果の登録（`result.rs`・`result_record.rs`）、ボードの外でした作業の既存カードへの返却（`result_return.rs`・`result_return_rules.rs`）と、保護されたカードへの報告1件のユーザーによる承認（`result_return_grant.rs`）、人による完了条件のチェック（`acceptance.rs`）、エージェントがDoneへ移す前に通る完了条件の検査（`acceptance_check.rs`）、完了条件が満たされるまで最終の成果を止める関門（`final_gate.rs`・`final_gate_answer.rs`）。 |
 | `completion/` | AIのカードの自動のDone。最終の成果が登録され、予定した成果がすべて届き、完了条件がすべてチェックされたとき。 |
 | `versions/` | プロジェクトのリリースバージョンと一覧にあるバージョン、タスクまたはエピックの全タスクのリリース予定のバージョン（`mod.rs`・`names.rs`・`plan.rs`）。`releases.rs`は`docs/release/*.md`からバージョンを一覧にし、バージョンの空ファイルを作る。`release_notes.rs`はリリース作業のカードを起票し、`release_doc.rs`と`release_text.rs`はリリースの文書を生成する。`TASK.md`の`plannedVersion`キーの読み書きは`store/frontmatter/planned.rs`。 |
@@ -85,7 +85,7 @@ flowchart LR
 | `model` | 永続形式のserdeの型（`deny_unknown_fields`、camelCase、`formatVersion`）。 |
 | `layout` | 検証済みのIDだけから所有パスを組み立てる。<br>文字列を直接パスにしない。 |
 | `frontmatter`<br>`history`<br>`validate` | 本文とfrontmatterの分割、完了条件と履歴の解析、未知のキーを保ったファイルの検証。 |
-| `records` | レコードのパス（`tasks/<id>/task.json`、`epics/<ID>/epic.json`）を`board_tasks`と`board_epics`の行に対応づける。`Kind::Task`、`Kind::Epic`、`Record`、`records::put`、`records::delete_all`、`task_doc`、`read_any`、`task_bytes`。 |
+| `records` | レコードのパス（`tasks/<id>/task.json`、`epics/<ID>/epic.json`、`qa/Q-<n>/QA.md`）を`board_tasks`・`board_epics`・`board_messages`の行に対応づける。`Kind::Task`、`Kind::Epic`、`Kind::Message`（種類は`kind.rs`）、`Record`、`records::ids`、`records::put`、`records::delete_all`、`task_doc`、`read_any`、`task_bytes`。 |
 | `transaction` | タスクとエピックの記録とファイルをまとめて保存する。1回のSQLite書き込みトランザクションで、期待する元の内容を照合し、タスクとエピックの行を書き、ファイルごとにファイル書き込みの意図（file intent）を記録する。意図はコミット後に反映する（`batch.rs`）。 |
 | `reader` | JSONとMarkdownから、スナップショットと`problems`を組み立てる。 |
 | `projection` | 解析済みのスナップショットから作るプロジェクトのSummaryと、2つの投影の間の変更の組。タスクとエピックごとのversionを持つ。 |

@@ -48,7 +48,7 @@ Agent Boardが保存するすべてのファイルを、項目と例とともに
         docs/<任意のフォルダ>/<名前>.md
         epics/<EPIC-ID>/{EPIC.md, assets/<attachment-id>.<ext>}
         tasks/<task-id>/{TASK.md, assets/<attachment-id>.<ext>}
-        qa/Q-<n>/{QA.md, attachments/<name>}
+        qa/Q-<n>/attachments/<name>
         notify/{<YYYY-MM-DD>.ldjson, messages-set-aside.json}
         .internal/write.lock
         .internal/connections.json
@@ -283,9 +283,9 @@ history:
 
 `run`は、agentの接続が属するAgent Boardの実行を示します。カードの実行は`{"kind": "card", "taskId": <n>}`、エピックの実行は`{"kind": "epic", "epicId": "<ID>"}`、リクエストの計画の実行は`{"kind": "request", "requestId": "Q-<n>"}`です。計画の実行の接続からセッションが出した質問には、そのリクエストが記録されます（下の`request`を参照）。`run`のない接続は、エージェントのセッション接続です。エージェントは実行ごとに有効な接続を1つ持てるので、複数のカードを並行して実行できます。カード（またはエピック）を新しく実行すると、同じカード（またはエピック）の前の接続だけを置き換えます。計画の実行は何も置き換えず、新しいセッション接続は、そのエージェントの前のセッション接続だけを置き換えます。`connections.json`の`formatVersion`は1のままで、`role`のない記録は不正なファイルとして拒否されます。
 
-## メッセージ
+## メッセージの記録 {#message-records}
 
-AIから人への質問と、人からAIへの依頼は、どちらも`qa/Q-<n>/QA.md`という1つのファイルに保存します。YAMLのfrontmatterのあとに、本文としてMarkdownのテキストが続きます。依頼に添えた画像や、`message ask`で質問に付けた画像は`qa/Q-<n>/attachments/`に置き、本文では`![](attachments/<名前>)`で参照します。質問の本文をコピーするタスクの履歴では、質問がわかるように`![](attachments/Q-<n>/<名前>)`と書きます。質問と依頼はプロジェクトの行の`next_question_id`から採る1つの連番を共有するので、`Q-<n>`はどちらの種類でもプロジェクト内で一意です。フォルダ名がそのままIDです。
+AIから人への質問と、人からAIへの依頼は、どちらも1件のメッセージの記録として、`agboard.db`の`board_messages`テーブルの1行に保存します。列は`project_id`・`id`（`Q-<n>`）・`doc`で、`doc`はメッセージのテキスト（YAMLのfrontmatterのあとに、本文としてMarkdownのテキストが続く）、主キーは（`project_id`、`id`）のSTRICTテーブルです。このテキストは以前の`QA.md`の中身にあたり、形式は下に示すとおりです。メッセージは行があるときだけ存在します。行を書くたびに、`board_revisions`のそのプロジェクトのカウンターが1増え、メッセージの変更は、それが触れるタスクの記録と一緒に1回のトランザクションで確定します（[保存と復旧](../concepts/saving-and-recovery.md#メッセージの保存)を参照）。ファイルなのは画像だけです。依頼に添えた画像や、`message ask`で質問に付けた画像は`qa/Q-<n>/attachments/`に置き、本文では`![](attachments/<名前>)`で参照します。質問の本文をコピーするタスクの履歴では、質問がわかるように`![](attachments/Q-<n>/<名前>)`と書きます。質問と依頼はプロジェクトの行の`next_question_id`から採る1つの連番を共有するので、`Q-<n>`はどちらの種類でもプロジェクト内で一意です。プロジェクトのメッセージのIDは、フォルダーではなくデータベースから読みます。画像のないメッセージには`qa/Q-<n>/`フォルダーがありません。
 
 質問の例です。
 
@@ -362,13 +362,13 @@ createdAt: 2026-11-14T03:00:00Z
 
 回答は人が1回だけ書き、受け付けはAIが1回だけ書きます。これは依頼の`acceptedAt`にも、回答の`acceptedAt`にも当てはまります。人がチャットで答え、エージェントが代わりに記録した回答（`via: chat`）は、受け付け済みの状態で書かれます。取り下げたあとは何も書きません。質問を参照しているタスク（`referencedBy`）は、このファイルではなくタスクの`questions`から求めます。
 
-読めない`QA.md`、上の規則に反するもの、`Q-<n>`以外の名前のフォルダにあるものは、どの一覧からも外し、`problems`に`projects/<id>/qa/Q-<n>/QA.md`として載せます。そのファイルへの書き込みは`file_invalid`で失敗します。読めない質問を参照するタスクは、回答待（Awaiting answer）です。
+読めないメッセージの記録や、上の規則に反するものは、どの一覧からも外し、`problems`に`projects/<id>/qa/Q-<n>/QA.md`として載せます。ラベルは記録を指すもので、その名前のファイルはありません。その記録への書き込みは`file_invalid`で失敗します。読めない質問を参照するタスクは、回答待（Awaiting answer）です。そのため、`shared/`だけのバックアップではすべてのメッセージが欠けます。`agboard stop`のあと、`agboard.db`も一緒にコピーしてください。
 
 バックアップは、`agboard stop`でサーバーを止めてから、`shared/`と一緒に`agboard.db`をコピーします。プロジェクトのフォルダだけでは、プロジェクトの行とすべてのタスクの状態が欠けます。復元は、両方を一緒に戻します。エクスポートやインポートのコマンドはありません。[データのガイド](../../guide/operations/data.md)を参照してください。
 
 ## 実行のデータベース {#runtime-database}
 
-`<data-root>/agboard.db`は、作業を実行するエンジン（`src/system/`）のSQLiteデータベースです。実行についての情報、各プロジェクトの行、各タスクの状態（`board_tasks`）と各エピックの状態（`board_epics`）を持ち、本文・エピックの文書・メッセージ・履歴は上のファイルに残ります。データベースはそのマシンだけで使い、共有領域に含まれないので、`shared/`だけのバックアップには入りません。`agboard stop`のあと、`shared/`と一緒に`agboard.db`をコピーしてください。ハッシュで参照する文書は、隣の`agboard.db.objects/`にあります。
+`<data-root>/agboard.db`は、作業を実行するエンジン（`src/system/`）のSQLiteデータベースです。実行についての情報、各プロジェクトの行、各タスクの状態（`board_tasks`）、各エピックの状態（`board_epics`）、各メッセージ（`board_messages`）を持ち、本文・エピックの文書・履歴は上のファイルに残ります。メッセージの画像もファイルのままです。データベースはそのマシンだけで使い、共有領域に含まれないので、`shared/`だけのバックアップには入りません。`agboard stop`のあと、`shared/`と一緒に`agboard.db`をコピーしてください。ハッシュで参照する文書は、隣の`agboard.db.objects/`にあります。
 
 スキーマの定義は`src/foundation/database/schema.sql`の1つだけで、ファイルはアプリケーションIDと`user_version`（`src/foundation/database/mod.rs`の`SCHEMA_VERSION`）を持ちます。ファイルを開く処理はfoundationにあり、すべての層が使います（`src/system/store/`の`RuntimeStore`はそこへ任せます）。新しいファイルや空のファイルを開くと、1つのトランザクションでスキーマ全体を作ってこの2つを書き込み、続けてファイルを`journal_mode=WAL`にします。WALはファイルに残ります。すべての接続は`synchronous=FULL`、`foreign_keys=ON`、5秒のビジータイムアウトで動きます。unixでは、ファイルを本人だけが読める形で作り、`-wal`と`-shm`も同じ権限になります。データベースを開いたプロセスは、終わるまで何もしない接続を1つ持ち続けます。そのため、プロセスが動いている間に最後の接続が閉じることはありません。WALでは最後の接続が閉じるときに、SQLiteがプロセス全体のロックを持ったままログのチェックポイントと共有メモリの片付けを行い、忙しいサーバーでは他の接続を開く処理がすべてそれを待っていたためです。実行状態の読み取りは、ファイルを読み書きできる形で開き`query_only`を設定します。読み取り専用の接続では`-shm`ファイルを作れないためです。マイグレーションはありません。
 
@@ -380,6 +380,7 @@ createdAt: 2026-11-14T03:00:00Z
 | テーブル | 内容 |
 | --- | --- |
 | `board_tasks` | タスクごとに1行。`project_id`・`id`・`doc`（タスクの状態を表す1つのJSONドキュメント、[タスクの記録](#task-records)を参照）。主キーは（`project_id`、`id`）で、STRICTテーブル。 |
+| `board_messages` | メッセージごとに1行。`project_id`・`id`（`Q-<n>`）・`doc`（YAMLのfrontmatterを含むメッセージのテキスト、[メッセージの記録](#message-records)を参照）。主キーは（`project_id`、`id`）で、STRICTテーブル。 |
 | `board_epics` | エピックごとに1行。`project_id`・`id`（文字列のエピックID）・`doc`（エピックの状態を表す1つのJSONドキュメント、[エピックの記録](#epic-records)を参照）。主キーは（`project_id`、`id`）で、STRICTテーブル。 |
 | `board_revisions` | プロジェクトごとに1行。`project_id`と`revision`で、ボードを書くトランザクションのたびに1増えるカウンター。 |
 | `board_file_writes` | [保存と復旧](../concepts/saving-and-recovery.md#file-intents)のファイル書き込みの意図。トランザクションが置き換えまたは削除しようとする文書ごとに1行で、`project_id`、`path`（`shared/`からの相対パス、区切りは`/`、一意）、`old_digest`（書く前にディスクにあるはずのSHA-256の16進。ファイルがないはずなら`NULL`）、`new_digest`と`new_bytes`（削除ならどちらも`NULL`）、`created_at`を持ちます。行はコミットからファイルを置き換えるまで残ります。 |
@@ -515,7 +516,7 @@ ngrokのリモート接続は、秘密ではない設定を`<データ領域>/.i
 
 ## 一覧から外したメッセージ
 
-質問や依頼は、スワイプやごみ箱のボタンで、メッセージの画面の一覧から外せます。外したIDは、`shared/projects/<projectId>/notify/messages-set-aside.json`に、サマリーと並べて`{"ids": ["Q-3", "Q-7"]}`の形で保存します。外すときは、このファイルにIDを足すだけで、`qa/`のメッセージのファイルは変えません。そのため、履歴やカードの参照はそのままで、エージェントがまだ取り込んでいない回答も、これまでどおりエージェントに届きます。回答を待つ質問と、まだ受け付けられていない依頼は、このファイルには足しません。ルートが、未受理の依頼を取り下げ、進行中の計画を停止してから、IDを足します（[Web API](./web-api.md)の`POST …/messages/{messageId}/set-aside`を参照）。外した依頼は、状態にかかわらず未完了の一覧からも外すので、停止した計画の結果が表示される間も一覧に戻りません。外したメッセージは、一覧にもそのページにも入りません。ファイルはプロジェクトの書き込みロックの下で、アトミックに置き換えます。読めないファイルは空として扱います。サマリーと同じく、ファイルが変わると、プロジェクトの`messages`リソースと`summary`ファセットの`changed`が送られます。コードは`src/business/store/notify/set_aside.rs`です。
+質問や依頼は、スワイプやごみ箱のボタンで、メッセージの画面の一覧から外せます。外したIDは、`shared/projects/<projectId>/notify/messages-set-aside.json`に、サマリーと並べて`{"ids": ["Q-3", "Q-7"]}`の形で保存します。外すときは、このファイルにIDを足すだけで、メッセージの記録は変えません。そのため、履歴やカードの参照はそのままで、エージェントがまだ取り込んでいない回答も、これまでどおりエージェントに届きます。回答を待つ質問と、まだ受け付けられていない依頼は、このファイルには足しません。ルートが、未受理の依頼を取り下げ、進行中の計画を停止してから、IDを足します（[Web API](./web-api.md)の`POST …/messages/{messageId}/set-aside`を参照）。外した依頼は、状態にかかわらず未完了の一覧からも外すので、停止した計画の結果が表示される間も一覧に戻りません。外したメッセージは、一覧にもそのページにも入りません。ファイルはプロジェクトの書き込みロックの下で、アトミックに置き換えます。読めないファイルは空として扱います。サマリーと同じく、ファイルが変わると、プロジェクトの`messages`リソースと`summary`ファセットの`changed`が送られます。コードは`src/business/store/notify/set_aside.rs`です。
 
 ## 通知設定
 
@@ -577,7 +578,7 @@ CLI・Web API・Hookは、camelCaseの同じタスクの表現を使います。
 - プロジェクト一覧は`projects`（id・name・createdAt）と`catalogVersion`を返し、タスクは含みません。
 - `ls --all-projects --json`は、`catalogVersion`と、プロジェクトごとのスナップショットを名前順に返します。cursorはそれぞれのプロジェクトのものです。
 
-`problems`は形式の不備を報告します。`[{ "file": "projects/<id>/tasks/12/TASK.md", "field": "acceptance[1].text", "reason": "The text must not be empty." }]`の形で、`field`はタスクのファイルなら`frontmatter`・`acceptance[<index>].<key>`・`questions`・`history`・`history[<index>].<key>`のいずれか、`QA.md`ならその項目、`file`は`shared/`からの相対パス、`reason`は英語です。不備が読み書きにどう影響するかは[保存と復旧](../concepts/saving-and-recovery.md#ファイルに不備があるとき)にあります。
+`problems`は形式の不備を報告します。`[{ "file": "projects/<id>/tasks/12/TASK.md", "field": "acceptance[1].text", "reason": "The text must not be empty." }]`の形で、`field`はタスクのファイルなら`frontmatter`・`acceptance[<index>].<key>`・`questions`・`history`・`history[<index>].<key>`のいずれか、メッセージの記録ならその項目、`file`は`shared/`からの相対パス、`reason`は英語です。不備が読み書きにどう影響するかは[保存と復旧](../concepts/saving-and-recovery.md#ファイルに不備があるとき)にあります。
 
 ## 初回の案内
 

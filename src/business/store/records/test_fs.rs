@@ -1,4 +1,5 @@
-//! A task's state and an epic's fields, formerly `tasks/<id>/task.json` and `epics/<id>/epic.json`, read and written straight in the data
+//! A task's state, an epic's fields, and a message, formerly `tasks/<id>/task.json`,
+//! `epics/<id>/epic.json`, and `qa/Q-<n>/QA.md`, read and written straight in the data
 //! area's database for tests that inspect or damage what a save stored. The functions take the
 //! path the file had and mirror `std::fs`, so a test reads as it did with the file. Any other
 //! path is passed on to `std::fs`.
@@ -9,7 +10,7 @@ use std::path::{Path, PathBuf};
 
 fn is_record(path: &Path) -> bool {
     path.file_name()
-        .is_some_and(|n| n == "task.json" || n == "epic.json")
+        .is_some_and(|n| n == "task.json" || n == "epic.json" || n == "QA.md")
 }
 
 /// The data area (the folder holding `agboard.db` and `shared/`), the table, the project ID, and
@@ -17,16 +18,18 @@ fn is_record(path: &Path) -> bool {
 fn locate(path: &Path) -> (PathBuf, &'static str, String, rusqlite::types::Value) {
     let dir = path.parent().unwrap();
     let name = dir.file_name().unwrap().to_str().unwrap();
-    let (table, key) = if path.file_name().unwrap() == "task.json" {
-        (
-            "board_tasks",
-            rusqlite::types::Value::Integer(name.parse().unwrap()),
-        )
+    let file = path.file_name().unwrap();
+    let table = if file == "task.json" {
+        "board_tasks"
+    } else if file == "epic.json" {
+        "board_epics"
     } else {
-        (
-            "board_epics",
-            rusqlite::types::Value::Text(name.to_string()),
-        )
+        "board_messages"
+    };
+    let key = if file == "task.json" {
+        rusqlite::types::Value::Integer(name.parse().unwrap())
+    } else {
+        rusqlite::types::Value::Text(name.to_string())
     };
     let project_dir = dir.parent().unwrap().parent().unwrap();
     let project = project_dir

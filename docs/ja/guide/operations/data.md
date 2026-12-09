@@ -47,21 +47,21 @@ Agent Boardのデータは、すべて手元のマシンの一つのフォルダ
         EPIC.md
         assets/
       qa/Q-<n>/
-        QA.md
+        attachments/
         attachments/
       .internal/
         connections.json   Agent Boardが開いた接続(アプリが書き込む)
 ```
 
-ファイルはプレーンなMarkdownとJSONです。各ファイルに必要な内容は[Markdownファイルの形式](../reference/file-format)に説明があります。タスクの状態はファイルではなく`agboard.db`の1行です（下記）。`workspace.json`は`formatVersion: 2`、ほかのJSONファイルは`formatVersion: 1`（ページに書かれている場合は2）を宣言する必要があり、ほかのバージョンのファイルは未対応で、アプリは問題として報告し、ファイルを変更しません。移行、旧形式へのフォールバック、旧データの削除・初期化は行いません。
+ファイルはプレーンなMarkdownとJSONです。各ファイルに必要な内容は[Markdownファイルの形式](../reference/file-format)に説明があります。タスクとエピックの状態、メッセージはファイルではなく、`agboard.db`の行です（下記）。`workspace.json`は`formatVersion: 2`、ほかのJSONファイルは`formatVersion: 1`（ページに書かれている場合は2）を宣言する必要があり、ほかのバージョンのファイルは未対応で、アプリは問題として報告し、ファイルを変更しません。移行、旧形式へのフォールバック、旧データの削除・初期化は行いません。
 
 `.internal/`フォルダには、アプリ自身の設定が入ります。`preferences.json`には、**設定**で選んだ言語とカラーテーマを保存します。この設定は、このPCのすべてのブラウザとリモートアクセスに適用されます。ファイルはアプリが書き込むので、手で編集しないでください。`shared/`の外にあるため、プロジェクトのファイルには含まれません。
 
 各プロジェクトの`agents.json`には、そのプロジェクトのエージェントが入ります。エージェントは、ID（`A-1`、`A-2`など）、名前、任意の`tool`（`codex`、`claude-code`、登録したproviderの`external:<id>`）、`roles`（`planning`と`execution`。それぞれtrueかfalse）、同時に動かせる実行の数`maxSessions`（既定は3）を持ちます。変更は手で行わず、**設定** → **エージェント**で行います。[エージェントを登録する](../delegate/agents#choose-the-tool)を参照してください。`agents.json`と`connections.json`はプロジェクトのファイルで、`shared/`のバックアップに含まれます。`connections.json`には、Agent Boardが実行と承認済みのチャットのために開いた接続が並びます。秘密値は入らず、ダイジェストだけです。アプリが書き込むので、手で編集しないでください。
 
-`agboard.db`、`worktrees/`、`agboard-logs/`は、このマシンだけのものです。`agboard.db`には、各プロジェクトの名前、次のタスクと質問の番号、リリースバージョン、各タスクの状態（レーン、担当、実行状態、並び順、下書きとアーカイブの印、エピック、成果）と、各エピックの状態（名前、色、下書きの印、添付）が入るので、`shared/`だけのバックアップでは足りません。`agboard stop`のあと、`shared/`と一緒に`agboard.db`もコピーしてください。`.objects/`フォルダとあわせて、Agent Boardが実行ごとに知っていること（待ち行列、試行、止まった理由）も入ります。`worktrees/`は、実行どうしがファイルを共有しないようにAgent Boardが作るgit worktreeを置き、`agboard-logs/`にはエージェントのプロセスの生の出力が入ります。どれも編集しないでください。`providers.json`は[`agboard provider`](../reference/cli#provider)で登録した外部のACP providerの一覧で、`agent-policy.json`は、作ると実行にできることを変えます。[自動の復帰](../delegate/agents#automatic-recovery)を止める設定もここにあります。
+`agboard.db`、`worktrees/`、`agboard-logs/`は、このマシンだけのものです。`agboard.db`には、各プロジェクトの名前、次のタスクと質問の番号、リリースバージョン、各タスクの状態（レーン、担当、実行状態、並び順、下書きとアーカイブの印、エピック、成果）と、各エピックの状態（名前、色、下書きの印、添付）、すべてのメッセージ（質問、回答、依頼）が入るので、`shared/`だけのバックアップでは足りません。`agboard stop`のあと、`shared/`と一緒に`agboard.db`もコピーしてください。`.objects/`フォルダとあわせて、Agent Boardが実行ごとに知っていること（待ち行列、試行、止まった理由）も入ります。`worktrees/`は、実行どうしがファイルを共有しないようにAgent Boardが作るgit worktreeを置き、`agboard-logs/`にはエージェントのプロセスの生の出力が入ります。どれも編集しないでください。`providers.json`は[`agboard provider`](../reference/cli#provider)で登録した外部のACP providerの一覧で、`agent-policy.json`は、作ると実行にできることを変えます。[自動の復帰](../delegate/agents#automatic-recovery)を止める設定もここにあります。
 
-各プロジェクトの`qa/`には、メッセージを置きます。エージェントが出した質問とその回答、あなたがエージェントに送った依頼です。メッセージは`qa/Q-12/`のように1件1フォルダで、本文と状態は`QA.md`、画像は`attachments/`に入ります。質問と依頼は同じ連番を使うので、`Q-12`のようなIDは質問か依頼のどちらかです。タスクは`TASK.md`の`questions`の一覧から質問を参照します。中身は`agboard message ls`や`agboard message show`で読み、`QA.md`は手で編集しないでください。[判断依頼](../delegate/decisions)を参照してください。
+メッセージは、エージェントが出した質問とその回答、あなたがエージェントに送った依頼です。各メッセージは`agboard.db`に保存し、ファイルなのは画像だけで、プロジェクトの`qa/Q-12/`のようなフォルダーの`attachments/`に入ります。画像のないメッセージにはフォルダーがありません。質問と依頼は同じ連番を使うので、`Q-12`のようなIDは質問か依頼のどちらかです。タスクは`TASK.md`の`questions`の一覧から質問を参照します。中身は`agboard message ls`や`agboard message show`で読み、手で編集するファイルはありません。[判断依頼](../delegate/decisions)を参照してください。
 
 `"draft": "ai"`を持つエピックやタスクの記録は不正です。Agent Boardはそれを報告し、一覧から除きます。タスクの記録は`projects/<project-id>/tasks/<task-id>/task.json`、エピックの記録は`projects/<project-id>/epics/<EPIC-ID>/epic.json`というラベルで報告されます。このラベルはデータベースの記録を指すもので、ファイルではありません。
 

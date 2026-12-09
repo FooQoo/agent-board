@@ -3,7 +3,7 @@ use super::*;
 const PROJECT: &str = "0123456789abcdef0123456789abcdef";
 
 #[test]
-fn only_a_task_or_epic_state_path_names_a_record() {
+fn only_a_task_epic_or_message_path_names_a_record() {
     let task = Record::in_project(PROJECT, Path::new("tasks/12/task.json"));
     assert_eq!(task, Record::of(Kind::Task, PROJECT, "12"));
     for file in [
@@ -11,7 +11,8 @@ fn only_a_task_or_epic_state_path_names_a_record() {
         "tasks/012/task.json",
         "tasks/0/task.json",
         "tasks/x/task.json",
-        "qa/Q-1/QA.md",
+        "qa/Q-01/QA.md",
+        "qa/Q-1/attachments",
         "../tasks/1/task.json",
         "epics/bad id/epic.json",
         "epics/ALPHA/EPIC.md",
@@ -25,6 +26,10 @@ fn only_a_task_or_epic_state_path_names_a_record() {
     assert_eq!(
         Record::in_project(PROJECT, Path::new("epics/ALPHA/epic.json")).map(|r| r.label()),
         Some(format!("projects/{PROJECT}/epics/ALPHA/epic.json"))
+    );
+    assert_eq!(
+        Record::in_project(PROJECT, Path::new("qa/Q-7/QA.md")).map(|r| r.label()),
+        Some(format!("projects/{PROJECT}/qa/Q-7/QA.md"))
     );
     assert_eq!(
         Record::in_shared(Path::new("other/x/tasks/3/task.json")),
