@@ -69,6 +69,7 @@ impl DocsSink {
 /// Holds the watch. Dropping it stops the events.
 pub struct Watch {
     _watcher: Box<dyn Watcher + Send>,
+    _database: db::DbWatch,
 }
 
 /// Queues reloads from inside the server (after a save, or `POST /api/notify`).
@@ -157,8 +158,18 @@ impl Watch {
             // The first read is the baseline, not a change.
             guard.take_changes();
         }
+        // The database lives in the data area, next to `shared/`.
+        let database = root
+            .parent()
+            .map(|data| data.join(crate::brand::DB_FILE))
+            .unwrap_or_default();
+        let database = db::spawn(database, tx.clone());
         tokio::spawn(reload_loop(rx, root, index, changed.into(), docs));
-        Ok((Watch { _watcher: watcher }, Reloader { tx }))
+        let watch = Watch {
+            _watcher: watcher,
+            _database: database,
+        };
+        Ok((watch, Reloader { tx }))
     }
 }
 
@@ -255,6 +266,7 @@ async fn wait_until(at: Option<Instant>) {
 
 mod apply;
 mod classify;
+pub mod db;
 mod mode;
 mod prints;
 
