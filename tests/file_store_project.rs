@@ -1,5 +1,6 @@
 //! Project creation and the project-level reads of the shared file store.
-//! Covers the files an empty data area gets and the refusal of unknown fields, unsupported versions, and mismatched IDs.
+//! Covers the files and the row an empty data area gets, and the refusal of an unsupported
+//! workspace and of a defective project row.
 
 use std::fs;
 use std::path::Path;
@@ -24,23 +25,33 @@ fn read_json(path: &Path) -> serde_json::Value {
     serde_json::from_str(&fs::read_to_string(path).unwrap()).unwrap()
 }
 
+/// Run one statement on the data area's database.
+fn execute(root: &Path, sql: &str, id: &ProjectId) {
+    let db = rusqlite::Connection::open(root.join(board_core::brand::DB_FILE)).unwrap();
+    db.execute(sql, [id.as_str()]).unwrap();
+}
+
 #[test]
-fn an_empty_data_area_gets_workspace_project_and_readme() {
+fn an_empty_data_area_gets_workspace_project_row_and_readme() {
     let (root, store) = store();
     let project = store.create_project("Alpha", now()).unwrap();
 
     let shared = root.path().join("shared");
     assert_eq!(
         read_json(&shared.join("workspace.json")),
-        serde_json::json!({"format": "agboard-files", "formatVersion": 1})
+        serde_json::json!({"format": "agboard-files", "formatVersion": 2})
     );
     let dir = shared.join("projects").join(project.id.as_str());
-    let project_json = read_json(&dir.join("project.json"));
-    assert_eq!(project_json["formatVersion"], 1);
-    assert_eq!(project_json["id"], project.id.as_str());
-    assert_eq!(project_json["name"], "Alpha");
-    assert_eq!(project_json["createdAt"], "2026-10-04T00:00:00Z");
-    assert_eq!(project_json["nextTaskId"], 1);
+    assert!(!dir.join("project.json").exists());
+    let db = rusqlite::Connection::open(root.path().join(board_core::brand::DB_FILE)).unwrap();
+    let row: (String, String, i64, i64) = db
+        .query_row(
+            "SELECT name, created_at, next_task_id, next_question_id FROM board_projects WHERE id = ?1",
+            [project.id.as_str()],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+        )
+        .unwrap();
+    assert_eq!(row, ("Alpha".into(), "2026-10-04T00:00:00Z".into(), 1, 1));
     let readme = fs::read_to_string(dir.join("README.md")).unwrap();
     // The guidance for people and agents who touch the files directly (U9-6).
     for rule in [
@@ -64,7 +75,12 @@ fn an_empty_data_area_gets_workspace_project_and_readme() {
         .unwrap()
         .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
         .collect();
-    assert_eq!(entries, vec!["shared"], "only the shared folder");
+    assert!(
+        entries
+            .iter()
+            .all(|name| name == "shared" || name.starts_with(board_core::brand::DB_FILE)),
+        "only the shared folder and the database: {entries:?}"
+    );
 }
 
 #[test]
@@ -115,7 +131,8 @@ fn a_workspace_with_another_format_version_is_refused_and_not_converted() {
     let shared = root.path().join("shared");
     fs::create_dir_all(&shared).unwrap();
     let path = shared.join("workspace.json");
-    let text = "{\n  \"format\": \"agboard-files\",\n  \"formatVersion\": 2\n}\n";
+    // Version 1 kept each project's state in `project.json`.
+    let text = "{\n  \"format\": \"agboard-files\",\n  \"formatVersion\": 1\n}\n";
     fs::write(&path, text).unwrap();
 
     let err = store.projects().unwrap_err();
@@ -130,7 +147,7 @@ fn a_workspace_with_the_former_format_name_is_refused_and_left_untouched() {
     fs::create_dir_all(&shared).unwrap();
     let path = shared.join("workspace.json");
     let former = concat!("agp", "j-files");
-    let text = format!("{{\n  \"format\": \"{former}\",\n  \"formatVersion\": 1\n}}\n");
+    let text = format!("{{\n  \"format\": \"{former}\",\n  \"formatVersion\": 2\n}}\n");
     fs::write(&path, &text).unwrap();
 
     match store.projects().unwrap_err() {
@@ -144,66 +161,37 @@ fn a_workspace_with_the_former_format_name_is_refused_and_left_untouched() {
 }
 
 #[test]
-fn a_project_file_with_unknown_fields_is_refused_as_a_whole() {
+fn a_project_row_with_a_defective_name_is_refused() {
     let (root, store) = store();
     let project = store.create_project("Alpha", now()).unwrap();
-    let path = root
-        .path()
-        .join("shared/projects")
-        .join(project.id.as_str())
-        .join("project.json");
-    let mut json = read_json(&path);
-    json["extra"] = serde_json::json!(true);
-    fs::write(&path, serde_json::to_string_pretty(&json).unwrap()).unwrap();
-
+    execute(
+        root.path(),
+        "UPDATE board_projects SET name = ' Alpha ' WHERE id = ?1",
+        &project.id,
+    );
     match store.snapshot(&project.id).unwrap_err() {
         CliError::FileInvalid { file, field, .. } => {
-            assert_eq!(field, "extra");
-            assert_eq!(
-                file,
-                format!("projects/{}/project.json", project.id.as_str())
-            );
+            assert_eq!(field, "name");
+            assert_eq!(file, format!("board_projects/{}", project.id.as_str()));
         }
         other => panic!("unexpected error: {other:?}"),
     }
 }
 
 #[test]
-fn a_project_file_of_another_format_version_is_refused_and_unchanged() {
+fn a_project_folder_without_a_row_is_refused() {
     let (root, store) = store();
     let project = store.create_project("Alpha", now()).unwrap();
-    let path = root
-        .path()
-        .join("shared/projects")
-        .join(project.id.as_str())
-        .join("project.json");
-    let mut json = read_json(&path);
-    json["formatVersion"] = serde_json::json!(2);
-    let text = serde_json::to_string_pretty(&json).unwrap();
-    fs::write(&path, &text).unwrap();
-
-    let err = store.snapshot(&project.id).unwrap_err();
-    assert!(matches!(err, CliError::FormatUnsupported { .. }), "{err:?}");
-    assert_eq!(fs::read_to_string(&path).unwrap(), text);
-}
-
-#[test]
-fn a_project_whose_id_does_not_match_its_folder_is_refused() {
-    let (root, store) = store();
-    let project = store.create_project("Alpha", now()).unwrap();
-    let path = root
-        .path()
-        .join("shared/projects")
-        .join(project.id.as_str())
-        .join("project.json");
-    let mut json = read_json(&path);
-    json["id"] = serde_json::json!("ffffffffffffffffffffffffffffffff");
-    fs::write(&path, serde_json::to_string_pretty(&json).unwrap()).unwrap();
-
-    match store.snapshot(&project.id).unwrap_err() {
-        CliError::FileInvalid { field, .. } => assert_eq!(field, "id"),
-        other => panic!("unexpected error: {other:?}"),
-    }
+    execute(
+        root.path(),
+        "DELETE FROM board_projects WHERE id = ?1",
+        &project.id,
+    );
+    assert!(matches!(
+        store.snapshot(&project.id).unwrap_err(),
+        CliError::FileInvalid { .. }
+    ));
+    assert!(store.projects().unwrap().is_empty());
 }
 
 #[test]

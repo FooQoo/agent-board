@@ -1,16 +1,13 @@
-//! Project rename and delete on the shared files (U1-9). Both run under the
-//! catalog lock, so name uniqueness is checked against the latest names, and
-//! a delete leaves every other project untouched.
+//! Project rename and delete (U1-9). The database keeps names unique, so a rename is checked
+//! against the latest names, and a delete leaves every other project untouched.
 
 use std::fs;
 use std::path::PathBuf;
-use std::sync::{Arc, Barrier, mpsc};
-use std::time::Duration;
+use std::sync::{Arc, Barrier};
 
 use board_core::business::store::FileStore;
 use board_core::domain::{Actor, Assignee, NewTask, ProjectId};
 use board_core::error::CliError;
-use board_core::foundation::lock::WriteLock;
 use chrono::{TimeZone, Utc};
 
 fn now() -> chrono::DateTime<Utc> {
@@ -37,6 +34,23 @@ fn fixture() -> Fixture {
 impl Fixture {
     fn project_dir(&self, id: &ProjectId) -> PathBuf {
         self.shared.join("projects").join(id.as_str())
+    }
+
+    /// The project's row: its name and next task number.
+    fn row(&self, id: &ProjectId) -> (String, i64) {
+        let path = self
+            .shared
+            .parent()
+            .unwrap()
+            .join(board_core::brand::DB_FILE);
+        rusqlite::Connection::open(path)
+            .unwrap()
+            .query_row(
+                "SELECT name, next_task_id FROM board_projects WHERE id = ?1",
+                [id.as_str()],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap()
     }
 
     fn with_task(&self, name: &str) -> ProjectId {
@@ -78,11 +92,7 @@ fn renaming_keeps_the_id_and_the_tasks_and_saves_the_trimmed_name() {
         .map(|p| p.name)
         .collect();
     assert_eq!(names, vec!["Gamma"]);
-    let project_json: serde_json::Value =
-        serde_json::from_str(&fs::read_to_string(dir.join("project.json")).unwrap()).unwrap();
-    assert_eq!(project_json["id"], id.as_str());
-    assert_eq!(project_json["name"], "Gamma");
-    assert_eq!(project_json["nextTaskId"], 2);
+    assert_eq!(fx.row(&id), ("Gamma".to_string(), 2));
     assert_eq!(
         fs::read(dir.join("tasks/1/task.json")).unwrap(),
         task_before
@@ -94,14 +104,11 @@ fn renaming_to_a_taken_name_is_refused_and_changes_nothing() {
     let fx = fixture();
     fx.store.create_project("Alpha", now()).unwrap();
     let beta = fx.store.create_project("Beta", now()).unwrap().id;
-    let before = fs::read(fx.project_dir(&beta).join("project.json")).unwrap();
+    let before = fx.row(&beta);
 
     let err = fx.store.rename_project(&beta, "Alpha").unwrap_err();
     assert!(matches!(err, CliError::ProjectNameExists { .. }), "{err:?}");
-    assert_eq!(
-        fs::read(fx.project_dir(&beta).join("project.json")).unwrap(),
-        before
-    );
+    assert_eq!(fx.row(&beta), before);
 
     // Uniqueness is exact and case-sensitive, so a different case is allowed.
     assert!(fx.store.rename_project(&beta, "alpha").unwrap().changed);
@@ -111,13 +118,10 @@ fn renaming_to_a_taken_name_is_refused_and_changes_nothing() {
 fn renaming_to_the_current_name_changes_nothing() {
     let fx = fixture();
     let id = fx.store.create_project("Alpha", now()).unwrap().id;
-    let before = fs::read(fx.project_dir(&id).join("project.json")).unwrap();
+    let before = fx.row(&id);
     let same = fx.store.rename_project(&id, " Alpha ").unwrap();
     assert!(!same.changed);
-    assert_eq!(
-        fs::read(fx.project_dir(&id).join("project.json")).unwrap(),
-        before
-    );
+    assert_eq!(fx.row(&id), before);
 }
 
 #[test]
@@ -173,7 +177,7 @@ fn deleting_removes_only_that_project_and_its_tasks() {
     let doomed = fx.with_task("Doomed");
     let kept = fx.with_task("Kept");
     let kept_dir = fx.project_dir(&kept);
-    let kept_project = fs::read(kept_dir.join("project.json")).unwrap();
+    let kept_project = fx.row(&kept);
     let kept_task = fs::read(kept_dir.join("tasks/1/task.json")).unwrap();
 
     fx.store.delete_project(&doomed).unwrap();
@@ -182,10 +186,7 @@ fn deleting_removes_only_that_project_and_its_tasks() {
     let projects = fx.store.projects().unwrap();
     assert_eq!(projects.len(), 1);
     assert_eq!(projects[0].id, kept);
-    assert_eq!(
-        fs::read(kept_dir.join("project.json")).unwrap(),
-        kept_project
-    );
+    assert_eq!(fx.row(&kept), kept_project);
     assert_eq!(
         fs::read(kept_dir.join("tasks/1/task.json")).unwrap(),
         kept_task
@@ -221,27 +222,4 @@ fn a_deleted_name_can_be_used_again_by_a_new_project() {
     let new = fx.store.create_project("Alpha", now()).unwrap().id;
     assert_ne!(old, new);
     assert_eq!(fx.store.projects().unwrap().len(), 1);
-}
-
-#[test]
-fn renames_and_deletes_wait_for_the_catalog_lock() {
-    let fx = fixture();
-    let id = fx.store.create_project("Alpha", now()).unwrap().id;
-    let catalog = fx.shared.join(".internal").join("catalog.lock");
-    let held = WriteLock::acquire(&catalog).unwrap();
-
-    let (tx, rx) = mpsc::channel();
-    let shared = fx.shared.clone();
-    let worker = std::thread::spawn(move || {
-        let store = FileStore::open(&shared);
-        let renamed = store.rename_project(&id, "Renamed");
-        tx.send(renamed.is_ok()).unwrap();
-    });
-    assert!(
-        rx.recv_timeout(Duration::from_millis(300)).is_err(),
-        "a rename must wait while the catalog lock is held"
-    );
-    drop(held);
-    assert!(rx.recv_timeout(Duration::from_secs(5)).unwrap());
-    worker.join().unwrap();
 }

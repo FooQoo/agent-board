@@ -225,7 +225,7 @@ withWork('a backup is a copy of the project folder; copying it back brings a dra
   // The backup copies the card and epic files of the project (MODEL.md, backups).
   const folder = workspace(mainProject).folder;
   const backup = path.join(work, 'folder-backup');
-  for (const part of ['tasks', 'epics', 'project.json']) {
+  for (const part of ['tasks', 'epics']) {
     if (existsSync(path.join(folder, part))) cpSync(path.join(folder, part), path.join(backup, part), { recursive: true });
   }
   expect(readFileSync(path.join(backup, 'tasks', '13', 'task.json'), 'utf8')).toContain('"draft": "human"');
@@ -233,7 +233,7 @@ withWork('a backup is a copy of the project folder; copying it back brings a dra
   // Back to the seeded board, then the backup: the draft returns exactly as it left.
   resetBoard(mainProject);
   expect(show(13).draft).toBeNull();
-  for (const part of ['tasks', 'epics', 'project.json']) {
+  for (const part of ['tasks', 'epics']) {
     rmSync(path.join(folder, part), { recursive: true, force: true });
     if (existsSync(path.join(backup, part))) cpSync(path.join(backup, part), path.join(folder, part), { recursive: true });
   }

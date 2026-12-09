@@ -374,3 +374,15 @@ CREATE TABLE board_file_writes (
     UNIQUE (path),
     CHECK ((new_digest IS NULL) = (new_bytes IS NULL))
 ) STRICT;
+
+-- One row per project. The project's files live in `shared/projects/<id>/`; a folder without a
+-- row, or a row without a folder, is not a project. `created_at` is UTC, second precision.
+CREATE TABLE board_projects (
+    id TEXT PRIMARY KEY CHECK (length(id) = 32),
+    name TEXT NOT NULL UNIQUE CHECK (trim(name) <> ''),
+    created_at TEXT NOT NULL,
+    next_task_id INTEGER NOT NULL CHECK (next_task_id >= 1),
+    next_question_id INTEGER NOT NULL DEFAULT 1 CHECK (next_question_id >= 1),
+    default_epics_seeded INTEGER NOT NULL DEFAULT 0 CHECK (default_epics_seeded IN (0, 1)),
+    release_version TEXT
+) STRICT;

@@ -43,7 +43,6 @@ Agent Boardが保存するすべてのファイルを、項目と例とともに
     workspace.json
     projects/
       <project-id>/
-        project.json
         agents.json
         README.md
         docs/<任意のフォルダ>/<名前>.md
@@ -80,7 +79,7 @@ Agent Boardが保存するすべてのファイルを、項目と例とともに
 ```
 
 - JSONはUTF-8・camelCase・2スペースのインデントで、末尾に改行を一つ付けます。未知の項目は拒否します。
-- `workspace.json`は`{"format":"agboard-files","formatVersion":1}`です。`project.json`は`formatVersion: 1`です。`task.json`は`formatVersion: 3`です（[エージェントと接続](#agents-and-connections)を参照）。バックログを使う`epic.json`は`formatVersion: 2`、ほかのエピックのファイルは`formatVersion: 1`のままで、どちらも読めます。それ以外のバージョンは`format_unsupported`を報告し、変更せずに残します。以前のバージョンの`agboard`はバージョン2のファイルを読めません。古いAI下書きは一度だけ自動で変換します（[保存と復旧](../concepts/saving-and-recovery.md#形式のバージョンとdraftの値)を参照）。
+- `workspace.json`は`{"format":"agboard-files","formatVersion":2}`です。バージョン2は、プロジェクトの行をデータベースに持つデータ領域を表します。バージョン1の`workspace.json`は`format_unsupported`になり、変換しません。`task.json`は`formatVersion: 3`です（[エージェントと接続](#agents-and-connections)を参照）。バックログを使う`epic.json`は`formatVersion: 2`、ほかのエピックのファイルは`formatVersion: 1`のままで、どちらも読めます。それ以外のバージョンは`format_unsupported`を報告し、変更せずに残します。以前のバージョンの`agboard`はバージョン2のファイルを読めません。古いAI下書きは一度だけ自動で変換します（[保存と復旧](../concepts/saving-and-recovery.md#形式のバージョンとdraftの値)を参照）。
 - `.`で始まる名前は正本ではありません。`README.md`はフォルダと編集の規則の案内で、製品が作成時に書きます。
 - 画像は所有者の`assets/`に置きます。本文からは`assets/<attachment-id>.<ext>`（または旧形式の`attachment:<id>`）で画像を参照します。画像はPNG・JPEG・WebP・GIFで、1件10 MiBまで、所有者ごとに20件・合計50 MiBまでです。
 - `<データフォルダ>/hook-sessions/<セッションキー>.json`は`{version, reminders, nextTaskSent}`で、エージェントのHookが1つのセッションに渡した内容（最後のカンバンの`version`、見せたリマインダーのキー、Stopフックが着手を促したタスク）です。長く使われないファイルは掃除されます。そのマシンだけで使うファイルです。
@@ -102,7 +101,7 @@ Agent Boardが保存するすべてのファイルを、項目と例とともに
 
 `docs/`には、プロジェクトのMarkdown文書を置きます。ドキュメントのダイアログがこれを読みます（[プロジェクトのドキュメント](#プロジェクトのドキュメント)を参照）。
 
-`project.json`は`formatVersion`・`id`・`name`・`createdAt`・`nextTaskId`・`nextQuestionId`・`defaultEpicsSeeded`を持ち、`releaseVersion`を持つことがあります（[リリース予定のバージョン](#planned-versions)を参照）。`nextQuestionId`は次の質問の番号で、この項目がないファイルは`1`として読みます。`defaultEpicsSeeded`は、プロジェクトに既定のエピック`BUG`と`ENHANCEMENT`を用意済みのとき`true`になります。一度だけ書くので、削除された既定のエピックが作り直されることはありません。この項目がないファイルは`false`として読みます。`epic.json`は`formatVersion`・`id`・`name`・`color`・`isDraft`・`attachments`・`createdAt`・`updatedAt`を持ち、`planRequestId`を持つことがあります（[作成元の依頼](#plan-request-id)を参照）。
+プロジェクトのIDと番号はファイルではなく、`agboard.db`の`board_projects`テーブルの行に持ちます。列は`id`・`name`（一意なので、2つのプロジェクトが同じ名前になることはありません）・`created_at`・`next_task_id`・`next_question_id`・`default_epics_seeded`・`release_version`です（[リリース予定のバージョン](#planned-versions)を参照）。`next_question_id`は次の質問の番号です。`default_epics_seeded`は、プロジェクトに既定のエピック`BUG`と`ENHANCEMENT`を用意済みのとき`1`になります。一度だけ書くので、削除された既定のエピックが作り直されることはありません。行を変えるたびに、同じトランザクションでプロジェクトのrevisionを進めます（[更新通知](../concepts/notifications.md)を参照）。プロジェクトは、フォルダと行の組です。行のないフォルダは読み込みに失敗し、フォルダのない行は一覧に出ません。`epic.json`は`formatVersion`・`id`・`name`・`color`・`isDraft`・`attachments`・`createdAt`・`updatedAt`を持ち、`planRequestId`を持つことがあります（[作成元の依頼](#plan-request-id)を参照）。
 
 `EPIC.md`には、エピックの詳細をMarkdownで保存します。frontmatterを含み、frontmatterには作業順の`waves`を置けます。`waves`はYAMLのリストで、各項目が1つのウェーブです。項目はタスクID（`566`）、またはカンマでつないだタスクID（`569,570,571`）です。同じウェーブのタスクは並行して進められ、ウェーブは、その前のウェーブのタスクがすべてDoneになってから始まります。APIと`epic show --json`は、全文を`document`、frontmatterを除いた本文を`body`、解析した作業順を`waves`（タスクIDのリストのリスト）として返します。
 
@@ -205,8 +204,8 @@ history: []
 - **生成した文書。** `release doc`と`POST …/release-doc`は、あるバージョンの生成ブロックを`docs/release/<version>.md`の`<!-- agboard:generated:start -->`と`<!-- agboard:generated:end -->`の行の間に書き、ファイルのほかの部分は1バイトも変えません。マーカーのないファイルは末尾にブロックを追加し、マーカーが壊れているファイルは拒否します（`release_doc_refused`）。新しいプロジェクトには空の`docs/release/`フォルダがあり、既存のプロジェクトではバージョンを最初に追加または生成したときにできます。[リリースドキュメントを生成する](../../guide/reference/cli.md#generate-a-release-document)を参照してください。
 - **追加。** `version add`、`POST …/versions`、まだ載っていないバージョンをリリースバージョンに設定する操作は、テンプレートをコピーして`docs/release/<バージョン>.md`を作ります。`docs/release/`がなければそれも作ります。ファイルは隠しの一時ファイルに全体を書いてから所定の場所にリンクするので、完成した形で現れるか、まったく現れないかのどちらかで、既存のファイルは上書きしません。すでにファイルがあるバージョンは一覧にあるものとして扱い、`changed: false`を返します。ファイルの内容はAgent Boardのデータではないので、同じファイルにリリースドキュメントを書けます。バージョンを追加してもリリースバージョンは変わりません。
 - **リリース作業のカード。** 同じ操作が、担当がAIで、タイトルが`Release <バージョン>`（カンバンの言語が日本語なら`<バージョン> をリリースする`）のBacklogのカードを1枚作ります。予定のバージョン（`plannedVersion`）はそのバージョン自身で、対象のリリースに予定されたカードになります（作成の履歴に加えて、予定のバージョンを変えた履歴は付きません）。`TASK.md`のfrontmatterには、完了条件が2つと最終成果の予定が1つ、カンバンの言語で入ります。完了条件は`AC-1`（テンプレートをもとに`docs/release/<バージョン>.md`のリリースノートが書かれている）と`AC-2`（リリースが公開され、利用者に届いたことが確かめられている）、最終成果の予定は`RP-1`（公開したリリースの報告と、そのリリースへのリンク）です。本文には同じチェックリストを重ねて書かず、人がTodoに送ってから着手すること、Doneでリリースバージョンが進むことを書きます。カードの`task.json`には`releaseNotesVersion: "<バージョン>"`が入ります。カードを作る前に、そのキーを持つカードをアーカイブ済みも含めて探すので、同じバージョンをもう一度追加しても、失敗後に再試行しても、2枚目は作りません。先にファイル、次にカードを、どちらもプロジェクトの書き込みロックの下で作ります。カードを作れなかったときもバージョンは一覧に残り、もう一度追加するとカードが作られます。リリースバージョンの設定は、ファイルも新しく作ったときだけカードを作ります。`task.json`が読めないカードは飛ばすので、バージョンの追加を妨げません。
-- **カードがDoneになるとリリース版が進みます。** `releaseNotesVersion`を持つカードが、CLI・Web API・完了条件を満たしたときの自動Doneのいずれかで Done になり、そのバージョンがプロジェクトのリリースバージョンのとき、リリースバージョンは登録済みの版のうち、いちばん近い新しい版へ進みます。バージョンの並び順に従います。この更新は移動と同じ書き込みロックの下で行い、`project.json`をカードより先に保存します。カードの履歴には`リリース版を <旧> から <新> に進めました。`（英語では`Release version moved from <old> to <new>.`）と残ります。より新しい版が登録されていないときはリリースバージョンを変えず、履歴に`リリース版は <バージョン> のままです。これより新しい版は登録されていません。`（英語では`Release version stays at <version>: no newer version is listed.`）と残します。リリースバージョンが別の版のとき、Done以外のレーンへ動かすとき、すでにDoneのカードのときは、何も変えず、何も記録しません。リリースバージョンを動かせるのは、カードの最初の完了だけです。その完了で`task.json`に`releaseCompletedAt`を書き（何も進まないときも書きます）、カードを戻してもう一度Doneにしても、そのときどの版が登録されていても何も変わりません。
-- **リリースバージョン。** `project.json`は`releaseVersion`（バージョンの名前、`null`、または省略）を持つことがあります。`project.json`に`versions`の一覧はありません。CLIやAPIで設定するときは、一覧にあるバージョンでなければなりません。あとでそのファイルが消えると、保存した名前は残したまま、リリースバージョンはないものとして読みます。`version ls`、Web API、Summaryは`releaseVersion: null`を返し、`--release-version`は`no_release_version`で失敗し、`release`の選択は拒否されます。何も消さないので、ファイルをもう一度置けばリリースバージョンが戻ります。
+- **カードがDoneになるとリリース版が進みます。** `releaseNotesVersion`を持つカードが、CLI・Web API・完了条件を満たしたときの自動Doneのいずれかで Done になり、そのバージョンがプロジェクトのリリースバージョンのとき、リリースバージョンは登録済みの版のうち、いちばん近い新しい版へ進みます。バージョンの並び順に従います。この更新は移動と同じ書き込みロックの下で行い、プロジェクトの行をカードより先に保存します。カードの履歴には`リリース版を <旧> から <新> に進めました。`（英語では`Release version moved from <old> to <new>.`）と残ります。より新しい版が登録されていないときはリリースバージョンを変えず、履歴に`リリース版は <バージョン> のままです。これより新しい版は登録されていません。`（英語では`Release version stays at <version>: no newer version is listed.`）と残します。リリースバージョンが別の版のとき、Done以外のレーンへ動かすとき、すでにDoneのカードのときは、何も変えず、何も記録しません。リリースバージョンを動かせるのは、カードの最初の完了だけです。その完了で`task.json`に`releaseCompletedAt`を書き（何も進まないときも書きます）、カードを戻してもう一度Doneにしても、そのときどの版が登録されていても何も変わりません。
+- **リリースバージョン。** プロジェクトの行は`release_version`（バージョンの名前、または`NULL`）を持ちます。データベースにバージョンの一覧はありません。CLIやAPIで設定するときは、一覧にあるバージョンでなければなりません。あとでそのファイルが消えると、保存した名前は残したまま、リリースバージョンはないものとして読みます。`version ls`、Web API、Summaryは`releaseVersion: null`を返し、`--release-version`は`no_release_version`で失敗し、`release`の選択は拒否されます。何も消さないので、ファイルをもう一度置けばリリースバージョンが戻ります。
 - **バージョンの名前**は1〜64文字で、空白文字と制御文字、ファイル名に使えない文字（`/ \ : * ? " < > |`）、先頭のドットを含められません。ファイル名でもあるためです。名前はそのまま保存し、完全一致で比べます。`v1.8.0`と`1.8.0`は別のバージョンで、semverなどの形式は要求しません。
 - **タスクの予定。** `TASK.md`のフロントマターは、最上位に`plannedVersion: v1.8.0`を持てます。キーがない場合、`null`、空白だけの値は予定なしです。`task.json`に予定は置きません。人はキーを手で追加・変更・削除でき、カンバンとCLIはほかの`TASK.md`の変更と同じようにその編集を反映します。手で書いた名前が一覧になくても読み込み、書かれたとおりに表示します。名前を一覧と照合するのは、CLIとAPIの書き込みだけです。文字列でない値（数や配列）は、読めない`acceptance`と同じように、そのファイルの問題（項目は`plannedVersion`）として扱い、タスクは予定なしとして読みます。数に見える名前は引用符で囲みます（`"1.8"`）。
 - **バージョンは自動で割り当てません。** プロジェクトのリリースバージョンがタスクに及ぶこともありません。プロジェクトのリリースバージョンをタスクに割り当てると、保存した時点のそのバージョンの名前を保存します。あとでリリースバージョンを変えても、タスクは動きません。
@@ -265,7 +264,7 @@ history:
 
 ## メッセージ
 
-AIから人への質問と、人からAIへの依頼は、どちらも`qa/Q-<n>/QA.md`という1つのファイルに保存します。YAMLのfrontmatterのあとに、本文としてMarkdownのテキストが続きます。依頼に添えた画像や、`message ask`で質問に付けた画像は`qa/Q-<n>/attachments/`に置き、本文では`![](attachments/<名前>)`で参照します。質問の本文をコピーするタスクの履歴では、質問がわかるように`![](attachments/Q-<n>/<名前>)`と書きます。質問と依頼は`project.json`の`nextQuestionId`から採る1つの連番を共有するので、`Q-<n>`はどちらの種類でもプロジェクト内で一意です。フォルダ名がそのままIDです。
+AIから人への質問と、人からAIへの依頼は、どちらも`qa/Q-<n>/QA.md`という1つのファイルに保存します。YAMLのfrontmatterのあとに、本文としてMarkdownのテキストが続きます。依頼に添えた画像や、`message ask`で質問に付けた画像は`qa/Q-<n>/attachments/`に置き、本文では`![](attachments/<名前>)`で参照します。質問の本文をコピーするタスクの履歴では、質問がわかるように`![](attachments/Q-<n>/<名前>)`と書きます。質問と依頼はプロジェクトの行の`next_question_id`から採る1つの連番を共有するので、`Q-<n>`はどちらの種類でもプロジェクト内で一意です。フォルダ名がそのままIDです。
 
 質問の例です。
 

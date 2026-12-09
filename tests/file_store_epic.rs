@@ -676,10 +676,10 @@ fn an_existing_project_is_offered_the_defaults_once_on_start() {
     // A project from before the defaults: no default epics and no seeded flag.
     fs::remove_dir_all(f.epic_dir("BUG")).unwrap();
     fs::remove_dir_all(f.epic_dir("ENHANCEMENT")).unwrap();
-    let path = f.project_dir().join("project.json");
-    let mut file: serde_json::Value = serde_json::from_slice(&bytes_of(path.clone())).unwrap();
-    file.as_object_mut().unwrap().remove("defaultEpicsSeeded");
-    fs::write(&path, serde_json::to_vec(&file).unwrap()).unwrap();
+    project_row::execute(
+        &f.project_dir(),
+        "UPDATE board_projects SET default_epics_seeded = 0 WHERE id = ?1",
+    );
 
     f.store.seed_unseeded_projects(at(6));
     assert_eq!(epic_ids(&f), ["BUG", "ENHANCEMENT"]);
@@ -688,3 +688,6 @@ fn an_existing_project_is_offered_the_defaults_once_on_start() {
     f.store.seed_unseeded_projects(at(7));
     assert_eq!(epic_ids(&f), ["ENHANCEMENT"]);
 }
+
+#[path = "support/project_row.rs"]
+mod project_row;

@@ -83,9 +83,9 @@ impl Fixture {
     }
 
     fn next_task_id(&self) -> i64 {
-        let text = fs::read_to_string(self.project_dir().join("project.json")).unwrap();
-        let json: serde_json::Value = serde_json::from_str(&text).unwrap();
-        json["nextTaskId"].as_i64().unwrap()
+        project_row::json(&self.project_dir())["nextTaskId"]
+            .as_i64()
+            .unwrap()
     }
 
     fn create(&self, title: &str) -> TaskView {
@@ -717,3 +717,6 @@ fn reordering_puts_a_task_before_another_and_renumbers_the_lane() {
     assert_eq!(order(&fx), vec![ids[0], ids[1], ids[2]]);
     assert_eq!(moved.value.history.len(), 1);
 }
+
+#[path = "support/project_row.rs"]
+mod project_row;

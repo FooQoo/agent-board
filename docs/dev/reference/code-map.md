@@ -91,7 +91,7 @@ Inside `business/store`, the pieces you will touch most often are:
 | `detail_version` | The versions of the two Detail sections of a task and of an epic's document: hashes of the parsed content. The Detail stream itself is built in `server/detail.rs`. |
 | `io` | Replace-by-rename saves. The locks are in `foundation/lock.rs`. |
 | `file_intents` | File write intents in `agboard.db`: record one inside a transaction, apply it after the commit, roll pending ones forward, and read a pending file's bytes. Not used by the saves yet. |
-| `project`, `bindings` | The project catalog and folder bindings. |
+| `project`, `project_rows`, `bindings` | Project create, rename, and delete; each project's row in `board_projects`; and folder bindings. |
 | `index`, `watch` | The in-memory index inside `serve`, and OS event watching. |
 
 ### Inside `system` {#inside-system}

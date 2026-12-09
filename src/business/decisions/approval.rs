@@ -143,8 +143,8 @@ impl FileStore {
         let number = project_file.next_question_id;
         project_file.next_question_id = number
             .checked_add(1)
-            .ok_or_else(|| io::write_error("project.json", "The question number overflowed."))?;
-        save_project(shared, &project_dir, &project_file)?;
+            .ok_or_else(|| io::write_error("board_projects", "The question number overflowed."))?;
+        save_project(shared, &project_file)?;
         question.id = format!("Q-{number}");
         changes.push(message_change(
             &project_dir,

@@ -66,7 +66,7 @@ cargo run -- --project dev add "Try it" --assignee ai --actor ai
 cargo run -- serve --port <port>
 ```
 
-The data area holds `shared/` (the projects as plain files), `serve.json` while a server runs, `lifecycle.lock`, and `autostart.lock`. Nothing is stored in a database. `task.json` holds a task's current state (`formatVersion: 1`), and `TASK.md` holds its body, acceptance conditions, and `at`/`reason` history; a file with any other `formatVersion` is reported as unsupported and never migrated. The [data model](../reference/files.md#files-on-disk) describes every file.
+The data area holds `agboard.db` (each project's row and the records of runs), `shared/` (the projects' files), `serve.json` while a server runs, `lifecycle.lock`, and `autostart.lock`. `task.json` holds a task's current state (`formatVersion: 3`), and `TASK.md` holds its body, acceptance conditions, and `at`/`reason` history; a file with any other `formatVersion` is reported as unsupported and never migrated. The [data model](../reference/files.md#files-on-disk) describes every file.
 
 ## Demo build
 

@@ -168,8 +168,8 @@ impl FileStore {
         let first = project_file.next_question_id;
         project_file.next_question_id = first
             .checked_add(questions.len() as i64)
-            .ok_or_else(|| io::write_error("project.json", "The question number overflowed."))?;
-        save_project(shared, &project_dir, &project_file)?;
+            .ok_or_else(|| io::write_error("board_projects", "The question number overflowed."))?;
+        save_project(shared, &project_file)?;
         for (offset, question) in questions.iter_mut().enumerate() {
             question.id = format!("Q-{}", first + offset as i64);
         }

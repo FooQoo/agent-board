@@ -1,6 +1,7 @@
-import { existsSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { mainHome, mainOrigin, mainProject, projectId, workspace } from './cli';
+import { updateProjectRow } from './project-row';
 
 /** The write token the server puts in the page it serves. */
 async function pageToken(origin: string): Promise<string> {
@@ -62,12 +63,5 @@ export function clearVersions(): void {
 	if (existsSync(releases))
 		for (const name of readdirSync(releases))
 			if (name.endsWith('.md') && name !== 'TEMPLATE.md') rmSync(path.join(releases, name), { force: true });
-	const file = path.join(folder, 'project.json');
-	const project = JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>;
-	delete project.versions;
-	delete project.releaseVersion;
-	writeFileSync(file, `${JSON.stringify(project, null, 2)}\n`);
-	// A serve that polls compares modification times in whole seconds: make this write a later one.
-	const later = new Date(Date.now() + 1000);
-	utimesSync(file, later, later);
+	updateProjectRow(folder, { releaseVersion: null });
 }

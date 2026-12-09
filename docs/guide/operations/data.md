@@ -20,7 +20,7 @@ Set `AGBOARD_HOME` to use another data folder. An empty value counts as unset. T
 ```text
 .agent-board/
   bindings.json          folder registrations (machine-specific)
-  agboard.db             records of runs: the queue, attempts, and their states
+  agboard.db             each project's name and counters, and records of runs
   agboard.db.objects/    larger documents stored with those records
   agboard-logs/          raw output of the agent processes the board started
   worktrees/             git worktrees the board makes for runs
@@ -37,7 +37,6 @@ Set `AGBOARD_HOME` to use another data folder. An empty value counts as unset. T
     workspace.json
     projects/<project-id>/
       README.md
-      project.json
       agents.json        the project's agents: tool, roles, session limit
       docs/
         README.md
@@ -56,13 +55,13 @@ Set `AGBOARD_HOME` to use another data folder. An empty value counts as unset. T
         connections.json   the connections the board opened (written by the app)
 ```
 
-The files are plain Markdown and JSON. What each file must contain is described in [Markdown file format](../reference/file-format). A `task.json` must declare `formatVersion: 3` and every other JSON file `formatVersion: 1` (or 2 where a page says so); a file with any other version is unsupported: the application reports it and leaves the file unchanged. It never migrates, falls back to, deletes, or resets old data.
+The files are plain Markdown and JSON. What each file must contain is described in [Markdown file format](../reference/file-format). A `task.json` and `workspace.json` must declare their version (`formatVersion: 3` and `2`), and every other JSON file `formatVersion: 1` (or 2 where a page says so); a file with any other version is unsupported: the application reports it and leaves the file unchanged. It never migrates, falls back to, deletes, or resets old data.
 
 The `.internal/` folder holds the app's own settings. `preferences.json` keeps the language and color theme you chose in **Settings**, and it applies to every browser on this PC and to remote access. The app writes this file, so do not edit it by hand. It is outside `shared/`, so it is not part of a project's files.
 
 `agents.json` in each project holds its agents. Each agent has an ID (`A-1`, `A-2`, and so on), a name, an optional `tool` (`codex`, `claude-code`, or `external:<id>` for a registered provider), `roles` (`planning` and `execution`, each true or false), and `maxSessions`, the number of runs the agent may have at once (default 3). You change them in **Settings** → **Agents**, not by hand; see [Register agents](../delegate/agents#choose-the-tool). `agents.json` and `connections.json` are part of the project's files and go with a backup of `shared/`. `connections.json` lists the connections the board opens for its runs and for approved chats, never a secret, only its digest; the app writes it, so do not edit it.
 
-`agboard.db`, `worktrees/`, and `agboard-logs/` are machine-local and belong to the board's runs: `agboard.db` and its `.objects/` folder hold what the board knows about each run (the queue, the attempts, and why a run stopped), `worktrees/` holds the git worktrees it creates so that runs do not share files, and `agboard-logs/` holds the raw output of the agent processes. Do not edit them. `providers.json` lists the external ACP providers you registered with [`agboard provider`](../reference/cli#provider), and `agent-policy.json`, when you create it, changes what a run may do, including turning off [automatic recovery](../delegate/agents#automatic-recovery).
+`agboard.db`, `worktrees/`, and `agboard-logs/` are machine-local. `agboard.db` holds each project's name, its next task and question numbers, and its release version, so a backup needs it together with `shared/`. With its `.objects/` folder it also holds what the board knows about each run (the queue, the attempts, and why a run stopped); `worktrees/` holds the git worktrees it creates so that runs do not share files, and `agboard-logs/` holds the raw output of the agent processes. Do not edit them. `providers.json` lists the external ACP providers you registered with [`agboard provider`](../reference/cli#provider), and `agent-policy.json`, when you create it, changes what a run may do, including turning off [automatic recovery](../delegate/agents#automatic-recovery).
 
 Each project's `qa/` folder holds the messages: the questions agents asked, with the answers given, and the requests you sent to agents. Each message is one folder such as `qa/Q-12/`, with its text and status in `QA.md` and any images in `attachments/`. Questions and requests share one numbering, so an ID such as `Q-12` is either a question or a request. A task refers to questions from the `questions` list in its `TASK.md`. Read them with `agboard message ls` and `agboard message show`; do not edit `QA.md` by hand. See [Decisions](../delegate/decisions).
 
@@ -138,7 +137,9 @@ Setup is a step that you run; do not ask an agent to run it during normal work. 
 
 ## Back up and restore
 
-Stop the server with `agboard stop`, and stop agents and editors writing to the files, before backing up or restoring. Copy the whole `shared/` folder to preserve all projects and the workspace format. That keeps your plans, history, results, and agents. The records of runs are not in `shared/`; copy `agboard.db` and `agboard.db.objects/` as well to keep what the board knows about runs. For one project, copy its entire folder, using the `folder` value from `workspace --json`. Restore the copy to the same location before restarting the server and agents.
+Stop the server with `agboard stop`, and stop agents and editors writing to the files, before backing up or restoring. Copy `agboard.db`, `agboard.db.objects/`, and the whole `shared/` folder together. `shared/` keeps your plans, history, results, and agents; `agboard.db` keeps each project's name and numbering and what the board knows about runs, and a project folder is not read without its row in the database. Copy them while the server is stopped, so the database has no `agboard.db-wal` file in use. Restore all of them to the same location before restarting the server and agents.
+
+Keep the data folder on a local disk. Sharing it through a sync tool such as Dropbox or iCloud Drive, or keeping it on a network drive, is not supported: the database can be damaged when two machines write it. To use the board from another device, use [remote access](../watch/remote-access).
 
 Copying `shared/` does not include `.internal/`, so a project backup does not carry the language and color theme. To keep them too, copy `preferences.json` as well.
 

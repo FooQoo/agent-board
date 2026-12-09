@@ -4,7 +4,7 @@
 //! defect of the file they need, and writes depend on them. The snapshot read
 //! keeps going: a broken task is left out and reported in `problems`, and a
 //! TASK.md with a format defect is returned as it is, with the defect reported.
-//! `project.json` is the one file whose defect fails the whole snapshot.
+//! The project's row is the one record whose defect fails the whole snapshot.
 
 mod epics;
 mod files;

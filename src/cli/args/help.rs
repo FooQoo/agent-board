@@ -62,8 +62,8 @@ Rules for agents:
   - Moving a task to todo or done resets it to idle.
   - You cannot delete tasks or projects, or replace a board. Ask a human to do it.
   - Get the shared folder from workspace --json; do not assume its location.
-  - Do not edit TASK.md of a draft task, and do not edit task.json, epic.json,
-    or project.json directly.
+  - Do not edit TASK.md of a draft task, and do not edit task.json or
+    epic.json directly.
   - Do not delete task or epic folders; ask a human to do it.
   - Progress and hooks resolve the nearest registered project folder; --project overrides it.
   - Add --json to any command for machine-readable output.

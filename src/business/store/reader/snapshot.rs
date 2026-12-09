@@ -220,7 +220,7 @@ impl FileStore {
     }
 
     /// Every project's unarchived snapshot in name order, with the catalog
-    /// version. A project whose `project.json` is defective fails the whole read. The tasks hold
+    /// version. A project whose row is defective fails the whole read. The tasks hold
     /// the state their files hold (see [`FileStore::board`]).
     pub fn all_snapshots(&self) -> Result<AllSnapshots, CliError> {
         let mut projects = Vec::new();

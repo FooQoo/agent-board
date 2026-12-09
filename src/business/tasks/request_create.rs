@@ -68,10 +68,10 @@ impl FileStore {
         let id = project_file.next_task_id;
         project_file.next_task_id = id
             .checked_add(1)
-            .ok_or_else(|| io::write_error("project.json", "The task number overflowed."))?;
+            .ok_or_else(|| io::write_error("board_projects", "The task number overflowed."))?;
         // Reserving before the staged write intentionally permits gaps after
         // failures and prevents reuse across concurrent requests.
-        save_project(shared, &project_dir, &project_file)?;
+        save_project(shared, &project_file)?;
 
         let at = stamp(now);
         let position = lane_end(shared, project, Column::Todo)?;

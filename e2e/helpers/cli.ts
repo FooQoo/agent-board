@@ -1,12 +1,13 @@
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect } from '@playwright/test';
 import { connectFixtureAgent, fixtureEnv, forgetFixtureConnections } from './fixture-agent.mjs';
+import { readProjectRow, updateProjectRow } from './project-row';
 
 export { connectFixtureAgent };
 
@@ -211,12 +212,11 @@ export function listTasks(project: string, home: string = mainHome()): TaskJson[
 }
 
 /**
- * The ID the next card of `project` will get, read from the project's `project.json`. Card IDs are never
+ * The ID the next card of `project` will get, read from the project's row in the database. Card IDs are never
  * reused, so specs that create cards read this after the reset instead of assuming a number.
  */
 export function nextTaskId(project: string, home: string = mainHome()): number {
-  const file = path.join(workspace(project, home).folder, 'project.json');
-  return (JSON.parse(readFileSync(file, 'utf8')) as { nextTaskId: number }).nextTaskId;
+  return readProjectRow(workspace(project, home).folder).nextTaskId;
 }
 
 /**
@@ -426,19 +426,10 @@ export function seedProject(project: string, file: string, home: string = mainHo
     writeJson(path.join(dir, 'task.json'), task, at);
     replaceFileAtomically(path.join(dir, 'TASK.md'), markdown, at);
   }
-  const projectFile = path.join(folder, 'project.json');
-  const current = JSON.parse(readFileSync(projectFile, 'utf8')) as Record<string, unknown>;
-  const writtenBefore = statSync(projectFile).mtimeMs;
-  // The versions a release test listed and its release version belong to that test, so the board starts without them.
-  const { versions: _versions, releaseVersion: _releaseVersion, ...kept } = current;
-  writeJson(projectFile, { ...kept, nextTaskId: fixture.board.nextTaskId, nextQuestionId });
-  // A serve that polls compares modification times in whole seconds and then contents. Seeding the same
-  // fixture again right after the previous seed rewrites every file to what it was, so the poll would find
-  // nothing to report. A reload the previous seed had queued can still run while the tasks folder is
-  // empty, and the serve would then keep the empty board. Giving project.json a later second makes the
-  // poll report this write, and the reload that follows it reads the finished fixture.
-  const later = new Date(Math.max(Date.now(), writtenBefore + 1000));
-  utimesSync(projectFile, later, later);
+  // The release version a release test set belongs to that test, so the board starts without it. The
+  // row is written last and bumps the project's revision: a serve reloads the project then, after every
+  // file of the fixture is in place, even when a poll finds the rewritten files unchanged.
+  updateProjectRow(folder, { nextTaskId: fixture.board.nextTaskId, nextQuestionId, releaseVersion: null });
 }
 
 /** Create `project` if it does not exist yet. */

@@ -11,25 +11,6 @@ use crate::business::store::model::{EpicFile, Problem, TaskMetadata};
 use crate::business::store::validate;
 use crate::error::CliError;
 
-/// Parse one shared JSON file. Syntax errors, the `formatVersion` gate, and
-/// the strict shape (unknown or missing fields) are all reported here.
-pub(crate) fn parse_file<T: DeserializeOwned>(bytes: &[u8], label: &str) -> Result<T, CliError> {
-    let value: Value = serde_json::from_slice(bytes).map_err(|e| CliError::FileInvalid {
-        file: label.to_string(),
-        field: String::new(),
-        reason: format!("The JSON is malformed: {e}."),
-    })?;
-    validate::check_format_version(&value, label)?;
-    serde_json::from_value(value).map_err(|e| {
-        let message = e.to_string();
-        CliError::FileInvalid {
-            file: label.to_string(),
-            field: message.split('`').nth(1).unwrap_or("").to_string(),
-            reason: message,
-        }
-    })
-}
-
 fn parse_entity<T: DeserializeOwned>(bytes: &[u8], label: &str) -> Result<T, CliError> {
     let value: Value = serde_json::from_slice(bytes).map_err(|e| CliError::FileInvalid {
         file: label.to_string(),
@@ -48,16 +29,25 @@ fn parse_entity<T: DeserializeOwned>(bytes: &[u8], label: &str) -> Result<T, Cli
 }
 
 pub(super) fn parse_task_metadata(bytes: &[u8], label: &str) -> Result<TaskMetadata, CliError> {
+    parse_file_expected(
+        bytes,
+        label,
+        crate::business::store::layout::TASK_FORMAT_VERSION,
+    )
+}
+
+/// Parse a shared JSON file that has exactly one `formatVersion`.
+pub(crate) fn parse_file_expected<T: DeserializeOwned>(
+    bytes: &[u8],
+    label: &str,
+    version: u32,
+) -> Result<T, CliError> {
     let value: Value = serde_json::from_slice(bytes).map_err(|e| CliError::FileInvalid {
         file: label.to_string(),
         field: String::new(),
         reason: format!("The JSON is malformed: {e}."),
     })?;
-    validate::check_format_version_expected(
-        &value,
-        label,
-        crate::business::store::layout::TASK_FORMAT_VERSION,
-    )?;
+    validate::check_format_version_expected(&value, label, version)?;
     serde_json::from_value(value).map_err(|e| {
         let message = e.to_string();
         CliError::FileInvalid {

@@ -45,10 +45,10 @@ fn the_first_project_creates_the_shared_folder() {
             &std::fs::read_to_string(shared.join("workspace.json")).unwrap()
         )
         .unwrap(),
-        serde_json::json!({"format": "agboard-files", "formatVersion": 1})
+        serde_json::json!({"format": "agboard-files", "formatVersion": 2})
     );
     let project = shared.join("projects").join(&id);
-    assert!(project.join("project.json").is_file());
+    assert!(!project.join("project.json").exists());
     assert!(project.join("README.md").is_file());
     assert!(project.join("tasks").is_dir());
 }
@@ -62,7 +62,7 @@ fn workspace_json_names_the_project_id_the_folder_and_the_readme() {
     assert_eq!(workspace["projectId"], id);
     let folder = Path::new(workspace["folder"].as_str().unwrap());
     assert!(folder.is_absolute(), "{folder:?}");
-    assert!(folder.join("project.json").is_file());
+    assert!(folder.join("tasks").is_dir());
     let readme = Path::new(workspace["readme"].as_str().unwrap());
     assert!(readme.is_absolute() && readme.is_file(), "{readme:?}");
 }

@@ -300,7 +300,7 @@ The user-facing behavior is in [Planned versions](../../guide/watch/board.md#pla
 
 ## Reading across projects
 
-`ls --all-projects` reads every project in turn. Each project is returned from before or after any concurrent save, with no consistency across projects. It never creates the data area, notifies, or changes files. Without a data area it returns empty `projects`; if any `project.json` is invalid it returns only the error, never partial output.
+`ls --all-projects` reads every project in turn. Each project is returned from before or after any concurrent save, with no consistency across projects. It never creates the data area, notifies, or changes files. Without a data area it returns empty `projects`; if any project's row is invalid it returns only the error, never partial output.
 
 ## The first-run guide
 

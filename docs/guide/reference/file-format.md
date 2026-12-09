@@ -10,7 +10,7 @@ Each task is a `TASK.md` file and each epic's details are an `EPIC.md` file. Age
 | --- | --- | --- |
 | `TASK.md` | The task's body, acceptance conditions, planned results, the questions it refers to, and history. | Yes, unless the task is a draft. |
 | `EPIC.md` | The epic's details and the order of its tasks. | Yes. |
-| `task.json`, `epic.json`, `project.json` | State and metadata. | No. Use the CLI. |
+| `task.json`, `epic.json` | State and metadata. | No. Use the CLI. |
 | `agents.json` | The project's agents: name, tool, roles (`planning`, `execution`), and `maxSessions`. | No. Use **Settings** → **Agents**. |
 | `.internal/connections.json` | The connections the board opened for its runs and for approved chats. | No. The app writes it. |
 | `qa/Q-<n>/QA.md` | One question an agent asked with its answer, or one request you sent to agents. | No. Use `message` commands or the board. |

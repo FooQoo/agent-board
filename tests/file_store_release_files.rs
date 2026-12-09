@@ -183,7 +183,7 @@ fn adding_creates_the_file_from_the_template_and_never_overwrites_one() {
 }
 
 #[test]
-fn project_json_keeps_no_version_list_and_setting_current_lists_the_version() {
+fn the_project_keeps_no_version_list_and_setting_current_lists_the_version() {
     let f = fixture();
     let release = f
         .store
@@ -192,14 +192,14 @@ fn project_json_keeps_no_version_list_and_setting_current_lists_the_version() {
     assert!(release.changed);
     assert_eq!(release.value.versions, ["v1.8.0"]);
     assert!(f.release().join("v1.8.0.md").is_file());
-    let text = fs::read_to_string(f.dir().join("project.json")).unwrap();
+    let text = project_row::text(&f.dir());
     assert!(text.contains("\"releaseVersion\": \"v1.8.0\""), "{text}");
     assert!(!text.contains("\"versions\""), "{text}");
 
     f.store
         .set_release_version(&f.project, None, at(5))
         .unwrap();
-    let text = fs::read_to_string(f.dir().join("project.json")).unwrap();
+    let text = project_row::text(&f.dir());
     assert!(!text.contains("versions") && !text.contains("releaseVersion"));
 }
 
@@ -221,8 +221,8 @@ fn a_release_version_whose_file_is_gone_reads_as_none_and_comes_back_with_the_fi
             .is_err(),
         "the release choice needs a listed release version"
     );
-    // project.json still names it: nothing was cleared.
-    let text = fs::read_to_string(f.dir().join("project.json")).unwrap();
+    // The project still names it: nothing was cleared.
+    let text = project_row::text(&f.dir());
     assert!(text.contains("v1.8.0"));
 
     fs::write(f.release().join("v1.8.0.md"), "").unwrap();
@@ -320,3 +320,6 @@ fn a_hand_written_value_of_the_wrong_type_is_a_problem_and_loads_as_unplanned() 
     }
     assert!(f.store.snapshot(&f.project).unwrap().problems.is_empty());
 }
+
+#[path = "support/project_row.rs"]
+mod project_row;

@@ -91,7 +91,7 @@ flowchart LR
 | `detail_version` | タスクのDetailの2つの節と、エピックの文書のversion。解析した内容のハッシュ。Detailのストリームそのものは`server/detail.rs`が作る。 |
 | `io` | renameによる置き換え保存。ロックは`foundation/lock.rs`にある。 |
 | `file_intents` | `agboard.db`のファイル書き込みの意図。トランザクション内で記録し、コミット後に適用し、残ったものを前へ進め、未処理のファイルのバイト列を読む。保存はまだ使っていない。 |
-| `project`・`bindings` | プロジェクトの一覧と、フォルダの紐付け。 |
+| `project`・`project_rows`・`bindings` | プロジェクトの作成・名前変更・削除、`board_projects`にある各プロジェクトの行、フォルダの紐付け。 |
 | `index`・`watch` | `serve`内のメモリ上の索引と、OSイベントの監視。 |
 
 ### `system`の中 {#inside-system}

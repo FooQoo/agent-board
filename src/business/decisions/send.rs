@@ -184,9 +184,9 @@ impl FileStore {
         let number = project_file.next_question_id;
         project_file.next_question_id = number
             .checked_add(1)
-            .ok_or_else(|| io::write_error("project.json", "The question number overflowed."))?;
+            .ok_or_else(|| io::write_error("board_projects", "The question number overflowed."))?;
         // Reserving before the staged write permits gaps after failures, as task numbers do.
-        save_project(shared, &project_dir, &project_file)?;
+        save_project(shared, &project_file)?;
 
         let id = format!("Q-{number}");
         let request = Request {

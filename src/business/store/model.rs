@@ -29,32 +29,23 @@ pub struct WorkspaceFile {
     pub format_version: u32,
 }
 
-/// `project.json`: one project's identity and task counter.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
-pub struct ProjectFile {
-    pub format_version: u32,
+/// One project's row in `board_projects`: its identity, counters and release version.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProjectRecord {
     pub id: ProjectId,
     pub name: String,
     #[serde(with = "crate::clock::serde_utc")]
     pub created_at: DateTime<Utc>,
     pub next_task_id: i64,
     /// The default epics were offered to this project. Set once, so a default
-    /// epic that was deleted is not created again. Absent in older files.
-    #[serde(default)]
+    /// epic that was deleted is not created again.
     pub default_epics_seeded: bool,
-    /// The number of the next question (`Q-<n>`). It only increases. Absent in older files,
-    /// which read it as 1.
-    #[serde(default = "first_question_id")]
+    /// The number of the next question (`Q-<n>`). It only increases.
     pub next_question_id: i64,
-    /// The project's release version; `null` or absent when none is set. It names a file in
+    /// The project's release version; `None` when none is set. It names a file in
     /// `docs/release/`; while that file is missing the project has no release version.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub release_version: Option<String>,
-}
-
-fn first_question_id() -> i64 {
-    1
 }
 
 /// One option of a decision request.

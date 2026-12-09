@@ -102,6 +102,9 @@ fn hook_failure_is_bounded_and_does_not_create_a_missing_database() {
 }
 
 /// Every file below `dir` with its bytes, sorted: the state a read must not change.
+/// Every file below `dir` with its bytes. The database and its side files are left out: a
+/// process that opens it may checkpoint the log another process left, which moves bytes between
+/// the files without changing what they hold.
 fn tree_of(dir: &std::path::Path) -> Vec<(std::path::PathBuf, Vec<u8>)> {
     let mut found = Vec::new();
     let mut pending = vec![dir.to_path_buf()];
@@ -110,6 +113,12 @@ fn tree_of(dir: &std::path::Path) -> Vec<(std::path::PathBuf, Vec<u8>)> {
             let path = entry.path();
             if path.is_dir() {
                 pending.push(path);
+            } else if entry
+                .file_name()
+                .to_string_lossy()
+                .starts_with(board_core::brand::DB_FILE)
+            {
+                continue;
             } else {
                 found.push((path.clone(), std::fs::read(&path).unwrap()));
             }

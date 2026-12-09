@@ -130,10 +130,11 @@ fn only_the_system_layer_and_the_board_save_write_the_database() {
         .into_iter()
         .filter(|(path, code)| {
             // The database opening lives in the foundation, and the board state is written by the
-            // business layer's file intents.
+            // business layer's file intents and its project rows.
             !path.starts_with("system/")
                 && !path.starts_with("foundation/database/")
                 && path != "business/store/file_intents.rs"
+                && path != "business/store/project_rows.rs"
                 && code.contains("rusqlite")
                 && (code.contains(".execute(") || code.contains(".execute_batch("))
         })

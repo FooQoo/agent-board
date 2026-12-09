@@ -17,7 +17,7 @@ use crate::error::CliError;
 /// [`SCHEMA_VERSION`], and a database at another version is refused.
 const SCHEMA: &str = include_str!("schema.sql");
 /// The version stamped in `user_version`.
-pub const SCHEMA_VERSION: i64 = 31;
+pub const SCHEMA_VERSION: i64 = 32;
 /// Marks the file as an Agent Board database (`application_id`), so another SQLite file at the
 /// same path is never written to.
 pub const APPLICATION_ID: i64 = 0x0052_4150;
@@ -194,6 +194,36 @@ fn keep_open(path: &Path) -> Result<(), DatabaseError> {
 /// [`open_with`] with nothing more to do in the transaction.
 pub fn open(path: &Path) -> Result<Connection, DatabaseError> {
     open_with(path, |_| Ok(()))
+}
+
+/// A connection to the database, checked once per process. A file that already carries this
+/// build's stamps is used as it is, without a write lock, so a process that only reads never
+/// waits for a writer; a new file, or one with other stamps, goes through [`open`].
+pub fn ready(path: &Path) -> Result<Connection, DatabaseError> {
+    if is_kept(path) {
+        return connect(path);
+    }
+    if path.is_file() {
+        let connection = connect(path)?;
+        let application_id: i64 =
+            connection.pragma_query_value(None, "application_id", |r| r.get(0))?;
+        let version: i64 = connection.pragma_query_value(None, "user_version", |r| r.get(0))?;
+        if application_id == APPLICATION_ID && version == SCHEMA_VERSION {
+            keep_open(path)?;
+            return Ok(connection);
+        }
+    }
+    open(path)
+}
+
+fn is_kept(path: &Path) -> bool {
+    path.canonicalize().is_ok_and(|key| {
+        KEEPERS
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .iter()
+            .any(|(kept, _)| *kept == key)
+    })
 }
 
 /// Run `op` on a fresh connection, for reading.

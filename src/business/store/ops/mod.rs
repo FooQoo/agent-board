@@ -39,7 +39,7 @@ use chrono::{DateTime, Utc};
 use super::io;
 use super::layout;
 use super::lock::WriteLock;
-use super::model::ProjectFile;
+use super::model::ProjectRecord;
 use super::reader;
 use super::transaction;
 use crate::clock::{format_utc, parse_utc};
@@ -63,13 +63,12 @@ pub(crate) fn lock_project(
     Ok((dir, lock))
 }
 
+/// Replace the project's row. Callers hold the project's write lock.
 pub(in crate::business) fn save_project(
     shared: &Path,
-    project_dir: &Path,
-    file: &ProjectFile,
+    file: &ProjectRecord,
 ) -> Result<(), CliError> {
-    let path = layout::project_file(project_dir);
-    io::write_json(&path, file, &layout::shared_label(shared, &path))
+    super::project_rows::update(shared, file)
 }
 
 /// The position after the last unarchived task of a lane, read from the files.

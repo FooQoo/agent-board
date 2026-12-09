@@ -90,6 +90,13 @@ fn tree_of(dir: &Path) -> Vec<(std::path::PathBuf, Vec<u8>)> {
             let path = entry.path();
             if path.is_dir() {
                 pending.push(path);
+            } else if entry
+                .file_name()
+                .to_string_lossy()
+                .starts_with(board_core::brand::DB_FILE)
+            {
+                // A process that opens the database may checkpoint the log another left.
+                continue;
             } else {
                 found.push((path.clone(), std::fs::read(&path).unwrap()));
             }

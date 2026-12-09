@@ -8,7 +8,9 @@ use super::body::normalize_answer_text;
 use super::choice::choice_items_defect;
 use super::{Defect, defect, is_hex32};
 use crate::business::store::layout::FORMAT_NAME;
-use crate::business::store::model::{Choice, HistoryRecord, ProjectFile, TaskFile, WorkspaceFile};
+use crate::business::store::model::{
+    Choice, HistoryRecord, ProjectRecord, TaskFile, WorkspaceFile,
+};
 use crate::domain::{
     RunState, check_work_state, validate_project_name, validate_title, validate_version_name,
 };
@@ -60,8 +62,8 @@ pub fn check_workspace(file: &WorkspaceFile) -> Vec<Defect> {
     }
 }
 
-/// Defects of `project.json`. `folder_id` is the name of the project folder.
-pub fn check_project(file: &ProjectFile, folder_id: &str) -> Vec<Defect> {
+/// Defects of a project's row. `folder_id` is the name of the project folder.
+pub fn check_project(file: &ProjectRecord, folder_id: &str) -> Vec<Defect> {
     let mut out = Vec::new();
     if file.id.as_str() != folder_id {
         out.push(defect("id", "The ID does not match the folder name."));
