@@ -69,7 +69,10 @@ export const Busy: Story = {
   play: async ({ canvasElement }) => {
     const view = within(canvasElement);
     const archive = view.getByRole('button', { name: 'Archive' });
-    const [save, idle] = view.getAllByRole('button', { name: 'Save' }) as [HTMLElement, HTMLElement];
+    const [save, idle] = view.getAllByRole('button', { name: 'Save' }) as [
+      HTMLElement,
+      HTMLElement,
+    ];
     for (const button of [archive, save]) {
       await expect(button).toBeDisabled();
       await expect(button).toHaveAttribute('aria-busy', 'true');

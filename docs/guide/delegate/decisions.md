@@ -72,7 +72,7 @@ Select a question in the list, or select **Answer the question** on its card to 
   A question the agent asked as urgent while the project was in sleep mode shows an **Urgent** mark and the agent's reason above the question.
 - On the right, your answer: choose one of the offered options, write a note, or do both.
 
-**Later** and **Send answer** stay at the bottom, so they are in reach however long the question is. **Send answer** sends your answer at once and returns to the list. **Later** closes the list and keeps nothing. You can also close it with the close button, Escape, or a click outside. Closing never asks for confirmation.
+**Later** and **Send answer** stay at the bottom, so they are in reach however long the question is. **Send answer** sends your answer at once and returns to the list. While the answer is being sent, **Send answer** keeps its name, shows a spinner before it, and cannot be pressed again. **Later** closes the list and keeps nothing. You can also close it with the close button, Escape, or a click outside. Closing never asks for confirmation.
 
 A question with choices needs a choice, a note, or both: **Send answer** stays disabled until you do one of them, so you can answer with only a note when none of the options fits. A note added to a choice supplements it. A question without choices needs a note. The note takes up to 2,000 characters. Answers are sent one question at a time: there is no review step, and no answer is held on the page.
 
@@ -129,7 +129,7 @@ The detail of a request that started a planning session shows how the plan is go
 | **Planning** | The planning session is working. Its cards appear on the board when it finishes. |
 | **Awaiting answer** | The session ended with a question for you. Answer it, and the board resumes the session with your answer. |
 | **Planned** | The session finished. The detail names the epic and the cards the plan made, each with a link (**Open card #12**), and says when the cards wait in the Backlog because the plan needed more than one. |
-| **Not planned** | The session ended without a plan: you stopped it, the agent reached its usage limit or needs to be signed in, it failed, or it recorded nothing for a while. **Send again** plans the request again. |
+| **Not planned** | The session ended without a plan: you stopped it, the agent reached its usage limit or needs to be signed in, it failed, or it recorded nothing for a while. **Send again** plans the request again; while it is sent, the button shows a spinner and cannot be pressed again. |
 
 For a request that goes on to implementation, the detail also lists the card it made and whether that card's run is queued, running, finished, or ended with an error (see [Ask AI](../watch/editing#ask-ai)).
 
