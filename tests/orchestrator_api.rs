@@ -105,10 +105,15 @@ fn ask_as(home: &Path, secret: Option<&str>) -> i32 {
         "--kind",
         "decision",
     ];
-    match secret {
-        Some(secret) => run_cli_with_connection(home, secret, &args).0,
-        None => run_cli(home, &args).0,
+    let (code, out, err) = match secret {
+        Some(secret) => run_cli_with_connection(home, secret, &args),
+        None => run_cli(home, &args),
+    };
+    // Shown with a failing test, so a refusal that was not expected says why.
+    if code != 0 {
+        eprintln!("message ask exited {code}: {out}{err}");
     }
+    code
 }
 
 fn path(project: &ProjectId, tail: &str) -> String {
