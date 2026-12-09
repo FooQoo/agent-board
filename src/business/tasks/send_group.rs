@@ -16,6 +16,7 @@ use crate::business::store::model::TaskFile;
 use crate::business::store::ops::save::save_changes;
 use crate::business::store::reader;
 use crate::business::store::validate::EpicId;
+use crate::business::versions::names::{current_release, plan_release_in};
 use crate::domain::{Actor, Changed, Column, Draft, ProjectId, check_send, check_sender};
 use crate::error::CliError;
 
@@ -109,6 +110,7 @@ impl FileStore {
 
         let at = stamp(now);
         let first = lane_end(shared, project, Column::Todo)?;
+        let release = current_release(shared, project)?;
         let mut counts: BTreeMap<String, usize> = BTreeMap::new();
         let mut changes = Vec::new();
         let mut texts = Vec::new();
@@ -120,6 +122,7 @@ impl FileStore {
             let language = self.history_language(project, task)?;
             let note = if *along { series_note(language) } else { "" };
             move_to_todo(task, position, Actor::Human, note, at, language)?;
+            plan_release_in(task, release.as_deref(), language, now)?;
             if let Some(epic) = &task.epic_id {
                 *counts.entry(epic.clone()).or_default() += 1;
             }

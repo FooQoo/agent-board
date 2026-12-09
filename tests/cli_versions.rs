@@ -97,7 +97,8 @@ fn ls_ids(home: &Path, args: &[&str]) -> Vec<i64> {
 }
 
 /// An epic `WAVES` whose tasks run in two waves: #1 (planned v1.8.0) and #2 (planned v1.9.0)
-/// first, #3 (v1.9.0) after them, then #4 with no plan and no wave. #5 has no epic.
+/// first, #3 (v1.9.0) after them, then #4 with no plan (`--unplanned`) and no wave. #5 has no
+/// epic.
 fn waves_board(home: &Path) {
     demo(home);
     list_versions(home, &["v1.8.0", "v1.9.0"]);
@@ -124,8 +125,10 @@ fn waves_board(home: &Path) {
         ("Fourth", None),
     ] {
         let mut extra = vec!["--epic", "WAVES"];
-        if let Some(version) = version {
-            extra.extend(["--planned-version", version]);
+        match version {
+            Some(version) => extra.extend(["--planned-version", version]),
+            // A card added to Todo would take the release version without this.
+            None => extra.push("--unplanned"),
         }
         add(home, title, &extra);
     }
