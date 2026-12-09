@@ -63,6 +63,10 @@ pub struct TaskFile {
     /// The final result held back while acceptance conditions are unmet; see `HeldFinal`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub held_final: Option<HeldFinal>,
+    /// The request (`Q-<n>`) whose planning session created the task; `None` for a task created
+    /// any other way. Set once at creation and never changed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub plan_request_id: Option<String>,
     /// The agent (`A-<n>`) that owns the task; `None` for an unassigned card and for every card
     /// of a person.
     pub agent_id: Option<String>,
@@ -146,6 +150,9 @@ pub struct TaskMetadata {
     /// See `TaskFile::held_final`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub held_final: Option<HeldFinal>,
+    /// See `TaskFile::plan_request_id`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub plan_request_id: Option<String>,
     /// See `TaskFile::agent_id`. Always written, `null` when there is none.
     pub agent_id: Option<String>,
     /// See `TaskFile::assignment_generation`.
@@ -206,6 +213,7 @@ impl From<&TaskFile> for TaskMetadata {
             release_notes_version: task.release_notes_version.clone(),
             release_completed_at: task.release_completed_at,
             held_final: task.held_final.clone(),
+            plan_request_id: task.plan_request_id.clone(),
             agent_id: task.agent_id.clone(),
             assignment_generation: task.assignment_generation,
             run_connection_id: task.run_connection_id.clone(),
@@ -243,6 +251,7 @@ impl TaskMetadata {
             release_completed_at: self.release_completed_at,
             planned_version: None,
             held_final: self.held_final,
+            plan_request_id: self.plan_request_id,
             agent_id: self.agent_id,
             assignment_generation: self.assignment_generation,
             run_connection_id: self.run_connection_id,

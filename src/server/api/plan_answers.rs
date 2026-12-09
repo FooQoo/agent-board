@@ -13,7 +13,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use super::request_run::resume::{Continued, Note, ResumeError, continue_plan};
+use super::request_run::resume::{Continued, Note, ResumeError, abandoned, continue_plan};
 use crate::business::decisions::record::{PlanState, QuestionStatus, RequestStatus};
 use crate::business::progress::answers::{ProgressAnswer, unaccepted_answers};
 use crate::business::store::FileStore;
@@ -129,8 +129,9 @@ fn deliver(
     else {
         return false;
     };
-    // A run that waits to start takes the answers once it runs.
-    if run.state == "queued" {
+    // A run that waits to start takes the answers once it runs; one whose start failed halfway
+    // never runs, so the plan continues in its place.
+    if run.state == "queued" && !abandoned(state, &run).unwrap_or(false) {
         return false;
     }
     let latest = answers.iter().map(|a| a.answered_at).max();

@@ -310,7 +310,11 @@ describe('saving', () => {
     setDescription('slow', dialog);
     await userEvent.click(button(dialog, 'Save'));
 
-    expect(button(dialog, 'Saving…').disabled).toBe(true);
+    const saving = button(dialog, 'Save');
+    expect(saving.disabled).toBe(true);
+    expect(saving.type).toBe('submit');
+    expect(saving.getAttribute('aria-busy')).toBe('true');
+    expect(saving.querySelector('.spinner-ui__icon')).not.toBeNull();
     expect(footerButton(dialog, 'Cancel').disabled).toBe(true);
     expect((headerClose(dialog) as HTMLButtonElement).disabled).toBe(true);
     expect(within(dialog).getByRole('status').textContent).toBe('Saving…');

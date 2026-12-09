@@ -6,7 +6,7 @@ use axum::extract::{Path as AxumPath, State};
 use axum::http::StatusCode;
 use axum::response::Response;
 
-use crate::business::decisions::record::{MessageView, QuestionStatus, QuestionView};
+use crate::business::decisions::record::{MessageView, PlanView, QuestionStatus, QuestionView};
 use crate::business::store::FileStore;
 use crate::domain::ProjectId;
 use crate::server::AppState;
@@ -15,7 +15,7 @@ use crate::server::response::runtime_error_response;
 use crate::server::store::{parse_project_id, with_files};
 use crate::system::runs::RequestPlanRun;
 
-/// What a planning run created: the epics and tasks that appeared on the board while it ran.
+/// What a planning run created: the epics and tasks its session made.
 #[derive(Debug, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct CreatedByPlan {
@@ -37,53 +37,29 @@ pub(super) struct CreatedTask {
     pub(super) task_status: String,
 }
 
-/// What the board held when the run was linked: the number the next task gets and the epics.
-/// What exists beyond it afterwards is what the run created.
-#[derive(Debug, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub(super) struct Baseline {
-    next_task_id: i64,
-    epics: Vec<String>,
-}
-
-impl Baseline {
-    pub(super) fn of(
-        files: &FileStore,
-        project: &ProjectId,
-    ) -> Result<Self, crate::error::CliError> {
-        let board = crate::system::runs::state::view::board(files, project)?;
-        Ok(Self {
-            next_task_id: board.next_task_id,
-            epics: board.epics.iter().map(|e| e.id.to_string()).collect(),
-        })
-    }
-
-    pub(super) fn encode(&self) -> String {
-        serde_json::to_string(self).unwrap_or_default()
-    }
-}
-
-/// The epics and tasks created since the run was linked, from the board's files. A run that is
-/// still going counts what exists so far; one that has ended counts what appeared before it
-/// ended, so a card made by a person later is not credited to it.
-pub(super) fn created_during(
+/// What the planning session of request `request_id` created: the epics and tasks whose files
+/// name that request as the one whose session created them (`planRequestId`, written with the
+/// item when it is created). Items created any other way, at any time, are never counted, so
+/// plans that run side by side in one project keep their own cards. `saved` is the outcome
+/// recorded on the request when its plan ended: its cards and epic are counted too, so a plan
+/// that ended before the files named their request still shows what it made.
+pub(super) fn created_by(
     files: &FileStore,
     project: &ProjectId,
-    run: &RequestPlanRun,
+    request_id: &str,
+    saved: Option<&PlanView>,
 ) -> Result<CreatedByPlan, crate::error::CliError> {
-    let baseline: Baseline = serde_json::from_str(&run.baseline).unwrap_or(Baseline {
-        next_task_id: i64::MAX,
-        epics: Vec::new(),
-    });
-    let to = run.ended_at.map_or(i64::MAX, |end| end.saturating_add(5));
-    let before_end = |at: chrono::DateTime<chrono::Utc>| at.timestamp() <= to;
+    let ours = |item: Option<&String>| item.map(String::as_str) == Some(request_id);
+    let saved_cards: &[i64] = saved.map_or(&[], |plan| plan.cards.as_slice());
+    let saved_epic = saved.and_then(|plan| plan.epic_id.as_deref());
     let board = crate::system::runs::state::view::board(files, project)?;
     Ok(CreatedByPlan {
         epics: board
             .epics
             .iter()
-            .filter(|epic| !baseline.epics.contains(&epic.id.to_string()))
-            .filter(|epic| before_end(epic.created_at))
+            .filter(|epic| {
+                ours(epic.plan_request_id.as_ref()) || saved_epic == Some(epic.id.as_str())
+            })
             .map(|epic| CreatedEpic {
                 id: epic.id.to_string(),
                 name: epic.name.clone(),
@@ -92,7 +68,7 @@ pub(super) fn created_during(
         tasks: board
             .tasks
             .iter()
-            .filter(|task| task.id >= baseline.next_task_id && before_end(task.created_at))
+            .filter(|task| ours(task.plan_request_id.as_ref()) || saved_cards.contains(&task.id))
             .map(|task| CreatedTask {
                 id: task.id,
                 title: task.title.clone(),
@@ -146,7 +122,11 @@ pub(super) async fn message_detail(
     let (pid, rid) = (project.clone(), id.clone());
     let result = with_files(&state, move |store| {
         let message = store.message(&pid, &rid)?;
-        let created = created_during(&store, &pid, &run)?;
+        let saved = match &message {
+            MessageView::Request(request) => request.plan.as_ref(),
+            MessageView::Question(_) => None,
+        };
+        let created = created_by(&store, &pid, &rid, saved)?;
         let images = store.message_image_names(&pid, &rid);
         let questions = asked_for(&store.questions(&pid)?, &rid);
         Ok((message, (created, questions), run, images))
@@ -213,4 +193,67 @@ fn chain(
         Some(json)
     });
     (follow_up, implementation)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::business::decisions::record::PlanState;
+    use crate::business::store::model::NewEpic;
+    use crate::domain::{Actor, Assignee, NewTask};
+
+    fn card(store: &FileStore, project: &ProjectId, title: &str) -> i64 {
+        let new = NewTask {
+            title: title.into(),
+            description: String::new(),
+            assignee: Assignee::Human,
+            actor: Actor::Human,
+            draft: None,
+        };
+        store
+            .create_task(project, new, crate::clock::now())
+            .unwrap()
+            .id
+    }
+
+    #[test]
+    fn items_without_a_creating_request_count_only_through_the_saved_outcome() {
+        let root = tempfile::tempdir().unwrap();
+        let store = FileStore::open(&root.path().join("shared"));
+        let project = store
+            .create_project("Demo", crate::clock::now())
+            .unwrap()
+            .id;
+        let old = card(&store, &project, "Old plan card");
+        card(&store, &project, "Made meanwhile");
+        let epic = NewEpic {
+            id: "OLD".into(),
+            name: "Old".into(),
+            color: None,
+            draft: None,
+            document: None,
+        };
+        store
+            .create_epic(&project, epic, crate::clock::now())
+            .unwrap();
+
+        // Cards made outside a planning session are never credited to a plan by when they were
+        // made.
+        let fresh = created_by(&store, &project, "Q-1", None).unwrap();
+        assert!(fresh.tasks.is_empty() && fresh.epics.is_empty());
+
+        // A plan that ended before the files named their request shows what it recorded.
+        let saved = PlanView {
+            state: PlanState::Done,
+            ended_at: Some(crate::clock::now()),
+            cards: vec![old],
+            epic_id: Some("OLD".into()),
+            failure: None,
+        };
+        let shown = created_by(&store, &project, "Q-1", Some(&saved)).unwrap();
+        let titles: Vec<&str> = shown.tasks.iter().map(|t| t.title.as_str()).collect();
+        assert_eq!(titles, ["Old plan card"]);
+        let epics: Vec<&str> = shown.epics.iter().map(|e| e.id.as_str()).collect();
+        assert_eq!(epics, ["OLD"]);
+    }
 }
