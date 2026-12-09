@@ -151,7 +151,9 @@ export async function runNow(
   await page.getByRole('button', { name: 'Run now' }).click();
   const dialog = runLog(page);
   await expect(dialog).toBeVisible();
-  if (live) await expect(noteField(dialog)).toBeVisible();
+  // The composer takes notes and pictures only once the run is read too; until then a picture
+  // given to its picker is dropped.
+  if (live) await expect(noteField(dialog)).toBeEditable();
   if (greeting) await expect(dialog.getByText('Ready for instructions.')).toBeVisible();
   return dialog;
 }
