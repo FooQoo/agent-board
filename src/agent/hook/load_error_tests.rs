@@ -95,7 +95,7 @@ impl Fixture {
         let dir = layout::task_dir(&self.project_dir(), id);
         std::fs::create_dir_all(&dir).unwrap();
         let json = json.map_or_else(|| self.external_json(id), str::to_string);
-        std::fs::write(layout::task_json(&dir), json).unwrap();
+        task_record::write(layout::task_json(&dir), json).unwrap();
         std::fs::write(layout::task_md(&dir), markdown).unwrap();
         settle(&dir);
     }
@@ -104,7 +104,7 @@ impl Fixture {
     fn external_json(&self, id: i64) -> String {
         let source = layout::task_json(&layout::task_dir(&self.project_dir(), 1));
         let mut value: serde_json::Value =
-            serde_json::from_slice(&std::fs::read(source).unwrap()).unwrap();
+            serde_json::from_slice(&task_record::read(source).unwrap()).unwrap();
         let map = value.as_object_mut().unwrap();
         map.remove("contentDigest");
         map.remove("acceptanceDigest");
@@ -236,14 +236,14 @@ fn nothing_is_told_for_good_tasks_existing_edits_or_a_folder_still_being_written
     std::fs::write(layout::task_md(&first), "No conditions any more.\n").unwrap();
     // A registered task whose task.json was broken by an edit.
     let json = layout::task_json(&first);
-    let text = std::fs::read_to_string(&json).unwrap();
-    std::fs::write(&json, format!("{text}broken")).unwrap();
+    let text = task_record::read_to_string(&json).unwrap();
+    task_record::write(&json, format!("{text}broken")).unwrap();
     assert!(fx.load_errors().is_none());
 
     // A folder whose TASK.md is not written yet waits until it settles.
     let dir = layout::task_dir(&fx.project_dir(), 60);
     std::fs::create_dir_all(&dir).unwrap();
-    std::fs::write(layout::task_json(&dir), placed_json).unwrap();
+    task_record::write(layout::task_json(&dir), placed_json).unwrap();
     assert!(fx.load_errors().is_none());
     std::fs::write(layout::task_md(&dir), VALID).unwrap();
     settle(&dir);
@@ -279,3 +279,5 @@ fn the_progress_table_still_comes_with_the_notice() {
     assert!(output.contains("AGBOARD_TASK_LOAD_ERRORS"));
     assert!(!output.contains("AGBOARD_ERROR"));
 }
+
+use crate::business::store::records::test_fs as task_record;

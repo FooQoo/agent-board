@@ -257,7 +257,7 @@ fn an_agents_file_written_before_the_tool_field_still_loads() {
         .join("shared/projects")
         .join(fx.project.as_str())
         .join("agents.json");
-    let text = std::fs::read_to_string(&path).unwrap();
+    let text = task_record::read_to_string(&path).unwrap();
     // A file with no tool has no `tool` key at all, and stays at format version 1.
     assert!(!text.contains("\"tool\""));
     assert!(text.contains("\"formatVersion\": 1"));
@@ -268,7 +268,7 @@ fn an_agents_file_written_before_the_tool_field_still_loads() {
         .update_agent(&fx.project, "A-1", None, None, Some("codex"), None)
         .unwrap();
     assert!(
-        std::fs::read_to_string(&path)
+        task_record::read_to_string(&path)
             .unwrap()
             .contains("\"tool\": \"codex\"")
     );
@@ -415,10 +415,10 @@ fn a_task_json_without_the_new_fields_is_not_read() {
         .join("tasks")
         .join(id.to_string())
         .join("task.json");
-    let text = std::fs::read_to_string(&path)
+    let text = task_record::read_to_string(&path)
         .unwrap()
         .replace("\"formatVersion\": 3", "\"formatVersion\": 2");
-    std::fs::write(&path, text).unwrap();
+    task_record::write(&path, text).unwrap();
     assert!(fx.store.task(&fx.project, id).is_err());
 }
 
@@ -437,7 +437,7 @@ fn an_unreadable_task_stops_the_deletion_of_an_agent() {
         .join("tasks")
         .join(id.to_string())
         .join("task.json");
-    std::fs::write(&path, "{").unwrap();
+    task_record::write(&path, "{").unwrap();
     assert!(
         fx.store
             .archive_agent(
@@ -651,13 +651,13 @@ fn an_agent_edit_with_an_unreadable_connection_registry_is_not_saved() {
         .join(".internal")
         .join("connections.json");
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-    std::fs::write(&path, "{").unwrap();
+    task_record::write(&path, "{").unwrap();
     assert!(
         fx.store
             .update_agent(&fx.project, "A-1", Some("Renamed"), None, None, None)
             .is_err()
     );
-    std::fs::remove_file(&path).unwrap();
+    task_record::remove_file(&path).unwrap();
     let agents = fx.store.list_agents(&fx.project).unwrap();
     assert_eq!(agents[0].name, "Screen");
 }
@@ -1306,9 +1306,9 @@ fn a_card_without_an_agent_runs_with_the_first_execution_agent_and_an_assigned_c
     );
     let path = board_core::business::store::layout::task_json(&dir);
     let mut task: serde_json::Value =
-        serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        serde_json::from_str(&task_record::read_to_string(&path).unwrap()).unwrap();
     task.as_object_mut().unwrap().remove("agentId");
-    std::fs::write(&path, serde_json::to_string_pretty(&task).unwrap()).unwrap();
+    task_record::write(&path, serde_json::to_string_pretty(&task).unwrap()).unwrap();
 
     let agent_of = |id: i64| fx.store.task(&fx.project, id).unwrap().agent_id;
     assert_eq!(agent_of(loose), Some(first.id.clone()));
@@ -1444,3 +1444,6 @@ fn the_board_writes_the_pause_of_a_run_in_english_when_english_is_saved() {
         "The board's session ended; the task is waiting."
     );
 }
+
+#[path = "support/task_record.rs"]
+mod task_record;

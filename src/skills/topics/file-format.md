@@ -1,6 +1,6 @@
 # TASK.md and EPIC.md format
 
-**All task operation history and recorded decisions live only in the top-level `history` YAML frontmatter of `TASK.md`.** Each entry has exactly two keys: `at` (timestamp) and `reason` (content). Do not store chronological history in the Markdown body, an execution log section, or `task.json`.
+**All task operation history and recorded decisions live only in the top-level `history` YAML frontmatter of `TASK.md`.** Each entry has exactly two keys: `at` (timestamp) and `reason` (content). Do not store chronological history in the Markdown body or an execution log section.
 
 The completion conditions of a task (`TASK.md`) are in `acceptance` frontmatter and the board reads them. The body holds the task plan, acceptance verification results, and artifact references; no heading is required. Record decisions and their grounds in history, as the history rules describe. `EPIC.md` has no history. Its reference conditions remain ordinary Markdown in its body, without acceptance frontmatter or a separate conditions editor. It may use `waves` frontmatter for task order.
 
@@ -58,7 +58,7 @@ Ordinary body and acceptance edits preserve the latest history; `edit --desc-fil
 
 ## Format versions
 
-Every shared JSON file uses `formatVersion: 1`. `task.json` stores task metadata such as the lane and owner, without history. A file with any other version is reported as unsupported and left unchanged. There is no migration, fallback, or automatic deletion. Legacy acceptance keys in `EPIC.md` remain opaque metadata, without conversion or managed condition behavior.
+Every shared JSON file uses `formatVersion: 1`. A task's metadata, such as the lane and owner, is kept in the Agent Board database, without history. A file with any other version is reported as unsupported and left unchanged. There is no migration, fallback, or automatic deletion. Legacy acceptance keys in `EPIC.md` remain opaque metadata, without conversion or managed condition behavior.
 
 If frontmatter cannot be read, the board reports the file, item, and reason as a problem. The task then shows no progress and its whole text is the body. Fix the file by hand; the board does not rewrite it.
 

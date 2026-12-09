@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect } from '@playwright/test';
 import { connectFixtureAgent, fixtureEnv, forgetFixtureConnections } from './fixture-agent.mjs';
-import { readProjectRow, updateProjectRow } from './project-row';
+import { readProjectRow, replaceTaskRecords, updateProjectRow } from './project-row';
 
 export { connectFixtureAgent };
 
@@ -244,10 +244,6 @@ export function replaceTaskBodyPreservingFrontmatter(file: string, body: string)
   replaceFileAtomically(file, `---\n${match[1]}\n---\n\n${taskBody(body)}\n`);
 }
 
-function writeJson(file: string, value: unknown, modified?: Date): void {
-  replaceFileAtomically(file, `${JSON.stringify(value, null, 2)}\n`, modified);
-}
-
 function yamlScalar(value: unknown): string {
   if (value === null) return 'null';
   if (typeof value === 'string') return JSON.stringify(value);
@@ -329,7 +325,7 @@ function runStartedAt(item: FixtureTask): string {
   return running ? new Date().toISOString().replace(/\.\d+Z$/, 'Z') : item.agentStatusChangedAt;
 }
 
-/** The task.json and TASK.md of one fixture card, in the current file format. A card that awaits an answer refers to `question`. */
+/** The stored task state and TASK.md of one fixture card, in the current file format. A card that awaits an answer refers to `question`. */
 function taskFilesFor(item: FixtureTask, question?: string): { task: Record<string, unknown>; markdown: string } {
   const history = item.history.map(({ at, reason }) => ({ at, reason }));
   const taskJson = {
@@ -359,7 +355,7 @@ function taskFilesFor(item: FixtureTask, question?: string): { task: Record<stri
     ? `${defaultAcceptanceBody}${item.description}`
     : item.description;
   const markdown = taskMarkdown(description, history, question ? [question] : []);
-  // The board writes the digest of TASK.md into task.json on every save; a task.json without one is a task the
+  // The board writes the digest of TASK.md into the task state on every save; a state without one is a task the
   // board never registered, which is loaded only with a valid acceptance condition. The fixture stands for saved cards.
   const contentDigest = createHash('sha256').update(markdown, 'utf8').digest('hex');
   return { task: { ...taskJson, contentDigest }, markdown };
@@ -407,6 +403,7 @@ export function seedProject(project: string, file: string, home: string = mainHo
     for (const name of readdirSync(dir)) if (keep.test(name) && name !== 'TEMPLATE.md') rmSync(path.join(dir, name), { force: true });
   }
   let nextQuestionId = 1;
+  const records: { id: number; doc: unknown }[] = [];
   for (const item of fixture.tasks) {
     const dir = path.join(folder, 'tasks', String(item.id));
     mkdirSync(dir, { recursive: true });
@@ -418,14 +415,16 @@ export function seedProject(project: string, file: string, home: string = mainHo
       replaceFileAtomically(path.join(questionDir, 'QA.md'), questionMarkdownFor(item));
     }
     const { task, markdown } = taskFilesFor(item, question);
-    // The screen shows the newer of task.json's updatedAt and TASK.md's modification time, so both files
-    // carry the fixture's time and the seeded cards keep the times the specs expect. Each file has that
+    // The screen shows the newer of the task's updatedAt and TASK.md's modification time, so TASK.md
+    // carries the fixture's time and the seeded cards keep the times the specs expect. The file has that
     // time when it appears: the version a serve compares ignores modification times, so a serve that read
     // TASK.md before a later touch would keep showing the time of the write.
     const at = new Date(item.updatedAt);
-    writeJson(path.join(dir, 'task.json'), task, at);
+    records.push({ id: item.id, doc: task });
     replaceFileAtomically(path.join(dir, 'TASK.md'), markdown, at);
   }
+  // The task states live in the database, and replace those of the cards removed above.
+  replaceTaskRecords(folder, records);
   // The release version a release test set belongs to that test, so the board starts without it. The
   // row is written last and bumps the project's revision: a serve reloads the project then, after every
   // file of the fixture is in place, even when a poll finds the rewritten files unchanged.

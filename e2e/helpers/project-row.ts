@@ -50,6 +50,58 @@ export function updateProjectRow(folder: string, changes: Partial<ProjectRow>): 
   }
 }
 
+/**
+ * Replace every task state of the project whose folder is `folder` with `tasks`, the documents a task
+ * once kept in `tasks/<id>/task.json`, in one transaction that bumps the project's revision.
+ */
+export function replaceTaskRecords(folder: string, tasks: { id: number; doc: unknown }[]): void {
+  const { db, id } = open(folder);
+  try {
+    db.exec('BEGIN IMMEDIATE');
+    db.prepare('DELETE FROM board_tasks WHERE project_id = ?').run(id);
+    const insert = db.prepare('INSERT INTO board_tasks (project_id, id, doc) VALUES (?, ?, ?)');
+    for (const task of tasks) insert.run(id, task.id, `${JSON.stringify(task.doc, null, 2)}\n`);
+    bump(db, id);
+    db.exec('COMMIT');
+  } finally {
+    db.close();
+  }
+}
+
+/** The stored state of task `taskId`, as `tasks/<id>/task.json` once held it; `null` when it has none. */
+export function readTaskRecord(folder: string, taskId: number): string | null {
+  const { db, id } = open(folder);
+  try {
+    const row = db.prepare('SELECT doc FROM board_tasks WHERE project_id = ? AND id = ?').get(id, taskId) as
+      | { doc: string }
+      | undefined;
+    return row?.doc ?? null;
+  } finally {
+    db.close();
+  }
+}
+
+/** Replace the stored state of task `taskId` and bump the project's revision, as a board save does. */
+export function writeTaskRecord(folder: string, taskId: number, doc: string): void {
+  const { db, id } = open(folder);
+  try {
+    db.exec('BEGIN IMMEDIATE');
+    db.prepare(
+      'INSERT INTO board_tasks (project_id, id, doc) VALUES (?, ?, ?) ON CONFLICT (project_id, id) DO UPDATE SET doc = excluded.doc',
+    ).run(id, taskId, doc);
+    bump(db, id);
+    db.exec('COMMIT');
+  } finally {
+    db.close();
+  }
+}
+
+function bump(db: DatabaseSync, id: string): void {
+  db.prepare(
+    'INSERT INTO board_revisions (project_id, revision) VALUES (?, 1) ON CONFLICT (project_id) DO UPDATE SET revision = revision + 1',
+  ).run(id);
+}
+
 function readRow(db: DatabaseSync, id: string): ProjectRow {
   const row = db
     .prepare('SELECT next_task_id, next_question_id, release_version FROM board_projects WHERE id = ?')

@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { expect, test, type Page } from '../../helpers/fixtures';
@@ -20,6 +20,7 @@ import {
 } from '../../helpers/cli';
 import { waitForSync } from '../../helpers/ui';
 import { putDraft } from '../../helpers/drafts';
+import { readTaskRecord, writeTaskRecord } from '../../helpers/project-row';
 
 // What a draft means for the CLI, and the limits of a body, with the real binary and a real serve.
 // The CLI never makes a draft: only the page does, so each test uses the page for that one step.
@@ -222,13 +223,15 @@ withWork('a backup is a copy of the project folder; copying it back brings a dra
   await startFromDraft(page);
   await expect.poll(() => show(13).draft).toBe('human');
 
-  // The backup copies the card and epic files of the project (MODEL.md, backups).
+  // The backup copies the card and epic files of the project and the task states the database holds
+  // (MODEL.md, backups).
   const folder = workspace(mainProject).folder;
   const backup = path.join(work, 'folder-backup');
   for (const part of ['tasks', 'epics']) {
     if (existsSync(path.join(folder, part))) cpSync(path.join(folder, part), path.join(backup, part), { recursive: true });
   }
-  expect(readFileSync(path.join(backup, 'tasks', '13', 'task.json'), 'utf8')).toContain('"draft": "human"');
+  const states = listTasks(mainProject).map((item) => ({ id: item.id, doc: readTaskRecord(folder, item.id) }));
+  expect(states.find((state) => state.id === 13)?.doc).toContain('"draft": "human"');
 
   // Back to the seeded board, then the backup: the draft returns exactly as it left.
   resetBoard(mainProject);
@@ -237,6 +240,7 @@ withWork('a backup is a copy of the project folder; copying it back brings a dra
     rmSync(path.join(folder, part), { recursive: true, force: true });
     if (existsSync(path.join(backup, part))) cpSync(path.join(backup, part), path.join(folder, part), { recursive: true });
   }
+  for (const state of states) if (state.doc !== null) writeTaskRecord(folder, state.id, state.doc);
   expect(show(13).draft).toBe('human');
   for (const item of listTasks(mainProject)) {
     if (item.id !== 13) expect(show(item.id).draft, `#${item.id}`).toBeNull();

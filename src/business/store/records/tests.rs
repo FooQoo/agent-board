@@ -1,0 +1,65 @@
+use super::*;
+
+const PROJECT: &str = "0123456789abcdef0123456789abcdef";
+
+#[test]
+fn only_a_task_state_path_names_a_record() {
+    let task = Record::in_project(PROJECT, Path::new("tasks/12/task.json"));
+    assert_eq!(
+        task,
+        Some(Record::Task {
+            project: PROJECT.into(),
+            id: 12
+        })
+    );
+    for file in [
+        "tasks/12/TASK.md",
+        "tasks/012/task.json",
+        "tasks/0/task.json",
+        "tasks/x/task.json",
+        "qa/Q-1/QA.md",
+        "../tasks/1/task.json",
+    ] {
+        assert_eq!(Record::in_project(PROJECT, Path::new(file)), None, "{file}");
+    }
+    assert_eq!(
+        Record::in_shared(Path::new(&format!("projects/{PROJECT}/tasks/3/task.json"))),
+        Some(Record::Task {
+            project: PROJECT.into(),
+            id: 3
+        })
+    );
+    assert_eq!(
+        Record::in_shared(Path::new("other/x/tasks/3/task.json")),
+        None
+    );
+}
+
+#[test]
+fn a_task_record_is_written_read_and_deleted() {
+    let root = tempfile::tempdir().unwrap();
+    let shared = root.path().join("shared");
+    let project_dir = shared.join("projects").join(PROJECT);
+    std::fs::create_dir_all(project_dir.join("tasks/1")).unwrap();
+    let record = Record::Task {
+        project: PROJECT.into(),
+        id: 1,
+    };
+    let path = layout::database_file(&shared);
+    database::open(&path).unwrap();
+    assert_eq!(task_doc(&project_dir, 1).unwrap(), None);
+    database::write(&path, |tx| record.write(tx, Some(b"{\"a\": 1}\n"))).unwrap();
+    assert_eq!(
+        task_doc(&project_dir, 1).unwrap().as_deref(),
+        Some(&b"{\"a\": 1}\n"[..])
+    );
+    assert_eq!(
+        read_any(&project_dir.join("tasks/1/task.json")).as_deref(),
+        Some(&b"{\"a\": 1}\n"[..])
+    );
+    database::write(&path, |tx| record.write(tx, None)).unwrap();
+    assert!(matches!(
+        task_bytes(&project_dir, 1, "label"),
+        Err(CliError::FileUnreadable { file, .. }) if file == "label"
+    ));
+}

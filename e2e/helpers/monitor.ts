@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {
@@ -14,6 +14,7 @@ import {
   withDefaultCondition,
   workspace,
 } from './cli';
+import { readTaskRecord, writeTaskRecord } from './project-row';
 
 // The phone monitor is reached through the ngrok entrance: the dedicated loopback
 // backend behind an Edge stand-in. See phone-entrance.mjs for what is and is not covered.
@@ -50,10 +51,6 @@ function state(home: string, project: string, id: number, status: 'running' | 'a
     ? ['message', 'ask', '--actor', 'ai', '--task', String(id), '--no-wait', '--kind', 'decision', '--questions-json', decisionJson(reason)]
     : ['state', String(id), status, '--actor', 'ai', '--reason', reason];
   run(home, ['--project', project, ...args]);
-}
-
-function writeJson(file: string, value: unknown): void {
-  writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`, 'utf8');
 }
 
 /** Build an isolated two-project file-store fixture using the real CLI and the documented shared files. */
@@ -97,9 +94,8 @@ export function createMonitorHome(): string {
   }
   const draftId = task(home, 'Alpha', 'Alpha draft task', 'Draft content that must remain visible.');
   const alphaFolder = workspace('Alpha', home).folder;
-  const draftPath = path.join(alphaFolder, 'tasks', String(draftId), 'task.json');
-  const draft = JSON.parse(readFileSync(draftPath, 'utf8')) as Record<string, unknown>;
-  writeJson(draftPath, { ...draft, draft: 'human' });
+  const draft = JSON.parse(readTaskRecord(alphaFolder, draftId) ?? '{}') as Record<string, unknown>;
+  writeTaskRecord(alphaFolder, draftId, JSON.stringify({ ...draft, draft: 'human' }, null, 2));
 
   // Keep both draft and ordinary Todo cards, and an idle card already in Doing,
   // so the view proves its columns come from taskStatus rather than agentStatus.

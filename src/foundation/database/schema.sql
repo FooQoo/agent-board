@@ -386,3 +386,12 @@ CREATE TABLE board_projects (
     default_epics_seeded INTEGER NOT NULL DEFAULT 0 CHECK (default_epics_seeded IN (0, 1)),
     release_version TEXT
 ) STRICT;
+
+-- One row per task: what `task.json` held, as one JSON document in `doc`, checked by the
+-- reader like the file was. The task's body, conditions, and history stay in `TASK.md`.
+CREATE TABLE board_tasks (
+    project_id TEXT NOT NULL CHECK (length(project_id) = 32),
+    id INTEGER NOT NULL CHECK (id > 0),
+    doc TEXT NOT NULL,
+    PRIMARY KEY (project_id, id)
+) STRICT;

@@ -4,7 +4,6 @@
 
 mod common;
 
-use std::fs;
 use std::path::Path;
 
 use common::{Reply, Running, demo_project, multipart, png, run_cli};
@@ -136,9 +135,10 @@ fn a_legacy_task_parse_problem_does_not_hide_the_refusal_of_a_simple_request() {
         .join("projects")
         .join(&pid)
         .join("tasks/1/task.json");
-    let mut metadata: Value = serde_json::from_slice(&fs::read(&legacy_task).unwrap()).unwrap();
+    let mut metadata: Value =
+        serde_json::from_slice(&task_record::read(&legacy_task).unwrap()).unwrap();
     metadata["cardStatus"] = json!("doing");
-    fs::write(&legacy_task, serde_json::to_vec_pretty(&metadata).unwrap()).unwrap();
+    task_record::write(&legacy_task, serde_json::to_vec_pretty(&metadata).unwrap()).unwrap();
 
     let server = Running::start(home.path());
     assert_refused(&send(&server, &pid, "A new request", None, false));
@@ -223,3 +223,6 @@ fn a_deleted_epic_is_rejected_before_any_task_is_visible() {
     assert_eq!(reply.status, 404, "{}", reply.body);
     assert_eq!(task_count(&server, &pid), before);
 }
+
+#[path = "support/task_record.rs"]
+mod task_record;

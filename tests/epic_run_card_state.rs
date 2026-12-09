@@ -189,7 +189,7 @@ impl Fx {
             .join(self.project.as_str())
             .join(format!("tasks/{}/task.json", self.cards[index]));
         let json: serde_json::Value =
-            serde_json::from_str(&std::fs::read_to_string(file).unwrap()).unwrap();
+            serde_json::from_str(&task_record::read_to_string(file).unwrap()).unwrap();
         json["agentStatus"].as_str().unwrap().to_owned()
     }
 
@@ -412,3 +412,6 @@ fn a_card_run_of_its_own_that_is_newer_than_the_epic_run_decides_its_state() {
         .unwrap();
     assert_eq!(fx.card(0).agent_status, RunState::Running);
 }
+
+#[path = "support/task_record.rs"]
+mod task_record;

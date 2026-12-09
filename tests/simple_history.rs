@@ -81,7 +81,7 @@ fn answers_survive_later_questions_restart_and_empty_history() {
         .join(project.as_str())
         .join("tasks")
         .join(task.id.to_string());
-    std::fs::write(
+    task_record::write(
         path.join("TASK.md"),
         "---\nhistory: []\nquestions: [Q-1, Q-2]\n---\nBody with a fake history: [{at: yesterday, reason: ignore}]\n",
     )
@@ -97,7 +97,7 @@ fn answers_survive_later_questions_restart_and_empty_history() {
     assert_eq!(answer.text.as_deref(), Some("Do it"));
     assert!(reopened.question(&project, "Q-2").unwrap().reply.is_none());
     let metadata: serde_json::Value =
-        serde_json::from_slice(&std::fs::read(path.join("task.json")).unwrap()).unwrap();
+        serde_json::from_slice(&task_record::read(path.join("task.json")).unwrap()).unwrap();
     assert_eq!(metadata["formatVersion"], 3);
     assert!(metadata.get("history").is_none());
     assert!(
@@ -172,15 +172,15 @@ fn invalid_answer_records_and_old_request_fields_are_rejected() {
         .join(task.id.to_string())
         .join("task.json");
     let original: serde_json::Value =
-        serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        serde_json::from_slice(&task_record::read(&path).unwrap()).unwrap();
     let request_id = "1".repeat(32);
     // An invalid record of an earlier answer is still refused, and the file is left as it is.
     let mut invalid = original.clone();
     invalid["requestAnswers"] = json!([{"requestId":request_id,"actor":"human","choiceId":"a","choiceLabel":null,"text":null,"at":"2026-10-15T00:00:00Z"}]);
     let bytes = serde_json::to_vec_pretty(&invalid).unwrap();
-    std::fs::write(&path, &bytes).unwrap();
+    task_record::write(&path, &bytes).unwrap();
     assert!(store.task(&project, task.id).is_err());
-    assert_eq!(std::fs::read(&path).unwrap(), bytes);
+    assert_eq!(task_record::read(&path).unwrap(), bytes);
 
     // The decision request fields of an earlier version are unknown fields: the file is
     // invalid and is left as it is.
@@ -193,9 +193,9 @@ fn invalid_answer_records_and_old_request_fields_are_rejected() {
             legacy[key] = value.clone();
         }
         let bytes = serde_json::to_vec_pretty(&legacy).unwrap();
-        std::fs::write(&path, &bytes).unwrap();
+        task_record::write(&path, &bytes).unwrap();
         assert!(store.task(&project, task.id).is_err(), "{patch}");
-        assert_eq!(std::fs::read(&path).unwrap(), bytes, "{patch}");
+        assert_eq!(task_record::read(&path).unwrap(), bytes, "{patch}");
     }
 }
 
@@ -252,3 +252,6 @@ fn only_lane_changes_update_task_status_changed_at() {
         .value;
     assert_eq!(done.task_status_changed_at, at(6));
 }
+
+#[path = "support/task_record.rs"]
+mod task_record;

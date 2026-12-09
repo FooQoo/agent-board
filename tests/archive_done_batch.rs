@@ -1,9 +1,5 @@
 //! Archiving Done cards together archives all of them or none.
 
-#![cfg(unix)]
-
-use std::os::unix::fs::PermissionsExt;
-
 use board_core::business::store::FileStore;
 use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask};
 use chrono::Utc;
@@ -43,14 +39,21 @@ fn a_failed_save_of_one_card_archives_none_of_them() {
             .unwrap();
         ids.push(id);
     }
-    // The second card's folder takes no new file, so its save fails.
-    let project_dir = root.path().join("shared/projects").join(project.as_str());
-    let second = project_dir.join("tasks").join(ids[1].to_string());
-    assert!(second.is_dir(), "{}", second.display());
-    std::fs::set_permissions(&second, std::fs::Permissions::from_mode(0o555)).unwrap();
+    // A write to the second card's TASK.md is pending and its file was edited since, so the
+    // save stops before anything is committed.
+    let db = rusqlite::Connection::open(root.path().join(board_core::brand::DB_FILE)).unwrap();
+    db.execute(
+        "INSERT INTO board_file_writes (project_id, path, old_digest, new_digest, new_bytes, created_at)
+         VALUES (?1, ?2, 'old', 'new', x'00', '2026-01-01T00:00:00Z')",
+        [
+            project.as_str(),
+            &format!("projects/{}/tasks/{}/TASK.md", project.as_str(), ids[1]),
+        ],
+    )
+    .unwrap();
 
     let result = store.archive_done(&project, &ids, Utc::now());
-    std::fs::set_permissions(&second, std::fs::Permissions::from_mode(0o755)).unwrap();
+    db.execute("DELETE FROM board_file_writes", []).unwrap();
 
     assert!(result.is_err(), "the save was expected to fail");
     for id in &ids {

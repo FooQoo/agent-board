@@ -78,7 +78,13 @@ pub fn project_version(project_dir: &Path) -> String {
         for folder in child_folders(&dir) {
             for name in files {
                 let path = folder.join(name);
-                if path.is_file() {
+                // A task's state is its record; the version covers it while it exists.
+                let present = if *name == "task.json" {
+                    super::records::read_any(&path).is_some()
+                } else {
+                    path.is_file()
+                };
+                if present {
                     items.push(content_item(project_dir, &path));
                 }
             }
@@ -136,9 +142,9 @@ fn row_item(project_dir: &Path) -> Option<(String, Option<String>)> {
 /// A file's relative label and the SHA-256 of its bytes. A file that cannot be
 /// read still counts, with a marker, so its failure changes the version.
 fn content_item(project_dir: &Path, path: &Path) -> (String, Option<String>) {
-    let digest = match fs::read(path) {
-        Ok(bytes) => hex_full(&Sha256::digest(&bytes)),
-        Err(_) => "unreadable".to_string(),
+    let digest = match super::records::read_any(path) {
+        Some(bytes) => hex_full(&Sha256::digest(&bytes)),
+        None => "unreadable".to_string(),
     };
     (layout::project_label(project_dir, path), Some(digest))
 }

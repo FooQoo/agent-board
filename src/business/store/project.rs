@@ -25,9 +25,8 @@ use crate::error::CliError;
 pub fn readme_text() -> String {
     "# Project files\n\
 \n\
-This folder is one Agent Board project. Its name and counters are kept in the Agent Board database; the rest of its state is kept in these files.\n\
+This folder is one Agent Board project. Its name, its counters, and each task's status and assignee are kept in the Agent Board database; the documents are kept in these files.\n\
 \n\
-- `tasks/<task-id>/task.json`: a task's metadata such as its current status and assignee. Do not edit it; use the `agboard` CLI.\n\
 - `tasks/<task-id>/TASK.md`: a task's body, acceptance conditions, and operation history. TASK.md history is the source of truth for task operation history.\n\
 - `epics/<epic-id>/epic.json`: an epic's fields. Do not edit it; use the `agboard` CLI.\n\
 - `epics/<epic-id>/EPIC.md`: an epic's document. Write a temporary file in the same folder and rename it over EPIC.md.\n\
