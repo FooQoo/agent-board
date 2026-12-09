@@ -67,6 +67,7 @@ fn view_of(file: EpicFile, document: String) -> EpicView {
         attachments: file.attachments,
         created_at: file.created_at,
         updated_at: file.updated_at,
+        plan_request_id: file.plan_request_id,
     }
 }
 
