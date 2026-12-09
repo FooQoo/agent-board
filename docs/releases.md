@@ -2,6 +2,60 @@
 
 What changed in each published version of Agent Board, newest first. The product was called Agent Project in v2.0.0. Each version also has a [GitHub Release](https://github.com/FooQoo/agent-board/releases) with its downloads.
 
+## v3.3.0
+
+Agent Board v3.3.0 keeps the board's state in a database, brings Agent Board to Windows and Linux, lets an orchestrator chat start an epic's run, and gives an agent's plans and runs their own slots.
+
+### Changes
+
+**Windows and Linux**
+
+- **Install on Windows and Linux.** Each GitHub Release now carries a Windows x86-64 ZIP and a Linux x86_64 archive next to the two macOS archives, all listed in `SHA256SUMS`. Download the file from the official release, check its SHA-256, unpack it, and add `agboard` to your `PATH`. Linux needs glibc 2.35 or later; ARM64 is not supported on either system. Homebrew on macOS is unchanged.
+- **The board, the CLI, and agents run on Windows.** `agboard setup` and `agboard update` find the native `claude.exe` and the npm `claude.cmd` and `codex.cmd`, the hook works, and stopping a run ends the agent's whole process tree, including tools whose parent has already exited.
+- **The Windows build is not signed.** Windows may show a SmartScreen warning; the install guide says how to proceed after you confirm the source and the checksum. A Codex run on Windows is held to the allow-list, and its run log says why.
+
+**Agents and orchestration**
+
+- **Start an epic's run from an orchestrator chat.** `agboard orchestrate run-epic <EPIC>` starts a planned epic's run with the same checks as the **Run epic** button. When the run cannot start, it says why and changes nothing.
+- **Plans and runs have separate slots.** An agent's **Concurrent sessions** now applies to Ask AI plans and to card runs separately: with 3, an agent runs 3 plans and 3 runs at once, so plans no longer hold back card runs or the other way round.
+
+**Planned versions**
+
+- **A card entering Todo is planned for the release version.** A card without a planned version that is sent or moved to Todo, or created straight in Todo, gets the project's release version of that moment, and its history records it. A card that already has a version keeps it, `agboard add --unplanned` keeps a new card unplanned, and with no release version set the card stays unplanned. Changing the release version later does not change cards already planned.
+
+**The screen**
+
+- **Buttons keep their names while they wait.** A button waiting for a response keeps its name and place and shows the shared spinner, instead of changing to "Saving…" or "Sending…".
+- **The planned version on the phone.** In the phone's card details, the planned version shows as the same bare tag as on the card, on its own row just above the tabs. Tapping it still opens the planned-version sheet.
+
+### Fixes
+
+- When two Ask AI plans run at the same time in one project, each request shows only the cards and epic its own plan created, and a request that goes on to implementation starts its own card.
+- Answering a plan's questions no longer leaves the plan waiting forever when an earlier attempt to continue it failed to start.
+- When automatic recovery gives up, the "How should it continue?" question is raised once for each stop, and answering it always acts on the card.
+- A note sent from the run log shows as one bubble, instead of briefly showing twice.
+- A screen no longer keeps an old state when a change arrives while it is being read. For example, the run log of a run that ended with its acceptance conditions unmet now always says why it stopped.
+
+### Breaking changes
+
+- **The board's state now lives in the database.** The state of tasks, epics, and messages, each project's agents and connections, folder registrations, providers, and the app's settings are kept in `agboard.db` instead of JSON files and `QA.md`. `TASK.md`, `EPIC.md`, images, attachments, and project docs stay files. Data written by earlier versions is not moved into the database, so a board from v3.2.0 or earlier does not carry its state over.
+- **Back up the database together with `shared/`.** A backup of `shared/` alone is incomplete. Stop the server with `agboard stop`, then copy `agboard.db`, `agboard.db.objects/`, and `shared/` together.
+- **Keep the data folder on a local disk.** Sharing it through a sync tool such as Dropbox or iCloud Drive, or keeping it on a network drive, is not supported. Use remote access to see the board from another device.
+
+### Required update steps
+
+Upgrade with Homebrew and restart the board:
+
+```sh
+agboard stop
+brew upgrade fooqoo/tap/agboard
+agboard serve
+```
+
+On Windows and Linux, download the archive from the release, check its SHA-256, and put `agboard` on your `PATH`.
+
+`agboard update` is not needed for this release. The hook commands are unchanged, and the plugin updates itself at the next agent session.
+
 ## v3.2.0
 
 Agent Board v3.2.0 adds a public preview that writes the current spec of a feature from its code, and makes notes and answers reach the agent without a person starting it again.
