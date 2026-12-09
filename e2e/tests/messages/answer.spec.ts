@@ -167,7 +167,9 @@ test('while the answer is being sent the dialog is locked, and it is sent once',
   const dialog = await openAnswer(page, 13);
   await fillAnswer(dialog, { choice: 'Plan A', text: 'My answer.' });
   await pressSend(page);
-  await expect(dialog.getByRole('button', { name: 'Sending…' })).toBeDisabled();
+  const send = dialog.getByRole('button', { name: 'Send answer' });
+  await expect(send).toBeDisabled();
+  await expect(send).toHaveAttribute('aria-busy', 'true');
   await expect(answerNote(page)).toBeDisabled();
   expect(posts).toBe(1);
   release();

@@ -2,7 +2,7 @@ import type { LucideIcon } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Button } from '@/shared/ui/button';
 import { DialogActions } from '@/shared/ui/dialog-actions';
-import { SpinnerIcon } from '@/shared/ui/spinner/Spinner';
+import { IconLabel } from '@/shared/ui/icon-label';
 import { cn } from '@/shared/lib/classnames/utils';
 import { Surface } from './surface/Surface';
 import '../styles/confirm-panel.css';
@@ -32,8 +32,6 @@ export interface ConfirmPanelProps {
   confirmVariant?: 'destructive' | 'default';
   /** The confirm button waits for something more, such as a check that the warning was read. */
   confirmDisabled?: boolean;
-  /** Replaces the confirm label while `busy`, instead of the spinner. */
-  busyLabel?: string;
   cancelLabel: string;
   busy: boolean;
   /** Keyboard focus goes to Cancel, the safe choice, when the inline panel opens. Above the board it always does. */
@@ -66,21 +64,9 @@ function ConfirmButton({
   confirmIcon: ConfirmIcon,
   confirmVariant = 'destructive',
   confirmDisabled = false,
-  busyLabel,
   busy,
   onConfirm,
 }: ConfirmPanelProps) {
-  if (busyLabel !== undefined)
-    return (
-      <Button
-        type="button"
-        variant={confirmVariant}
-        disabled={confirmDisabled || busy}
-        onClick={onConfirm}
-      >
-        {busy ? busyLabel : confirmLabel}
-      </Button>
-    );
   return (
     <Button
       type="button"
@@ -89,12 +75,9 @@ function ConfirmButton({
       disabled={confirmDisabled || undefined}
       onClick={onConfirm}
     >
-      {busy ? (
-        <SpinnerIcon size="inherit" />
-      ) : ConfirmIcon ? (
-        <ConfirmIcon aria-hidden="true" />
-      ) : null}
-      {confirmLabel}
+      <IconLabel icon={ConfirmIcon} busy={busy}>
+        {confirmLabel}
+      </IconLabel>
     </Button>
   );
 }

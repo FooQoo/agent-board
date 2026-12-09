@@ -20,7 +20,6 @@ export const backlogJa = {
       '送っても質問は残り、エージェントは回答が付くまでそのカードに着手できません。それでも送りますか。',
     warnAck: '質問が残っていることを確認しました',
     sendConfirm: '未着手へ送る',
-    sending: '送信中…',
     partial: '{{total}} 枚のうち {{sent}} 枚を送りました。{{failed}} 枚は送れませんでした。',
     failed: '未着手へ送れませんでした。何も変更していません。',
     acceptanceRequired:

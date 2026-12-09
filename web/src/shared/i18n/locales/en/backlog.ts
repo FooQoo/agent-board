@@ -20,7 +20,6 @@ export const backlogEn = {
       'The questions stay after sending, and the agent cannot start the card until they are answered. Send anyway?',
     warnAck: 'I know the questions are still open',
     sendConfirm: 'Send to Todo',
-    sending: 'Sending…',
     partial: 'Sent {{sent}} of {{total}} cards. {{failed}} could not be sent.',
     failed: 'Could not send to Todo. Nothing was changed.',
     acceptanceRequired:
