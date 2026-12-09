@@ -9,16 +9,48 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 fn is_record(path: &Path) -> bool {
-    path.file_name()
-        .is_some_and(|n| n == "task.json" || n == "epic.json" || n == "QA.md")
+    path.file_name().is_some_and(|n| {
+        n == "task.json"
+            || n == "epic.json"
+            || n == "QA.md"
+            || n == "agents.json"
+            || n == "connections.json"
+    })
 }
 
 /// The data area (the folder holding `agboard.db` and `shared/`), the table, the project ID, and
 /// the key of `<shared>/projects/<project>/tasks/<id>/task.json` or `.../epics/<id>/epic.json`.
 fn locate(path: &Path) -> (PathBuf, &'static str, String, rusqlite::types::Value) {
+    let file = path.file_name().unwrap();
+    // The project documents: `agents.json` in the project folder, `.internal/connections.json`.
+    if file == "agents.json" || file == "connections.json" {
+        let (project_dir, key) = if file == "agents.json" {
+            (path.parent().unwrap(), "agents")
+        } else {
+            (path.parent().unwrap().parent().unwrap(), "connections")
+        };
+        let project = project_dir
+            .file_name()
+            .unwrap()
+            .to_str()
+            .unwrap()
+            .to_string();
+        let data = project_dir
+            .parent()
+            .unwrap()
+            .parent()
+            .unwrap()
+            .parent()
+            .unwrap();
+        return (
+            data.to_path_buf(),
+            "board_project_docs",
+            project,
+            rusqlite::types::Value::Text(key.to_string()),
+        );
+    }
     let dir = path.parent().unwrap();
     let name = dir.file_name().unwrap().to_str().unwrap();
-    let file = path.file_name().unwrap();
     let table = if file == "task.json" {
         "board_tasks"
     } else if file == "epic.json" {

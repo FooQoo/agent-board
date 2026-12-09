@@ -228,7 +228,7 @@ impl FileStore {
         // folders without records, which the board does not show, rather than records without
         // folders.
         crate::foundation::database::write(&layout::database_file(shared), |tx| {
-            super::records::delete_all(tx, id.as_str())?;
+            super::records::delete_board(tx, id.as_str())?;
             super::file_intents::bump_revision(tx, id.as_str()).map(drop)
         })?;
         for folder in [

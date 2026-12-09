@@ -138,12 +138,12 @@ fn an_answer_resumes_the_planning_session_that_asked() {
     // The agent that planned loses its tool: the answer cannot resume the plan, which keeps
     // waiting, and the reason shows with the request's run.
     let agents_file = home.join("shared/projects").join(&pid).join("agents.json");
-    let original = fs::read_to_string(&agents_file).unwrap();
+    let original = task_record::read_to_string(&agents_file).unwrap();
     let mut agents: Value = serde_json::from_str(&original).unwrap();
     for agent in agents["agents"].as_array_mut().unwrap() {
         agent["tool"] = Value::Null;
     }
-    fs::write(&agents_file, serde_json::to_string_pretty(&agents).unwrap()).unwrap();
+    task_record::write(&agents_file, serde_json::to_string_pretty(&agents).unwrap()).unwrap();
     let body = json!({"answers": [{"questionId": asked, "choiceId": "json"}]}).to_string();
     let answered = server.write(
         "POST",
@@ -165,7 +165,7 @@ fn an_answer_resumes_the_planning_session_that_asked() {
 
     // Once the agent has its tool again, the answer resumes the saved session as the first
     // message, at the next try.
-    fs::write(&agents_file, &original).unwrap();
+    task_record::write(&agents_file, &original).unwrap();
     wait_for("the plan to resume", || starts(&out) == 2);
     assert!(server.get(&run_url).json().get("answersBlocked").is_none());
     let args = fs::read_to_string(out.join("args.txt")).unwrap();
@@ -196,3 +196,6 @@ fn an_answer_resumes_the_planning_session_that_asked() {
     wait_for("the resumed plan to end", || plan_state() == "failed");
     assert_eq!(starts(&out), 2, "one answer resumes the plan once");
 }
+
+#[path = "support/task_record.rs"]
+mod task_record;

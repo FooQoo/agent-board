@@ -55,7 +55,7 @@ flowchart LR
 - `cli`は`server`と`agent`を使います。コマンドラインがサーバーを起動し（`serve`）、Hookと質問の待機を動かすためです。
 - `autostart`は`server`を使います。`cli`と`agent`のためにローカルのサーバーを起動し、サーバーの`instance`と`idle`の設定を読むためです。
 
-事業の層からシステムの層へ向かう辺が1つ残っています。エージェントの登録（`agents.json`）がまだ`business::store::ops::assignment`にあり、エージェントのツールを`providers.json`と照らし合わせるので、`business`が`system::providers`を使います（テストが許すのは`system`のこの部分だけです）。登録がシステムの層へ移るときになくなります。
+事業の層からシステムの層へ向かう辺が1つ残っています。エージェントの登録（プロジェクトの`agents`文書）がまだ`business::store::ops::assignment`にあり、エージェントのツールを`providers.json`と照らし合わせるので、`business`が`system::providers`を使います（テストが許すのは`system`のこの部分だけです）。登録がシステムの層へ移るときになくなります。
 
 同じ層の中では、`business::docs`はパスと読み込みのエラーに`business::store`の`layout`と`io`を使い、`business::store`が`business::docs`から使うのは、新しい`docs/`のREADMEを選ぶための`DocsLocale`だけです。`interact::browser`は、`agboard`のコマンドラインで動いているかどうかを`autostart`に尋ね、`server`は、Docsの経路でOSごとに開くプログラムを選ぶのに`interact::browser`を使います。`cli`に依存するモジュールはありません。全コマンドを確かめるリマインダーの対応表は、`cli`の中のテスト（`src/cli/nudge_coverage.rs`）です。
 
@@ -85,7 +85,7 @@ flowchart LR
 | `model` | 永続形式のserdeの型（`deny_unknown_fields`、camelCase、`formatVersion`）。 |
 | `layout` | 検証済みのIDだけから所有パスを組み立てる。<br>文字列を直接パスにしない。 |
 | `frontmatter`<br>`history`<br>`validate` | 本文とfrontmatterの分割、完了条件と履歴の解析、未知のキーを保ったファイルの検証。 |
-| `records` | レコードのパス（`tasks/<id>/task.json`、`epics/<ID>/epic.json`、`qa/Q-<n>/QA.md`）を`board_tasks`・`board_epics`・`board_messages`の行に対応づける。`Kind::Task`、`Kind::Epic`、`Kind::Message`（種類は`kind.rs`）、`Record`、`records::ids`、`records::put`、`records::delete_all`、`task_doc`、`read_any`、`task_bytes`。 |
+| `records` | レコードのパス（`tasks/<id>/task.json`、`epics/<ID>/epic.json`、`qa/Q-<n>/QA.md`）を`board_tasks`・`board_epics`・`board_messages`・`board_project_docs`の行に対応づける。`Kind::Task`、`Kind::Epic`、`Kind::Message`、`Kind::Document`（種類は`kind.rs`）、`Record`、`records::ids`、`records::put`、`records::delete_board`（プロジェクトを空にするときのタスク・エピック・メッセージの記録）、`records::delete_all`（プロジェクトを削除するときのすべての種類）、`task_doc`、`read_any`、`task_bytes`。 |
 | `transaction` | タスクとエピックの記録とファイルをまとめて保存する。1回のSQLite書き込みトランザクションで、期待する元の内容を照合し、タスクとエピックの行を書き、ファイルごとにファイル書き込みの意図（file intent）を記録する。意図はコミット後に反映する（`batch.rs`）。 |
 | `reader` | JSONとMarkdownから、スナップショットと`problems`を組み立てる。 |
 | `projection` | 解析済みのスナップショットから作るプロジェクトのSummaryと、2つの投影の間の変更の組。タスクとエピックごとのversionを持つ。 |
@@ -190,7 +190,7 @@ flowchart LR
 
 ### エージェントと接続
 
-- `src/business/store/ops/assignment/`: 登録と接続（`model.rs`: 記録とビュー、`store.rs`: 読み書きと`verify_locked`、`registry.rs`: 登録・改名・削除、`board_connect.rs`: Agent Boardが開く接続、`revoke.rs`: 接続の終わり方、`connect.rs`: 接続の読み取りと稼働中の見回り、`assign.rs`: タスクをエージェントに渡す、`roles.rs`: 役割に応じたエージェントを選ぶ唯一の規則、`planning_agent.rs`: リクエストを計画するエージェント）。`src/business/store/ops/run_state.rs`は実行状態を設定し、プロジェクトにエージェントがあるときは接続を通します。
+- `src/business/store/ops/assignment/`: 登録と接続（`model.rs`: 記録とビュー、`store.rs`: 読み取りと`verify_locked`、`documents.rs`: `agents`と`connections`の文書の読み書き（`load`、`save_agents`、`save_connections`、`connections_change`）、`registry.rs`: 登録・改名・削除、`board_connect.rs`: Agent Boardが開く接続、`revoke.rs`: 接続の終わり方、`connect.rs`: 接続の読み取りと稼働中の見回り、`assign.rs`: タスクをエージェントに渡す、`roles.rs`: 役割に応じたエージェントを選ぶ唯一の規則、`planning_agent.rs`: リクエストを計画するエージェント）。`src/business/store/ops/run_state.rs`は実行状態を設定し、プロジェクトにエージェントがあるときは接続を通します。
 - `src/business/store/session_secret.rs`はセッションの秘密値を環境変数から読み、`src/agent/connection_store.rs`はセッションが書くときの秘密値を見つけ、`src/server/stale_runs.rs`は活動のない接続を見回り、`src/server/api/agents.rs`はルート、`src/cli/commands/agent.rs`は`agent ls`です。 `src/server/epic_run/`はエピックを1つのセッションで実行します（`facts.rs`が事実を集めて実行が進む理由・止まる理由を判断し、`brief.rs`が最初の指示を書き、`branch.rs`がブランチについてgitとプルリクエストが示すことを読み、`collect.rs`と`progress.rs`がどこまで進んだかを集め、`summary.rs`が実行のサマリーを返し、`api.rs`がルートを提供します）。そのキーは`src/system/runs/epic_runs.rs`が保存します。
 
 ### 実行・復帰・orchestrator

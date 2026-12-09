@@ -61,8 +61,9 @@ pub fn project_version(project_dir: &Path) -> String {
     if let Some(item) = row_item(project_dir) {
         items.push(item);
     }
+    // The agents are a record of the project, named by the file they had.
     let agents = project_dir.join("agents.json");
-    if agents.is_file() {
+    if super::records::read_any(&agents).is_some() {
         items.push(content_item(project_dir, &agents));
     }
     for (dir, files) in [

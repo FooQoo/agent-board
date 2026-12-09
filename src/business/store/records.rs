@@ -16,6 +16,7 @@ use crate::error::CliError;
 use crate::foundation::database::{self, sqlite_to_cli};
 
 mod kind;
+use self::kind::DOCUMENTS;
 use self::kind::message_number;
 pub(crate) use self::kind::{KINDS, Kind};
 
@@ -37,6 +38,10 @@ impl Record {
                 _ => None,
             })
             .collect::<Option<_>>()?;
+        let joined = parts.join("/");
+        if let Some((id, _)) = DOCUMENTS.iter().find(|(_, path)| *path == joined) {
+            return Record::of(Kind::Document, project, id);
+        }
         let [folder, name, file] = parts.as_slice() else {
             return None;
         };
@@ -115,6 +120,13 @@ impl Record {
             Value::Text(text) => text.clone(),
             _ => String::new(),
         };
+        if self.kind == Kind::Document {
+            let path = DOCUMENTS
+                .iter()
+                .find(|(id, _)| *id == name)
+                .map_or("", |(_, path)| path);
+            return format!("projects/{}/{path}", self.project);
+        }
         format!(
             "projects/{}/{}/{name}/{}",
             self.project,
@@ -195,9 +207,19 @@ pub(crate) fn put(
     })
 }
 
-/// Delete every record of `project`, as its folders are emptied or it is deleted.
+/// Delete every record of `project` as it is deleted.
 pub(crate) fn delete_all(tx: &Transaction<'_>, project: &str) -> Result<(), CliError> {
-    for kind in KINDS {
+    delete_kinds(tx, project, &KINDS)
+}
+
+/// Delete the board of `project` (its tasks, epics, and messages) as it is emptied; its agents
+/// and connections stay.
+pub(crate) fn delete_board(tx: &Transaction<'_>, project: &str) -> Result<(), CliError> {
+    delete_kinds(tx, project, &[Kind::Task, Kind::Epic, Kind::Message])
+}
+
+fn delete_kinds(tx: &Transaction<'_>, project: &str, kinds: &[Kind]) -> Result<(), CliError> {
+    for kind in kinds {
         tx.execute(
             &format!("DELETE FROM {} WHERE project_id = ?1", kind.table()),
             [project],

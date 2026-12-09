@@ -413,3 +413,12 @@ CREATE TABLE board_messages (
     doc TEXT NOT NULL,
     PRIMARY KEY (project_id, id)
 ) STRICT;
+
+-- One row per document of a whole project, in `doc` as the file held it: `agents` (what
+-- `agents.json` held) and `connections` (what `.internal/connections.json` held).
+CREATE TABLE board_project_docs (
+    project_id TEXT NOT NULL CHECK (length(project_id) = 32),
+    id TEXT NOT NULL CHECK (id IN ('agents', 'connections')),
+    doc TEXT NOT NULL,
+    PRIMARY KEY (project_id, id)
+) STRICT;

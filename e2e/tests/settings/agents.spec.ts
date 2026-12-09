@@ -1,9 +1,7 @@
-import { rmSync } from 'node:fs';
-import { join } from 'node:path';
 import { cliOk, connectFixtureAgent, createEmptyProject, projectId, workspace } from '../../helpers/cli';
 import { lane, notice } from '../../helpers/board-ui';
 import { expect, test, type OwnServe, type Page } from '../../helpers/own-serve';
-import { readTaskRecord, writeTaskRecord } from '../../helpers/project-row';
+import { readTaskRecord, writeProjectDocument, writeTaskRecord } from '../../helpers/project-row';
 import { openHeaderItem } from '../../helpers/ui';
 
 // The agents of a project in Settings, and the picker that changes the agent of a card in Doing, on the PC and on the
@@ -99,7 +97,7 @@ test('an existing card can use the first agent set up in Settings', async ({ pag
   const folder = workspace(PROJECT, ownServe.home).folder;
   const metadata = JSON.parse(readTaskRecord(folder, task.id) ?? '{}');
   writeTaskRecord(folder, task.id, JSON.stringify({ ...metadata, agentId: null }));
-  rmSync(join(folder, 'agents.json'));
+  writeProjectDocument(folder, 'agents', null);
 
   await page.goto(path);
   await openHeaderItem(page, 'Settings');

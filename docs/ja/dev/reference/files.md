@@ -43,7 +43,6 @@ Agent Boardが保存するすべてのファイルを、項目と例とともに
     workspace.json
     projects/
       <project-id>/
-        agents.json
         README.md
         docs/<任意のフォルダ>/<名前>.md
         epics/<EPIC-ID>/{EPIC.md, assets/<attachment-id>.<ext>}
@@ -51,7 +50,6 @@ Agent Boardが保存するすべてのファイルを、項目と例とともに
         qa/Q-<n>/attachments/<name>
         notify/{<YYYY-MM-DD>.ldjson, messages-set-aside.json}
         .internal/write.lock
-        .internal/connections.json
   agboard.db
   agboard.db.objects/
   agboard-logs/attempt-<attempt-id>.{jsonl,err,notes.jsonl}
@@ -267,21 +265,25 @@ history:
 成果を記録しても、`taskStatus`と`agentStatus`は変わりません。プロジェクトのロックの下で、画像があれば順に先に書き、そのあとタスクの記録と`TASK.md`を、履歴1件と一緒に保存します。画像が拒否されたときや保存に失敗したときは、それまでに書いた画像ファイルを消し、項目も残らないため、失敗した保存が届ける対象になることはありません。同じキーが同じ内容ですでにあるときは、何も書かず、既存の項目を返します。1つのタスクに残せる成果は100件までです。
 
 
+### プロジェクトの文書 {#project-documents}
+
+プロジェクトのエージェントの登録と接続は、そのプロジェクトの2つの文書で、それぞれ`agboard.db`の`board_project_docs`テーブルの1行です。`project_id`、`id`（`agents`または`connections`）、`doc`（[エージェントと接続](#agents-and-connections)で説明するJSONドキュメント）を持ち、主キーは（`project_id`、`id`）で、STRICTテーブルです。文書は行があるときだけ存在し、`agents`の行がなければ登録は空、`connections`の行がなければ接続はありません。文書を保存すると、行の書き込みと`board_revisions`のプロジェクトのカウンターの加算を1回のトランザクションで行います。オーケストレーターの承認では、承認依頼への回答、新しい接続、回答が触れるタスクの記録を、1回のデータベーストランザクションでコミットします（[保存と復旧](../concepts/saving-and-recovery.md#saving-messages)を参照）。リーダーは`doc`をファイルと同じように検査し、未知の項目、未対応の`formatVersion`、不正な値は`problems`になります。`file`には`projects/<project-id>/agents.json`と`projects/<project-id>/.internal/connections.json`というラベルが入ります。ラベルは記録を指すもので、その名前のファイルはありません。プロジェクトを空にする（`init`）と、タスク・エピック・メッセージの記録だけを削除するので、2つの文書はエージェントと接続を含めて残ります。プロジェクトを削除する（`project rm`）と、文書を含むすべての記録を削除します。
+
 ### エージェントと接続 {#agents-and-connections}
 
 タスクの記録は`formatVersion: 3`です。上の項目に加えて、`agentId`（`null`、またはカードを持つエージェントの`A-<n>`。人のカードでは常に`null`）、`assignmentGeneration`（1から始まり、取得や割り当てのたびに増える整数）、`runConnectionId`（タスクを稼働中にした接続。そうでなければ`null`）を持ちます。ほかのバージョンは`format_unsupported`で、変換はしません。
 
-`<project>/agents.json`は`{formatVersion: 1, nextAgentId, agents: [{id, name, roles: {planning, execution}, maxSessions, tool?, createdAt, archivedAt}]}`です。`tool`はエージェントのタスクを実行するAIツール（`codex`、`claude-code`、または`providers.json`のプロバイダーの`external:<id>`）で、設定したときだけ書かれます。`tool`のないファイルは、同じ`formatVersion`のまま「ツールなし」として読み込まれます。`roles.planning`と`roles.execution`は真偽値で、両方`false`のエージェントは役割なしです。役割に応じたエージェントは、その役割を持つ有効なエージェントのうちID番号が最も小さいものです（[エージェントの選び方と書き込み保護](../concepts/agents.md#write-guard)を参照）。以前の`role`や`isDefault`など、この版が知らない項目が残ったファイルは、理由を付けて無効なファイル（`file_invalid`）として拒否します。ID（`A-1`、`A-2`…）は変わらず再利用もしないので、改名や役割の編集をしても、カードの`agentId`はそのまま残ります。有効な名前は重複できず、50文字までです。エージェントを削除すると`archivedAt`が入ります。
+プロジェクトの`agents`文書は`{formatVersion: 1, nextAgentId, agents: [{id, name, roles: {planning, execution}, maxSessions, tool?, createdAt, archivedAt}]}`です。`tool`はエージェントのタスクを実行するAIツール（`codex`、`claude-code`、または`providers.json`のプロバイダーの`external:<id>`）で、設定したときだけ書かれます。`tool`のない文書は、同じ`formatVersion`のまま「ツールなし」として読み込まれます。`roles.planning`と`roles.execution`は真偽値で、両方`false`のエージェントは役割なしです。役割に応じたエージェントは、その役割を持つ有効なエージェントのうちID番号が最も小さいものです（[エージェントの選び方と書き込み保護](../concepts/agents.md#write-guard)を参照）。以前の`role`や`isDefault`など、この版が知らない項目が残った文書は、理由を付けて無効（`file_invalid`）として拒否します。ID（`A-1`、`A-2`…）は変わらず再利用もしないので、改名や役割の編集をしても、カードの`agentId`はそのまま残ります。有効な名前は重複できず、50文字までです。エージェントを削除すると`archivedAt`が入ります。
 
 `maxSessions` は 1 以上の整数で、省略時は 3 です。
 
 カードの担当エージェントは、カードの `agentId` の 1 か所だけが持ち、`agboard.db` は持ちません。`agentId` が `null` の AI のカードは、実行の役割を持つ最初の有効なエージェントで動きます。カードの表示や担当の確認は、どれもこの 1 つの規則（`AgentsFile::agent_of_card`）で補います。開始を待つカードの実行は、始まるときにカードの担当を読みます。そのため、待っている間に担当を変えると、その実行は新しい担当で始まります。始まった実行は、動いたエージェントを `scheduler_dispatches.agent_id` に記録します。
 
-`<project>/.internal/connections.json`は`{formatVersion: 1, connections}`です。接続は`id`（`C-<hex>`）、`role`、`agentId`、`secretDigest`、`tool`、`sessionLabel`、`sessionKey`、`workingFolder`、`processPid`、`processFingerprint`、`approvedAt`、`approvedVia`、`issuedAt`、`lastActivityAt`、`revokedAt`、`replacedBy`を持ち、Agent Boardが自分の実行のために開いたagentの接続は`run`と`attemptId`も持ちます。`attemptId`は、その接続を開いたときの`agboard.db`の試行で、その試行が終わったとき、Agent Boardはこの値で接続を解放します（再起動のあとも同じです）。ファイルに残すのは有効な接続だけです。取り消した記録は何も許可しないので、次にファイルを保存するときに消えます。秘密値そのものは共有ファイルに書きません。Agent Boardは、起動するセッションに`AGBOARD_CONNECTION_SECRET`で渡します。
+プロジェクトの`connections`文書は`{formatVersion: 1, connections}`です。接続は`id`（`C-<hex>`）、`role`、`agentId`、`secretDigest`、`tool`、`sessionLabel`、`sessionKey`、`workingFolder`、`processPid`、`processFingerprint`、`approvedAt`、`approvedVia`、`issuedAt`、`lastActivityAt`、`revokedAt`、`replacedBy`を持ち、Agent Boardが自分の実行のために開いたagentの接続は`run`と`attemptId`も持ちます。`attemptId`は、その接続を開いたときの`agboard.db`の試行で、その試行が終わったとき、Agent Boardはこの値で接続を解放します（再起動のあとも同じです）。文書に残すのは有効な接続だけです。取り消した記録は何も許可しないので、次に文書を保存するときに消えます。保存するのは秘密値のダイジェストだけで、そのマシンだけで使う`agboard.db`に入ります。秘密値そのものは共有ファイルにもデータベースにも書きません。Agent Boardは、起動するセッションに`AGBOARD_CONNECTION_SECRET`で渡します。
 
 `role`は`agent`か`orchestrator`です。`agent`の接続は、Agent Boardが起動したセッションのために開くものです。`agentId`は働くエージェントで、オーケストレーター専用のフィールド（`sessionKey`、`workingFolder`、`processPid`、`processFingerprint`、`approvedAt`）は`null`です。`orchestrator`の接続は、ユーザーが自分のチャットのために承認したものです。`agentId`は`null`で、`sessionKey`はチャットのセッション、`workingFolder`は作業フォルダー、`processPid`と`processFingerprint`（プロセスIDと起動時刻）はそのプロセスを示し、`approvedAt`はユーザーが承認した時刻、`approvedVia`（`phone`か`local`。記録がなければ省略）は承認した場所です。orchestratorの接続を開くと、同じ`sessionKey`の有効な接続だけが取り消されます。agentの接続は置き換えられず、orchestratorはエージェントの有効な接続として数えられません。
 
-`run`は、agentの接続が属するAgent Boardの実行を示します。カードの実行は`{"kind": "card", "taskId": <n>}`、エピックの実行は`{"kind": "epic", "epicId": "<ID>"}`、リクエストの計画の実行は`{"kind": "request", "requestId": "Q-<n>"}`です。計画の実行の接続からセッションが出した質問には、そのリクエストが記録されます（下の`request`を参照）。`run`のない接続は、エージェントのセッション接続です。エージェントは実行ごとに有効な接続を1つ持てるので、複数のカードを並行して実行できます。カード（またはエピック）を新しく実行すると、同じカード（またはエピック）の前の接続だけを置き換えます。計画の実行は何も置き換えず、新しいセッション接続は、そのエージェントの前のセッション接続だけを置き換えます。`connections.json`の`formatVersion`は1のままで、`role`のない記録は不正なファイルとして拒否されます。
+`run`は、agentの接続が属するAgent Boardの実行を示します。カードの実行は`{"kind": "card", "taskId": <n>}`、エピックの実行は`{"kind": "epic", "epicId": "<ID>"}`、リクエストの計画の実行は`{"kind": "request", "requestId": "Q-<n>"}`です。計画の実行の接続からセッションが出した質問には、そのリクエストが記録されます（下の`request`を参照）。`run`のない接続は、エージェントのセッション接続です。エージェントは実行ごとに有効な接続を1つ持てるので、複数のカードを並行して実行できます。カード（またはエピック）を新しく実行すると、同じカード（またはエピック）の前の接続だけを置き換えます。計画の実行は何も置き換えず、新しいセッション接続は、そのエージェントの前のセッション接続だけを置き換えます。`connections`文書の`formatVersion`は1のままで、`role`のない記録は不正なファイルとして拒否されます。
 
 ## メッセージの記録 {#message-records}
 
@@ -368,7 +370,7 @@ createdAt: 2026-11-14T03:00:00Z
 
 ## 実行のデータベース {#runtime-database}
 
-`<data-root>/agboard.db`は、作業を実行するエンジン（`src/system/`）のSQLiteデータベースです。実行についての情報、各プロジェクトの行、各タスクの状態（`board_tasks`）、各エピックの状態（`board_epics`）、各メッセージ（`board_messages`）を持ち、本文・エピックの文書・履歴は上のファイルに残ります。メッセージの画像もファイルのままです。データベースはそのマシンだけで使い、共有領域に含まれないので、`shared/`だけのバックアップには入りません。`agboard stop`のあと、`shared/`と一緒に`agboard.db`をコピーしてください。ハッシュで参照する文書は、隣の`agboard.db.objects/`にあります。
+`<data-root>/agboard.db`は、作業を実行するエンジン（`src/system/`）のSQLiteデータベースです。実行についての情報、各プロジェクトの行、各タスクの状態（`board_tasks`）、各エピックの状態（`board_epics`）、各メッセージ（`board_messages`）、各プロジェクトのエージェントと接続（`board_project_docs`）を持ち、本文・エピックの文書・履歴は上のファイルに残ります。メッセージの画像もファイルのままです。データベースはそのマシンだけで使い、共有領域に含まれないので、`shared/`だけのバックアップには入りません。`agboard stop`のあと、`shared/`と一緒に`agboard.db`をコピーしてください。ハッシュで参照する文書は、隣の`agboard.db.objects/`にあります。
 
 スキーマの定義は`src/foundation/database/schema.sql`の1つだけで、ファイルはアプリケーションIDと`user_version`（`src/foundation/database/mod.rs`の`SCHEMA_VERSION`）を持ちます。ファイルを開く処理はfoundationにあり、すべての層が使います（`src/system/store/`の`RuntimeStore`はそこへ任せます）。新しいファイルや空のファイルを開くと、1つのトランザクションでスキーマ全体を作ってこの2つを書き込み、続けてファイルを`journal_mode=WAL`にします。WALはファイルに残ります。すべての接続は`synchronous=FULL`、`foreign_keys=ON`、5秒のビジータイムアウトで動きます。unixでは、ファイルを本人だけが読める形で作り、`-wal`と`-shm`も同じ権限になります。データベースを開いたプロセスは、終わるまで何もしない接続を1つ持ち続けます。そのため、プロセスが動いている間に最後の接続が閉じることはありません。WALでは最後の接続が閉じるときに、SQLiteがプロセス全体のロックを持ったままログのチェックポイントと共有メモリの片付けを行い、忙しいサーバーでは他の接続を開く処理がすべてそれを待っていたためです。実行状態の読み取りは、ファイルを読み書きできる形で開き`query_only`を設定します。読み取り専用の接続では`-shm`ファイルを作れないためです。マイグレーションはありません。
 
@@ -381,6 +383,7 @@ createdAt: 2026-11-14T03:00:00Z
 | --- | --- |
 | `board_tasks` | タスクごとに1行。`project_id`・`id`・`doc`（タスクの状態を表す1つのJSONドキュメント、[タスクの記録](#task-records)を参照）。主キーは（`project_id`、`id`）で、STRICTテーブル。 |
 | `board_messages` | メッセージごとに1行。`project_id`・`id`（`Q-<n>`）・`doc`（YAMLのfrontmatterを含むメッセージのテキスト、[メッセージの記録](#message-records)を参照）。主キーは（`project_id`、`id`）で、STRICTテーブル。 |
+| `board_project_docs` | プロジェクトの文書ごとに1行。`project_id`・`id`（`agents`または`connections`）・`doc`（エージェントの登録または接続のJSONドキュメント、[プロジェクトの文書](#project-documents)を参照）。主キーは（`project_id`、`id`）で、STRICTテーブル。 |
 | `board_epics` | エピックごとに1行。`project_id`・`id`（文字列のエピックID）・`doc`（エピックの状態を表す1つのJSONドキュメント、[エピックの記録](#epic-records)を参照）。主キーは（`project_id`、`id`）で、STRICTテーブル。 |
 | `board_revisions` | プロジェクトごとに1行。`project_id`と`revision`で、ボードを書くトランザクションのたびに1増えるカウンター。 |
 | `board_file_writes` | [保存と復旧](../concepts/saving-and-recovery.md#file-intents)のファイル書き込みの意図。トランザクションが置き換えまたは削除しようとする文書ごとに1行で、`project_id`、`path`（`shared/`からの相対パス、区切りは`/`、一意）、`old_digest`（書く前にディスクにあるはずのSHA-256の16進。ファイルがないはずなら`NULL`）、`new_digest`と`new_bytes`（削除ならどちらも`NULL`）、`created_at`を持ちます。行はコミットからファイルを置き換えるまで残ります。 |

@@ -13,10 +13,19 @@ pub(crate) enum Kind {
     Epic,
     /// One message, formerly `qa/Q-<n>/QA.md`, as the same Markdown text.
     Message,
+    /// One document of the whole project, named `agents` (formerly `agents.json`) or
+    /// `connections` (formerly `.internal/connections.json`).
+    Document,
 }
 
 /// Every kind, in the order a project's records are listed.
-pub(crate) const KINDS: [Kind; 3] = [Kind::Task, Kind::Epic, Kind::Message];
+pub(crate) const KINDS: [Kind; 4] = [Kind::Task, Kind::Epic, Kind::Message, Kind::Document];
+
+/// The project documents and the paths their files had in the project folder.
+pub(super) const DOCUMENTS: [(&str, &str); 2] = [
+    ("agents", "agents.json"),
+    ("connections", ".internal/connections.json"),
+];
 
 impl Kind {
     pub(super) fn folder(self) -> &'static str {
@@ -24,6 +33,7 @@ impl Kind {
             Kind::Task => "tasks",
             Kind::Epic => "epics",
             Kind::Message => "qa",
+            Kind::Document => "",
         }
     }
 
@@ -32,6 +42,7 @@ impl Kind {
             Kind::Task => "task.json",
             Kind::Epic => "epic.json",
             Kind::Message => "QA.md",
+            Kind::Document => "",
         }
     }
 
@@ -40,6 +51,7 @@ impl Kind {
             Kind::Task => "board_tasks",
             Kind::Epic => "board_epics",
             Kind::Message => "board_messages",
+            Kind::Document => "board_project_docs",
         }
     }
 
@@ -52,6 +64,10 @@ impl Kind {
                 .ok()
                 .map(|id| Value::Text(id.to_string())),
             Kind::Message => message_number(name).map(|_| Value::Text(name.to_string())),
+            Kind::Document => DOCUMENTS
+                .iter()
+                .any(|(id, _)| *id == name)
+                .then(|| Value::Text(name.to_string())),
         }
     }
 }

@@ -1182,7 +1182,7 @@ fn the_first_live_agent_with_a_role_takes_it_and_nothing_is_stored() {
         (Some(planner.id.clone()), Some(both.id.clone()))
     );
     let file = || -> board_core::business::store::AgentsFile {
-        serde_json::from_str(&std::fs::read_to_string(agents_json(&fx)).unwrap()).unwrap()
+        serde_json::from_str(&task_record::read_to_string(agents_json(&fx)).unwrap()).unwrap()
     };
     assert_eq!(
         file().agent_for_role(AgentRole::Planning, None).unwrap(),
@@ -1208,7 +1208,7 @@ fn the_first_live_agent_with_a_role_takes_it_and_nothing_is_stored() {
         picked(&fx),
         (Some(planner.id.clone()), Some(none.id.clone()))
     );
-    let text = std::fs::read_to_string(agents_json(&fx)).unwrap();
+    let text = task_record::read_to_string(agents_json(&fx)).unwrap();
     assert!(!text.contains("default"), "{text}");
     let json = serde_json::to_value(&planner).unwrap();
     assert!(json.get("isPlanningDefault").is_none() && json.get("isExecutionDefault").is_none());
@@ -1278,7 +1278,7 @@ fn any_role_can_be_taken_from_any_agent_and_any_agent_can_be_deleted() {
         .unwrap();
     assert_eq!(picked(&fx), (None, None));
     let file: board_core::business::store::AgentsFile =
-        serde_json::from_str(&std::fs::read_to_string(agents_json(&fx)).unwrap()).unwrap();
+        serde_json::from_str(&task_record::read_to_string(agents_json(&fx)).unwrap()).unwrap();
     assert!(matches!(
         file.agent_for_role(AgentRole::Planning, None),
         Err(CliError::NoAgentForRole { role }) if role == "planning"
@@ -1379,7 +1379,7 @@ fn an_agents_file_in_the_old_shape_is_refused_as_invalid() {
     fx.store
         .register_agent(&fx.project, "Screen", AgentRoles::NONE, None, t0())
         .unwrap();
-    std::fs::write(
+    task_record::write(
         agents_json(&fx),
         r#"{"formatVersion":1,"nextAgentId":2,"agents":[{"id":"A-1","name":"Screen","role":"UI","createdAt":"2026-11-24T09:00:00Z","archivedAt":null,"isDefault":true}]}"#,
     )

@@ -10,8 +10,8 @@ title: Markdownファイルの形式
 | --- | --- | --- |
 | `TASK.md` | タスクの本文・完了条件・成果の予定・参照する質問・履歴。 | はい。ただし下書きのタスクは除く。 |
 | `EPIC.md` | エピックの詳細と、タスクの順序。 | はい。 |
-| `agents.json` | プロジェクトのエージェント。名前、ツール、役割（`planning`、`execution`）、`maxSessions`。 | いいえ。**設定** → **エージェント**を使う。 |
-| `.internal/connections.json` | Agent Boardが実行と承認済みのチャットのために開いた接続。 | いいえ。アプリが書き込む。 |
+| プロジェクトの文書（`agboard.db`の`board_project_docs`）の`agents` | プロジェクトのエージェント。名前、ツール、役割（`planning`、`execution`）、`maxSessions`。 | いいえ。**設定** → **エージェント**を使う。 |
+| プロジェクトの文書（`agboard.db`の`board_project_docs`）の`connections` | Agent Boardが実行と承認済みのチャットのために開いた接続。 | いいえ。アプリが書き込む。 |
 | メッセージの記録（`agboard.db`の`board_messages`） | エージェントが出した質問とその回答、またはあなたがエージェントに送った依頼の1件。画像は`qa/Q-<n>/attachments/`のファイル。 | いいえ。`message`コマンドかカンバンを使う。 |
 
 ## TASK.md

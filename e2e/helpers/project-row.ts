@@ -134,6 +134,41 @@ export function writeEpicRecord(folder: string, epicId: string, doc: string): vo
   }
 }
 
+/** A document of a whole project: `agents` (once `agents.json`) or `connections` (once `.internal/connections.json`). */
+export type ProjectDocument = 'agents' | 'connections';
+
+/** The stored text of the project document `name`; `null` when it has none. */
+export function readProjectDocument(folder: string, name: ProjectDocument): string | null {
+  const { db, id } = open(folder);
+  try {
+    const row = db.prepare('SELECT doc FROM board_project_docs WHERE project_id = ? AND id = ?').get(id, name) as
+      | { doc: string }
+      | undefined;
+    return row?.doc ?? null;
+  } finally {
+    db.close();
+  }
+}
+
+/** Replace (or, with `null`, delete) the project document `name` and bump the project's revision, as a board save does. */
+export function writeProjectDocument(folder: string, name: ProjectDocument, doc: string | null): void {
+  const { db, id } = open(folder);
+  try {
+    db.exec('BEGIN IMMEDIATE');
+    if (doc === null) {
+      db.prepare('DELETE FROM board_project_docs WHERE project_id = ? AND id = ?').run(id, name);
+    } else {
+      db.prepare(
+        'INSERT INTO board_project_docs (project_id, id, doc) VALUES (?, ?, ?) ON CONFLICT (project_id, id) DO UPDATE SET doc = excluded.doc',
+      ).run(id, name, doc);
+    }
+    bump(db, id);
+    db.exec('COMMIT');
+  } finally {
+    db.close();
+  }
+}
+
 function bump(db: DatabaseSync, id: string): void {
   db.prepare(
     'INSERT INTO board_revisions (project_id, revision) VALUES (?, 1) ON CONFLICT (project_id) DO UPDATE SET revision = revision + 1',

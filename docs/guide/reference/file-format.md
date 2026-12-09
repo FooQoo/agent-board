@@ -10,8 +10,8 @@ Each task is a `TASK.md` file and each epic's details are an `EPIC.md` file. Age
 | --- | --- | --- |
 | `TASK.md` | The task's body, acceptance conditions, planned results, the questions it refers to, and history. | Yes, unless the task is a draft. |
 | `EPIC.md` | The epic's details and the order of its tasks. | Yes. |
-| `agents.json` | The project's agents: name, tool, roles (`planning`, `execution`), and `maxSessions`. | No. Use **Settings** → **Agents**. |
-| `.internal/connections.json` | The connections the board opened for its runs and for approved chats. | No. The app writes it. |
+| Project documents (`board_project_docs` in `agboard.db`), `agents` | The project's agents: name, tool, roles (`planning`, `execution`), and `maxSessions`. | No. Use **Settings** → **Agents**. |
+| Project documents (`board_project_docs` in `agboard.db`), `connections` | The connections the board opened for its runs and for approved chats. | No. The app writes it. |
 | Message records (`board_messages` in `agboard.db`) | One question an agent asked with its answer, or one request you sent to agents. Its images are files in `qa/Q-<n>/attachments/`. | No. Use `message` commands or the board. |
 
 ## TASK.md
