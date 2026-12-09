@@ -1,4 +1,3 @@
-import { Button } from '@/shared/ui/button';
 import { useTranslation } from 'react-i18next';
 import { type ReactNode, useState } from 'react';
 import { epicInk } from '../model/epic';
@@ -120,11 +119,8 @@ export function EpicEditorView({
         status={status}
         onSave={() => void run()}
         confirmOpen={pendingLeave !== null}
-        actions={
-          <Button type="button" disabled={saving || !canSave} onClick={() => void run()}>
-            {saving ? t('dialog.saving') : t('editor.save')}
-          </Button>
-        }
+        submitLabel={t('editor.save')}
+        submitDisabled={!canSave}
       >
         <EditorBody
           key={version}

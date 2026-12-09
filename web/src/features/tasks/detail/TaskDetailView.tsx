@@ -10,6 +10,7 @@ import { TaskAgentPicker } from '../assignee/TaskAgentPicker';
 import { resolveHistoryImage } from '../../../shared/model/messageAttachment';
 import { HistoryTimeline } from '../history/HistoryTimeline';
 import { Button } from '@/shared/ui/button';
+import { IconLabel } from '@/shared/ui/icon-label';
 import { RowButton } from '@/shared/ui/row-button';
 import { StatusLabel } from '../status/StatusLabel';
 import { WaitingBadge } from '../status/WaitingBadge';
@@ -280,7 +281,8 @@ export function TaskDetailView({
             type="button"
             variant="outline"
             size="s"
-            disabled={confirmingExternalEdit || document.version === null}
+            busy={confirmingExternalEdit}
+            disabled={document.version === null}
             onClick={() => {
               const version = document.version;
               if (version === null) return;
@@ -292,9 +294,7 @@ export function TaskDetailView({
                 .finally(() => setConfirmingExternalEdit(false));
             }}
           >
-            {confirmingExternalEdit
-              ? t('detail.externalEditConfirming')
-              : t('detail.externalEditConfirm')}
+            <IconLabel busy={confirmingExternalEdit}>{t('detail.externalEditConfirm')}</IconLabel>
           </Button>
           {externalEditError && <p role="alert">{t('detail.externalEditFailed')}</p>}
         </section>

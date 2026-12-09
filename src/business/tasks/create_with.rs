@@ -53,6 +53,7 @@ impl FileStore {
         if let Some(epic) = &create.epic {
             read_epic_file(shared, project, epic)?;
         }
+        let keep_unplanned = create.plan == Some(VersionChoice::Unset);
         let plan = match &create.plan {
             Some(choice) => resolve(shared, project, choice)?,
             None => None,
@@ -65,6 +66,7 @@ impl FileStore {
                 lane: create.lane,
                 epic: create.epic.map(|id| id.to_string()),
                 plan,
+                keep_unplanned,
             },
             None,
             now,

@@ -18,8 +18,8 @@ use crate::server::runs::{RUN_START_LOCK, now_secs};
 use crate::system::cleanup::{Ended, RunEnd};
 use crate::system::scheduler::Provider;
 use crate::system::{
-    runs::RunOwner, runs::SavedSession, store::NewWork, store::RuntimeError, store::WorkId,
-    store::WorkKind,
+    runs::BoardRunState, runs::RunOwner, runs::SavedSession, store::NewWork, store::RuntimeError,
+    store::WorkId, store::WorkKind,
 };
 
 use super::brief::{continue_brief, earlier_work};
@@ -120,6 +120,16 @@ fn resumable(
     }))
 }
 
+/// Whether `run` waits to start but was never given to the scheduler: its start failed halfway
+/// (for example, the board was busy when the request was marked as planning again), so nothing
+/// will ever start it. Such a run does not hold the plan: the next continuation replaces it.
+pub(crate) fn abandoned(state: &AppState, run: &BoardRunState) -> Result<bool, RuntimeError> {
+    match (run.state, run.work_id) {
+        ("queued", Some(work)) => Ok(!state.runtime.scheduler.is_configured(WorkId(work))?),
+        _ => Ok(false),
+    }
+}
+
 /// What a continuation of a plan asks, to weigh against the plan's run as it stands.
 struct Current<'a> {
     files: &'a FileStore,
@@ -161,7 +171,7 @@ impl Current<'_> {
             }
             ("running", None) if self.agent.is_some() => true,
             ("running", None) => return refused("The plan is running."),
-            ("queued", _) if self.agent.is_none() => {
+            ("queued", _) if self.agent.is_none() && !abandoned(state, &run)? => {
                 return refused("The plan is already queued to run.");
             }
             _ => false,
@@ -253,18 +263,27 @@ pub(crate) fn continue_plan(
         title: &title,
         rank: 0,
     })?;
-    store.link_request_rerun(item.id, project.as_str(), request_id, &brief)?;
-    files.restart_request_plan(project, request_id)?;
-    state
-        .runtime
-        .scheduler
-        .configure_agent_work(item.id, provider, true, Some(&agent_id))?;
-    if let Some(saved) = &saved {
-        store.seed_planning_session(item.id, &saved.provider, &saved.native_id)?;
-        // If the adapter cannot reopen the saved session, the new one starts with the earlier work.
-        if let Some(earlier) = earlier_work(state, project, &owner, &workspace) {
-            let _ = store.set_resume_fallback(item.id, &earlier);
+    let queued = (|| -> Result<(), ResumeError> {
+        store.link_request_rerun(item.id, project.as_str(), request_id, &brief)?;
+        files.restart_request_plan(project, request_id)?;
+        state
+            .runtime
+            .scheduler
+            .configure_agent_work(item.id, provider, true, Some(&agent_id))?;
+        if let Some(saved) = &saved {
+            store.seed_planning_session(item.id, &saved.provider, &saved.native_id)?;
+            // If the adapter cannot reopen the saved session, the new one starts with the earlier work.
+            if let Some(earlier) = earlier_work(state, project, &owner, &workspace) {
+                let _ = store.set_resume_fallback(item.id, &earlier);
+            }
         }
+        Ok(())
+    })();
+    if let Err(error) = queued {
+        // A run that failed to start would read as waiting to start, and hold the plan back from
+        // every later continuation: close it, so the next one starts afresh.
+        let _ = state.runtime.end_run(&files, item.id, RunEnd::Replaced);
+        return Err(error);
     }
     state.runtime.enqueue_manual_run(item.id);
     state.runtime.wake_worker();

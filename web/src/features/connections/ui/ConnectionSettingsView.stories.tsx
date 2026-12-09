@@ -216,7 +216,9 @@ export const Starting: Story = {
     await expect(view.getByRole('status')).toHaveTextContent('Connecting to ngrok…');
     await expect(view.queryByLabelText('ngrok auth token')).toBeNull();
     await expect(view.getByText('Not connected')).toBeInTheDocument();
-    await expect(view.getByRole('button', { name: 'Connecting…' })).toBeDisabled();
+    const pending = view.getByRole('button', { name: 'Save and connect' });
+    await expect(pending).toBeDisabled();
+    await expect(pending).toHaveAttribute('aria-busy', 'true');
   },
 };
 
@@ -226,7 +228,9 @@ export const Saving: Story = {
   play: async () => {
     const view = within(document.body);
     await expect(view.getByLabelText('ngrok auth token')).toBeDisabled();
-    await expect(view.getByRole('button', { name: 'Connecting…' })).toBeDisabled();
+    const pending = view.getByRole('button', { name: 'Save and connect' });
+    await expect(pending).toBeDisabled();
+    await expect(pending).toHaveAttribute('aria-busy', 'true');
   },
 };
 
@@ -247,7 +251,9 @@ export const Reconnecting: Story = { args: { status: 'reconnecting' } };
 export const Stopping: Story = {
   args: { status: 'stopping', saving: true },
   play: async () => {
-    await expect(within(document.body).getByRole('button', { name: 'Pausing…' })).toBeDisabled();
+    const pending = within(document.body).getByRole('button', { name: 'Save and connect' });
+    await expect(pending).toBeDisabled();
+    await expect(pending).toHaveAttribute('aria-busy', 'true');
   },
 };
 
@@ -298,7 +304,10 @@ export const ConnectedStopping: Story = {
   },
   play: async () => {
     const view = within(document.body);
-    await expect(view.getByRole('button', { name: 'Pausing…' })).toBeDisabled();
+    const stop = view.getByRole('button', { name: 'Pause connection' });
+    await expect(stop).toBeDisabled();
+    await expect(stop).toHaveAttribute('aria-busy', 'true');
+    await expect(stop.querySelector('.spinner-ui__icon')).not.toBeNull();
     await expect(view.getByRole('button', { name: 'Reset token' })).toBeDisabled();
   },
 };

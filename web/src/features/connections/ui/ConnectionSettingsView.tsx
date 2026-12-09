@@ -4,6 +4,7 @@ import { LockIcon } from 'lucide-react';
 import { Button, CloseButton } from '@/shared/ui/button';
 import { DialogActions } from '@/shared/ui/dialog-actions';
 import { Dialog, DialogContent, DialogTitle } from '@/shared/ui/dialog';
+import { IconLabel } from '@/shared/ui/icon-label';
 import { restoreBoardFocus } from '../../../shared/lib/modals/modalSwitch';
 import { useExclusiveModal } from '../../../shared/lib/modals/useExclusiveModal';
 import '../../../shared/styles/modal.css';
@@ -110,6 +111,8 @@ export function ConnectionSettingsView({
   const stopped = status === 'disabled' && tokenInfo.saved;
   const busy =
     saving || status === 'starting' || status === 'reconnecting' || status === 'stopping';
+  // Stop waits for its own write, or for the connection to go down.
+  const stopping = saving || status === 'stopping';
   const progress = progressText(status, t);
   // The list is shown in place of the connected or paused view, so the dialog keeps its size.
   const showDevices = devicesOpen && (connected || stopped);
@@ -217,10 +220,11 @@ export function ConnectionSettingsView({
                   type="button"
                   variant="outline"
                   className="connection-dialog__stop"
+                  busy={stopping}
                   disabled={busy}
                   onClick={onStop}
                 >
-                  {saving ? t('monitorConnection.stopping') : t('monitorConnection.stop')}
+                  <IconLabel busy={stopping}>{t('monitorConnection.stop')}</IconLabel>
                 </Button>
               </DialogActions>
             </div>
@@ -288,12 +292,8 @@ export function ConnectionSettingsView({
                 </p>
               )}
               <DialogActions>
-                <Button type="submit" className="connection-dialog__submit" disabled={busy}>
-                  {status === 'stopping'
-                    ? t('monitorConnection.stopping')
-                    : busy
-                      ? t('monitorConnection.connecting')
-                      : t('monitorConnection.save')}
+                <Button type="submit" className="connection-dialog__submit" busy={busy}>
+                  <IconLabel busy={busy}>{t('monitorConnection.save')}</IconLabel>
                 </Button>
               </DialogActions>
             </div>

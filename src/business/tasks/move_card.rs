@@ -17,6 +17,7 @@ use crate::business::store::ops::{
     transition_event,
 };
 use crate::business::store::reader;
+use crate::business::versions::names::{current_release, plan_release_in};
 use crate::domain::{
     Actor, ChangeContext, Changed, Column, MoveMode, MovePlan, ProjectId, RunState,
     check_move_target, check_sender, plan_move,
@@ -183,6 +184,11 @@ impl FileStore {
         task.run_connection_id = None;
         task.updated_at = at;
         task.history.push(event);
+        if to == Column::Todo {
+            let release = current_release(shared, project)?;
+            let language = self.history_language(project, &task)?;
+            plan_release_in(&mut task, release.as_deref(), language, now)?;
+        }
         if to == Column::Done {
             self.save_done_task(project, &project_dir, &mut task, now, None)?;
         } else {
