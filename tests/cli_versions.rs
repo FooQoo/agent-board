@@ -448,7 +448,10 @@ fn ls_of_every_project_takes_a_named_version_but_not_the_release_version() {
 fn progress(home: &Path, args: &[&str]) -> Value {
     let mut all = vec!["progress"];
     all.extend(args);
-    run(home, &all)
+    let mut table = run(home, &all);
+    // The read time moves with the clock, so two reads of the same board compare without it.
+    table.as_object_mut().unwrap().remove("fetchedAt");
+    table
 }
 
 fn epic_task_ids(table: &Value) -> Vec<i64> {
