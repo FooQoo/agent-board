@@ -1,13 +1,13 @@
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { mainHome, mainProject, projectId, resetBoard } from '../../helpers/cli';
+import { readSummaries, writeSummaries as storeSummaries } from '../../helpers/project-row';
 import { messageList, openMessageList } from '../../helpers/answer';
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../../helpers/fixtures';
 import { readBoardAfterReset, waitForSync } from '../../helpers/ui';
 
-// The Summary tab of the messages: it lists the periodic summaries found in the project's notify
-// folder, and the trash sets one aside without removing its line.
+// The Summary tab of the messages: it lists the periodic summaries the project keeps in the database,
+// and the trash sets one aside without removing it.
 
 const line = (id: string, end: string, taskId: number, title: string, version?: number) =>
   JSON.stringify({
@@ -18,24 +18,18 @@ const line = (id: string, end: string, taskId: number, title: string, version?: 
     results: [{ taskId, ...(version === undefined ? {} : { version }), title, at: '2026-11-20T09:30:00Z' }],
   });
 
-function notifyFile(): string {
-  return path.join(mainHome(), 'shared', 'projects', projectId(mainProject), 'notify', '2026-11-20.ldjson');
+function projectFolder(): string {
+  return path.join(mainHome(), 'shared', 'projects', projectId(mainProject));
 }
 
 function writeSummaries(): void {
-  const file = notifyFile();
-  mkdirSync(path.dirname(file), { recursive: true });
-  writeFileSync(
-    file,
-    `${line('s-20261120T100000Z', '2026-11-20T10:00:00Z', 552, 'Pull to refresh on the phone board', 2)}\n${line('s-20261120T110000Z', '2026-11-20T11:00:00Z', 553, 'Bottom navigation bar')}\n`,
-  );
+  storeSummaries(projectFolder(), [
+    line('s-20261120T100000Z', '2026-11-20T10:00:00Z', 552, 'Pull to refresh on the phone board', 2),
+    line('s-20261120T110000Z', '2026-11-20T11:00:00Z', 553, 'Bottom navigation bar'),
+  ]);
 }
 
-const records = () =>
-  readFileSync(notifyFile(), 'utf8')
-    .trim()
-    .split('\n')
-    .map((l) => JSON.parse(l) as { id: string; dismissed: boolean });
+const records = () => readSummaries(projectFolder()).map((doc) => JSON.parse(doc) as { id: string; dismissed: boolean });
 
 test.beforeEach(() => {
   resetBoard(mainProject);
@@ -43,7 +37,7 @@ test.beforeEach(() => {
 });
 
 test.afterEach(() => {
-  rmSync(path.dirname(notifyFile()), { recursive: true, force: true });
+  storeSummaries(projectFolder(), []);
 });
 
 test('the Summary tab lists the summaries and the trash dismisses one', async ({ page }) => {
@@ -127,14 +121,12 @@ test('a plain click on a result opens it in the page without loading it again', 
 
 // Enough summaries that the list scrolls; each links to the real task 11 of the fixture.
 function writeManySummaries(): void {
-  const file = notifyFile();
-  mkdirSync(path.dirname(file), { recursive: true });
   const rows = Array.from({ length: 40 }, (_, i) => {
     const hour = String((i % 23) + 1).padStart(2, '0');
     const day = i < 23 ? '20' : '19';
     return line(`s-202611${day}T${hour}0000Z`, `2026-11-${day}T${hour}:00:00Z`, 11, `Scrolled result ${i + 1}`, 1);
   });
-  writeFileSync(file, `${rows.join('\n')}\n`);
+  storeSummaries(projectFolder(), rows);
 }
 
 /**

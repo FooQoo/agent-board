@@ -146,7 +146,7 @@ impl FileStore {
         let shared = self.shared_dir();
         let project_dir = reader::project_dir_checked(shared, project)?;
         let dir = record::message_dir(&project_dir, id);
-        if record::question_number(id).is_none() || !dir.is_dir() {
+        if !record::message_exists(&project_dir, id)? {
             return Err(CliError::MessageNotFound { id: id.to_owned() });
         }
         let not_found = || CliError::AttachmentNotFound {

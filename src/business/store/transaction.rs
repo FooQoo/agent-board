@@ -1,25 +1,26 @@
-//! Durable replacement of one task's JSON/Markdown pair.
+//! Saving several board changes as one: records in the database and documents on disk.
 //!
-//! Callers must hold the project's WriteLock for save and recovery, and must
-//! recover before reading public state. Prepared journals roll back; committed
-//! journals retain the new pair. Unexpected bytes block recovery rather than
-//! overwriting a direct edit. The module never sends notifications.
+//! A change names its target by a path relative to the project folder. A path that names a
+//! record (`tasks/<id>/task.json`, see [`records`](super::records)) is written in the database; any
+//! other path is a file (`TASK.md`, `EPIC.md`, `QA.md`, ...), recorded as a file write intent. Both
+//! go into one `BEGIN IMMEDIATE` transaction that also bumps the project's revision. Its commit
+//! is the commit point; the files are replaced after it, and a crash in between is rolled
+//! forward by [`recover_locked`]. Each change's `old` bytes must still be what the record or the
+//! file holds, so a direct edit is never overwritten. Callers hold the project's write lock. The
+//! module never sends notifications.
 
 mod batch;
-mod journal;
-mod paths;
-mod recover;
-mod save;
-mod stage;
 
 pub use self::batch::*;
-pub use self::recover::*;
-pub use self::save::*;
-pub use self::stage::*;
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
+
+use super::file_intents::recover_intents;
+use super::records;
+use crate::error::CliError;
+use crate::foundation::database;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
@@ -35,10 +36,49 @@ pub struct PairBytes {
     pub markdown: Vec<u8>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct Recovery {
-    /// Journals whose prepared/committed pair was resolved.
-    pub recovered: usize,
-    /// Relative task targets that recovery resolved, for cache invalidation.
-    pub targets: Vec<PairTargets>,
+/// Save a task's state and its `TASK.md` together. `old` must still be what they hold.
+pub fn save_pair_locked(
+    project: &Path,
+    targets: &PairTargets,
+    old: &PairBytes,
+    new: &PairBytes,
+) -> Result<(), CliError> {
+    save_batch_locked(
+        project,
+        vec![
+            FileChange {
+                target: targets.metadata.clone(),
+                old: Some(old.metadata.clone()),
+                new: Some(new.metadata.clone()),
+            },
+            FileChange {
+                target: targets.markdown.clone(),
+                old: Some(old.markdown.clone()),
+                new: Some(new.markdown.clone()),
+            },
+        ],
+    )
+}
+
+/// Roll forward the file writes a crash left between a commit and the file replacement, before
+/// anything is read. A file someone else changed in between stops the recovery with an error
+/// that names it, and is never overwritten. Returns how many writes were resolved.
+pub fn recover_locked(project: &Path) -> Result<usize, CliError> {
+    let Some((shared, project_id)) = records::locate(project) else {
+        return Ok(0);
+    };
+    let pending: bool = records::connection(shared)?
+        .query_row(
+            "SELECT EXISTS(SELECT 1 FROM board_file_writes WHERE project_id = ?1)",
+            [project_id],
+            |row| row.get(0),
+        )
+        .map_err(database::sqlite_to_cli)?;
+    if !pending {
+        return Ok(0);
+    }
+    database::write(
+        &crate::business::store::layout::database_file(shared),
+        |tx| recover_intents(tx, shared, project_id),
+    )
 }

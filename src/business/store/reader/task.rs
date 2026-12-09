@@ -13,13 +13,13 @@ use crate::business::decisions::record::{self, QaIndex};
 use crate::business::store::frontmatter;
 use crate::business::store::history::{ParseMode, parse_task};
 use crate::business::store::io;
-use crate::business::store::layout;
-use crate::business::store::lock::WriteLock;
 use crate::business::store::model::{
     EpicView, Problem, ResultPlanView, TaskEpic, TaskFile, TaskMetadata, TaskView,
 };
 use crate::business::store::transaction;
 use crate::business::store::validate;
+use crate::business::store::write_lease;
+use crate::business::store::{layout, records};
 use crate::domain::ProjectId;
 use crate::error::CliError;
 
@@ -65,7 +65,7 @@ pub(crate) fn read_task_lenient(
     let dir = layout::task_dir(&project_dir, task_id);
     let json_path = layout::task_json(&dir);
     let json_label = layout::shared_label(shared, &json_path);
-    let metadata: TaskMetadata = match io::read_bytes(&json_path, &json_label)
+    let metadata: TaskMetadata = match records::task_bytes(&project_dir, task_id, &json_label)
         .and_then(|bytes| parse_task_metadata(&bytes, &json_label))
     {
         Ok(metadata) => metadata,
@@ -217,7 +217,7 @@ pub(crate) fn read_task_metadata_strict(
     }
     let path = layout::task_json(&dir);
     let label = layout::shared_label(shared, &path);
-    let bytes = io::read_bytes(&path, &label)?;
+    let bytes = records::task_bytes(&project_dir, task_id, &label)?;
     let metadata: TaskMetadata = parse_task_metadata(&bytes, &label)?;
     let task = metadata.with_history(Vec::new());
     if let Some(d) = validate::check_task_metadata(&task, task_id)
@@ -276,7 +276,7 @@ pub fn read_task(
     task_id: i64,
 ) -> Result<TaskView, CliError> {
     let project_dir = project_dir_checked(shared, project_id)?;
-    let _lock = WriteLock::acquire(&layout::write_lock(&project_dir))?;
+    let _lock = write_lease::project(&project_dir)?;
     transaction::recover_locked(&project_dir)?;
     read_task_locked(shared, project_id, task_id)
 }

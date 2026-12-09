@@ -10,10 +10,9 @@ title: Markdownファイルの形式
 | --- | --- | --- |
 | `TASK.md` | タスクの本文・完了条件・成果の予定・参照する質問・履歴。 | はい。ただし下書きのタスクは除く。 |
 | `EPIC.md` | エピックの詳細と、タスクの順序。 | はい。 |
-| `task.json`・`epic.json` | 状態とメタデータ。 | いいえ。CLIを使う。 |
-| `agents.json` | プロジェクトのエージェント。名前、ツール、役割（`planning`、`execution`）、`maxSessions`。 | いいえ。**設定** → **エージェント**を使う。 |
-| `.internal/connections.json` | Agent Boardが実行と承認済みのチャットのために開いた接続。 | いいえ。アプリが書き込む。 |
-| `qa/Q-<n>/QA.md` | エージェントが出した質問とその回答、またはあなたがエージェントに送った依頼の1件。 | いいえ。`message`コマンドかカンバンを使う。 |
+| プロジェクトの文書（`agboard.db`の`board_project_docs`）の`agents` | プロジェクトのエージェント。名前、ツール、役割（`planning`、`execution`）、`maxSessions`。 | いいえ。**設定** → **エージェント**を使う。 |
+| プロジェクトの文書（`agboard.db`の`board_project_docs`）の`connections` | Agent Boardが実行と承認済みのチャットのために開いた接続。 | いいえ。アプリが書き込む。 |
+| メッセージの記録（`agboard.db`の`board_messages`） | エージェントが出した質問とその回答、またはあなたがエージェントに送った依頼の1件。画像は`qa/Q-<n>/attachments/`のファイル。 | いいえ。`message`コマンドかカンバンを使う。 |
 
 ## TASK.md
 
@@ -58,7 +57,7 @@ Any headings and text you need.
 
 ### 成果の予定
 
-`resultPlans`は、タスクが何を届けるかと、いつ届けるかを、計画のときに決めて書く任意のリストです。各項目は、`id`（`RP-`と番号）、`content`（届けるもの）、`condition`（届ける条件を言葉で）、`final`（最終の成果なら`true`、途中の成果なら`false`か省略）を持ちます。`final`は最大1件です。AI担当のタスクは、予定した成果が届くと完了するので、最終の成果の予定を持ちます。リストを省くと、Agent Boardが最終の成果として「何を作ったかの報告（1〜3行）」を加えます。エージェントは`result add --plan RP-<n>`で予定を届けます（[成果を届ける](./cli#deliver-a-result)を参照）。届けたことは、このリストではなく`task.json`に記録されます。`edit --desc-file`はリスト全体を置き換えるので、残す予定は書き残してください。項目ごとの規則は[開発者ガイド](../../dev/reference/files.md#result-plans)にあります。
+`resultPlans`は、タスクが何を届けるかと、いつ届けるかを、計画のときに決めて書く任意のリストです。各項目は、`id`（`RP-`と番号）、`content`（届けるもの）、`condition`（届ける条件を言葉で）、`final`（最終の成果なら`true`、途中の成果なら`false`か省略）を持ちます。`final`は最大1件です。AI担当のタスクは、予定した成果が届くと完了するので、最終の成果の予定を持ちます。リストを省くと、Agent Boardが最終の成果として「何を作ったかの報告（1〜3行）」を加えます。エージェントは`result add --plan RP-<n>`で予定を届けます（[成果を届ける](./cli#deliver-a-result)を参照）。届けたことは、このリストではなく、データベースにあるタスクの状態に記録されます。`edit --desc-file`はリスト全体を置き換えるので、残す予定は書き残してください。項目ごとの規則は[開発者ガイド](../../dev/reference/files.md#result-plans)にあります。
 
 ### 質問
 
@@ -123,7 +122,7 @@ frontmatterのない`EPIC.md`は、全体が本文です。順序は、`epic edi
 
 frontmatterを読めないとき（不正なYAML、キーの欠落、IDの重複、空の`text`）、Agent Boardはファイル・項目・理由を問題として報告します。タスクは進捗を表示せず、全文を本文として表示します。Agent Boardがファイルを書き換えて直すことはありません。手で直せば、次の読み込みで通常どおり表示されます。
 
-`task.json`は`formatVersion: 3`、`epic.json`は`formatVersion: 1`を宣言します（Backlogを使うエピックの`formatVersion: 2`も読み込みます）。ほかのすべてのJSONファイルは`formatVersion: 1`を宣言します。ほかのバージョンのファイルは未対応で、Agent Boardは報告してファイルを変更せず、移行・フォールバック・削除・初期化も行いません。
+タスクとエピックの状態はファイルではなく`agboard.db`の1行なので、編集するファイルはありません。エピックの記録は`formatVersion: 1`を宣言します（Backlogを使うエピックの`formatVersion: 2`も読み込みます）。ほかのすべてのJSONファイルは`formatVersion: 1`を宣言します。ほかのバージョンのファイルは未対応で、Agent Boardは報告してファイルを変更せず、移行・フォールバック・削除・初期化も行いません。
 
 ## 次に読む
 

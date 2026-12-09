@@ -172,7 +172,7 @@ impl Fixture {
     }
 
     fn task_json(&self, task: i64) -> serde_json::Value {
-        let text = fs::read_to_string(
+        let text = task_record::read_to_string(
             self.project_dir
                 .join("tasks")
                 .join(task.to_string())
@@ -575,3 +575,6 @@ fn deleting_an_image_removes_its_record_and_its_file() {
 fn symlink(target: &Path, link: &Path) {
     std::os::unix::fs::symlink(target, link).unwrap();
 }
+
+#[path = "support/task_record.rs"]
+mod task_record;

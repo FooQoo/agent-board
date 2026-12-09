@@ -7,6 +7,7 @@ use board_core::business::decisions::record::{AnswerVia, Approval, ApprovalKind,
 use board_core::business::store::FileStore;
 use board_core::domain::{Actor, ProjectId};
 use board_core::error::CliError;
+use board_core::foundation::database::documents;
 use chrono::{DateTime, Duration, TimeZone, Utc};
 use tempfile::{TempDir, tempdir};
 
@@ -162,15 +163,13 @@ fn the_question_is_urgent_with_the_boards_own_words() {
 fn the_question_follows_the_saved_language_and_keeps_its_words() {
     let (dir, store, project) = board();
     let save = |locale: &str| {
-        let internal = dir.path().join(".internal");
-        std::fs::create_dir_all(&internal).unwrap();
-        std::fs::write(
-            internal.join("preferences.json"),
-            format!(
+        documents::put_for_test(
+            &documents::database_in(dir.path()),
+            "preferences",
+            &format!(
                 r#"{{"formatVersion":1,"revision":1,"locale":"{locale}","theme":{{"mode":"light","accent":"blue"}}}}"#
             ),
-        )
-        .unwrap();
+        );
     };
     save("ja");
     let question = store

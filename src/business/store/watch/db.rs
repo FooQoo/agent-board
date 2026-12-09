@@ -3,7 +3,8 @@
 //! A board write bumps its project's row in `board_revisions` in the same transaction. One
 //! connection of the server checks SQLite's `data_version`, which changes whenever another
 //! connection commits, every [`DB_INTERVAL`]; when it changed, the follower reads the revisions
-//! and queues a reload of every project whose revision moved. So a write from another process
+//! and queues a reload of every project whose revision moved (and announces the summaries of a
+//! project whose summary revision moved). So a write from another process
 //! (the CLI, a hook) is picked up even when its `POST /api/notify` never arrives. The check reads
 //! only the shared memory of the WAL until something was committed, so it costs next to nothing
 //! while the board is quiet.
@@ -45,8 +46,8 @@ pub(super) fn spawn(database: PathBuf, tx: mpsc::UnboundedSender<Target>) -> DbW
         .spawn(move || {
             let mut follower = Follower::default();
             while !flag.load(Ordering::Relaxed) {
-                for id in follower.poll(&database) {
-                    if tx.send(Target::Project(id)).is_err() {
+                for target in follower.poll(&database) {
+                    if tx.send(target).is_err() {
                         return;
                     }
                 }
@@ -65,9 +66,10 @@ pub struct Follower {
 }
 
 impl Follower {
-    /// The projects whose revision changed since the last check. A database that cannot be read
-    /// reports nothing, and the next check opens it again.
-    pub fn poll(&mut self, database: &Path) -> Vec<ProjectId> {
+    /// What changed since the last check: a project whose board revision moved is reloaded, and
+    /// one whose summary revision (`<project>/notify`) moved announces its summaries. A database
+    /// that cannot be read reports nothing, and the next check opens it again.
+    pub fn poll(&mut self, database: &Path) -> Vec<Target> {
         match self.check(database) {
             Ok(changed) => changed,
             Err(_) => {
@@ -78,7 +80,7 @@ impl Follower {
         }
     }
 
-    fn check(&mut self, database: &Path) -> rusqlite::Result<Vec<ProjectId>> {
+    fn check(&mut self, database: &Path) -> rusqlite::Result<Vec<Target>> {
         if self.connection.is_none() {
             if !database.is_file() {
                 return Ok(Vec::new());
@@ -107,11 +109,20 @@ impl Follower {
             Some(before) => now
                 .iter()
                 .filter(|(id, revision)| before.get(*id) != Some(revision))
-                .filter_map(|(id, _)| ProjectId::from_str(id).ok())
+                .filter_map(|(key, _)| target_of(key))
                 .collect(),
         };
         self.revisions = Some(now);
         Ok(changed)
+    }
+}
+
+/// The target a revision key stands for: `<project>` for the board, `<project>/notify` for
+/// the summaries.
+fn target_of(key: &str) -> Option<Target> {
+    match key.strip_suffix("/notify") {
+        Some(id) => ProjectId::from_str(id).ok().map(Target::Notify),
+        None => ProjectId::from_str(key).ok().map(Target::Project),
     }
 }
 

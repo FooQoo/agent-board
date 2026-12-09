@@ -81,9 +81,9 @@ impl FileStore {
         {
             // Reconcile direct edits before considering automatic completion.
             let dir = crate::business::store::layout::task_dir(&project_dir, id);
-            let meta_path = crate::business::store::layout::task_json(&dir);
             let md_path = crate::business::store::layout::task_md(&dir);
-            let Some(mut metadata) = std::fs::read(&meta_path).ok().and_then(|bytes| {
+            let doc = crate::business::store::records::task_doc(&project_dir, id)?;
+            let Some(mut metadata) = doc.and_then(|bytes| {
                 serde_json::from_slice::<crate::business::store::model::TaskMetadata>(&bytes).ok()
             }) else {
                 return Ok(changed);

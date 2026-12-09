@@ -6,7 +6,6 @@ mod common;
 #[path = "support/qa.rs"]
 mod qa;
 
-use std::fs;
 use std::path::PathBuf;
 
 use board_core::business::store::model::{AttachmentOwner, NewEpic};
@@ -137,7 +136,7 @@ impl Fx {
 
     fn task_json(&self, id: i64) -> Value {
         let path = self.dir.join(format!("tasks/{id}/task.json"));
-        serde_json::from_str(&fs::read_to_string(path).unwrap()).unwrap()
+        serde_json::from_str(&task_record::read_to_string(path).unwrap()).unwrap()
     }
 }
 
@@ -710,10 +709,11 @@ fn a_file_with_the_old_ai_draft_is_reported_invalid_and_left_unchanged() {
     let old = f.human_task("Old plan");
     let kept = f.human_task("Kept");
     let path = f.dir.join(format!("tasks/{old}/task.json"));
-    let mut json: Value = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+    let mut json: Value =
+        serde_json::from_str(&task_record::read_to_string(&path).unwrap()).unwrap();
     json["draft"] = json!("ai");
-    fs::write(&path, serde_json::to_string_pretty(&json).unwrap()).unwrap();
-    let before = fs::read(&path).unwrap();
+    task_record::write(&path, serde_json::to_string_pretty(&json).unwrap()).unwrap();
+    let before = task_record::read(&path).unwrap();
 
     let board = f.store.board(&f.project).unwrap();
     assert!(board.tasks.iter().all(|t| t.id != old));
@@ -731,14 +731,15 @@ fn a_file_with_the_old_ai_draft_is_reported_invalid_and_left_unchanged() {
     f.store
         .add_history(&f.project, kept, Some("note"), now())
         .unwrap();
-    assert_eq!(fs::read(&path).unwrap(), before);
+    assert_eq!(task_record::read(&path).unwrap(), before);
     assert!(!f.dir.join(".internal/backlog-migrated").exists());
 
     let epic = f.epic("OLD");
     let epic_path = f.dir.join("epics/OLD/epic.json");
-    let mut stored: Value = serde_json::from_str(&fs::read_to_string(&epic_path).unwrap()).unwrap();
+    let mut stored: Value =
+        serde_json::from_str(&task_record::read_to_string(&epic_path).unwrap()).unwrap();
     stored["draft"] = json!("ai");
-    fs::write(&epic_path, serde_json::to_string_pretty(&stored).unwrap()).unwrap();
+    task_record::write(&epic_path, serde_json::to_string_pretty(&stored).unwrap()).unwrap();
     assert!(f.store.epic(&f.project, &epic).is_err());
 }
 
@@ -747,9 +748,10 @@ fn a_newer_file_format_is_left_out_like_any_other_unsupported_version() {
     let f = fx();
     let id = f.plan("Plan");
     let path = f.dir.join(format!("tasks/{id}/task.json"));
-    let mut json: Value = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+    let mut json: Value =
+        serde_json::from_str(&task_record::read_to_string(&path).unwrap()).unwrap();
     json["formatVersion"] = json!(4);
-    fs::write(&path, serde_json::to_string_pretty(&json).unwrap()).unwrap();
+    task_record::write(&path, serde_json::to_string_pretty(&json).unwrap()).unwrap();
     let board = f.store.board(&f.project).unwrap();
     assert!(board.tasks.is_empty());
     assert!(board.problems.iter().any(|p| p.field == "formatVersion"));
@@ -938,3 +940,6 @@ fn a_draft_save_swaps_images_and_saves_the_text() {
         "attachment_not_found"
     );
 }
+
+#[path = "support/task_record.rs"]
+mod task_record;

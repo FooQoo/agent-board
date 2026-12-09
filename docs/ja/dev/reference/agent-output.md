@@ -1,6 +1,6 @@
 # Hook・進行表・waitの出力
 
-エージェントに返されるJSONの形式をまとめます。各機能の仕組みは[エージェント連携](../concepts/agents.md)で説明しています。タスクとエピックの項目は[共有ファイル](./files.md#タスクのjsonとスナップショット)にあります。
+エージェントに返されるJSONの形式をまとめます。各機能の仕組みは[エージェント連携](../concepts/agents.md)で説明しています。タスクとエピックの項目は[共有ファイル](./files.md#task-records-and-snapshots)にあります。
 
 ## 進行表
 
@@ -65,11 +65,11 @@
 - `reminders`は、この表だけを読む[忘れごとのルール](../concepts/agents.md#nudge-rules)が見つけたことの一覧です。`[{"rule":"final-result","kind":"definite","text":"Task #21 has all conditions met but no final result: record agboard result add 21 --final ...","taskId":21}]`のような形です。`rule`はルールのID、`kind`はルールが確かめた違反なら`definite`、エージェントが判断すべきことなら`check`、`text`はリマインダーの本文です。`taskId`、`messageId`、`epicId`は、リマインダーがそれらに関するときだけ付きます。並びは登録簿の順です。Hookは作業中に表を渡すので、コマンドを実行しなくてもリマインダーがエージェントに届きます。リマインダーがなければフィールドはありません。既存のフィールドは変わりません。
 - 本文も履歴もありません。エージェントは、必要な`documentPath`と`taskPath`のファイルを読みます。
 - `cursor`は、プロジェクトとその内容のversionを表す`f1:<ProjectId>:<version>`です。
-- `locale`は、設定画面で保存した言語（`"ja"`または`"en"`）で、エージェントがカンバンに書くものすべて（タイトル、本文、完了条件、エピック、質問と選択肢、履歴の理由、成果）に必須の言語です。会話の言語やタスク本文の言語より優先されます。チャットでの返信は引き続き利用者の言語に従います。サーバーを介さず`<データ領域>/.internal/preferences.json`を呼び出しのたびに読むため、設定を変えると次の書き込みから反映されます。言語が保存されていないとき、ファイルがないか不正なときだけフィールドがなく、その場合エージェントは利用者との会話の言語を使います。`locale`があるとき、CLIは別の言語の新しいエージェントの文章を`content_language_mismatch`で拒否します（[エラー](./errors.md)を参照）。`agboard progress`のテキスト形式には表示しません。
+- `locale`は、設定画面で保存した言語（`"ja"`または`"en"`）で、エージェントがカンバンに書くものすべて（タイトル、本文、完了条件、エピック、質問と選択肢、履歴の理由、成果）に必須の言語です。会話の言語やタスク本文の言語より優先されます。チャットでの返信は引き続き利用者の言語に従います。サーバーを介さず`agboard.db`の`preferences`行を呼び出しのたびに読むため、設定を変えると次の書き込みから反映されます。言語が保存されていないとき、ファイルがないか不正なときだけフィールドがなく、その場合エージェントは利用者との会話の言語を使います。`locale`があるとき、CLIは別の言語の新しいエージェントの文章を`content_language_mismatch`で拒否します（[エラー](./errors.md)を参照）。`agboard progress`のテキスト形式には表示しません。
 - パスはローカルのCLIとHookの出力にだけ現れ、リモート向けのJSONには出ません。
 - 以前の`planPath`は出力されなくなりました。[データとバックアップ](../../guide/operations/data.md)のEPIC.mdへの移行の節を参照してください。
 
-プロジェクトがスリープモードのあいだ、進行表には`"mode": "sleep"`も入ります。既定の組手では、このキーはありません。エージェントは`mode`がなければ組手として読みます。モードはプロジェクトごとに、共有のプロジェクトファイルではなくデータ領域（`.internal/modes.json`）に保存され、`agboard mode`と`agboard progress`はサーバーなしで読みます。[スリープモード](../concepts/agents.md#sleep-mode)を参照してください。
+プロジェクトがスリープモードのあいだ、進行表には`"mode": "sleep"`も入ります。既定の組手では、このキーはありません。エージェントは`mode`がなければ組手として読みます。モードはプロジェクトごとに、共有のプロジェクトファイルではなくデータ領域（`agboard.db`の`modes`行）に保存され、`agboard mode`と`agboard progress`はサーバーなしで読みます。[スリープモード](../concepts/agents.md#sleep-mode)を参照してください。
 
 スリープのあいだ、表は`modeSource`（`manual`か`schedule`）と、毎日の時間帯がスリープにしているときの`modeUntil`（時間帯の終わり、UTC）も持ちます。3つとも、組手では出ません。時間帯と、手動のモードによる上書きは[スリープモード](../concepts/agents.md#sleep-mode)にあります。
 
@@ -83,7 +83,7 @@
 
 - **ノート。** セッションの担当エージェントが実行しているカードに利用者がノートを送り、ライブのメッセージがセッションに届かなかったときは、Hookは進行表のあと（進行表に新しい内容がなければ`AGBOARD_NOTES`だけ）に`AGBOARD_NOTES`とJSON本文`{"notes": [{"id", "taskId", "text", "attachments"}], "instruction"}`を付けます。古い順で、`attachments`はノートに添えた画像のパスです。ボードがカードのために始めたセッションでは、そのセッション自身のカードのノートだけです。ノートは付けるときに方法`hook`で配達済みになるので、1回だけ表示されます。ほかの方法で配達済みのノート、実行中でないカードのノート、接続のないセッションには何も付きません。エージェントは`agboard message ack`でノートを確認済みにします。
 - `additionalContext`には、成功時は`AGBOARD_PROGRESS`と進行表のJSONが入ります。失敗時は`AGBOARD_ERROR`に続き、`code`と理由、カンバンに依存する変更を止めるよう促す注意文が入ります。
-- **読み込めなかった新しいタスク。** プロジェクトのオーケストレーターとして承認されたチャットでは、Hookは進行表のあと（進行表に新しい内容がなければそれだけ）に`AGBOARD_TASK_LOAD_ERRORS`とJSON本文`{"tasks": [{"taskId", "path", "causes": [{"file", "field", "reason"}]}], "instruction"}`を付けます。各項目は、ほかのプログラムがプロジェクトに置き、カンバンに載っていないタスクのフォルダーです。`task.json`が不正か、`TASK.md`に有効な完了条件がありません（[新しいタスクのフォルダー](../concepts/saving-and-recovery.md#new-task-folders)を参照）。`path`と`file`はプロジェクトのフォルダーからの相対パスで、ファイルの本文は含めません。同じ原因は1つの接続に一度だけ知らせます。直前の3秒以内に変わったフォルダーは、書きかけかもしれないので後のHookに回します。承認されていないチャット、終わった接続、別のプロジェクトのチャットには何も付きません。進行表全体を作れなかったことを示す`AGBOARD_ERROR`とは別のものです。
+- **読み込めなかった新しいタスク。** プロジェクトのオーケストレーターとして承認されたチャットでは、Hookは進行表のあと（進行表に新しい内容がなければそれだけ）に`AGBOARD_TASK_LOAD_ERRORS`とJSON本文`{"tasks": [{"taskId", "path", "causes": [{"file", "field", "reason"}]}], "instruction"}`を付けます。各項目は、ほかのプログラムが追加し、カンバンに載っていないタスクです。その記録が不正か、`TASK.md`に有効な完了条件がありません（[新しいタスクのフォルダー](../concepts/saving-and-recovery.md#new-task-folders)を参照）。`path`と`file`はプロジェクトのフォルダーからの相対パスで、ファイルの本文は含めません。同じ原因は1つの接続に一度だけ知らせます。直前の3秒以内に変わったフォルダーは、書きかけかもしれないので後のHookに回します。承認されていないチャット、終わった接続、別のプロジェクトのチャットには何も付きません。進行表全体を作れなかったことを示す`AGBOARD_ERROR`とは別のものです。
 - `AGBOARD_ERROR`のコード: `bound_project_missing`・`project_not_found`・`board_unavailable`・`context_too_large`・`invalid_hook_input`（JSONが不正、または`cwd`が文字列でない、絶対パスでない）・`hook_cwd_unavailable`（`cwd`が存在しない、または読めない）。`folder_unbound`は、Hookの出力ではなくなりました。
 - **お知らせ。** SessionStartでは、インストール済みのプラグインがこの`agboard`が持つものと違うとき、Hookは表のあとに`AGBOARD_NOTICE`と1文を加えます。内容は、更新が裏で始まって次のセッションから効くこと、または自動更新が完了せず、利用者に`agboard update`の実行を頼むこと、のどちらかです。[プラグインの自動更新](../concepts/agents.md#プラグインの自動更新)を参照してください。フォルダが未登録のときは、このお知らせが出力のすべてです。
 - **接続。** Hookの出力に秘密は含まれません。Agent Boardが起動したセッションは、接続を環境変数`AGBOARD_CONNECTION_SECRET`で受け取り、`agboard`コマンドがそれを読みます。進行表、ノート、実行ログには出ません。

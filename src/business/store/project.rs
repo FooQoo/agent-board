@@ -11,10 +11,10 @@ use chrono::{DateTime, Utc};
 use super::FileStore;
 use super::io;
 use super::layout::{self, FORMAT_NAME, WORKSPACE_FORMAT_VERSION};
-use super::lock::WriteLock;
 use super::model::{ProjectRecord, WorkspaceFile};
 use super::project_rows;
 use super::reader;
+use super::write_lease;
 use crate::clock::{format_utc, parse_utc};
 use crate::domain::BoardMeta;
 use crate::domain::{Changed, ProjectId, ProjectMeta, validate_project_name};
@@ -25,13 +25,11 @@ use crate::error::CliError;
 pub fn readme_text() -> String {
     "# Project files\n\
 \n\
-This folder is one Agent Board project. Its name and counters are kept in the Agent Board database; the rest of its state is kept in these files.\n\
+This folder is one Agent Board project. Its name and counters, each task's status and assignee, and each epic's name and color are kept in the Agent Board database; the documents are kept in these files.\n\
 \n\
-- `tasks/<task-id>/task.json`: a task's metadata such as its current status and assignee. Do not edit it; use the `agboard` CLI.\n\
 - `tasks/<task-id>/TASK.md`: a task's body, acceptance conditions, and operation history. TASK.md history is the source of truth for task operation history.\n\
-- `epics/<epic-id>/epic.json`: an epic's fields. Do not edit it; use the `agboard` CLI.\n\
 - `epics/<epic-id>/EPIC.md`: an epic's document. Write a temporary file in the same folder and rename it over EPIC.md.\n\
-- `.internal/`: lock files. Do not edit or delete them.\n\
+- `.internal/`: temporary files of Agent Board. Do not edit or delete them.\n\
 \n\
 TASK.md frontmatter holds its `acceptance` completion conditions and `history` entries containing only `at` and a nonempty `reason`; new tasks accept an empty list and Agent Board adds a creation note.\n\
 Each condition is an item with `id` (AC-n), `text`, and `done` (true or false), for example:\n\
@@ -167,7 +165,7 @@ impl FileStore {
         let new_name = validate_project_name(new_name)?;
         let shared = self.shared_dir();
         let dir = reader::project_dir_checked(shared, id)?;
-        let _project = WriteLock::acquire(&layout::write_lock(&dir))?;
+        let _project = write_lease::project(&dir)?;
         let mut file = reader::read_project_file(shared, id)?;
         if file.name == new_name {
             return Ok(Changed {
@@ -189,7 +187,7 @@ impl FileStore {
     pub fn delete_project(&self, id: &ProjectId) -> Result<(), CliError> {
         let shared = self.shared_dir();
         let dir = reader::project_dir_checked(shared, id)?;
-        let _project = WriteLock::acquire(&layout::write_lock(&dir))?;
+        let _project = write_lease::project(&dir)?;
         let projects = layout::projects_dir(shared);
         let label = layout::shared_label(shared, &dir);
         let trash = projects.join(format!(
@@ -224,7 +222,15 @@ impl FileStore {
         };
         let had_content = !reader::task_ids(&dir)?.is_empty()
             || has_entries(layout::epics_dir(&dir))
-            || has_entries(crate::business::decisions::record::qa_dir(&dir));
+            || has_entries(crate::business::decisions::record::qa_dir(&dir))
+            || !crate::business::decisions::record::message_ids(&dir)?.is_empty();
+        // The records of the tasks, epics, and messages go first, so a failure below leaves
+        // folders without records, which the board does not show, rather than records without
+        // folders.
+        crate::foundation::database::write(&layout::database_file(shared), |tx| {
+            super::records::delete_board(tx, id.as_str())?;
+            super::file_intents::bump_revision(tx, id.as_str()).map(drop)
+        })?;
         for folder in [
             layout::tasks_dir(&dir),
             layout::epics_dir(&dir),

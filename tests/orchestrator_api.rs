@@ -20,7 +20,7 @@ use common::{Running, connect_default_agent, demo_project, run_cli, run_cli_with
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
-const CHAT: &str = "#!/bin/sh\n\"$1\" --project Demo orchestrate request --no-wait --json\n";
+const CHAT: &str = "#!/bin/sh\n\"$1\" --project Demo orchestrate request --no-wait --json\nexec </dev/null >/dev/null 2>&1\nwhile :; do sleep 1; done\n";
 
 /// The check of approval that a chat runs no work of the board, read from the store's data area.
 fn board_work(
@@ -42,8 +42,20 @@ fn store_of(home: &Path) -> (FileStore, ProjectId) {
     (store, project)
 }
 
-/// A chat the user opened asks for approval with the real command; returns the question ID.
-fn real_request(home: &Path) -> String {
+/// A chat that stays open until the test ends, as the user's chat does while it is approved: the
+/// server's sweep ends an orchestrator whose chat is gone.
+struct Chat(std::process::Child);
+
+impl Drop for Chat {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
+
+/// A chat the user opened asks for approval with the real command; returns the question ID and
+/// the chat, which stays open while it is held.
+fn real_request(home: &Path) -> (String, Chat) {
     let dir = home.join("chat");
     std::fs::create_dir_all(&dir).unwrap();
     let script = dir.join("claude");
@@ -67,9 +79,8 @@ fn real_request(home: &Path) -> String {
     BufReader::new(child.stdout.take().unwrap())
         .read_line(&mut line)
         .unwrap();
-    child.wait().unwrap();
     let event: Value = serde_json::from_str(&line).unwrap_or_else(|_| panic!("{line}"));
-    event["id"].as_str().unwrap().to_string()
+    (event["id"].as_str().unwrap().to_string(), Chat(child))
 }
 
 fn secret_files(home: &Path) -> Vec<PathBuf> {
@@ -105,10 +116,15 @@ fn ask_as(home: &Path, secret: Option<&str>) -> i32 {
         "--kind",
         "decision",
     ];
-    match secret {
-        Some(secret) => run_cli_with_connection(home, secret, &args).0,
-        None => run_cli(home, &args).0,
+    let (code, out, err) = match secret {
+        Some(secret) => run_cli_with_connection(home, secret, &args),
+        None => run_cli(home, &args),
+    };
+    // Shown with a failing test, so a refusal that was not expected says why.
+    if code != 0 {
+        eprintln!("message ask exited {code}: {out}{err}");
     }
+    code
 }
 
 fn path(project: &ProjectId, tail: &str) -> String {
@@ -147,7 +163,7 @@ fn made_up(pid: u32, fingerprint: &str, digest_seed: u32) -> Approval {
 #[test]
 fn approving_opens_a_connection_the_chat_can_write_with_and_a_repeat_changes_nothing() {
     let home = demo();
-    let id = real_request(home.path());
+    let (id, _chat) = real_request(home.path());
     let secret = the_secret(home.path());
     let (store, project) = store_of(home.path());
     // Before the approval the secret opens nothing.
@@ -195,7 +211,7 @@ fn approving_opens_a_connection_the_chat_can_write_with_and_a_repeat_changes_not
 #[test]
 fn approving_from_the_phone_entrance_is_recorded_as_the_phone() {
     let home = demo();
-    let id = real_request(home.path());
+    let (id, _chat) = real_request(home.path());
     let (store, project) = store_of(home.path());
     let view = store
         .approve_orchestrator(
@@ -212,7 +228,7 @@ fn approving_from_the_phone_entrance_is_recorded_as_the_phone() {
 #[test]
 fn denying_answers_the_request_and_opens_nothing() {
     let home = demo();
-    let id = real_request(home.path());
+    let (id, _chat) = real_request(home.path());
     let secret = the_secret(home.path());
     let (store, project) = store_of(home.path());
     let server = Running::start(home.path());
@@ -324,7 +340,7 @@ fn a_chat_that_became_board_work_after_it_asked_is_refused_at_approval() {
 #[test]
 fn revoking_kills_the_secret_and_deletes_its_file() {
     let home = demo();
-    let id = real_request(home.path());
+    let (id, _chat) = real_request(home.path());
     let secret = the_secret(home.path());
     let (_store, project) = store_of(home.path());
     let server = Running::start(home.path());
@@ -411,7 +427,7 @@ fn the_sweep_ends_connections_of_gone_or_idle_chats_and_deletes_their_secrets() 
 #[test]
 fn an_orchestrator_credential_cannot_use_these_routes_and_no_chat_path_answers() {
     let home = demo();
-    let id = real_request(home.path());
+    let (id, _chat) = real_request(home.path());
     let secret = the_secret(home.path());
     let (store, project) = store_of(home.path());
     let server = Running::start(home.path());
@@ -481,7 +497,7 @@ fn the_screen_lists_only_requests_that_wait_for_a_person() {
     store
         .file_orchestrator_request(&project, refused, Utc::now())
         .unwrap();
-    let id = real_request(home.path());
+    let (id, _chat) = real_request(home.path());
     let server = Running::start(home.path());
     let url = path(&project, "/requests");
     let shown = server.get(&url).json();
@@ -511,7 +527,7 @@ fn a_waiting_request_is_an_ordinary_message_with_two_choices_and_no_secret() {
     store
         .file_orchestrator_request(&project, refused, Utc::now())
         .unwrap();
-    let id = real_request(home.path());
+    let (id, _chat) = real_request(home.path());
     // An old request that nobody decided is not listed either.
     let old = store
         .file_orchestrator_request(

@@ -324,9 +324,9 @@ fn only_the_assigned_agents_connection_may_write_from_doing_onward() {
         .join(format!("tasks/{legacy}/task.json"));
     let omit_legacy_owner = || {
         let mut value: serde_json::Value =
-            serde_json::from_slice(&std::fs::read(&metadata).unwrap()).unwrap();
+            serde_json::from_slice(&task_record::read(&metadata).unwrap()).unwrap();
         value["agentId"] = serde_json::Value::Null;
-        std::fs::write(&metadata, serde_json::to_vec_pretty(&value).unwrap()).unwrap();
+        task_record::write(&metadata, serde_json::to_vec_pretty(&value).unwrap()).unwrap();
     };
     omit_legacy_owner();
     assert_eq!(
@@ -610,13 +610,14 @@ fn a_board_written_without_a_registry_still_requires_a_connection_to_work() {
     fx.store
         .move_work_task_for_user(&fx.project, id, Column::Doing, ctx(Actor::Human), t0())
         .unwrap();
-    let registry = std::fs::read_dir(fx.root.path().join("shared/projects"))
-        .unwrap()
-        .flatten()
-        .map(|e| e.path().join("agents.json"))
-        .find(|p| p.exists())
-        .unwrap();
-    std::fs::remove_file(registry).unwrap();
+    let registry = fx
+        .root
+        .path()
+        .join("shared/projects")
+        .join(fx.project.to_string())
+        .join("agents.json");
+    task_record::read(&registry).unwrap();
+    task_record::remove_file(registry).unwrap();
 
     let _session = enter_session_writes(load_secret);
     let before = fx.store.task(&fx.project, id).unwrap();
@@ -643,15 +644,15 @@ fn listing_agents_repairs_the_default_for_a_legacy_project_before_connection_cod
         .join("shared/projects")
         .join(fx.project.to_string())
         .join("agents.json");
-    std::fs::remove_file(&registry).unwrap();
+    task_record::remove_file(&registry).unwrap();
     let metadata = registry
         .parent()
         .unwrap()
         .join(format!("tasks/{id}/task.json"));
     let mut task_json: serde_json::Value =
-        serde_json::from_slice(&std::fs::read(&metadata).unwrap()).unwrap();
+        serde_json::from_slice(&task_record::read(&metadata).unwrap()).unwrap();
     task_json["agentId"] = serde_json::Value::Null;
-    std::fs::write(&metadata, serde_json::to_vec(&task_json).unwrap()).unwrap();
+    task_record::write(&metadata, serde_json::to_vec(&task_json).unwrap()).unwrap();
 
     let agents = fx.store.list_agents(&fx.project).unwrap();
     assert_eq!(agents.len(), 1);
@@ -703,7 +704,7 @@ fn refused_multi_task_question_does_not_touch_connection_or_write_questions() {
         .join("shared/projects")
         .join(fx.project.to_string())
         .join(".internal/connections.json");
-    let before_connections = std::fs::read(&connections).unwrap();
+    let before_connections = task_record::read(&connections).unwrap();
     let before_first = fx.store.task(&fx.project, first).unwrap();
     let before_second = fx.store.task(&fx.project, second).unwrap();
     let err = fx
@@ -731,7 +732,7 @@ fn refused_multi_task_question_does_not_touch_connection_or_write_questions() {
         matches!(err, CliError::NotAssignee { id } if id == second),
         "{err:?}"
     );
-    assert_eq!(std::fs::read(&connections).unwrap(), before_connections);
+    assert_eq!(task_record::read(&connections).unwrap(), before_connections);
     assert_eq!(fx.store.task(&fx.project, first).unwrap(), before_first);
     assert_eq!(fx.store.task(&fx.project, second).unwrap(), before_second);
     assert!(fx.store.questions(&fx.project).unwrap().is_empty());
@@ -900,10 +901,15 @@ fn a_record_whose_role_and_agent_disagree_is_not_trusted_as_either() {
         .open_orchestrator_connection(&fx.project, &orchestrator("chat-1"), t0())
         .unwrap();
     // Turn the orchestrator's record into an "agent" record that names no agent.
-    let path = walk_connections(fx.root.path());
-    let text = std::fs::read_to_string(&path).unwrap();
+    let path = fx
+        .root
+        .path()
+        .join("shared/projects")
+        .join(fx.project.to_string())
+        .join(".internal/connections.json");
+    let text = task_record::read_to_string(&path).unwrap();
     assert!(text.contains("\"role\": \"orchestrator\""));
-    std::fs::write(
+    task_record::write(
         &path,
         text.replace("\"role\": \"orchestrator\"", "\"role\": \"agent\""),
     )
@@ -917,17 +923,5 @@ fn a_record_whose_role_and_agent_disagree_is_not_trusted_as_either() {
     ));
 }
 
-fn walk_connections(dir: &std::path::Path) -> std::path::PathBuf {
-    for entry in std::fs::read_dir(dir).unwrap() {
-        let path = entry.unwrap().path();
-        if path.is_dir() {
-            let found = walk_connections(&path);
-            if found.exists() {
-                return found;
-            }
-        } else if path.file_name().is_some_and(|n| n == "connections.json") {
-            return path;
-        }
-    }
-    dir.join("connections.json.missing")
-}
+#[path = "support/task_record.rs"]
+mod task_record;

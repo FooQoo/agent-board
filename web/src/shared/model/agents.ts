@@ -2,7 +2,7 @@ import { getJson, projectPath } from '../api/http';
 
 /** The AI tools an agent can run its tasks with, spelled as the server stores them. */
 export const AGENT_TOOLS = ['codex', 'claude-code'] as const;
-/** A built-in tool, or `external:<id>` of a provider registered in `providers.json`. */
+/** A built-in tool, or `external:<id>` of a provider registered in the provider registry. */
 export type AgentTool = (typeof AGENT_TOOLS)[number] | `external:${string}`;
 
 /** The roles an agent can take; both off means it has no role and is never a default. */

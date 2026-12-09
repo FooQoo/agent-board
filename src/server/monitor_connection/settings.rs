@@ -3,12 +3,12 @@
 //! `agboard setup remote` and the optional step of `agboard setup` both go
 //! through here, so they validate and store exactly as the board's connection
 //! dialog does: the non-secret settings in
-//! `<data-root>/.internal/monitor-connection.json` (the server's own
-//! [`ConfigStore`], atomic and owner-only), and the token in the OS keychain
+//! the row `monitor_connection` of `agboard.db` (the server's own
+//! [`ConfigStore`]), and the token in the OS keychain
 //! entry the board uses. The token is never printed, logged, or written to a
 //! file.
 //!
-//! A running server keeps these settings in memory and re-reads the file when
+//! A running server keeps these settings in memory and re-reads the settings when
 //! its revision is not the one it holds, so every save here moves the revision
 //! forward, including a save that only changes the token.
 
@@ -22,8 +22,8 @@ use super::keychain::{NoKeychain, OsKeychain, TokenVault, put_back, replace_toke
 use super::lifecycle::{Secret, parse_domain, parse_token};
 use crate::error::{CliError, FileAction};
 
-/// The file, as the data area's users see it in messages.
-const FILE: &str = ".internal/monitor-connection.json";
+/// The settings, as the data area's users see them in messages.
+const FILE: &str = "agboard.db";
 
 /// The vault the command line uses: the OS keychain. `AGBOARD_KEYCHAIN=none`
 /// makes the keychain unavailable, so a test or a locked-down machine never
@@ -206,6 +206,7 @@ pub const APPLIES_NOTE: &str = "Saving does not replace a running connection. Th
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::foundation::database::documents;
     use crate::server::monitor_connection::keychain::VaultError;
     use std::sync::Mutex;
 
@@ -291,9 +292,13 @@ mod tests {
             vault.load().unwrap().unwrap().expose(),
             "tok_secret_value_123"
         );
-        let text = std::fs::read_to_string(dir.path().join(FILE)).unwrap();
+        let text = row(dir.path()).unwrap();
         assert!(!text.contains("tok_secret"), "{text}");
         assert!(!format!("{saved:?}{}", saved.to_json()).contains("tok_secret"));
+    }
+
+    fn row(dir: &std::path::Path) -> Option<String> {
+        documents::read(&documents::database_in(dir), "monitor_connection").unwrap()
     }
 
     #[test]
@@ -358,7 +363,7 @@ mod tests {
         )
         .unwrap_err();
         assert_eq!(error.code(), "keychain_unavailable");
-        assert!(!dir.path().join(FILE).exists());
+        assert_eq!(row(dir.path()), None);
     }
 
     #[test]
@@ -376,9 +381,11 @@ mod tests {
     #[test]
     fn an_unreadable_file_is_reported_by_read_and_replaced_by_a_save() {
         let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join(FILE);
-        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-        std::fs::write(&path, "not json").unwrap();
+        documents::put_for_test(
+            &documents::database_in(dir.path()),
+            "monitor_connection",
+            "not json",
+        );
         assert!(read(dir.path(), &NoKeychain).is_err());
         let saved = apply(
             dir.path(),

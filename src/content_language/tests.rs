@@ -103,15 +103,13 @@ fn long_lines_are_shortened() {
 }
 
 fn save(root: &std::path::Path, locale: &str) {
-    let dir = root.join(".internal");
-    std::fs::create_dir_all(&dir).unwrap();
-    std::fs::write(
-        dir.join("preferences.json"),
-        format!(
+    crate::foundation::database::documents::put_for_test(
+        &crate::foundation::database::documents::database_in(root),
+        "preferences",
+        &format!(
             r#"{{"formatVersion":1,"revision":1,"locale":"{locale}","theme":{{"mode":"light","accent":"blue"}}}}"#
         ),
-    )
-    .unwrap();
+    );
 }
 
 #[test]

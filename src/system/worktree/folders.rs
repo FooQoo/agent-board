@@ -1,5 +1,5 @@
 //! The project a folder works on, worktrees included. A folder a person bound is in
-//! `bindings.json` (`business::store::bindings`); a card's git worktree belongs to the card's project
+//! the folder bindings (`business::store::bindings`); a card's git worktree belongs to the card's project
 //! for as long as its row in `agboard.db` says the worktree exists, so the hook and the
 //! `agboard` command find the project from inside it. Nothing about a worktree is stored twice:
 //! when a worktree is removed, however that happens, it stops resolving.

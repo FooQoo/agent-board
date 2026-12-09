@@ -1,7 +1,7 @@
 use super::*;
 
 fn many(f: &Fixture, count: u32) {
-    // Two per day over several day files, so the stock spans files.
+    // Two per day over several days.
     for n in 0..count {
         let when = at(2 + n / 2, 10 + (n % 2) * 6, 0);
         assert!(
@@ -13,19 +13,11 @@ fn many(f: &Fixture, count: u32) {
 }
 
 fn line_count(f: &Fixture) -> usize {
-    std::fs::read_dir(f.dir())
-        .unwrap()
-        .map(|e| {
-            std::fs::read_to_string(e.unwrap().path())
-                .unwrap()
-                .lines()
-                .count()
-        })
-        .sum()
+    f.rows().len()
 }
 
 #[test]
-fn taking_stock_dismisses_the_oldest_beyond_ten_and_removes_no_line() {
+fn taking_stock_dismisses_the_oldest_beyond_ten_and_removes_none() {
     let f = fixture();
     many(&f, 14);
     assert_eq!(f.store.take_stock_of_summaries(&f.project).unwrap(), 4);
@@ -44,17 +36,15 @@ fn taking_stock_dismisses_the_oldest_beyond_ten_and_removes_no_line() {
 }
 
 #[test]
-fn taking_stock_keeps_unreadable_lines_and_listing_is_capped_at_ten() {
+fn taking_stock_keeps_unreadable_summaries_and_listing_is_capped_at_ten() {
     let f = fixture();
     many(&f, 12);
-    let path = f.dir().join("2026-11-02.ldjson");
-    let text = std::fs::read_to_string(&path).unwrap();
-    std::fs::write(&path, format!("not json\n{text}")).unwrap();
+    f.put("broken", "not json");
     // Before stock is taken, the list is already capped and has no dismissed summary.
     let listed = f.store.listed_summaries(&f.project).unwrap();
     assert_eq!(listed.len(), 10);
     assert!(listed.windows(2).all(|w| w[0].to > w[1].to));
     f.store.take_stock_of_summaries(&f.project).unwrap();
-    assert!(std::fs::read_to_string(&path).unwrap().contains("not json"));
+    assert!(f.rows().iter().any(|row| row == "not json"));
     assert_eq!(f.store.listed_summaries(&f.project).unwrap().len(), 10);
 }

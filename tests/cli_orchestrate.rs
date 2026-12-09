@@ -127,7 +127,7 @@ fn qa_text(home: &Path, id: &str) -> String {
         .join("qa")
         .join(id)
         .join("QA.md");
-    std::fs::read_to_string(path).unwrap()
+    task_record::read_to_string(path).unwrap()
 }
 
 #[test]
@@ -482,17 +482,15 @@ fn waiting_chat(home: &Path, reply: &str) -> (i32, Vec<Value>) {
         .join("projects")
         .join(store_of(home).1.as_str())
         .join("qa/Q-1/QA.md");
-    let text = std::fs::read_to_string(&path).unwrap();
+    let text = task_record::read_to_string(&path).unwrap();
     let answered = text.replace(
         "reply: null",
         &format!("reply:\n  choice: {reply}\n  via: ui\n  at: 2026-11-30T09:01:00Z"),
     );
     assert_ne!(text, answered);
-    // Replace the file in one step, as the board does: the waiting chat must never read it
+    // Store the answer in one step, as the board does: the waiting chat must never read it
     // half written.
-    let staged = path.with_extension("md.tmp");
-    std::fs::write(&staged, answered).unwrap();
-    std::fs::rename(&staged, &path).unwrap();
+    task_record::write(&path, answered).unwrap();
     let mut rest = String::new();
     std::io::Read::read_to_string(&mut out, &mut rest).unwrap();
     child.wait().unwrap();
@@ -533,3 +531,6 @@ fn a_wait_that_runs_out_of_time_leaves_the_request_open() {
     );
     assert_eq!(requests(home.path())[0].state(), MessageState::Open);
 }
+
+#[path = "support/task_record.rs"]
+mod task_record;

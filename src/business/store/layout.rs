@@ -87,11 +87,6 @@ pub fn task_md(task_dir: &Path) -> PathBuf {
     task_dir.join("TASK.md")
 }
 
-/// The project's write lock. It lives in `.internal/`, which is not canonical data.
-pub fn write_lock(project_dir: &Path) -> PathBuf {
-    project_dir.join(".internal").join("write.lock")
-}
-
 /// The path of `path` relative to the shared directory, with `/` separators.
 /// This is the form used in errors, for example `projects/<id>/tasks/1/task.json`.
 pub fn shared_label(shared: &Path, path: &Path) -> String {

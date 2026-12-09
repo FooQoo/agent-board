@@ -119,11 +119,12 @@ mod tests {
     fn a_tool_name_maps_to_its_provider() {
         let home = tempfile::tempdir().unwrap();
         let shared = home.path().join("shared");
-        std::fs::write(
-            home.path().join("providers.json"),
+        let documents = crate::foundation::database::documents::database_in(home.path());
+        crate::foundation::database::documents::put_for_test(
+            &documents,
+            "providers",
             r#"[{"id":"example-agent","command":"x"}]"#,
-        )
-        .unwrap();
+        );
         assert_eq!(
             provider_for_tool(&shared, Some("claude-code")),
             Some(Provider::ClaudeCode)

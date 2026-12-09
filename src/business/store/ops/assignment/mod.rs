@@ -10,6 +10,7 @@ mod assign;
 mod board_connect;
 mod board_running;
 mod connect;
+mod documents;
 mod epic_assign;
 mod epic_start;
 mod guard;
@@ -46,6 +47,7 @@ use crate::error::CliError;
 pub use board_running::PutRunState;
 use board_running::running_on_board;
 pub(in crate::business) use connect::fresh_connection_locked;
+use documents::*;
 pub use epic_assign::{AgentRef, EpicAssignReport, EpicAssignRow, EpicAssignState};
 pub use guard::{SessionWrites, enter_session_writes};
 pub(in crate::business) use guard::{

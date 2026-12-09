@@ -32,7 +32,7 @@ const agents = [
   },
 ];
 
-/** A provider the user registered in `providers.json`; the board names none itself. */
+/** A provider the user registered in the provider registry; the board names none itself. */
 const providers = [
   {
     id: 'example-agent',

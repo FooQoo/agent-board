@@ -40,7 +40,7 @@ Every command lives in `src/cli/commands/`. Open `mv.rs`. It resolves the projec
 2. It reads the task strictly (`read_task_strict`); a task with a defective file is refused here.
 3. It asks the rules in `src/domain/rules/moves.rs`. `check_move_target` refuses archived tasks and Done tasks for AI actors, and `plan_move` refuses the moves that are never allowed and answers with the checks that need the files. The rules read nothing themselves.
 4. **This is the rule**: when the actor is `Ai`, the target is `Done`, and the task is not Done yet, `plan_move` sets `ai_done`, and `move_task` calls `ensure_acceptance_met`. That function returns `AcceptanceUnmet` with the unmet conditions.
-5. Only then does it build the history entry, update the fields, and call `save_task`, which commits `task.json` and `TASK.md` as one pair (see [Saving and recovery](../concepts/saving-and-recovery.md)).
+5. Only then does it build the history entry, update the fields, and call `save_task`, which commits the task's row and `TASK.md` together (see [Saving and recovery](../concepts/saving-and-recovery.md)).
 
 Notice what is *not* here: no printing and no JSON. The error carries a code (`acceptance_unmet`), and `src/error.rs` turns it into the message, the exit code, and the HTTP status. See [Error codes](../reference/errors.md).
 

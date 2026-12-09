@@ -1,4 +1,4 @@
-//! `provider ls|add|rm|test`: the registry of external ACP providers, `providers.json` in the
+//! `provider ls|add|rm|test`: the registry of external ACP providers, kept in `agboard.db` in the
 //! data directory. Nothing here touches the board, opens a network connection of its own, or
 //! signs anyone in: `add` and `test` start the registered command once and read its ACP
 //! `initialize` answer.
@@ -189,7 +189,7 @@ fn add_provider(
         planning: !add.no_planning,
         cwd_arg: add.cwd_arg.clone(),
     };
-    providers::upsert(path, &provider).map_err(|reason| invalid("providers.json", reason))?;
+    providers::upsert(path, &provider).map_err(|reason| invalid("providers", reason))?;
     let (said_json, said_text) = describe(&said);
     let human = format!(
         "Registered {} as {}.\n  tool: {}\n{said_text}",
@@ -205,8 +205,7 @@ fn add_provider(
 }
 
 fn remove(path: &std::path::Path, id: &str) -> Result<(Value, String, i32), CliError> {
-    let removed =
-        providers::remove(path, id).map_err(|reason| invalid("providers.json", reason))?;
+    let removed = providers::remove(path, id).map_err(|reason| invalid("providers", reason))?;
     if !removed {
         return Err(invalid("id", format!("No provider has the id \"{id}\".")));
     }

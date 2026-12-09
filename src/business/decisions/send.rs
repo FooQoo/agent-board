@@ -10,6 +10,7 @@ use super::record::{
 };
 use crate::business::store::FileStore;
 use crate::business::store::ops::{lock_project, save_project, stamp};
+use crate::business::store::records::{self, Kind};
 use crate::business::store::{io, layout, reader};
 use crate::domain::{
     MAX_TASK_ATTACHMENT_BYTES, MAX_TASK_ATTACHMENTS, ProjectId, validate_attachment,
@@ -223,29 +224,28 @@ impl FileStore {
         let staging = staging_root
             .join(io::random_hex(16).map_err(|e| io::write_error("request-staging", e))?);
         fs::create_dir(&staging).map_err(|e| io::write_error("request-staging", e))?;
+        // The images move into place first, under a folder no message names yet; the request
+        // appears with its record, so it is never seen without them.
         let result = (|| -> Result<(), CliError> {
-            io::write_atomic(
-                &record::message_file(&staging),
-                markdown.as_bytes(),
-                "QA.md",
-            )?;
             if !files.is_empty() {
                 let dir = record::attachments_dir(&staging);
                 fs::create_dir(&dir).map_err(|e| io::write_error("attachments", e))?;
                 for (name, bytes) in &files {
                     io::write_atomic(&dir.join(name), bytes, "attachments")?;
                 }
+                let qa_dir = record::qa_dir(&project_dir);
+                fs::create_dir_all(&qa_dir).map_err(|e| io::write_error("qa", e))?;
+                fs::rename(&staging, &target).map_err(|e| io::write_error("qa", e))?;
+                io::sync_dir(&qa_dir).map_err(|e| io::write_error("qa", e))?;
             }
-            let qa_dir = record::qa_dir(&project_dir);
-            fs::create_dir_all(&qa_dir).map_err(|e| io::write_error("qa", e))?;
-            fs::rename(&staging, &target).map_err(|e| io::write_error("qa", e))?;
-            io::sync_dir(&qa_dir).map_err(|e| io::write_error("qa", e))?;
-            Ok(())
+            let stored = records::put(&project_dir, Kind::Message, &id, Some(markdown.as_bytes()));
+            if stored.is_err() && !files.is_empty() {
+                let _ = fs::remove_dir_all(&target);
+            }
+            stored
         })();
-        if let Err(error) = result {
-            let _ = fs::remove_dir_all(&staging);
-            return Err(error);
-        }
+        let _ = fs::remove_dir_all(&staging);
+        result?;
         Ok(RequestView::of(&request))
     }
 }

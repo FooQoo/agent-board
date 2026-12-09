@@ -1085,15 +1085,12 @@ fn a_broken_body_is_400_a_too_large_one_413_and_a_wrong_value_422() {
 
 #[test]
 fn a_busy_database_is_503() {
-    // Another writer holds the project's write lock: the write waits its 5 s
+    // Another writer holds the project's write lease: the write waits its 5 s
     // and is then refused with database_busy, changing nothing.
     let (home, a, _) = two_projects();
     let server = Running::start(home.path());
     let project_dir = home.path().join("shared/projects").join(a.as_str());
-    let _held = board_core::foundation::lock::WriteLock::acquire(
-        &board_core::business::store::layout::write_lock(&project_dir),
-    )
-    .unwrap();
+    let _held = board_core::business::store::write_lease::project(&project_dir).unwrap();
     let reply = server.write(
         "POST",
         &format!("/api/projects/{a}/tasks"),
@@ -1524,7 +1521,7 @@ fn put_draft_toggles_idle_tasks_and_records_history_with_markdown_time() {
     );
     let markdown_modified = DateTime::from_timestamp(markdown_modified.timestamp(), 0).unwrap();
     let metadata: Value =
-        serde_json::from_slice(&std::fs::read(task_dir.join("task.json")).unwrap()).unwrap();
+        serde_json::from_slice(&task_record::read(task_dir.join("task.json")).unwrap()).unwrap();
     let metadata_updated_at = DateTime::parse_from_rfc3339(metadata["updatedAt"].as_str().unwrap())
         .unwrap()
         .with_timezone(&Utc);
@@ -1814,3 +1811,6 @@ fn changes_in_the_docs_folder_do_not_reload_the_board_or_send_changed() {
         store(home.path()).catalog().unwrap().catalog_version
     });
 }
+
+#[path = "support/task_record.rs"]
+mod task_record;

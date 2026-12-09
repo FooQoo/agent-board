@@ -170,11 +170,16 @@ fn test_reports_the_capabilities_and_rm_removes_the_provider() {
 #[test]
 fn a_broken_file_is_reported_and_never_overwritten() {
     let home = tempdir().unwrap();
-    let path = home.path().join("providers.json");
-    std::fs::write(&path, "{ not json").unwrap();
+    let database = board_core::foundation::database::documents::database_in(home.path());
+    board_core::foundation::database::documents::put_for_test(&database, "providers", "{ not json");
     let reply = json_of(provider(home.path(), &[], &["ls"]));
     assert!(reply["providers"].as_array().unwrap().is_empty());
     assert!(!reply["notes"].as_array().unwrap().is_empty());
     add(home.path(), &[], &["--id", "ex"]).failure().code(2);
-    assert_eq!(std::fs::read_to_string(&path).unwrap(), "{ not json");
+    assert_eq!(
+        board_core::foundation::database::documents::read(&database, "providers")
+            .unwrap()
+            .as_deref(),
+        Some("{ not json")
+    );
 }

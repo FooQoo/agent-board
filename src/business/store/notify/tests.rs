@@ -67,8 +67,17 @@ impl Fixture {
         self.store.snapshot(&self.project).unwrap().tasks
     }
 
-    fn dir(&self) -> PathBuf {
-        layout::project_dir(self.store.shared_dir(), &self.project).join(NOTIFY_DIR)
+    /// The stored JSON of every summary, by id.
+    fn rows(&self) -> Vec<String> {
+        rows::all(self.store.shared_dir(), self.project.as_str()).unwrap()
+    }
+
+    /// Replace the stored JSON of summary `id`, as a hand edit of the database would.
+    fn put(&self, id: &str, doc: &str) {
+        rows::write(self.store.shared_dir(), self.project.as_str(), |tx| {
+            rows::put(tx, self.project.as_str(), id, doc).map(|()| ((), true))
+        })
+        .unwrap();
     }
 }
 
@@ -137,37 +146,27 @@ fn a_window_with_no_result_has_no_summary_and_writes_nothing() {
     let a = f.task("A");
     f.result(a, "Early", at(2, 9, 0));
     assert!(Summary::for_window(&f.tasks(), at(2, 10, 0), at(2, 11, 0)).is_none());
-    assert!(!f.dir().exists());
+    assert!(f.rows().is_empty());
 }
 
 #[test]
-fn a_summary_is_appended_to_the_file_of_the_day_its_window_ends() {
+fn a_summary_is_stored_as_one_row_and_listed_newest_first() {
     let f = fixture();
-    assert!(
-        f.store
-            .append_summary(&f.project, &summary(at(2, 11, 0), &["a"]))
-            .unwrap()
-    );
-    assert!(
-        f.store
-            .append_summary(&f.project, &summary(at(2, 12, 0), &["b"]))
-            .unwrap()
-    );
-    assert!(
-        f.store
-            .append_summary(&f.project, &summary(at(3, 1, 0), &["c"]))
-            .unwrap()
-    );
-    let day = std::fs::read_to_string(f.dir().join("2026-11-02.ldjson")).unwrap();
-    assert_eq!(day.lines().count(), 2);
-    assert!(day.ends_with('\n'));
-    let line: serde_json::Value = serde_json::from_str(day.lines().next().unwrap()).unwrap();
+    for (to, title) in [(at(2, 11, 0), "a"), (at(2, 12, 0), "b"), (at(3, 1, 0), "c")] {
+        assert!(
+            f.store
+                .append_summary(&f.project, &summary(to, &[title]))
+                .unwrap()
+        );
+    }
+    let rows = f.rows();
+    assert_eq!(rows.len(), 3);
+    let line: serde_json::Value = serde_json::from_str(&rows[0]).unwrap();
     assert_eq!(line["id"], "s-20261102T110000Z");
     assert_eq!(line["dismissed"], false);
     assert_eq!(line["from"], "2026-11-02T10:00:00Z");
     assert_eq!(line["to"], "2026-11-02T11:00:00Z");
     assert_eq!(line["results"][0]["title"], "a");
-    assert!(f.dir().join("2026-11-03.ldjson").is_file());
     let ids: Vec<_> = f
         .store
         .summaries(&f.project)
@@ -196,7 +195,7 @@ fn writing_a_window_twice_writes_it_once() {
 }
 
 #[test]
-fn dismissing_sets_the_flag_on_that_line_only_and_keeps_every_line() {
+fn dismissing_sets_the_flag_on_that_summary_only_and_keeps_other_fields() {
     let f = fixture();
     f.store
         .append_summary(&f.project, &summary(at(2, 11, 0), &["a"]))
@@ -204,25 +203,22 @@ fn dismissing_sets_the_flag_on_that_line_only_and_keeps_every_line() {
     f.store
         .append_summary(&f.project, &summary(at(2, 12, 0), &["b"]))
         .unwrap();
-    let path = f.dir().join("2026-11-02.ldjson");
-    let text = std::fs::read_to_string(&path).unwrap();
-    let edited = text.replacen(
+    let first = f.rows()[0].replacen(
         "\"dismissed\":false",
         "\"dismissed\":false,\"note\":\"keep\"",
         1,
     );
-    std::fs::write(&path, &edited).unwrap();
+    f.put("s-20261102T110000Z", &first);
+    let second = f.rows()[1].clone();
 
     let dismissed = f
         .store
         .dismiss_summary(&f.project, "s-20261102T110000Z")
         .unwrap();
     assert!(dismissed.dismissed);
-    let after = std::fs::read_to_string(&path).unwrap();
-    let lines: Vec<_> = after.lines().collect();
-    assert_eq!(lines.len(), 2);
-    assert!(lines[0].contains("\"dismissed\":true") && lines[0].contains("\"note\":\"keep\""));
-    assert_eq!(lines[1], edited.lines().nth(1).unwrap());
+    let after = f.rows();
+    assert!(after[0].contains("\"dismissed\":true") && after[0].contains("\"note\":\"keep\""));
+    assert_eq!(after[1], second);
 
     // Dismissed summaries are still listed by the store, and dismissing again changes nothing.
     let listed = f.store.summaries(&f.project).unwrap();
@@ -233,7 +229,7 @@ fn dismissing_sets_the_flag_on_that_line_only_and_keeps_every_line() {
             .unwrap()
             .dismissed
     );
-    assert_eq!(std::fs::read_to_string(&path).unwrap(), after);
+    assert_eq!(f.rows(), after);
     assert_eq!(f.store.latest_summary_end(&f.project), Some(at(2, 12, 0)));
     assert!(matches!(
         f.store.dismiss_summary(&f.project, "nope"),
@@ -242,43 +238,24 @@ fn dismissing_sets_the_flag_on_that_line_only_and_keeps_every_line() {
 }
 
 #[test]
-fn hand_edits_are_reflected_and_unreadable_lines_are_kept() {
+fn a_summary_that_cannot_be_read_is_kept_and_not_listed() {
     let f = fixture();
     f.store
         .append_summary(&f.project, &summary(at(2, 11, 0), &["a"]))
         .unwrap();
-    let path = f.dir().join("2026-11-02.ldjson");
-    let good = std::fs::read_to_string(&path).unwrap();
-    // A hand-written line without `dismissed`, a broken line, a blank line, and stray files.
+    f.put("broken", "not json");
     let hand =
         r#"{"id":"hand","from":"2026-11-02T00:00:00Z","to":"2026-11-02T05:00:00Z","results":[]}"#;
-    std::fs::write(&path, format!("{good}not json\n\n{hand}")).unwrap();
-    std::fs::write(f.dir().join("notes.txt"), "ignored").unwrap();
-    std::fs::write(f.dir().join(".2026-11-02.ldjson.tmp-1"), "ignored").unwrap();
-
+    f.put("hand", hand);
     let listed = f.store.summaries(&f.project).unwrap();
     let ids: Vec<_> = listed.iter().map(|s| s.id.as_str()).collect();
     assert_eq!(ids, ["s-20261102T110000Z", "hand"]);
     assert!(!listed[1].dismissed);
 
-    // Setting the flag by hand is reflected.
-    let flagged = std::fs::read_to_string(&path)
-        .unwrap()
-        .replace("\"id\":\"hand\"", "\"id\":\"hand\",\"dismissed\":true");
-    std::fs::write(&path, flagged).unwrap();
-    assert!(f.store.summaries(&f.project).unwrap()[1].dismissed);
-
-    // Dismissing another line keeps the line that cannot be read.
     f.store
         .dismiss_summary(&f.project, "s-20261102T110000Z")
         .unwrap();
-    let kept = std::fs::read_to_string(&path).unwrap();
-    assert!(kept.contains("not json"));
-    assert_eq!(kept.lines().count(), 3);
-
-    // Deleting the file by hand empties the list.
-    std::fs::remove_file(&path).unwrap();
-    assert!(f.store.summaries(&f.project).unwrap().is_empty());
+    assert!(f.rows().iter().any(|row| row == "not json"));
 }
 
 #[test]

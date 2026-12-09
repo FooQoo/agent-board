@@ -1,5 +1,5 @@
 //! A card whose agent runs with an external provider: a CLI that speaks ACP over stdio and is
-//! registered in `providers.json`. The provider here is `tests/fixtures/fake_acp_agent.py`,
+//! registered in the provider registry. The provider here is `tests/fixtures/fake_acp_agent.py`,
 //! started through `python3`; the board names no provider of its own. Each test runs in its own
 //! process, so the environment changes are private.
 
@@ -21,7 +21,7 @@ struct Setup {
     mode: &'static str,
     steering: bool,
     commands: &'static str,
-    /// Extra keys of the `providers.json` entry, besides the command.
+    /// Extra keys of the registry entry, besides the command.
     entry: Value,
     /// More variables of the fake provider.
     fake: Vec<(&'static str, &'static str)>,
@@ -73,11 +73,11 @@ impl Board {
         for (key, value) in setup.entry.as_object().unwrap() {
             entry[key] = value.clone();
         }
-        std::fs::write(
-            home.path().join("providers.json"),
-            serde_json::to_string(&json!([entry])).unwrap(),
-        )
-        .unwrap();
+        board_core::foundation::database::documents::put_for_test(
+            &board_core::foundation::database::documents::database_in(home.path()),
+            "providers",
+            &serde_json::to_string(&json!([entry])).unwrap(),
+        );
         // SAFETY: each test is its own process, and nothing else reads these yet.
         unsafe {
             std::env::set_var("AGBOARD_HOME", home.path());
@@ -544,7 +544,7 @@ fn every_turn_carries_the_progress_table_and_the_usage_of_runtime_and_nothing_el
         mode: "quick",
         ..Setup::default()
     });
-    let registry = std::fs::read(board.home.path().join("providers.json")).unwrap();
+    let registry = registry_row(board.home.path());
     assert_eq!(board.run(), 202);
     board.wait_for("the run to end", |b| b.run_state()["state"] == "ended");
     let first = prompt_text(&board, 0, 1);
@@ -590,10 +590,7 @@ fn every_turn_carries_the_progress_table_and_the_usage_of_runtime_and_nothing_el
         std::fs::read_dir(board.user_home.path()).unwrap().count(),
         0
     );
-    assert_eq!(
-        std::fs::read(board.home.path().join("providers.json")).unwrap(),
-        registry
-    );
+    assert_eq!(registry_row(board.home.path()), registry);
     assert_eq!(
         std::fs::read_dir(board.home.path().join("workspace"))
             .unwrap()
@@ -633,4 +630,13 @@ fn a_usage_limit_is_a_wait_with_a_retry_time_and_the_reason_stays_in_the_log() {
     // No retry is made before then.
     std::thread::sleep(Duration::from_millis(2500));
     assert!(!board.out.join("rpc-2.log").exists());
+}
+
+/// The registry as the database holds it.
+fn registry_row(home: &std::path::Path) -> Option<String> {
+    board_core::foundation::database::documents::read(
+        &board_core::foundation::database::documents::database_in(home),
+        "providers",
+    )
+    .unwrap()
 }

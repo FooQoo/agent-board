@@ -6,8 +6,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect } from '@playwright/test';
+import { skipGuideRow } from './app-documents.mjs';
 import { connectFixtureAgent, fixtureEnv, forgetFixtureConnections } from './fixture-agent.mjs';
-import { readProjectRow, updateProjectRow } from './project-row';
+import { readProjectRow, replaceTaskRecords, updateProjectRow } from './project-row';
 
 export { connectFixtureAgent };
 
@@ -77,12 +78,7 @@ export function makeHome(label: string, guide: 'skipped' | 'unseen' = 'skipped')
 
 /** Marks a data area's first-run guide as skipped, so a test sees the board without the guide on top. */
 export function skipGuide(home: string): void {
-  const internal = path.join(home, 'shared', '.internal');
-  mkdirSync(internal, { recursive: true });
-  writeFileSync(
-    path.join(internal, 'onboarding.json'),
-    JSON.stringify({ formatVersion: 2, status: 'skipped' }),
-  );
+  skipGuideRow(home);
 }
 
 export function removeHome(home: string): void {
@@ -244,10 +240,6 @@ export function replaceTaskBodyPreservingFrontmatter(file: string, body: string)
   replaceFileAtomically(file, `---\n${match[1]}\n---\n\n${taskBody(body)}\n`);
 }
 
-function writeJson(file: string, value: unknown, modified?: Date): void {
-  replaceFileAtomically(file, `${JSON.stringify(value, null, 2)}\n`, modified);
-}
-
 function yamlScalar(value: unknown): string {
   if (value === null) return 'null';
   if (typeof value === 'string') return JSON.stringify(value);
@@ -329,7 +321,7 @@ function runStartedAt(item: FixtureTask): string {
   return running ? new Date().toISOString().replace(/\.\d+Z$/, 'Z') : item.agentStatusChangedAt;
 }
 
-/** The task.json and TASK.md of one fixture card, in the current file format. A card that awaits an answer refers to `question`. */
+/** The stored task state and TASK.md of one fixture card, in the current file format. A card that awaits an answer refers to `question`. */
 function taskFilesFor(item: FixtureTask, question?: string): { task: Record<string, unknown>; markdown: string } {
   const history = item.history.map(({ at, reason }) => ({ at, reason }));
   const taskJson = {
@@ -359,13 +351,13 @@ function taskFilesFor(item: FixtureTask, question?: string): { task: Record<stri
     ? `${defaultAcceptanceBody}${item.description}`
     : item.description;
   const markdown = taskMarkdown(description, history, question ? [question] : []);
-  // The board writes the digest of TASK.md into task.json on every save; a task.json without one is a task the
+  // The board writes the digest of TASK.md into the task state on every save; a state without one is a task the
   // board never registered, which is loaded only with a valid acceptance condition. The fixture stands for saved cards.
   const contentDigest = createHash('sha256').update(markdown, 'utf8').digest('hex');
   return { task: { ...taskJson, contentDigest }, markdown };
 }
 
-/** `qa/Q-<n>/QA.md` with one open question for a fixture card that awaits an answer: frontmatter, then the Markdown body. */
+/** The stored text of a message (once `qa/Q-<n>/QA.md`) with one open question for a fixture card that awaits an answer: frontmatter, then the Markdown body. */
 function questionMarkdownFor(item: FixtureTask): string {
   const choices = item.pendingChoices?.length ? item.pendingChoices : [{ id: 'a', label: 'Plan A' }, { id: 'b', label: 'Plan B' }];
   const lines = ['---', 'from: ai', 'to: human', `tasks: [${item.id}]`, 'choices:'];
@@ -399,33 +391,34 @@ export function seedProject(project: string, file: string, home: string = mainHo
   rmSync(path.join(folder, 'tasks'), { recursive: true, force: true });
   rmSync(path.join(folder, 'epics'), { recursive: true, force: true });
   rmSync(path.join(folder, 'qa'), { recursive: true, force: true });
-  // The IDs a person set aside belong to the messages that were removed, and the next messages reuse them.
-  rmSync(path.join(folder, 'notify', 'messages-set-aside.json'), { force: true });
-  // The periodic summaries a notification test wrote, and the version files a release test listed.
-  for (const [dir, keep] of [[path.join(folder, 'notify'), /\.ldjson$/], [path.join(folder, 'docs', 'release'), /\.md$/]] as const) {
-    if (!existsSync(dir)) continue;
-    for (const name of readdirSync(dir)) if (keep.test(name) && name !== 'TEMPLATE.md') rmSync(path.join(dir, name), { force: true });
+  // The version files a release test listed. The periodic summaries and the IDs set aside are records
+  // of the database, cleared with the tasks below.
+  const release = path.join(folder, 'docs', 'release');
+  if (existsSync(release)) {
+    for (const name of readdirSync(release)) if (/\.md$/.test(name) && name !== 'TEMPLATE.md') rmSync(path.join(release, name), { force: true });
   }
   let nextQuestionId = 1;
+  const records: { id: number; doc: unknown }[] = [];
+  const messages: { id: string; doc: string }[] = [];
   for (const item of fixture.tasks) {
     const dir = path.join(folder, 'tasks', String(item.id));
     mkdirSync(dir, { recursive: true });
     let question: string | undefined;
     if (item.awaitingAnswer) {
       question = `Q-${nextQuestionId++}`;
-      const questionDir = path.join(folder, 'qa', question);
-      mkdirSync(questionDir, { recursive: true });
-      replaceFileAtomically(path.join(questionDir, 'QA.md'), questionMarkdownFor(item));
+      messages.push({ id: question, doc: questionMarkdownFor(item) });
     }
     const { task, markdown } = taskFilesFor(item, question);
-    // The screen shows the newer of task.json's updatedAt and TASK.md's modification time, so both files
-    // carry the fixture's time and the seeded cards keep the times the specs expect. Each file has that
+    // The screen shows the newer of the task's updatedAt and TASK.md's modification time, so TASK.md
+    // carries the fixture's time and the seeded cards keep the times the specs expect. The file has that
     // time when it appears: the version a serve compares ignores modification times, so a serve that read
     // TASK.md before a later touch would keep showing the time of the write.
     const at = new Date(item.updatedAt);
-    writeJson(path.join(dir, 'task.json'), task, at);
+    records.push({ id: item.id, doc: task });
     replaceFileAtomically(path.join(dir, 'TASK.md'), markdown, at);
   }
+  // The task states and the messages live in the database, and replace those of the cards removed above.
+  replaceTaskRecords(folder, records, messages);
   // The release version a release test set belongs to that test, so the board starts without it. The
   // row is written last and bumps the project's revision: a serve reloads the project then, after every
   // file of the fixture is in place, even when a poll finds the rewritten files unchanged.

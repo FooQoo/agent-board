@@ -132,7 +132,7 @@ END;
 -- Scheduler ------------------------------------------------------------------------------------
 
 -- `provider` is a built-in provider or `external:<id>` for one the user registered in
--- providers.json. `agent_id` is the agent of a run that has no card (an epic's run or a
+-- provider registry. `agent_id` is the agent of a run that has no card (an epic's run or a
 -- request's planning run), and of a card's run that runs as another agent than the card's (a
 -- hand-over to recover it). A card's run of the card's own agent keeps none here: its agent is
 -- read from the card file when the run starts (see `scheduler_dispatches.agent_id`).
@@ -385,4 +385,84 @@ CREATE TABLE board_projects (
     next_question_id INTEGER NOT NULL DEFAULT 1 CHECK (next_question_id >= 1),
     default_epics_seeded INTEGER NOT NULL DEFAULT 0 CHECK (default_epics_seeded IN (0, 1)),
     release_version TEXT
+) STRICT;
+
+-- One row per task: what `task.json` held, as one JSON document in `doc`, checked by the
+-- reader like the file was. The task's body, conditions, and history stay in `TASK.md`.
+CREATE TABLE board_tasks (
+    project_id TEXT NOT NULL CHECK (length(project_id) = 32),
+    id INTEGER NOT NULL CHECK (id > 0),
+    doc TEXT NOT NULL,
+    PRIMARY KEY (project_id, id)
+) STRICT;
+
+-- One row per epic: what `epic.json` held, as one JSON document in `doc`. The epic's document
+-- stays in `EPIC.md`.
+CREATE TABLE board_epics (
+    project_id TEXT NOT NULL CHECK (length(project_id) = 32),
+    id TEXT NOT NULL CHECK (id <> ''),
+    doc TEXT NOT NULL,
+    PRIMARY KEY (project_id, id)
+) STRICT;
+
+-- One row per message: what `qa/Q-<n>/QA.md` held, the same Markdown text, in `doc`. The
+-- message's images stay in `qa/Q-<n>/attachments/`.
+CREATE TABLE board_messages (
+    project_id TEXT NOT NULL CHECK (length(project_id) = 32),
+    id TEXT NOT NULL CHECK (id GLOB 'Q-[1-9]*'),
+    doc TEXT NOT NULL,
+    PRIMARY KEY (project_id, id)
+) STRICT;
+
+-- One row per document of a whole project, in `doc` as the file held it: `agents` (what
+-- `agents.json` held), `connections` (what `.internal/connections.json` held), and `set_aside`
+-- (what `notify/messages-set-aside.json` held).
+CREATE TABLE board_project_docs (
+    project_id TEXT NOT NULL CHECK (length(project_id) = 32),
+    id TEXT NOT NULL CHECK (id IN ('agents', 'connections', 'set_aside')),
+    doc TEXT NOT NULL,
+    PRIMARY KEY (project_id, id)
+) STRICT;
+
+-- One row per periodic summary of a project, its JSON in `doc`, as one line of the old
+-- `notify/YYYY-MM-DD.ldjson` held it. A write moves the revision `<project>/notify` in
+-- `board_revisions`, which the server announces as a change of the summaries.
+CREATE TABLE board_summaries (
+    project_id TEXT NOT NULL CHECK (length(project_id) = 32),
+    id TEXT NOT NULL CHECK (id <> ''),
+    doc TEXT NOT NULL,
+    PRIMARY KEY (project_id, id)
+) STRICT;
+
+-- The app-level settings, one row each, its JSON in `doc` as the old file held it:
+-- `preferences` (display preferences), `notification_settings` (phone notifications),
+-- `monitor_connection` (remote-access connection), `modes` (agent modes), and `onboarding`
+-- (the guided tour a person has seen); and for remote access, `remote_devices` (the registered
+-- phones, with token digests only), `push_subscriptions` (their Web Push subscriptions),
+-- `push_ledger` (what was sent to which device), and `vapid_key` (the board's Web Push key); and
+-- `bindings` (which local folder works on which project) and `providers` (the external ACP
+-- providers registered with `agboard provider`, the JSON array as written).
+CREATE TABLE app_documents (
+    id TEXT PRIMARY KEY CHECK (id IN ('preferences', 'notification_settings', 'monitor_connection', 'modes', 'onboarding', 'remote_devices', 'push_subscriptions', 'push_ledger', 'vapid_key', 'bindings', 'providers')),
+    doc TEXT NOT NULL
+) STRICT;
+
+-- What the agent hook delivered earlier in each agent session (`src/agent/hook_state.rs`): the
+-- JSON state in `doc`, keyed by the session, with `seen_at` (Unix seconds) so that the rows of
+-- sessions that never reported their end are pruned.
+CREATE TABLE app_hook_sessions (
+    key TEXT PRIMARY KEY CHECK (key <> ''),
+    doc TEXT NOT NULL,
+    seen_at INTEGER NOT NULL
+) STRICT;
+
+-- The write leases (`src/foundation/database/lease.rs`): one row per key while an operation reads,
+-- checks, and saves it. `project/<id>` is a project's lease and `bindings` the folder bindings'.
+-- `owner` tells the holder's lease apart; `pid` and `fingerprint` tell whether its process is gone.
+CREATE TABLE app_write_leases (
+    key TEXT PRIMARY KEY CHECK (key <> ''),
+    owner TEXT NOT NULL,
+    pid INTEGER NOT NULL,
+    fingerprint TEXT NOT NULL,
+    acquired_at INTEGER NOT NULL
 ) STRICT;

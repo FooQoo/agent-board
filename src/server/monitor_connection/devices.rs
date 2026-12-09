@@ -2,13 +2,12 @@
 //!
 //! A device is registered when someone enters the right passcode. It gets a random 256-bit
 //! device token in a long-lived cookie; only the SHA-256 digest of that token is kept, here in
-//! memory and in `<data_dir>/.internal/remote-devices.json` (owner-only, replaced atomically),
-//! next to a label, the public origin it was registered for, and two times. The file is
-//! app-internal state and survives a restart and a stop of the connection; the sessions that a
+//! memory and in the `remote_devices` row of `app_documents` in `agboard.db`, next to a label,
+//! the public origin it was registered for, and two times. The row is app-internal state and survives a restart and a stop of the connection; the sessions that a
 //! device opens do not (see `monitor_auth::session`).
 //!
-//! An unreadable or unrecognized file is treated as an empty list: no device is accepted until
-//! it is registered again, and the next change writes a fresh file.
+//! An unreadable or unrecognized row is treated as an empty list: no device is accepted until
+//! it is registered again, and the next change writes a fresh row.
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -16,12 +15,11 @@ use std::sync::{Arc, Mutex};
 use serde::{Deserialize, Serialize};
 use tokio::sync::broadcast;
 
-use super::config::write_private_atomic;
 use super::lifecycle::MonitorConnections;
+use crate::foundation::database::documents;
 use crate::server::monitor_auth::contracts::{constant_time_eq, secret_hash};
 
-const FILE_NAME: &str = "remote-devices.json";
-const INTERNAL_DIR: &str = ".internal";
+const ROW: &str = "remote_devices";
 const FORMAT_VERSION: u32 = 1;
 /// The most devices kept; registering one more drops the one seen longest ago.
 pub const MAX_DEVICES: usize = 32;
@@ -93,19 +91,18 @@ fn random_hex(bytes: usize) -> std::io::Result<String> {
 }
 
 impl DeviceStore {
-    /// The devices saved in this data area's internal folder.
+    /// The devices saved in this data area's database.
     pub fn open(data_dir: &Path) -> Self {
-        let path = data_dir.join(INTERNAL_DIR).join(FILE_NAME);
-        let devices = std::fs::read(&path)
-            .ok()
-            .and_then(|bytes| serde_json::from_slice::<File>(&bytes).ok())
+        let path = data_dir.to_path_buf();
+        let devices = documents::load(&path, ROW)
+            .and_then(|text| serde_json::from_str::<File>(&text).ok())
             .filter(|file| file.format_version == FORMAT_VERSION)
             .map(|file| file.devices)
             .unwrap_or_default();
         Self::with(Some(path), devices)
     }
 
-    /// A store that is never written to disk (tests and unit checks).
+    /// A store that is never saved (tests and unit checks).
     pub fn in_memory() -> Self {
         Self::with(None, Vec::new())
     }
@@ -132,7 +129,7 @@ impl DeviceStore {
         };
         let mut text = serde_json::to_string_pretty(&file).map_err(|_| SaveFailed)?;
         text.push('\n');
-        write_private_atomic(path, text.as_bytes()).map_err(|_| SaveFailed)
+        documents::store(path, ROW, &text).map_err(|_| SaveFailed)
     }
 
     /// Register a device for this public origin. When the save fails nothing is registered.
@@ -313,25 +310,15 @@ mod tests {
     }
 
     #[test]
-    fn only_a_digest_reaches_the_file_and_it_survives_a_reopen() {
+    fn only_a_digest_reaches_the_database_and_it_survives_a_reopen() {
         let dir = tempfile::tempdir().unwrap();
         let s = DeviceStore::open(dir.path());
         let r = s.register(ORIGIN, None).unwrap();
-        let text =
-            std::fs::read_to_string(dir.path().join(".internal/remote-devices.json")).unwrap();
+        let text = documents::load(dir.path(), ROW).unwrap();
         assert!(!text.contains(&r.token));
         assert!(text.contains(&secret_hash(&r.token)));
         let again = DeviceStore::open(dir.path());
         assert_eq!(again.authenticate(&r.token, ORIGIN), Some(r.id.clone()));
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            let mode = std::fs::metadata(dir.path().join(".internal/remote-devices.json"))
-                .unwrap()
-                .permissions()
-                .mode();
-            assert_eq!(mode & 0o077, 0);
-        }
     }
 
     #[test]
@@ -348,14 +335,9 @@ mod tests {
     }
 
     #[test]
-    fn an_unreadable_file_means_no_devices_and_the_list_is_bounded() {
+    fn an_unreadable_row_means_no_devices_and_the_list_is_bounded() {
         let dir = tempfile::tempdir().unwrap();
-        std::fs::create_dir_all(dir.path().join(".internal")).unwrap();
-        std::fs::write(
-            dir.path().join(".internal/remote-devices.json"),
-            "{not json",
-        )
-        .unwrap();
+        documents::put_for_test(&documents::database_in(dir.path()), ROW, "{not json");
         let s = DeviceStore::open(dir.path());
         assert!(s.list().is_empty());
         for _ in 0..MAX_DEVICES + 3 {

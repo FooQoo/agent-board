@@ -1,14 +1,16 @@
-//! Changing `providers.json` for `agboard provider add` and `rm`. The file is edited as plain JSON,
-//! so an entry this version skips (or a key it does not know) is kept as the user wrote it;
-//! a file that is not a JSON array is never overwritten.
+//! Changing the registry for `agboard provider add` and `rm`. The registry is the `providers` row
+//! of `app_documents` in `agboard.db`, edited as plain JSON, so an entry this version skips (or a
+//! key it does not know) is kept as it was written; a row that is not a JSON array is never
+//! overwritten.
 
-use std::io::Write;
 use std::path::Path;
+
+use crate::foundation::database::{DatabaseError, documents};
 
 use serde_json::{Map, Value, json};
 
+use super::ExternalProvider;
 use super::parse::entry_of;
-use super::{ExternalProvider, FILE_NAME};
 
 /// The JSON object of a provider, leaving out what is the default.
 fn object_of(provider: &ExternalProvider) -> Value {
@@ -32,18 +34,21 @@ fn object_of(provider: &ExternalProvider) -> Value {
     Value::Object(map)
 }
 
-/// The entries of the file as they are; an empty list for a missing file.
+/// The entries of the registry as they are; an empty list when there is none.
 fn read_array(path: &Path) -> Result<Vec<Value>, String> {
-    match std::fs::read_to_string(path) {
-        Ok(text) if text.trim().is_empty() => Ok(Vec::new()),
-        Ok(text) => match serde_json::from_str(&text) {
+    let text = super::registry_text(path)
+        .map_err(|error| format!("the provider registry cannot be read: {error}"))?;
+    parse_array(text.as_deref())
+}
+
+fn parse_array(text: Option<&str>) -> Result<Vec<Value>, String> {
+    match text {
+        None => Ok(Vec::new()),
+        Some(text) if text.trim().is_empty() => Ok(Vec::new()),
+        Some(text) => match serde_json::from_str(text) {
             Ok(Value::Array(entries)) => Ok(entries),
-            _ => Err(format!(
-                "{FILE_NAME} is not a JSON array; fix or remove it first"
-            )),
+            _ => Err("the provider registry is not a JSON array and is left as it is".to_string()),
         },
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(Vec::new()),
-        Err(error) => Err(format!("{FILE_NAME} cannot be read: {error}")),
     }
 }
 
@@ -55,55 +60,63 @@ fn id_of(entry: &Value) -> Option<&str> {
 /// checks it, so what is saved is what will be used.
 pub fn upsert(path: &Path, provider: &ExternalProvider) -> Result<(), String> {
     let object = object_of(provider);
-    entry_of(&object, 1).map_err(|why| why.replace("providers.json entry 1 was skipped: ", ""))?;
-    let mut entries = read_array(path)?;
-    match entries.iter().position(|e| id_of(e) == Some(&provider.id)) {
-        Some(index) => entries[index] = object,
-        None => entries.push(object),
-    }
-    write_atomic(path, &entries)
+    entry_of(&object, 1)
+        .map_err(|why| why.replace("provider registry entry 1 was skipped: ", ""))?;
+    change(path, |entries| {
+        match entries.iter().position(|e| id_of(e) == Some(&provider.id)) {
+            Some(index) => entries[index] = object,
+            None => entries.push(object),
+        }
+        true
+    })
 }
 
 /// Remove the entry with `id`; whether there was one.
 pub fn remove(path: &Path, id: &str) -> Result<bool, String> {
-    let mut entries = read_array(path)?;
-    let before = entries.len();
-    entries.retain(|e| id_of(e) != Some(id));
-    if entries.len() == before {
-        return Ok(false);
-    }
-    write_atomic(path, &entries)?;
-    Ok(true)
+    let mut removed = false;
+    change(path, |entries| {
+        let before = entries.len();
+        entries.retain(|e| id_of(e) != Some(id));
+        removed = entries.len() != before;
+        removed
+    })?;
+    Ok(removed)
 }
 
-/// Write `entries` as the whole file: to a temporary file next to it, then renamed over it, so
-/// a reader never sees half of a write. The file is private to the user: it may hold the
-/// variables a provider needs.
-pub fn write_atomic(path: &Path, entries: &[Value]) -> Result<(), String> {
-    let dir = path
-        .parent()
-        .ok_or_else(|| format!("{FILE_NAME} has no folder"))?;
-    std::fs::create_dir_all(dir).map_err(|e| format!("{FILE_NAME} cannot be written: {e}"))?;
-    let temp = dir.join(format!(".{FILE_NAME}.{}.tmp", std::process::id()));
-    let mut text = serde_json::to_string_pretty(entries).map_err(|e| e.to_string())?;
-    text.push('\n');
-    let written = (|| -> std::io::Result<()> {
-        let mut options = std::fs::OpenOptions::new();
-        options.write(true).create(true).truncate(true);
-        #[cfg(unix)]
-        std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
-        let mut file = options.open(&temp)?;
-        file.write_all(text.as_bytes())?;
-        file.sync_all()?;
-        std::fs::rename(&temp, path)
-    })();
-    written.map_err(|e| {
-        let _ = std::fs::remove_file(&temp);
-        format!("{FILE_NAME} cannot be written: {e}")
+/// Why a change was not saved.
+enum Failure {
+    Database(DatabaseError),
+    Refused(String),
+}
+
+impl From<DatabaseError> for Failure {
+    fn from(error: DatabaseError) -> Self {
+        Self::Database(error)
+    }
+}
+
+/// Read the registry, let `edit` change its entries, and save them when `edit` returns
+/// `true`, all in one transaction, so two changes at once never drop each other's entry and a
+/// reader never sees half of a write. The database is private to the user: the registry may hold
+/// the variables a provider needs.
+fn change(path: &Path, edit: impl FnOnce(&mut Vec<Value>) -> bool) -> Result<(), String> {
+    documents::update(&super::database_of(path), super::ROW, |text| {
+        let mut entries = parse_array(text.as_deref()).map_err(Failure::Refused)?;
+        if !edit(&mut entries) {
+            return Ok((None, ()));
+        }
+        let mut text =
+            serde_json::to_string_pretty(&entries).map_err(|e| Failure::Refused(e.to_string()))?;
+        text.push('\n');
+        Ok((Some(text), ()))
+    })
+    .map_err(|failure| match failure {
+        Failure::Refused(reason) => reason,
+        Failure::Database(error) => format!("the provider registry cannot be written: {error}"),
     })
 }
 
-/// The ids written in the file, whether or not this version can read the entries.
+/// The ids written in the registry, whether or not this version can read the entries.
 pub fn ids_in(path: &Path) -> Vec<String> {
     read_array(path)
         .unwrap_or_default()

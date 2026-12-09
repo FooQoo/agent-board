@@ -83,16 +83,16 @@ fn extra_arguments_expand_the_workspace_and_each_writable_root() {
 }
 
 #[test]
-fn add_and_remove_keep_what_the_file_already_holds() {
+fn add_and_remove_keep_what_the_registry_already_holds() {
     let dir = tempfile::tempdir().unwrap();
     let path = path_in(dir.path());
-    std::fs::write(&path, r#"[{"id":"keep","command":"k","future":true}]"#).unwrap();
+    put(dir.path(), r#"[{"id":"keep","command":"k","future":true}]"#);
     let mut provider = parse(r#"[{"id":"new-one","label":"New","command":"n","args":["acp"]}]"#)
         .providers
         .remove(0);
     provider.planning = false;
     upsert(&path, &provider).unwrap();
-    let text = std::fs::read_to_string(&path).unwrap();
+    let text = stored(dir.path()).unwrap();
     assert!(text.contains("\"future\": true"), "{text}");
     let loaded = load_from(&path);
     assert_eq!(loaded.providers.len(), 2);
@@ -100,19 +100,16 @@ fn add_and_remove_keep_what_the_file_already_holds() {
     assert!(remove(&path, "new-one").unwrap());
     assert!(!remove(&path, "new-one").unwrap());
     assert_eq!(load_from(&path).providers.len(), 1);
-    // No temporary file is left behind.
-    let leftovers = std::fs::read_dir(dir.path()).unwrap().count();
-    assert_eq!(leftovers, 1);
 }
 
 #[test]
-fn a_file_that_is_not_an_array_is_never_overwritten() {
+fn a_registry_that_is_not_an_array_is_never_overwritten() {
     let dir = tempfile::tempdir().unwrap();
     let path = path_in(dir.path());
-    std::fs::write(&path, "{ broken").unwrap();
+    put(dir.path(), "{ broken");
     let provider = parse(r#"[{"id":"a","command":"x"}]"#).providers.remove(0);
     assert!(upsert(&path, &provider).is_err());
-    assert_eq!(std::fs::read_to_string(&path).unwrap(), "{ broken");
+    assert_eq!(stored(dir.path()).as_deref(), Some("{ broken"));
 }
 
 #[test]
@@ -122,7 +119,7 @@ fn an_entry_the_reader_would_skip_is_not_saved() {
     let mut provider = parse(r#"[{"id":"a","command":"x"}]"#).providers.remove(0);
     provider.id = "codex".into();
     assert!(upsert(&path, &provider).is_err());
-    assert!(!path.exists());
+    assert_eq!(stored(dir.path()), None);
 }
 
 #[test]
@@ -154,4 +151,14 @@ fn arguments_that_approve_everything_are_found_in_the_command_line() {
         japanese.starts_with("Example は --yolo 付きで登録されており"),
         "{japanese}"
     );
+}
+
+fn put(data_dir: &Path, text: &str) {
+    use crate::foundation::database::documents;
+    documents::put_for_test(&documents::database_in(data_dir), ROW, text);
+}
+
+/// The registry's text as stored; `None` when nothing was saved.
+fn stored(data_dir: &Path) -> Option<String> {
+    registry_text(&path_in(data_dir)).unwrap()
 }

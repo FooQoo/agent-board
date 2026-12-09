@@ -25,11 +25,13 @@ pub mod project;
 pub(crate) mod project_rows;
 pub mod projection;
 pub mod reader;
+pub(crate) mod records;
 pub mod session_secret;
 pub mod transaction;
 pub mod validate;
 mod versions;
 pub mod watch;
+pub mod write_lease;
 pub mod writer;
 
 use std::path::{Path, PathBuf};

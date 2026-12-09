@@ -10,13 +10,14 @@ use crate::business::store::io;
 use crate::business::store::layout;
 use crate::business::store::model::{EpicFile, EpicUpdate, EpicView, NewEpic};
 use crate::business::store::reader;
+use crate::business::store::records::{self, Kind};
 use crate::business::store::validate::{self, EpicId};
 use crate::domain::{Changed, Draft, ProjectId};
 use crate::error::CliError;
 
 use super::{
-    document_to_store, epic_view, random_color, read_document, read_epic_file, save_document,
-    save_epic, view_of,
+    document_to_store, epic_view, random_color, read_document, read_epic_file, save_epic,
+    save_epic_and_document, view_of,
 };
 use crate::business::store::ops::{lock_project, stamp};
 
@@ -75,13 +76,17 @@ impl FileStore {
         };
         let result = (|| -> Result<(), CliError> {
             fs::create_dir(&temp).map_err(|e| io::write_error(&label, e))?;
-            save_epic(shared, &temp, &file)?;
             io::write_atomic(
                 &layout::epic_document(&temp),
                 document.as_bytes(),
                 &document_label,
             )?;
-            fs::rename(&temp, &target).map_err(|e| io::write_error(&label, e))?;
+            // The record goes in before the folder appears, and out again if the folder does not.
+            save_epic(&project_dir, &file)?;
+            if let Err(error) = fs::rename(&temp, &target) {
+                let _ = records::put(&project_dir, Kind::Epic, id.as_str(), None);
+                return Err(io::write_error(&label, error));
+            }
             io::sync_dir(&epics).map_err(|e| io::write_error(&label, e))
         })();
         if let Err(error) = result {
@@ -124,7 +129,7 @@ impl FileStore {
             .map(validate::normalize_document)
             .transpose()?;
         let shared = self.shared_dir();
-        let (_project_dir, _lock) = lock_project(shared, project)?;
+        let (project_dir, _lock) = lock_project(shared, project)?;
         let (dir, mut file) = read_epic_file(shared, project, id)?;
         if update.refuse_if_draft && file.draft == Some(Draft::Human) {
             return Err(CliError::EpicIsDraft { id: id.to_string() });
@@ -159,7 +164,6 @@ impl FileStore {
         if document_changed {
             let label = layout::shared_label(shared, &layout::epic_document(&dir));
             validate::ensure_document_body(&next_document, &label)?;
-            save_document(shared, &dir, &next_document)?;
             changed = true;
             content_changed = true;
         }
@@ -167,7 +171,9 @@ impl FileStore {
             if content_changed {
                 file.updated_at = stamp(now);
             }
-            save_epic(shared, &dir, &file)?;
+            let document =
+                document_changed.then_some((current_document.as_str(), next_document.as_str()));
+            save_epic_and_document(&project_dir, &file, document)?;
         }
         Ok(Changed {
             value: view_of(file, next_document),
@@ -195,7 +201,7 @@ impl FileStore {
             reason: d.reason,
         })?;
         let shared = self.shared_dir();
-        let (_project_dir, _lock) = lock_project(shared, project)?;
+        let (project_dir, _lock) = lock_project(shared, project)?;
         let (dir, mut file) = read_epic_file(shared, project, id)?;
         if refuse_if_draft && file.draft == Some(Draft::Human) {
             return Err(CliError::EpicIsDraft { id: id.to_string() });
@@ -229,9 +235,12 @@ impl FileStore {
         let changed = next_document != current_document;
         if changed {
             validate::ensure_document_body(&next_document, &document_label)?;
-            save_document(shared, &dir, &next_document)?;
             file.updated_at = stamp(now);
-            save_epic(shared, &dir, &file)?;
+            save_epic_and_document(
+                &project_dir,
+                &file,
+                Some((current_document.as_str(), next_document.as_str())),
+            )?;
         }
         Ok(Changed {
             value: view_of(file, next_document),

@@ -1,25 +1,23 @@
-//! Which notifications the phone receives, kept in the app's internal area as
-//! `<data_dir>/.internal/notification-settings.json`. The file is the app's own
-//! state, not a shared project file, so it is never in `shared/`.
+//! Which notifications the phone receives, kept in the app's database `agboard.db` as the row
+//! `notification_settings` of `app_documents`. The row is the app's own state, not a shared
+//! project file.
 //!
 //! This module is the one definition of the kinds, the summary interval, and their defaults. The Web Push delivery side reads the saved value with
-//! [`NotificationSettingsStore::load`]. A missing, invalid, or unreadable file
-//! reads as the defaults. A save replaces the whole file in one step, and a
-//! failed save leaves the old file as it was.
+//! [`NotificationSettingsStore::load`]. A missing, invalid, or unreadable row
+//! reads as the defaults. A save reads and replaces the row in one transaction, and a failed
+//! save leaves the old row as it was.
 
 pub(crate) mod http;
 
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
 
 use serde::{Deserialize, Serialize};
 
-use crate::foundation::storage::{create_private_dir, sync_dir, write_owner_only};
+use crate::foundation::database::{DatabaseError, documents};
 
-/// The only file format this build reads and writes.
+/// The only format this build reads and writes.
 const FORMAT_VERSION: u32 = 1;
-const INTERNAL_DIR: &str = ".internal";
-const FILE_NAME: &str = "notification-settings.json";
+const ROW: &str = "notification_settings";
 
 /// The kinds of notification. Each is switched on its own.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -118,14 +116,14 @@ pub(crate) struct Patch {
     pub summary: Option<SummarySettings>,
 }
 
-/// The saved file, as written. Unknown keys make it invalid.
+/// The saved row, as written. Unknown keys make it invalid.
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct StoredFile {
     format_version: u32,
     revision: u64,
     kinds: Kinds,
-    /// Absent from files saved before summaries existed: it reads as the default and the file is
+    /// Absent from rows saved before summaries existed: it reads as the default and the row is
     /// left as it is until the next save.
     #[serde(default)]
     summary: Option<SummarySettings>,
@@ -135,95 +133,84 @@ struct StoredFile {
 pub(crate) enum UpdateError {
     /// The patch has nothing to save.
     Invalid,
-    /// The file could not be written. Nothing was changed.
+    /// The row could not be written. Nothing was changed.
     Unavailable,
 }
 
-/// Reads and atomically replaces the settings file. Clones share one lock, so
-/// two saves never interleave their read and write.
+impl From<DatabaseError> for UpdateError {
+    fn from(_: DatabaseError) -> Self {
+        Self::Unavailable
+    }
+}
+
+/// Reads and replaces the notification settings row. A save is one transaction, so two saves
+/// never interleave their read and write.
 #[derive(Debug, Clone)]
 pub(crate) struct NotificationSettingsStore {
-    path: PathBuf,
-    lock: Arc<Mutex<()>>,
+    db: PathBuf,
 }
 
 impl NotificationSettingsStore {
     pub(crate) fn new(data_dir: &Path) -> Self {
         Self {
-            path: data_dir.join(INTERNAL_DIR).join(FILE_NAME),
-            lock: Arc::new(Mutex::new(())),
+            db: documents::database_in(data_dir),
         }
     }
 
-    /// The saved settings, or the defaults when the file cannot be used. The
+    /// The saved settings, or the defaults when the row cannot be used. The
     /// delivery side calls this each time it decides what to send.
     pub(crate) fn load(&self) -> NotificationSettings {
-        let _guard = self.lock.lock().unwrap_or_else(|e| e.into_inner());
         self.read_saved().unwrap_or_default()
     }
 
     /// Applies the sent groups and saves the result as the next revision.
     pub(crate) fn update(&self, patch: Patch) -> Result<NotificationSettings, UpdateError> {
-        let _guard = self.lock.lock().unwrap_or_else(|e| e.into_inner());
         if (patch.kinds.is_none() && patch.summary.is_none())
             || patch.summary.is_some_and(|s| !s.valid())
         {
             return Err(UpdateError::Invalid);
         }
-        let saved = self.read_saved();
-        // A valid file continues its own count. A save that starts from the
-        // defaults takes the current time in milliseconds when that is larger,
-        // so the revision stays above any revision an open page showed.
-        let revision = match &saved {
-            Some(file) => file.revision + 1,
-            None => 1u64.max(unix_millis()),
-        };
-        let current = saved.unwrap_or_default();
-        let next = NotificationSettings {
-            kinds: patch.kinds.unwrap_or(current.kinds),
-            summary: patch.summary.unwrap_or(current.summary),
-            revision,
-        };
-        self.write_file(&next)?;
-        Ok(next)
-    }
-
-    fn read_saved(&self) -> Option<NotificationSettings> {
-        let bytes = std::fs::read(&self.path).ok()?;
-        let stored = serde_json::from_slice::<StoredFile>(&bytes).ok()?;
-        if stored.format_version != FORMAT_VERSION {
-            return None;
-        }
-        Some(NotificationSettings {
-            kinds: stored.kinds,
-            summary: stored.summary.filter(|s| s.valid()).unwrap_or_default(),
-            revision: stored.revision,
+        documents::update(&self.db, ROW, |text| {
+            let saved = text.as_deref().and_then(parse);
+            // A valid row continues its own count. A save that starts from the
+            // defaults takes the current time in milliseconds when that is larger,
+            // so the revision stays above any revision an open page showed.
+            let revision = match &saved {
+                Some(row) => row.revision + 1,
+                None => 1u64.max(unix_millis()),
+            };
+            let current = saved.unwrap_or_default();
+            let next = NotificationSettings {
+                kinds: patch.kinds.unwrap_or(current.kinds),
+                summary: patch.summary.unwrap_or(current.summary),
+                revision,
+            };
+            let stored = serde_json::to_string_pretty(&StoredFile {
+                format_version: FORMAT_VERSION,
+                revision: next.revision,
+                kinds: next.kinds,
+                summary: Some(next.summary),
+            })
+            .map_err(|_| UpdateError::Unavailable)?;
+            Ok((Some(stored), next))
         })
     }
 
-    /// Writes a temporary file beside the target and renames it over the
-    /// target. Owner-only permissions where the platform supports them.
-    fn write_file(&self, settings: &NotificationSettings) -> Result<(), UpdateError> {
-        let stored = StoredFile {
-            format_version: FORMAT_VERSION,
-            revision: settings.revision,
-            kinds: settings.kinds,
-            summary: Some(settings.summary),
-        };
-        let bytes = serde_json::to_vec_pretty(&stored).map_err(|_| UpdateError::Unavailable)?;
-        let dir = self.path.parent().ok_or(UpdateError::Unavailable)?;
-        create_private_dir(dir).map_err(|_| UpdateError::Unavailable)?;
-        remove_stale_temporaries(dir);
-        let temporary = dir.join(format!("{FILE_NAME}.{}.tmp", std::process::id()));
-        let result = write_owner_only(&temporary, &bytes)
-            .and_then(|()| std::fs::rename(&temporary, &self.path));
-        if result.is_err() {
-            let _ = std::fs::remove_file(&temporary);
-        } else {
-            sync_dir(dir);
-        }
-        result.map_err(|_| UpdateError::Unavailable)
+    fn read_saved(&self) -> Option<NotificationSettings> {
+        parse(&documents::read(&self.db, ROW).ok()??)
     }
+}
+
+fn parse(text: &str) -> Option<NotificationSettings> {
+    let stored = serde_json::from_str::<StoredFile>(text).ok()?;
+    if stored.format_version != FORMAT_VERSION {
+        return None;
+    }
+    Some(NotificationSettings {
+        kinds: stored.kinds,
+        summary: stored.summary.filter(|s| s.valid()).unwrap_or_default(),
+        revision: stored.revision,
+    })
 }
 
 fn unix_millis() -> u64 {
@@ -231,20 +218,6 @@ fn unix_millis() -> u64 {
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_millis() as u64)
         .unwrap_or(0)
-}
-
-/// Removes temporary files that an earlier crashed save may have left.
-fn remove_stale_temporaries(dir: &Path) {
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return;
-    };
-    let prefix = format!("{FILE_NAME}.");
-    for entry in entries.filter_map(Result::ok) {
-        let name = entry.file_name().to_string_lossy().into_owned();
-        if name.starts_with(&prefix) && name.ends_with(".tmp") {
-            let _ = std::fs::remove_file(entry.path());
-        }
-    }
 }
 
 #[cfg(test)]

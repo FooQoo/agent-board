@@ -2,7 +2,6 @@
 
 use std::path::Path;
 
-use crate::business::store::layout;
 use crate::business::store::model::{AttachmentOwner, EpicFile, TaskFile};
 use crate::business::store::reader;
 use crate::domain::{Attachment, ProjectId};
@@ -119,6 +118,6 @@ pub(in crate::business) fn save(
 ) -> Result<(), CliError> {
     match loaded {
         Loaded::Task(task) => save_task(shared, project_dir, task),
-        Loaded::Epic(epic) => save_epic(shared, &layout::epic_dir(project_dir, &epic.id), epic),
+        Loaded::Epic(epic) => save_epic(project_dir, epic),
     }
 }

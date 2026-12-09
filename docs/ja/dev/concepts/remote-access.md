@@ -61,15 +61,15 @@ flowchart LR
 
 | 内容 | 保存先 |
 | --- | --- |
-| 登録済みの端末（id、ラベル、origin、2つの時刻、端末トークンのSHA-256ダイジェスト） | `<データ領域>/.internal/remote-devices.json`。所有者だけが読み書きできる、アプリの内部ファイル。原子的に置き換える。生の端末トークンは保存しない。[共有ファイル](../reference/files.md#登録済みの端末)を参照。 |
-| 配信の台帳（どの端末に何を送ったか） | `<データ領域>/.internal/push-ledger.json`。所有者だけが読み書きでき、アトミックに置き換える。[共有ファイル](../reference/files.md#プッシュ配信の台帳)を参照。 |
-| Web Pushの購読（端末ごとのendpointと鍵）とVAPID鍵ペア | `<データ領域>/.internal/push-subscriptions.json`と`vapid-key.json`。所有者だけが読み書きできる、アプリの内部ファイル。原子的に置き換える。[共有ファイル](../reference/files.md#web-pushの購読)を参照。 |
-| `enabled`、`revision` | `<データ領域>/.internal/monitor-connection.json`。所有者だけが読み書きできる、アプリの内部ファイル。[共有ファイル](../reference/files.md#モニター接続の設定)を参照。 |
+| 登録済みの端末（id、ラベル、origin、2つの時刻、端末トークンのSHA-256ダイジェスト） | `agboard.db`の`app_documents`にある`remote_devices`行。アプリの内部の状態で、1つのトランザクションで置き換える。生の端末トークンは保存しない。[共有ファイル](../reference/files.md#登録済みの端末)を参照。 |
+| 配信の台帳（どの端末に何を送ったか） | `agboard.db`の`app_documents`にある`push_ledger`行。[共有ファイル](../reference/files.md#プッシュ配信の台帳)を参照。 |
+| Web Pushの購読（端末ごとのendpointと鍵）とVAPID鍵ペア | `agboard.db`の`app_documents`にある`push_subscriptions`行と`vapid_key`行。アプリの内部の状態。[共有ファイル](../reference/files.md#web-pushの購読)を参照。 |
+| `enabled`、`revision` | `agboard.db`の`monitor_connection`行。アプリの内部の行。[共有ファイル](../reference/files.md#モニター接続の設定)を参照。 |
 | ngrokのトークン | 利用者が保存しない限り、メモリーだけ。保存したトークンは、このPCの安全な保管場所であるOSの資格情報ストア（service `agent-board`、account `ngrok-authtoken`）。 |
 | スマホの合言葉とその間違いの回数、アプリsession、CSRFトークン | 一回の起動の間、メモリーだけ。 |
-| 言語とカラーテーマ | `<データ領域>/.internal/preferences.json`。PCまたはスマホからの保存で書き込む。[共有ファイル](../reference/files.md#表示設定)を参照。 |
+| 言語とカラーテーマ | `agboard.db`の`preferences`行。PCまたはスマホからの保存で書き込む。[共有ファイル](../reference/files.md#表示設定)を参照。 |
 
-同じ設定は、コマンドラインの`agboard setup remote`からも保存できます（コードは`src/server/monitor_connection/settings.rs`で、`agboard setup`の任意の手順と共有しています）。サーバー自身の`ConfigStore`と検証（`parse_domain`、`parse_token`）を使い、トークンも同じキーチェーンの項目に入れるので、ダイアログとコマンドが食い違うことはありません。サーバーが動いていなくても使えます。動いているサーバーは設定をメモリに持つため、コマンドラインからの保存は必ず`revision`を進めます。監督役は、`GET /api/monitor-connections`、設定の保存、開始に答える前に、ファイルの`revision`と自分が持つ`revision`を比べます（`sync_config`）。違っていればファイルのほうが新しいので、`enabled`とドメインを取り込み、キーチェーンをもう一度見ます。そのため、コマンドラインで保存したトークンは、再起動しなくても見つかります。ファイルを書くものは、サーバーもコマンドも、読み込みから保存まで排他ロック（ファイルの隣の`monitor-connection.lock`、`flock`）を持ち、サーバーは状態のロックを持ったままファイルを読むので、二つの保存が同じ`revision`を土台にすることはありません。`revision`が変わったときに進行中だったキーチェーンの読み取りは捨てて、読み直します。すでに動いている接続には触れないので、コマンドラインからの保存がトンネルを置き換えることはなく、次の開始から使われます。開いているダイアログには、次に読み込んだときに新しい値が表示されます。読めないファイルはこの確認では無視し、これまでどおり起動時にだけ報告します。
+同じ設定は、コマンドラインの`agboard setup remote`からも保存できます（コードは`src/server/monitor_connection/settings.rs`で、`agboard setup`の任意の手順と共有しています）。サーバー自身の`ConfigStore`と検証（`parse_domain`、`parse_token`）を使い、トークンも同じキーチェーンの項目に入れるので、ダイアログとコマンドが食い違うことはありません。サーバーが動いていなくても使えます。動いているサーバーは設定をメモリに持つため、コマンドラインからの保存は必ず`revision`を進めます。監督役は、`GET /api/monitor-connections`、設定の保存、開始に答える前に、保存した設定の`revision`と自分が持つ`revision`を比べます（`sync_config`）。違っていれば保存した設定のほうが新しいので、`enabled`とドメインを取り込み、キーチェーンをもう一度見ます。そのため、コマンドラインで保存したトークンは、再起動しなくても見つかります。設定を書くものは、サーバーもコマンドも、読み込みから保存まで排他ロック（データ領域の`.internal/`にある`monitor-connection.lock`、`flock`）を持ち、サーバーは状態のロックを持ったまま設定を読むので、二つの保存が同じ`revision`を土台にすることはありません。`revision`が変わったときに進行中だったキーチェーンの読み取りは捨てて、読み直します。すでに動いている接続には触れないので、コマンドラインからの保存がトンネルを置き換えることはなく、次の開始から使われます。開いているダイアログには、次に読み込んだときに新しい値が表示されます。読めない設定はこの確認では無視し、これまでどおり起動時にだけ報告します。
 
 ドメインは秘密ではなく、以下の確認も変えません。`Host`は、要求したドメインであるngrokが返すアドレスとちょうど一致する必要があります。接続を停止するとトンネルを閉じるため、次の開始までは固定のアドレスにngrokからは何も届きません。
 
@@ -93,7 +93,7 @@ Edgeがアプリのために行うことはありません。エンドポイン�
 
 4桁の合言葉は、意図的に小さな秘密です。10,000通りしかなく、5回までの制限と、起動ごとに変わる合言葉で守ります。アカウントでのサインインより弱い守りです。防げないことは[セキュリティモデル](./security.md#防げないこと)にまとめています。
 
-**回答とそのほかの変更**は、サーバー自身のハンドラーを通ります。FileStoreは、ロックの中で各質問と選択肢を再確認します。受け付けるのは未回答の質問だけです。回答済みや取り下げ済みの質問は409、存在しない質問は404で拒否します。表示設定のハンドラーが受け付けるのは`locale`と`theme`だけで、PCの`preferences.json`に書き、開いているサーバーのイベントストリームに`preferences`イベントを送ります。
+**回答とそのほかの変更**は、サーバー自身のハンドラーを通ります。FileStoreは、ロックの中で各質問と選択肢を再確認します。受け付けるのは未回答の質問だけです。回答済みや取り下げ済みの質問は409、存在しない質問は404で拒否します。表示設定のハンドラーが受け付けるのは`locale`と`theme`だけで、PCの`preferences`行に書き、開いているサーバーのイベントストリームに`preferences`イベントを送ります。
 
 トークン・合言葉・sessionの値が、静的なJSやCSS・manifest・APIの応答・`serve.json`・ログに現れることはありません。すべてのHTMLと機密性のあるAPIは、`Cache-Control: no-store`・`Referrer-Policy: no-referrer`・`X-Content-Type-Options: nosniff`と、スクリプトと接続を自分自身に限り`frame-ancestors 'none'`を持つCSPを返します。内容で名前が決まりトークンを含まないスクリプトとスタイルシートは、代わりにimmutableでキャッシュします。
 
@@ -113,8 +113,8 @@ Edgeがアプリのために行うことはありません。エンドポイン�
 ホーム画面にカンバンを追加したスマホは、Web Pushを購読できます。外部の通知アプリやアカウントを使わずに、PCから後でそのスマホへ通知するためです。このセクションは購読の受け取りを扱います。何をいつ送るかは[Web Pushの配信](./notifications.md#web-pushの配信)にあります。
 
 - **アプリの外枠。** 入口は`GET /manifest.webmanifest`（`/`から始まるスタンドアロンのアプリ）と`GET /sw.js`（Service Worker）を、ページの外枠と同じくsessionなしで返します。ページはマニフェストとApple用のアイコンをリンクします。アイコンは背景が白の不透明な画像（`/home-icon-180.png`、`-192`、`-512`。`scripts/dev/generate-home-icons.mjs`で作成）です。iOSは透明なアイコンを黒で塗りつぶすためです。Workerは何もキャッシュせず、fetchにも応答しません。`push`イベント（JSONの`{title, body, url, tag}`）に対して通知を表示し、通知をタップすると、ペイロードの`url`でカンバンを開くか前面に出します（別originのアドレスは無視）。ページがWorkerを登録するのは、入口でsessionが開いたあと、セキュアコンテキストの場合だけです。
-- **鍵。** 必要になった最初のときに、PCはP-256のVAPID鍵ペアを`ring`で作り、`<データ領域>/.internal/vapid-key.json`に保存します。公開鍵は購読のためにスマホへ渡し、秘密鍵は返さず、送信側が`PushStore::vapid_signer`を通して読むだけです。鍵ファイルを失うと新しい鍵ペアを作り、古い鍵での購読はプッシュサービスに拒否されるので破棄します。
-- **購読。** タップのあと（許可のダイアログにはユーザー操作が必要）、ページは許可を求め、公開鍵で`PushManager.subscribe`を呼び、結果を`PUT /api/remote/push/subscription`に送ります。PCは端末idごとに1件を`<データ領域>/.internal/push-subscriptions.json`に保存し、古いものは置き換えます。PCが受け付けなかった場合、ページはブラウザ側の購読も取り消します。登録済みの端末を持たないsession（登録を保存できず、合言葉だけで開いたもの）は購読できません。このルートは409 `device_required`を返し、ページはスマホをもう一度登録するよう案内します。
+- **鍵。** 必要になった最初のときに、PCはP-256のVAPID鍵ペアを`ring`で作り、`agboard.db`の`app_documents`にある`vapid_key`行に保存します。公開鍵は購読のためにスマホへ渡し、秘密鍵は返さず、送信側が`PushStore::vapid_signer`を通して読むだけです。鍵の行を失うと新しい鍵ペアを作り、古い鍵での購読はプッシュサービスに拒否されるので破棄します。
+- **購読。** タップのあと（許可のダイアログにはユーザー操作が必要）、ページは許可を求め、公開鍵で`PushManager.subscribe`を呼び、結果を`PUT /api/remote/push/subscription`に送ります。PCは端末idごとに1件を`push_subscriptions`行に保存し、古いものは置き換えます。PCが受け付けなかった場合、ページはブラウザ側の購読も取り消します。登録済みの端末を持たないsession（登録を保存できず、合言葉だけで開いたもの）は購読できません。このルートは409 `device_required`を返し、ページはスマホをもう一度登録するよう案内します。
 - **検証。** endpointは名前付きホストの`https`アドレスで、IPアドレス・ドット無しのホスト・認証情報は不可、2048文字までです。`p256dh`は`0x04`で始まる65バイト、`auth`は16バイトで、どちらもパディング無しのbase64urlです。本文は4 KiBまでです。
 - **購読の終わり。** スマホ側でオフにできます（`DELETE /api/remote/push/subscription`）。PCで端末の登録を解除すると、その購読も一緒に削除します。`MonitorConnections::push_subscriptions`も、一覧を返す前に端末がなくなった購読（端末の一覧が満杯で押し出されたものなど）を破棄します。ファイルはディスクにあるので、PCの再起動や一時停止のあとも購読は残ります。
 - **送信側向け。** `MonitorConnections::push_subscriptions()`が送信先（`device_id`・`endpoint`・`p256dh`・`auth`・`created_at`）を返し、`push_store().vapid_signer()`がVAPIDヘッダーに署名する`ring`のECDSA P-256鍵ペアを返します。`public_origin()`は、接続がreadyの間だけ公開アドレスを返し、それ以外は`None`です（その間は何も送りません）。プッシュサービスがendpointに404か410を返したら、スマホが購読を取り消したということなので、送信側は`push_store().unsubscribe_endpoint(device_id, endpoint)`で削除します。送信中にスマホが購読を作り直していた場合、その新しい購読は残ります。

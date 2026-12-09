@@ -39,14 +39,24 @@ fn the_first_check_is_the_baseline_and_later_writes_name_their_project() {
 
     bump(&path, OTHER);
     let changed = follower.poll(&path);
-    assert_eq!(changed, vec![ProjectId::from_str(OTHER).unwrap()]);
+    assert_eq!(
+        changed,
+        vec![Target::Project(ProjectId::from_str(OTHER).unwrap())]
+    );
     assert!(follower.poll(&path).is_empty());
 
     bump(&path, PROJECT);
     bump(&path, PROJECT);
     assert_eq!(
         follower.poll(&path),
-        vec![ProjectId::from_str(PROJECT).unwrap()]
+        vec![Target::Project(ProjectId::from_str(PROJECT).unwrap())]
+    );
+
+    // A write of the summaries moves the summary revision, which is announced, not reloaded.
+    bump(&path, &format!("{PROJECT}/notify"));
+    assert_eq!(
+        follower.poll(&path),
+        vec![Target::Notify(ProjectId::from_str(PROJECT).unwrap())]
     );
 }
 

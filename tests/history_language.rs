@@ -4,6 +4,7 @@ mod qa;
 
 use board_core::business::store::{FileStore, history_language::HistoryLanguage};
 use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, RunState};
+use board_core::foundation::database::documents;
 use chrono::Utc;
 
 fn new_task(body: &str) -> NewTask {
@@ -264,15 +265,13 @@ fn browser_language_reaches_saved_history_and_invalid_headers_fall_back_to_body(
 
 /// Save the display language as the settings page does, in the data area that holds `shared`.
 fn save_language(home: &std::path::Path, locale: &str) {
-    let dir = home.join(".internal");
-    std::fs::create_dir_all(&dir).unwrap();
-    std::fs::write(
-        dir.join("preferences.json"),
-        format!(
+    documents::put_for_test(
+        &documents::database_in(home),
+        "preferences",
+        &format!(
             r#"{{"formatVersion":1,"revision":1,"locale":"{locale}","theme":{{"mode":"light","accent":"blue"}}}}"#
         ),
-    )
-    .unwrap();
+    );
 }
 
 #[test]

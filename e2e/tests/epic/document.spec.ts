@@ -4,6 +4,7 @@ import { cliCatalogOk, cliOk, projectId, workspace } from '../../helpers/cli';
 import { expect, test as base, type Page } from '../../helpers/own-serve';
 import { setPreferences } from '../../helpers/preferences';
 import { openHeaderItem, waitForSync } from '../../helpers/ui';
+import { readEpicRecord, readTaskRecord, writeEpicRecord } from '../../helpers/project-row';
 
 // Each epic keeps its details in EPIC.md. The real server leaves the files as they are, and the page shows the
 // details, the cards in wave order, and the Markdown image, and keeps an edit across a restart. Every test runs on its
@@ -50,13 +51,12 @@ const test = base.extend<{ data: Fixture }>({
     }
     cliOk(PROJECT, ['add', 'Card 6', '--assignee', 'ai', '--actor', 'human'], home);
 
-    // The image of ALPHA: the file in assets/ and its entry in epic.json.
+    // The image of ALPHA: the file in assets/ and its entry in the epic's record.
     mkdirSync(path.join(epics, 'ALPHA', 'assets'), { recursive: true });
     writeFileSync(path.join(epics, 'ALPHA', 'assets', `${IMAGE_ID}.png`), PNG);
-    const metaFile = path.join(epics, 'ALPHA', 'epic.json');
-    const meta = JSON.parse(readFileSync(metaFile, 'utf8'));
+    const meta = JSON.parse(readEpicRecord(folder, 'ALPHA') ?? '{}');
     meta.attachments = [{ id: IMAGE_ID, name: 'alpha.png', mediaType: 'image/png', size: PNG.length, createdAt: '2026-10-20T02:00:16Z' }];
-    writeFileSync(metaFile, `${JSON.stringify(meta, null, 2)}\n`);
+    writeEpicRecord(folder, 'ALPHA', `${JSON.stringify(meta, null, 2)}\n`);
 
     const alpha = path.join(epics, 'ALPHA');
     const beta = path.join(epics, 'BETA');
@@ -81,8 +81,8 @@ const json = (home: string, args: string[]) => JSON.parse(cliOk(PROJECT, args, h
 test('starting and restarting the server keeps every byte of each EPIC.md, the card membership, and the image', async ({ data, ownServe }) => {
   const read = (file: string) => readFileSync(file);
   const before = { alpha: read(path.join(data.alpha, 'EPIC.md')), beta: read(path.join(data.beta, 'EPIC.md')) };
-  const epicJson = Object.fromEntries(['ALPHA', 'BETA', 'GAMMA'].map((id) => [id, readFileSync(path.join(data.folder, 'epics', id, 'epic.json'), 'utf8')]));
-  const taskJson = Object.fromEntries([1, 2, 3, 4, 5, 6].map((id) => [id, readFileSync(path.join(data.folder, 'tasks', String(id), 'task.json'), 'utf8')]));
+  const epicJson = Object.fromEntries(['ALPHA', 'BETA', 'GAMMA'].map((id) => [id, readEpicRecord(data.folder, id)]));
+  const taskState = Object.fromEntries([1, 2, 3, 4, 5, 6].map((id) => [id, readTaskRecord(data.folder, id)]));
 
   await ownServe.restart();
 
@@ -91,13 +91,13 @@ test('starting and restarting the server keeps every byte of each EPIC.md, the c
   expect(read(path.join(data.gamma, 'EPIC.md')).length).toBe(0);
   // The image file and the metadata are untouched; the epic folder holds no leftover file.
   expect(read(path.join(data.alpha, 'assets', `${IMAGE_ID}.png`)).equals(PNG)).toBe(true);
-  expect(readdirSync(data.alpha).sort()).toEqual(['EPIC.md', 'assets', 'epic.json']);
+  expect(readdirSync(data.alpha).sort()).toEqual(['EPIC.md', 'assets']);
   for (const id of ['ALPHA', 'BETA', 'GAMMA']) {
-    expect(readFileSync(path.join(data.folder, 'epics', id, 'epic.json'), 'utf8')).toBe(epicJson[id]);
+    expect(readEpicRecord(data.folder, id)).toBe(epicJson[id]);
   }
-  // The card side keeps the membership: task.json is unchanged and the epic stores no list of cards.
+  // The card side keeps the membership: the task state is unchanged and the epic stores no list of cards.
   for (const id of [1, 2, 3, 4, 5, 6]) {
-    expect(readFileSync(path.join(data.folder, 'tasks', String(id), 'task.json'), 'utf8')).toBe(taskJson[id]);
+    expect(readTaskRecord(data.folder, id)).toBe(taskState[id]);
   }
   const tasks = json(data.home, ['ls', '--json']).tasks as { id: number; epicId: string | null }[];
   expect(tasks.map(({ id, epicId }) => [id, epicId])).toEqual([[1, 'ALPHA'], [2, 'ALPHA'], [3, 'ALPHA'], [4, 'BETA'], [5, 'BETA'], [6, null]]);

@@ -3,8 +3,9 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { cli, cliOk, connectFixtureAgent, createEmptyProject, makeHome, removeHome, replaceFileAtomically, withDefaultCondition, workspace } from '../../helpers/cli';
 import { expect, test } from '../../helpers/fixtures';
+import { readTaskRecord, writeTaskRecord } from '../../helpers/project-row';
 
-// The task files this version refuses, checked with the CLI only (no page): a task.json of another format version is
+// The task files this version refuses, checked with the CLI only (no page): a task state of another format version is
 // left out of the board and untouched, and a TASK.md whose history cannot be read is reported, shown without its history,
 // and never written over. Each test makes a data area of its own with one project and deletes it.
 
@@ -22,7 +23,7 @@ interface Snapshot {
 }
 
 /** A data area with one project and one AI card, and the commands that read it. */
-async function withCard(title: string, check: (area: { id: number; snapshot: () => Snapshot; run: (args: string[]) => ReturnType<typeof cli>; taskFile: string; metadataFile: string }) => void): Promise<void> {
+async function withCard(title: string, check: (area: { id: number; snapshot: () => Snapshot; run: (args: string[]) => ReturnType<typeof cli>; taskFile: string; projectFolder: string }) => void): Promise<void> {
   const home = makeHome('history-files');
   try {
     createEmptyProject(home, PROJECT);
@@ -31,13 +32,14 @@ async function withCard(title: string, check: (area: { id: number; snapshot: () 
     ) as { task: { id: number } };
     connectFixtureAgent(home, PROJECT);
     const id = added.task.id;
-    const folder = path.join(workspace(PROJECT, home).folder, 'tasks', String(id));
+    const projectFolder = workspace(PROJECT, home).folder;
+    const folder = path.join(projectFolder, 'tasks', String(id));
     check({
       id,
       snapshot: () => JSON.parse(cliOk(PROJECT, ['snapshot', '--json'], home).stdout) as Snapshot,
       run: (args) => cli(PROJECT, args, home),
       taskFile: path.join(folder, 'TASK.md'),
-      metadataFile: path.join(folder, 'task.json'),
+      projectFolder,
     });
   } finally {
     removeHome(home);
@@ -48,15 +50,16 @@ const hash = (file: string): string => createHash('sha256').update(readFileSync(
 
 for (const version of [0, 1, 2, 4]) {
   test(`version-${version} task files are refused without changing any bytes`, async () => {
-    await withCard('Unsupported old task', ({ id, snapshot, run, taskFile, metadataFile }) => {
-      const metadata = JSON.parse(readFileSync(metadataFile, 'utf8')) as Record<string, unknown>;
-      replaceFileAtomically(metadataFile, `${JSON.stringify({ ...metadata, formatVersion: version }, null, 2)}\n`);
-      const before = [hash(metadataFile), hash(taskFile)];
+    await withCard('Unsupported old task', ({ id, snapshot, run, taskFile, projectFolder }) => {
+      const metadata = JSON.parse(readTaskRecord(projectFolder, id) ?? '{}') as Record<string, unknown>;
+      writeTaskRecord(projectFolder, id, `${JSON.stringify({ ...metadata, formatVersion: version }, null, 2)}\n`);
+      const state = () => readTaskRecord(projectFolder, id);
+      const before = [state(), hash(taskFile)];
       const result = snapshot();
       expect(result.tasks.some((task) => task.id === id)).toBe(false);
       expect(result.problems.some((problem) => problem.file.endsWith(`tasks/${id}/task.json`))).toBe(true);
       expect(run(['show', String(id), '--json']).code).not.toBe(0);
-      expect([hash(metadataFile), hash(taskFile)]).toEqual(before);
+      expect([state(), hash(taskFile)]).toEqual(before);
     });
   });
 }

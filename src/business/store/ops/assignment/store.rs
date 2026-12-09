@@ -1,4 +1,4 @@
-//! Reading and saving the two files, and the checks every operation shares.
+//! The checks every operation shares; the two documents are read and saved in `documents`.
 
 use super::*;
 
@@ -19,91 +19,6 @@ pub(super) fn random_bytes<const N: usize>() -> Result<[u8; N], CliError> {
 
 pub(super) fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
-}
-
-pub(super) fn agents_path(project_dir: &std::path::Path) -> std::path::PathBuf {
-    project_dir.join("agents.json")
-}
-
-pub(super) fn connections_path(project_dir: &std::path::Path) -> std::path::PathBuf {
-    project_dir.join(".internal").join("connections.json")
-}
-
-pub(super) fn load<T: serde::de::DeserializeOwned + Default>(
-    shared: &std::path::Path,
-    path: &std::path::Path,
-) -> Result<T, CliError> {
-    let label = layout::shared_label(shared, path);
-    // Only a confirmed missing file is an empty registry; an unreadable parent is an error.
-    if !path.try_exists().map_err(|e| io::read_error(&label, e))? {
-        return Ok(T::default());
-    }
-    let text = io::read_text(path, &label)?;
-    let value: serde_json::Value =
-        serde_json::from_str(&text).map_err(|e| CliError::FileInvalid {
-            file: label.clone(),
-            field: String::new(),
-            reason: format!("The JSON is malformed: {e}."),
-        })?;
-    crate::business::store::validate::check_format_version(&value, &label)?;
-    serde_json::from_value(value).map_err(|e| {
-        let message = e.to_string();
-        CliError::FileInvalid {
-            file: label,
-            field: message.split('`').nth(1).unwrap_or("").to_string(),
-            reason: message,
-        }
-    })
-}
-
-/// Save `agents.json`. Nothing else writes the file.
-pub(super) fn save_agents(
-    shared: &std::path::Path,
-    project_dir: &std::path::Path,
-    agents: &AgentsFile,
-) -> Result<(), CliError> {
-    let path = agents_path(project_dir);
-    io::write_json(&path, agents, &layout::shared_label(shared, &path))
-}
-
-/// Save `.internal/connections.json`. Nothing else writes the file, apart from
-/// [`connections_change`] for a change that must commit with a message. Both save only the
-/// active connections (see `revoke::kept`).
-pub(super) fn save_connections(
-    shared: &std::path::Path,
-    project_dir: &std::path::Path,
-    connections: &ConnectionsFile,
-) -> Result<(), CliError> {
-    let path = connections_path(project_dir);
-    io::write_json(
-        &path,
-        &kept(connections),
-        &layout::shared_label(shared, &path),
-    )
-}
-
-/// `connections` as one change of a batch, so it commits together with the other files of the
-/// batch or not at all.
-pub(super) fn connections_change(
-    shared: &std::path::Path,
-    project_dir: &std::path::Path,
-    connections: &ConnectionsFile,
-) -> Result<crate::business::store::ops::save::FileChange, CliError> {
-    let path = connections_path(project_dir);
-    let label = layout::shared_label(shared, &path);
-    let old = match std::fs::read(&path) {
-        Ok(bytes) => Some(bytes),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
-        Err(e) => return Err(io::read_error(&label, e)),
-    };
-    let mut new =
-        serde_json::to_vec_pretty(&kept(connections)).map_err(|e| io::write_error(&label, e))?;
-    new.push(b'\n');
-    Ok(crate::business::store::ops::save::FileChange {
-        target: std::path::PathBuf::from(".internal/connections.json"),
-        old,
-        new: Some(new),
-    })
 }
 
 pub(super) fn check_text(field: &str, text: &str, max: usize) -> Result<String, CliError> {
@@ -130,7 +45,7 @@ pub(super) fn check_text(field: &str, text: &str, max: usize) -> Result<String, 
 }
 
 /// The wire spellings of the tools an agent can run with: the two built in, and
-/// `external:<id>` for a provider registered in `providers.json` next to the shared folder.
+/// `external:<id>` for a provider registered in the provider registry.
 pub(super) fn check_tool(shared: &std::path::Path, tool: &str) -> Result<String, CliError> {
     if matches!(tool, "codex" | "claude-code") {
         return Ok(tool.to_string());
@@ -148,7 +63,8 @@ pub(super) fn check_tool(shared: &std::path::Path, tool: &str) -> Result<String,
     }
     Err(CliError::InvalidValue {
         field: "tool".into(),
-        reason: "The tool must be codex, claude-code, or a provider registered in providers.json (external:<id>).".into(),
+        reason: "The tool must be codex, claude-code, or a registered provider (external:<id>)."
+            .into(),
     })
 }
 

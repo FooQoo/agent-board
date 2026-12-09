@@ -111,7 +111,7 @@ impl Fx {
             .join(self.project.as_str())
             .join(".internal")
             .join("connections.json");
-        std::fs::read_to_string(path).unwrap_or_default()
+        crate::business::store::records::test_fs::read_to_string(path).unwrap_or_default()
     }
 }
 

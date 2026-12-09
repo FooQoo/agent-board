@@ -8,6 +8,7 @@ use board_core::business::store::{
 };
 use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState};
 use board_core::error::CliError;
+use board_core::foundation::database::documents;
 use chrono::{DateTime, Duration, TimeZone, Utc};
 
 #[path = "support/qa.rs"]
@@ -257,7 +258,7 @@ fn an_agents_file_written_before_the_tool_field_still_loads() {
         .join("shared/projects")
         .join(fx.project.as_str())
         .join("agents.json");
-    let text = std::fs::read_to_string(&path).unwrap();
+    let text = task_record::read_to_string(&path).unwrap();
     // A file with no tool has no `tool` key at all, and stays at format version 1.
     assert!(!text.contains("\"tool\""));
     assert!(text.contains("\"formatVersion\": 1"));
@@ -268,7 +269,7 @@ fn an_agents_file_written_before_the_tool_field_still_loads() {
         .update_agent(&fx.project, "A-1", None, None, Some("codex"), None)
         .unwrap();
     assert!(
-        std::fs::read_to_string(&path)
+        task_record::read_to_string(&path)
             .unwrap()
             .contains("\"tool\": \"codex\"")
     );
@@ -415,10 +416,10 @@ fn a_task_json_without_the_new_fields_is_not_read() {
         .join("tasks")
         .join(id.to_string())
         .join("task.json");
-    let text = std::fs::read_to_string(&path)
+    let text = task_record::read_to_string(&path)
         .unwrap()
         .replace("\"formatVersion\": 3", "\"formatVersion\": 2");
-    std::fs::write(&path, text).unwrap();
+    task_record::write(&path, text).unwrap();
     assert!(fx.store.task(&fx.project, id).is_err());
 }
 
@@ -437,7 +438,7 @@ fn an_unreadable_task_stops_the_deletion_of_an_agent() {
         .join("tasks")
         .join(id.to_string())
         .join("task.json");
-    std::fs::write(&path, "{").unwrap();
+    task_record::write(&path, "{").unwrap();
     assert!(
         fx.store
             .archive_agent(
@@ -651,13 +652,13 @@ fn an_agent_edit_with_an_unreadable_connection_registry_is_not_saved() {
         .join(".internal")
         .join("connections.json");
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-    std::fs::write(&path, "{").unwrap();
+    task_record::write(&path, "{").unwrap();
     assert!(
         fx.store
             .update_agent(&fx.project, "A-1", Some("Renamed"), None, None, None)
             .is_err()
     );
-    std::fs::remove_file(&path).unwrap();
+    task_record::remove_file(&path).unwrap();
     let agents = fx.store.list_agents(&fx.project).unwrap();
     assert_eq!(agents[0].name, "Screen");
 }
@@ -1182,7 +1183,7 @@ fn the_first_live_agent_with_a_role_takes_it_and_nothing_is_stored() {
         (Some(planner.id.clone()), Some(both.id.clone()))
     );
     let file = || -> board_core::business::store::AgentsFile {
-        serde_json::from_str(&std::fs::read_to_string(agents_json(&fx)).unwrap()).unwrap()
+        serde_json::from_str(&task_record::read_to_string(agents_json(&fx)).unwrap()).unwrap()
     };
     assert_eq!(
         file().agent_for_role(AgentRole::Planning, None).unwrap(),
@@ -1208,7 +1209,7 @@ fn the_first_live_agent_with_a_role_takes_it_and_nothing_is_stored() {
         picked(&fx),
         (Some(planner.id.clone()), Some(none.id.clone()))
     );
-    let text = std::fs::read_to_string(agents_json(&fx)).unwrap();
+    let text = task_record::read_to_string(agents_json(&fx)).unwrap();
     assert!(!text.contains("default"), "{text}");
     let json = serde_json::to_value(&planner).unwrap();
     assert!(json.get("isPlanningDefault").is_none() && json.get("isExecutionDefault").is_none());
@@ -1278,7 +1279,7 @@ fn any_role_can_be_taken_from_any_agent_and_any_agent_can_be_deleted() {
         .unwrap();
     assert_eq!(picked(&fx), (None, None));
     let file: board_core::business::store::AgentsFile =
-        serde_json::from_str(&std::fs::read_to_string(agents_json(&fx)).unwrap()).unwrap();
+        serde_json::from_str(&task_record::read_to_string(agents_json(&fx)).unwrap()).unwrap();
     assert!(matches!(
         file.agent_for_role(AgentRole::Planning, None),
         Err(CliError::NoAgentForRole { role }) if role == "planning"
@@ -1306,9 +1307,9 @@ fn a_card_without_an_agent_runs_with_the_first_execution_agent_and_an_assigned_c
     );
     let path = board_core::business::store::layout::task_json(&dir);
     let mut task: serde_json::Value =
-        serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        serde_json::from_str(&task_record::read_to_string(&path).unwrap()).unwrap();
     task.as_object_mut().unwrap().remove("agentId");
-    std::fs::write(&path, serde_json::to_string_pretty(&task).unwrap()).unwrap();
+    task_record::write(&path, serde_json::to_string_pretty(&task).unwrap()).unwrap();
 
     let agent_of = |id: i64| fx.store.task(&fx.project, id).unwrap().agent_id;
     assert_eq!(agent_of(loose), Some(first.id.clone()));
@@ -1379,7 +1380,7 @@ fn an_agents_file_in_the_old_shape_is_refused_as_invalid() {
     fx.store
         .register_agent(&fx.project, "Screen", AgentRoles::NONE, None, t0())
         .unwrap();
-    std::fs::write(
+    task_record::write(
         agents_json(&fx),
         r#"{"formatVersion":1,"nextAgentId":2,"agents":[{"id":"A-1","name":"Screen","role":"UI","createdAt":"2026-11-24T09:00:00Z","archivedAt":null,"isDefault":true}]}"#,
     )
@@ -1392,15 +1393,14 @@ fn an_agents_file_in_the_old_shape_is_refused_as_invalid() {
 
 /// Save the board language as the settings page does, in the data area that holds `shared`.
 fn save_language(fx: &Fx, locale: &str) {
-    let dir = fx.store.shared_dir().parent().unwrap().join(".internal");
-    std::fs::create_dir_all(&dir).unwrap();
-    std::fs::write(
-        dir.join("preferences.json"),
-        format!(
+    let home = fx.store.shared_dir().parent().unwrap();
+    documents::put_for_test(
+        &documents::database_in(home),
+        "preferences",
+        &format!(
             r#"{{"formatVersion":1,"revision":1,"locale":"{locale}","theme":{{"mode":"light","accent":"blue"}}}}"#
         ),
-    )
-    .unwrap();
+    );
 }
 
 fn last_reason(fx: &Fx, id: i64) -> String {
@@ -1444,3 +1444,6 @@ fn the_board_writes_the_pause_of_a_run_in_english_when_english_is_saved() {
         "The board's session ended; the task is waiting."
     );
 }
+
+#[path = "support/task_record.rs"]
+mod task_record;

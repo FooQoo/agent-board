@@ -2,6 +2,7 @@
 //! context and in `agboard progress --json`, English included. It is left out
 //! when no usable language is saved, and a broken file never fails either command.
 
+use board_core::foundation::database::documents;
 use std::io::Cursor;
 use std::path::Path;
 use std::process::Command;
@@ -22,9 +23,7 @@ fn board() -> (TempDir, std::path::PathBuf) {
 }
 
 fn save_prefs(home: &Path, text: &str) {
-    let dir = home.join(".internal");
-    std::fs::create_dir_all(&dir).unwrap();
-    std::fs::write(dir.join("preferences.json"), text).unwrap();
+    documents::put_for_test(&documents::database_in(home), "preferences", text);
 }
 
 fn hook_table(shared: &Path) -> Value {

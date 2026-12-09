@@ -41,6 +41,7 @@ use crate::business::store::history::{ParseMode, parse_task};
 use crate::business::store::io;
 use crate::business::store::model::{Choice, TaskFile};
 use crate::business::store::ops::save::FileChange;
+use crate::business::store::records::Kind;
 use crate::business::store::{layout, reader};
 use crate::domain::ProjectId;
 use crate::error::CliError;
@@ -63,8 +64,12 @@ pub(in crate::business) fn message_change(
     let old = if is_new {
         None
     } else {
-        let path = project_dir.join(&target);
-        Some(io::read_bytes(&path, &target.to_string_lossy())?)
+        let id = message.id();
+        let missing = || io::read_error(&target.to_string_lossy(), "the message is missing");
+        Some(
+            crate::business::store::records::doc(project_dir, Kind::Message, id)?
+                .ok_or_else(missing)?,
+        )
     };
     Ok(FileChange {
         target,

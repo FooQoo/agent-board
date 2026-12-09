@@ -1,5 +1,13 @@
-use super::store::{FILE_NAME, INTERNAL_DIR};
 use super::*;
+use crate::foundation::database::documents;
+
+fn put(dir: &Path, text: &str) {
+    documents::put_for_test(&documents::database_in(dir), "modes", text);
+}
+
+fn row(dir: &Path) -> Option<String> {
+    documents::read(&documents::database_in(dir), "modes").unwrap()
+}
 use chrono::TimeZone;
 
 #[test]
@@ -16,36 +24,23 @@ fn default_is_sparring_and_sleep_round_trips() {
 }
 
 #[test]
-fn unknown_kind_and_broken_file_read_as_sparring() {
+fn unknown_kind_and_broken_row_read_as_sparring() {
     let dir = tempfile::tempdir().unwrap();
-    let internal = dir.path().join(INTERNAL_DIR);
-    std::fs::create_dir_all(&internal).unwrap();
-    std::fs::write(
-        internal.join(FILE_NAME),
-        r#"{"projects":{"p1":{"kind":"party"}}}"#,
-    )
-    .unwrap();
+    put(dir.path(), r#"{"projects":{"p1":{"kind":"party"}}}"#);
     assert_eq!(current(dir.path(), "p1"), ModeKind::Sparring);
-    std::fs::write(internal.join(FILE_NAME), "not json").unwrap();
+    put(dir.path(), "not json");
     assert_eq!(current(dir.path(), "p1"), ModeKind::Sparring);
 }
 
 #[test]
-fn set_keeps_an_unreadable_file_intact() {
+fn set_keeps_an_unreadable_row_intact() {
     let dir = tempfile::tempdir().unwrap();
-    let internal = dir.path().join(INTERNAL_DIR);
-    std::fs::create_dir_all(&internal).unwrap();
-    let file = internal.join(FILE_NAME);
     for broken in ["not json", "[]", r#"{"projects":[]}"#] {
-        std::fs::write(&file, broken).unwrap();
+        put(dir.path(), broken);
         let now = Utc::now();
         assert!(set(dir.path(), "p1", ModeKind::Sleep, now).is_err());
-        assert_eq!(std::fs::read_to_string(&file).unwrap(), broken);
+        assert_eq!(row(dir.path()).as_deref(), Some(broken));
     }
-    std::fs::remove_file(&file).unwrap();
-    std::fs::create_dir(&file).unwrap();
-    assert!(set(dir.path(), "p1", ModeKind::Sleep, Utc::now()).is_err());
-    assert!(file.is_dir());
 }
 
 #[test]

@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { installFakeAgents, type FakeAgents } from '../../helpers/agents/install.mjs';
@@ -18,6 +18,7 @@ import {
   workspace,
   type Serve,
 } from '../../helpers/cli';
+import { readProjectDocument, writeProjectDocument } from '../../helpers/project-row';
 import { expect, test } from '../../helpers/fixtures';
 import { openHeaderItem, waitForSync } from '../../helpers/ui';
 
@@ -48,10 +49,10 @@ test.beforeAll(async () => {
   // The first card registers the project's first agent; its tool is the fake `claude`, as Settings would set it.
   cli('add', 'Seed', '--assignee', 'ai', '--actor', 'human');
   connectFixtureAgent(home, PROJECT);
-  const agentsFile = path.join(workspace(PROJECT, home).folder, 'agents.json');
-  const agents = JSON.parse(readFileSync(agentsFile, 'utf8'));
+  const agentsFile = workspace(PROJECT, home).folder;
+  const agents = JSON.parse(readProjectDocument(agentsFile, 'agents') ?? '{}');
   for (const agent of agents.agents) agent.tool = 'claude-code';
-  writeFileSync(agentsFile, JSON.stringify(agents));
+  writeProjectDocument(agentsFile, 'agents', JSON.stringify(agents));
   serve = await startServe(home, 0, { env: fake.env });
 });
 

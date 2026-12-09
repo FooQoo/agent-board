@@ -7,47 +7,9 @@
 use std::fs::{self, File, OpenOptions, TryLockError};
 use std::path::Path;
 
-use crate::error::{CliError, FileAction};
+use crate::error::CliError;
 
-/// The write lock of one project or of the catalog. Acquiring it waits for
-/// the current holder. Keep it only for reading the latest JSON through the
-/// save; never hold it across a network call or while waiting for a user.
-#[derive(Debug)]
-pub struct WriteLock {
-    _file: File,
-}
-
-impl WriteLock {
-    /// Wait at most `WRITE_LOCK_WAIT` for the holder; after that the write is
-    /// refused with `database_busy` and nothing is changed.
-    pub fn acquire(path: &Path) -> Result<WriteLock, CliError> {
-        let label = path.display().to_string();
-        let file = open_lock_file(path).map_err(|e| CliError::FileError {
-            action: FileAction::Write,
-            file: label.clone(),
-            reason: e.to_string(),
-        })?;
-        let began = std::time::Instant::now();
-        loop {
-            match file.try_lock() {
-                Ok(()) => return Ok(WriteLock { _file: file }),
-                Err(TryLockError::WouldBlock) if began.elapsed() < WRITE_LOCK_WAIT => {
-                    std::thread::sleep(std::time::Duration::from_millis(10));
-                }
-                Err(TryLockError::WouldBlock) => return Err(CliError::DatabaseBusy),
-                Err(TryLockError::Error(e)) => {
-                    return Err(CliError::FileError {
-                        action: FileAction::Write,
-                        file: label,
-                        reason: e.to_string(),
-                    });
-                }
-            }
-        }
-    }
-}
-
-/// How long a write waits for another writer of the same project (ARCHITECTURE.md, "同時実行").
+/// How long a write waits for another writer of the same project (its write lease).
 pub const WRITE_LOCK_WAIT: std::time::Duration = std::time::Duration::from_secs(5);
 
 /// The lock that keeps one `serve` running per data directory. A second holder is refused at once with `DatabaseBusy`.

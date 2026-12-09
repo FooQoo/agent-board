@@ -1,4 +1,4 @@
-//! Reading `providers.json` tolerantly: whatever is wrong with the file or with one entry is
+//! Reading the registry tolerantly: whatever is wrong with its text or with one entry is
 //! reported as a note and the rest is kept.
 
 use std::collections::{BTreeMap, HashSet};
@@ -23,15 +23,15 @@ pub struct Loaded {
     pub notes: Vec<String>,
 }
 
-/// Read the registry at `path`. A missing file is an empty registry; the notes are also
-/// written to the log, each distinct line once per process.
+/// Read the registry of the data area that `path` names. A missing registry is an empty one; the
+/// notes are also written to the log, each distinct line once per process.
 pub fn load_from(path: &Path) -> Loaded {
-    let loaded = match std::fs::read_to_string(path) {
-        Ok(text) => parse_entries(&text),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Loaded::default(),
+    let loaded = match super::registry_text(path) {
+        Ok(Some(text)) => parse_entries(&text),
+        Ok(None) => Loaded::default(),
         Err(error) => Loaded {
             providers: Vec::new(),
-            notes: vec![format!("providers.json cannot be read: {error}")],
+            notes: vec![format!("the provider registry cannot be read: {error}")],
         },
     };
     log_once(&loaded.notes);
@@ -58,7 +58,7 @@ pub fn parse_entries(text: &str) -> Loaded {
         if !text.trim().is_empty() {
             loaded
                 .notes
-                .push("providers.json is not a JSON array and was ignored".into());
+                .push("the provider registry is not a JSON array and was ignored".into());
         }
         return loaded;
     };
@@ -80,7 +80,7 @@ pub fn parse_entries(text: &str) -> Loaded {
                 }
                 if loaded.providers.iter().any(|p| p.id == provider.id) {
                     loaded.notes.push(format!(
-                        "providers.json entry {}: the id \"{}\" is a duplicate and was skipped",
+                        "provider registry entry {}: the id \"{}\" is a duplicate and was skipped",
                         index + 1,
                         provider.id
                     ));
@@ -99,7 +99,7 @@ pub(super) fn entry_of(
     entry: &Value,
     number: usize,
 ) -> Result<(ExternalProvider, Vec<String>), String> {
-    let skip = |why: String| format!("providers.json entry {number} was skipped: {why}");
+    let skip = |why: String| format!("provider registry entry {number} was skipped: {why}");
     let Value::Object(map) = entry else {
         return Err(skip("it is not an object".into()));
     };
@@ -139,7 +139,7 @@ pub(super) fn entry_of(
     let notes = map
         .keys()
         .filter(|key| !KNOWN_KEYS.contains(&key.as_str()))
-        .map(|key| format!("providers.json entry \"{id}\": the key \"{key}\" is ignored"))
+        .map(|key| format!("provider registry entry \"{id}\": the key \"{key}\" is ignored"))
         .collect();
     let provider = ExternalProvider {
         id,

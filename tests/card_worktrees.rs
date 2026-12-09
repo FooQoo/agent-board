@@ -220,7 +220,7 @@ fn two_cards_of_a_git_project_run_in_their_own_worktrees_at_once() {
             || second.ends_with(format!("t{}", board.cards[0]))
     );
     // The agent's own commands resolve the project from inside a worktree, and a worktree is
-    // never taken for the project's folder. The worktree is not written to `bindings.json`: its
+    // never taken for the project's folder. The worktree is not written to the bindings: its
     // row in `agboard.db` is what binds it.
     let resolved = folders::resolve_binding(&board.store, &first)
         .unwrap()

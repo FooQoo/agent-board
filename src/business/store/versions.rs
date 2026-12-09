@@ -61,8 +61,9 @@ pub fn project_version(project_dir: &Path) -> String {
     if let Some(item) = row_item(project_dir) {
         items.push(item);
     }
+    // The agents are a record of the project, named by the file they had.
     let agents = project_dir.join("agents.json");
-    if agents.is_file() {
+    if super::records::read_any(&agents).is_some() {
         items.push(content_item(project_dir, &agents));
     }
     for (dir, files) in [
@@ -78,7 +79,13 @@ pub fn project_version(project_dir: &Path) -> String {
         for folder in child_folders(&dir) {
             for name in files {
                 let path = folder.join(name);
-                if path.is_file() {
+                // A task's state and an epic's fields are records; the version covers them while they exist.
+                let present = if name.ends_with(".json") {
+                    super::records::read_any(&path).is_some()
+                } else {
+                    path.is_file()
+                };
+                if present {
                     items.push(content_item(project_dir, &path));
                 }
             }
@@ -89,11 +96,13 @@ pub fn project_version(project_dir: &Path) -> String {
             }
         }
     }
-    for folder in child_folders(&crate::business::decisions::record::qa_dir(project_dir)) {
+    // Each message is a record; its images are files in its folder.
+    let messages =
+        super::records::ids(project_dir, super::records::Kind::Message).unwrap_or_default();
+    for id in messages {
+        let folder = crate::business::decisions::record::message_dir(project_dir, &id);
         let path = crate::business::decisions::record::message_file(&folder);
-        if path.is_file() {
-            items.push(content_item(project_dir, &path));
-        }
+        items.push(content_item(project_dir, &path));
         for path in child_files(&crate::business::decisions::record::attachments_dir(
             &folder,
         )) {
@@ -136,9 +145,9 @@ fn row_item(project_dir: &Path) -> Option<(String, Option<String>)> {
 /// A file's relative label and the SHA-256 of its bytes. A file that cannot be
 /// read still counts, with a marker, so its failure changes the version.
 fn content_item(project_dir: &Path, path: &Path) -> (String, Option<String>) {
-    let digest = match fs::read(path) {
-        Ok(bytes) => hex_full(&Sha256::digest(&bytes)),
-        Err(_) => "unreadable".to_string(),
+    let digest = match super::records::read_any(path) {
+        Some(bytes) => hex_full(&Sha256::digest(&bytes)),
+        None => "unreadable".to_string(),
     };
     (layout::project_label(project_dir, path), Some(digest))
 }
@@ -218,13 +227,17 @@ mod tests {
     #[test]
     fn messages_count_but_staging_folders_do_not() {
         let root = tempfile::tempdir().unwrap();
-        let project = root.path().join("p");
+        let shared = root.path().join("shared");
+        let project = shared
+            .join("projects")
+            .join("0123456789abcdef0123456789abcdef");
         fs::create_dir_all(project.join("qa/.new-1")).unwrap();
+        crate::foundation::database::open(&super::layout::database_file(&shared)).unwrap();
         let empty = project_version(&project);
         fs::write(project.join("qa/.new-1/QA.md"), "{}").unwrap();
         assert_eq!(project_version(&project), empty);
-        fs::create_dir_all(project.join("qa/Q-1")).unwrap();
-        fs::write(project.join("qa/Q-1/QA.md"), "{}").unwrap();
+        let kind = crate::business::store::records::Kind::Message;
+        crate::business::store::records::put(&project, kind, "Q-1", Some(b"text")).unwrap();
         assert_ne!(project_version(&project), empty);
     }
 

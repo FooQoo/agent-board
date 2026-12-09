@@ -147,8 +147,11 @@ fn ac2_the_end_of_the_daily_window_releases_the_held_questions_when_next_observe
     assert!(!awaiting(&home));
 
     // The window ends with no command: the saved window simply moves away from now.
-    let path = home.path().join(".internal").join("modes.json");
-    let mut file: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+    let db = board_core::foundation::database::documents::database_in(home.path());
+    let text = board_core::foundation::database::documents::read(&db, "modes")
+        .unwrap()
+        .unwrap();
+    let mut file: Value = serde_json::from_str(&text).unwrap();
     let (later_start, later_end) = window(false);
     let entry = file["projects"]
         .as_object_mut()
@@ -158,7 +161,7 @@ fn ac2_the_end_of_the_daily_window_releases_the_held_questions_when_next_observe
         .unwrap();
     entry["schedule"]["start"] = json!(later_start);
     entry["schedule"]["end"] = json!(later_end);
-    std::fs::write(&path, serde_json::to_vec(&file).unwrap()).unwrap();
+    board_core::foundation::database::documents::put_for_test(&db, "modes", &file.to_string());
 
     // The first look afterwards (here the progress table) delivers them, once.
     let progress = run(&home, &["progress"]);

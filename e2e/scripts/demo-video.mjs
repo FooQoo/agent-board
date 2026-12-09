@@ -1,10 +1,11 @@
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, statSync } from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, expect } from '@playwright/test';
+import { skipGuideRow } from '../helpers/app-documents.mjs';
 import { forgetFixtureConnections } from '../helpers/fixture-agent.mjs';
 import { setPreferences } from '../helpers/preferences.mjs';
 import { binary, browserArgs, cli, connectSampleAgent, fakeAgents, newPinnedContext, setFirstAgentTool } from './lib/sample-board.mjs';
@@ -85,12 +86,7 @@ function markdown(text, completed) {
 
 function seed(home, text) {
   // The first-run guide is skipped, so the video opens on the board, as the screenshot seed does.
-  const internal = path.join(home, 'shared', '.internal');
-  mkdirSync(internal, { recursive: true });
-  writeFileSync(
-    path.join(internal, 'onboarding.json'),
-    JSON.stringify({ formatVersion: 2, status: 'skipped' }),
-  );
+  skipGuideRow(home);
   const meta = cli(home, ['project', 'create', project]).project;
   const run = (...args) => cli(home, ['--project', project, ...args]);
   const e = text.earlier;

@@ -5,8 +5,8 @@ pub(super) const ENTRIES: &[(&str, &str)] = &[
     // The agent settings.
     ("The name cannot be empty.", "名前は空にできません。"),
     (
-        "The tool must be codex, claude-code, or a provider registered in providers.json (external:<id>).",
-        "ツールは、codex、claude-code、または providers.json に登録したプロバイダー(external:<id>)にしてください。",
+        "The tool must be codex, claude-code, or a registered provider (external:<id>).",
+        "ツールは、codex、claude-code、または 登録したプロバイダー(external:<id>)にしてください。",
     ),
     (
         "The {} can have at most {} characters.",

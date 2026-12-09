@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { installFakeAgents, type FakeAgents } from '../../helpers/agents/install.mjs';
@@ -18,6 +18,7 @@ import {
   workspace,
   type Serve,
 } from '../../helpers/cli';
+import { readProjectDocument, writeProjectDocument } from '../../helpers/project-row';
 import { expect, test } from '../../helpers/fixtures';
 import { waitForSync } from '../../helpers/ui';
 
@@ -62,12 +63,12 @@ test.beforeAll(async () => {
   // agent with the execution role and the Codex tool is the one that takes cards over.
   cli('add', 'Seed', '--assignee', 'ai', '--actor', 'human');
   connectFixtureAgent(home, PROJECT);
-  const agentsFile = path.join(workspace(PROJECT, home).folder, 'agents.json');
-  const agents = JSON.parse(readFileSync(agentsFile, 'utf8'));
+  const agentsFile = workspace(PROJECT, home).folder;
+  const agents = JSON.parse(readProjectDocument(agentsFile, 'agents') ?? '{}');
   agents.agents[0].tool = 'claude-code';
   agents.agents.push({ ...agents.agents[0], id: 'A-2', name: 'Codex agent', tool: 'codex', roles: { planning: false, execution: true } });
   agents.nextAgentId = 3;
-  writeFileSync(agentsFile, JSON.stringify(agents));
+  writeProjectDocument(agentsFile, 'agents', JSON.stringify(agents));
   serve = await startServe(home, 0, {
     env: { ...fake.env, AGBOARD_RECOVERY_DELAY_SECS: '0', AGBOARD_RECOVERY_SWITCH_DELAY_SECS: '0' },
   });

@@ -329,9 +329,9 @@ fn projection_a_direct_edit_gets_the_same_classification_from_the_content() {
     // A title edited in task.json by hand is a summary change only.
     let json_path = fx.task_dir(1).join("task.json");
     let mut value: serde_json::Value =
-        serde_json::from_slice(&fs::read(&json_path).unwrap()).unwrap();
+        serde_json::from_slice(&task_record::read(&json_path).unwrap()).unwrap();
     value["title"] = "Edited by hand".into();
-    fs::write(&json_path, serde_json::to_vec_pretty(&value).unwrap()).unwrap();
+    task_record::write(&json_path, serde_json::to_vec_pretty(&value).unwrap()).unwrap();
     let sets = fx.reload();
     assert_eq!(task_facets(&sets, 1), Some(vec![Facet::Summary]));
 
@@ -369,19 +369,19 @@ fn projection_a_broken_file_changes_every_facet_of_its_resource() {
 
     // A task.json that is not JSON leaves the task out of the snapshot: still all facets.
     let json_path = fx.task_dir(1).join("task.json");
-    let good_json = fs::read(&json_path).unwrap();
-    fs::write(&json_path, "{not json").unwrap();
+    let good_json = task_record::read(&json_path).unwrap();
+    task_record::write(&json_path, "{not json").unwrap();
     let sets = fx.reload();
     assert_eq!(task_facets(&sets, 1), Some(all.clone()));
     // The same broken bytes again change nothing; other bytes do.
-    fs::write(&json_path, "{not json either").unwrap();
+    task_record::write(&json_path, "{not json either").unwrap();
     assert_eq!(task_facets(&fx.reload(), 1), Some(all.clone()));
-    fs::write(&json_path, good_json).unwrap();
+    task_record::write(&json_path, good_json).unwrap();
     assert_eq!(task_facets(&fx.reload(), 1), Some(all));
 
     // A broken epic.json changes both facets of the epic.
     let epic_json = fx.epic_dir("ALPHA").join("epic.json");
-    fs::write(&epic_json, "{broken").unwrap();
+    task_record::write(&epic_json, "{broken").unwrap();
     let sets = fx.reload();
     assert_eq!(
         epic_facets(&sets, "ALPHA"),
@@ -557,3 +557,6 @@ fn projection_an_unreadable_epic_order_is_reported_and_ignored() {
     assert!(fields.waves_error);
     assert!(fields.waves.is_empty());
 }
+
+#[path = "support/task_record.rs"]
+mod task_record;

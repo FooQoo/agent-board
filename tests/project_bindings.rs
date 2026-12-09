@@ -140,19 +140,16 @@ fn a_deleted_project_is_never_replaced_by_a_new_one_with_the_same_name() {
 }
 
 #[test]
-fn a_bindings_file_that_does_not_follow_the_format_is_an_error_not_an_empty_list() {
+fn bindings_that_do_not_follow_the_format_are_an_error_not_an_empty_list() {
     let (root, store, work) = fixture();
     let alpha = store.create_project("Alpha", now()).unwrap();
     store.bind_folder(&alpha.id, &work.join("x")).unwrap();
-    fs::write(root.path().join("bindings.json"), "{ not json").unwrap();
+    put_bindings(root.path(), "{ not json");
 
     let error: CliError = store.bindings().unwrap_err();
     assert_eq!(error.code(), "file_invalid");
     assert!(store.bind_folder(&alpha.id, &work.join("other")).is_err());
-    assert_eq!(
-        fs::read_to_string(root.path().join("bindings.json")).unwrap(),
-        "{ not json"
-    );
+    assert_eq!(stored_bindings(root.path()).as_deref(), Some("{ not json"));
 }
 
 #[test]
@@ -324,7 +321,7 @@ fn folder_paths_stay_out_of_the_shared_files() {
     run_cli(home.path(), &cwd, &["project", "create", "Alpha"]).success();
 
     let folder = cwd.display().to_string();
-    assert!(home.path().join("bindings.json").exists());
+    assert!(stored_bindings(home.path()).is_some());
     let mut shared_text = String::new();
     collect_text(&home.path().join("shared"), &mut shared_text);
     assert!(
@@ -374,15 +371,22 @@ fn a_folder_of_a_deleted_project_can_be_bound_to_a_new_project() {
 fn a_project_whose_binding_fails_after_creation_is_removed_again() {
     let home = tempdir().unwrap();
     let cwd = fs::canonicalize(home.path()).unwrap();
-    // The bindings lock cannot be opened, so the binding fails after the project
-    // was created. Nothing may stay behind.
-    fs::create_dir_all(home.path().join(".bindings.lock")).unwrap();
+    // The bindings cannot be saved, so the binding fails after the project was created.
+    // Nothing may stay behind.
+    let database = home.path().join(board_core::brand::DB_FILE);
+    board_core::foundation::database::open(&database)
+        .unwrap()
+        .execute_batch(
+            "CREATE TRIGGER no_bindings BEFORE INSERT ON app_documents
+             WHEN NEW.id = 'bindings' BEGIN SELECT RAISE(ABORT, 'blocked'); END;",
+        )
+        .unwrap();
 
     let code = error_code(
         run_cli(home.path(), &cwd, &["project", "create", "Alpha", "--json"]),
         1,
     );
-    assert_eq!(code, "file_error");
+    assert_eq!(code, "database_error");
     assert!(project_names(home.path(), &cwd).is_empty());
 }
 
@@ -474,9 +478,9 @@ fn resolve_binding_never_falls_back_to_a_parent_when_the_nearest_project_is_miss
 }
 
 #[test]
-fn resolve_binding_reports_a_broken_bindings_file_instead_of_no_match() {
+fn resolve_binding_reports_broken_bindings_instead_of_no_match() {
     let (root, store, work) = fixture();
-    fs::write(root.path().join("bindings.json"), "{ not json").unwrap();
+    put_bindings(root.path(), "{ not json");
     let err = store
         .resolve_binding_among(&work.join("x"), &[])
         .unwrap_err();
@@ -508,4 +512,21 @@ fn a_worktree_folder_handed_in_resolves_to_its_project_but_is_never_its_folder()
     let (_, folder) =
         board_core::business::store::bindings::resolve_project(&store, &alpha.id).unwrap();
     assert_eq!(folder, work.join("x"));
+}
+
+fn put_bindings(data_dir: &std::path::Path, text: &str) {
+    board_core::foundation::database::documents::put_for_test(
+        &board_core::foundation::database::documents::database_in(data_dir),
+        "bindings",
+        text,
+    );
+}
+
+/// The bindings as the database holds them; `None` when there are none.
+fn stored_bindings(data_dir: &std::path::Path) -> Option<String> {
+    board_core::foundation::database::documents::read(
+        &board_core::foundation::database::documents::database_in(data_dir),
+        "bindings",
+    )
+    .unwrap()
 }

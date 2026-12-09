@@ -2,8 +2,8 @@
 //!
 //! The default is sparring (組手): the agent handles requests and
 //! answers. In sleep mode (スリープ) questions to the user are not accepted, and a subagent
-//! decides in the user's place. A mode is saved per project in the app's internal area as
-//! `<data_dir>/.internal/modes.json`, not in the shared project files, so it is the user's
+//! decides in the user's place. A mode is saved per project in the app's database as the row
+//! `modes` of `app_documents`, not in the shared project files, so it is the user's
 //! setting and does not travel with the project. A project with no entry is in sparring.
 //!
 //! The mode is independent of who the task is assigned to. The entry has a `kind`; an unknown

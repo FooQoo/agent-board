@@ -7,7 +7,7 @@ How the board is used:
 - An **epic** is a management unit that groups tasks and sets their order. Its `EPIC.md` states the goal, the scope, the completion conditions, and how the work proceeds. A task's `epicId` is the only record of its membership.
 - A **task** is the plan for one piece of work. Its `TASK.md` states what to do, its completion conditions, and verification results.
 - The **shared folder** of the project is the source of truth for both. Do not keep a separate plan document elsewhere and copy it onto the board.
-- **History** is stored only in the top-level `history` frontmatter of each `TASK.md`, with exactly `at` and `reason` per entry. Task operations append automatically; a decision that changes no state but matters later is added once with `history add`. Never keep a chronological execution log in the body or duplicate history in `task.json`. `EPIC.md` has no history. Details: `agboard skills work-loop`.
+- **History** is stored only in the top-level `history` frontmatter of each `TASK.md`, with exactly `at` and `reason` per entry. Task operations append automatically; a decision that changes no state but matters later is added once with `history add`. Never keep a chronological execution log in the body. `EPIC.md` has no history. Details: `agboard skills work-loop`.
 
 The details of each part below are in topics: run `agboard skills <topic>` when the section says so.
 
@@ -23,7 +23,7 @@ The full rules: `agboard skills language`.
 
 Start with `agboard progress --json`. Use the nearest registered project folder that contains the current working folder. A project is identified by both `project.id` and `project.name`. If the current folder is not registered, or its nearest registered project is missing, stop and report the error; do not guess from another project or fall back to a parent binding. An explicit `--project "<name>"` overrides folder resolution; use the selected name explicitly for write commands.
 
-If the error is `folder_unbound`, report it and show the user the steps to run themselves in a terminal (`agboard project create`/`project bind`, and `agboard setup` if Agent Board is not set up yet). `agboard setup` asks the user to choose and confirm in a terminal; never run it, create or bind a project, or pick another project on the user's behalf, and keep working on tasks that do not need the board. Do not install tools or initialize a substitute board, and do not fall back to a body execution log or edit `task.json` if `history add` is unavailable: report the version mismatch.
+If the error is `folder_unbound`, report it and show the user the steps to run themselves in a terminal (`agboard project create`/`project bind`, and `agboard setup` if Agent Board is not set up yet). `agboard setup` asks the user to choose and confirm in a terminal; never run it, create or bind a project, or pick another project on the user's behalf, and keep working on tasks that do not need the board. Do not install tools or initialize a substitute board, and do not fall back to a body execution log if `history add` is unavailable: report the version mismatch.
 
 Details: `agboard skills project`.
 
@@ -43,7 +43,7 @@ The `requests` and `answers` arrays of the progress table are for you to take in
 
 Get the folder paths from the selected project's progress table; never assume or hard-code their location. For Doing and later tasks use `agboard edit` for text and `agboard acceptance check <id> <AC-n>` for verified conditions; never edit their `TASK.md` directly. For epic documents and Backlog or Todo plans, direct edits of non-drafts use a temporary file in the same folder renamed over the original, preserving history and unknown frontmatter. To record a decision, use the decision rule in section 6: only a decision that matters later, through `history add` or a `--reason`, and no routine progress.
 
-- Never edit `epic.json`, `task.json`, or `.internal/`. Never delete a task or epic folder.
+- Never edit `.internal/`. Never delete a task or epic folder.
 - Keep machine-specific absolute paths out of shared files.
 - If a write to the shared folder is refused, report it to the user. Do not run `agboard setup` or edit Codex or Claude Code settings yourself.
 

@@ -1,11 +1,12 @@
-//! File locks: the lifecycle lock refuses a second holder at once, and the
-//! project write lock makes a second writer wait instead of failing.
+//! Locks: the lifecycle lock refuses a second holder at once, and a project's write lease
+//! makes a second writer wait instead of failing.
 
 use std::sync::mpsc;
 use std::time::Duration;
 
+use board_core::business::store::{FileStore, layout, write_lease};
 use board_core::error::CliError;
-use board_core::foundation::lock::{LifecycleLock, WriteLock};
+use board_core::foundation::lock::LifecycleLock;
 use board_core::lifecycle::LifecycleGuard;
 
 #[test]
@@ -30,15 +31,19 @@ fn lifecycle_lock_is_a_plain_file() {
 }
 
 #[test]
-fn the_project_write_lock_waits_for_the_holder_instead_of_failing() {
+fn the_project_write_lease_waits_for_the_holder_instead_of_failing() {
     let dir = tempfile::tempdir().unwrap();
-    let lock_path = dir.path().join(".internal").join("write.lock");
-    let held = WriteLock::acquire(&lock_path).unwrap();
+    let shared = dir.path().join("shared");
+    let project = FileStore::open(&shared)
+        .create_project("Alpha", chrono::Utc::now())
+        .unwrap();
+    let project_dir = layout::project_dir(&shared, &project.id);
+    let held = write_lease::project(&project_dir).unwrap();
 
     let (tx, rx) = mpsc::channel();
-    let path = lock_path.clone();
+    let path = project_dir.clone();
     let waiter = std::thread::spawn(move || {
-        let _lock = WriteLock::acquire(&path).unwrap();
+        let _lease = write_lease::project(&path).unwrap();
         tx.send(()).unwrap();
     });
 

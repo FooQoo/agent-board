@@ -1,4 +1,4 @@
-//! Saving a task's `task.json` and `TASK.md` as one pair.
+//! Saving a task's state (its record) and `TASK.md` as one pair.
 
 mod batch;
 mod digest;
@@ -148,7 +148,7 @@ fn task_pair(
     let json_label = layout::shared_label(shared, &json_path);
     let md_label = layout::shared_label(shared, &md_path);
     let old = PairBytes {
-        metadata: io::read_bytes(&json_path, &json_label)?,
+        metadata: crate::business::store::records::task_bytes(project_dir, task.id, &json_label)?,
         markdown: io::read_bytes(&md_path, &md_label)?,
     };
     let text =

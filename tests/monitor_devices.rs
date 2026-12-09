@@ -236,19 +236,18 @@ fn a_right_passcode_registers_the_device_and_only_a_digest_is_kept() {
     assert!(list[0]["id"].as_str().unwrap().starts_with("dev_"));
     assert!(!list.to_string().contains(&token));
 
-    // Only a digest is on disk, in an owner-only file.
+    // Only a digest is on disk, in the database.
     let disk = all_files_text(home.path());
     assert!(!disk.contains(&token), "the device token reached the disk");
-    let file = home.path().join(".internal/remote-devices.json");
-    assert!(file.is_file());
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        assert_eq!(
-            std::fs::metadata(&file).unwrap().permissions().mode() & 0o077,
-            0
-        );
-    }
+    let row: String = rusqlite::Connection::open(home.path().join(board_core::brand::DB_FILE))
+        .unwrap()
+        .query_row(
+            "SELECT doc FROM app_documents WHERE id = 'remote_devices'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert!(row.contains("tokenHash") && !row.contains(&token));
 
     // Entering the passcode again with the device cookie keeps one device.
     let again = unlock(&s, &s.passcode(), &pair(&device));
@@ -384,7 +383,7 @@ fn unregistering_ends_live_sessions_and_streams_and_the_device_is_asked_for_the_
     assert!(!stream_ends(other_stream, Duration::from_millis(600)));
     assert_eq!(ask_session(&s, &other_device).status, 200);
 
-    // A device that is gone, or never was, is not found; the file keeps no trace of the first.
+    // A device that is gone, or never was, is not found; the saved devices keep no trace of the first.
     assert_eq!(s.write("DELETE", &path, &json!({})).status, 404);
     assert_eq!(
         s.write(
@@ -395,7 +394,15 @@ fn unregistering_ends_live_sessions_and_streams_and_the_device_is_asked_for_the_
         .status,
         404
     );
-    assert!(!all_files_text(home.path()).contains(&first));
+    let saved: String = rusqlite::Connection::open(home.path().join(board_core::brand::DB_FILE))
+        .unwrap()
+        .query_row(
+            "SELECT doc FROM app_documents WHERE id = 'remote_devices'",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert!(!saved.contains(&first), "{saved}");
 }
 
 #[test]

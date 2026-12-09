@@ -10,7 +10,6 @@ use board_core::domain::{Actor, Assignee, Draft, NewTask, ProjectId};
 use board_core::error::CliError;
 use chrono::{TimeZone, Utc};
 use serde_json::{Value, json};
-use std::fs;
 
 fn now() -> chrono::DateTime<Utc> {
     Utc.with_ymd_and_hms(2026, 11, 17, 0, 0, 0).unwrap()
@@ -87,10 +86,11 @@ fn stored_is_draft_reads_as_draft_and_the_new_field_is_written() {
     let off = f.task(Actor::Human, Assignee::Ai, None);
     let path = |id: i64| f.project_dir.join(format!("tasks/{id}/task.json"));
     let set = |id: i64, value: Value| {
-        let mut meta: Value = serde_json::from_str(&fs::read_to_string(path(id)).unwrap()).unwrap();
+        let mut meta: Value =
+            serde_json::from_str(&task_record::read_to_string(path(id)).unwrap()).unwrap();
         meta.as_object_mut().unwrap().remove("draft");
         meta["isDraft"] = value;
-        fs::write(path(id), serde_json::to_string_pretty(&meta).unwrap()).unwrap();
+        task_record::write(path(id), serde_json::to_string_pretty(&meta).unwrap()).unwrap();
     };
     set(on, json!(true));
     set(off, json!(false));
@@ -101,17 +101,19 @@ fn stored_is_draft_reads_as_draft_and_the_new_field_is_written() {
     f.store
         .set_draft(&f.project, off, Some(Draft::Human), false, now())
         .unwrap();
-    let meta: Value = serde_json::from_str(&fs::read_to_string(path(off)).unwrap()).unwrap();
+    let meta: Value =
+        serde_json::from_str(&task_record::read_to_string(path(off)).unwrap()).unwrap();
     assert_eq!(meta["draft"], "human");
     assert!(meta.get("isDraft").is_none());
 
     // The same holds for an epic.
     let epic = f.epic("OLD", None);
     let epic_json = f.project_dir.join("epics/OLD/epic.json");
-    let mut stored: Value = serde_json::from_str(&fs::read_to_string(&epic_json).unwrap()).unwrap();
+    let mut stored: Value =
+        serde_json::from_str(&task_record::read_to_string(&epic_json).unwrap()).unwrap();
     stored.as_object_mut().unwrap().remove("draft");
     stored["isDraft"] = json!(true);
-    fs::write(&epic_json, serde_json::to_string_pretty(&stored).unwrap()).unwrap();
+    task_record::write(&epic_json, serde_json::to_string_pretty(&stored).unwrap()).unwrap();
     assert_eq!(
         f.store.epic(&f.project, &epic).unwrap().draft,
         Some(Draft::Human)
@@ -131,3 +133,6 @@ fn a_persons_draft_still_refuses_an_agent_edit() {
         Err(CliError::TaskIsDraft { .. })
     ));
 }
+
+#[path = "support/task_record.rs"]
+mod task_record;

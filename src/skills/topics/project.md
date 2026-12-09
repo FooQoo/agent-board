@@ -10,7 +10,7 @@ If `agboard` is not on `PATH`, use an executable supplied by the user or the pro
 
 If the error is `folder_unbound`, report it and show the user these steps to run themselves in a terminal: `agboard project create "<name>"` (or `agboard project bind "<name>"` for an existing project), and `agboard setup` if Agent Board is not set up yet for every agent they use. `agboard setup` installs this Skill and the Hook and asks the user to choose and confirm in a terminal; never run it, create or bind a project, or pick another project on the user's behalf, and keep working on tasks that do not need the board.
 
-Use a CLI that supports `history add`. If the command is unavailable, report the version mismatch; do not fall back to a body execution log or edit `task.json`. Do not replace the installed executable automatically.
+Use a CLI that supports `history add`. If the command is unavailable, report the version mismatch; do not fall back to a body execution log. Do not replace the installed executable automatically.
 
 ## Read only what is needed
 

@@ -90,7 +90,7 @@ fn unsubscribing_and_pruning_remove_only_what_is_asked() {
 }
 
 #[test]
-fn subscriptions_and_the_key_survive_a_reopen_and_are_owner_only() {
+fn subscriptions_and_the_key_survive_a_reopen() {
     let dir = tempfile::tempdir().unwrap();
     let s = PushStore::open(dir.path());
     let key = s.public_key().unwrap();
@@ -101,15 +101,7 @@ fn subscriptions_and_the_key_survive_a_reopen_and_are_owner_only() {
     assert_eq!(again.public_key().unwrap(), key);
     assert!(again.is_subscribed("dev_a"));
     assert_eq!(B64.decode(&key).unwrap().len(), 65);
-    #[cfg(unix)]
-    for name in [KEY_FILE, SUBSCRIPTIONS_FILE] {
-        use std::os::unix::fs::PermissionsExt;
-        let mode = std::fs::metadata(dir.path().join(".internal").join(name))
-            .unwrap()
-            .permissions()
-            .mode();
-        assert_eq!(mode & 0o077, 0, "{name}");
-    }
+    assert!(documents::load(dir.path(), KEY_ROW).is_some());
 }
 
 #[test]
@@ -119,7 +111,8 @@ fn a_new_key_drops_subscriptions_made_for_the_old_one_and_the_signer_matches() {
     s.subscribe("dev_a", ENDPOINT, &p256dh(), &auth())
         .unwrap()
         .unwrap();
-    std::fs::remove_file(dir.path().join(".internal").join(KEY_FILE)).ok();
+    // A key that can no longer be read is a lost key.
+    put(dir.path(), KEY_ROW, "{}");
     let s = PushStore::open(dir.path());
     let public = s.public_key().unwrap();
     assert!(s.list().is_empty());
@@ -128,14 +121,9 @@ fn a_new_key_drops_subscriptions_made_for_the_old_one_and_the_signer_matches() {
 }
 
 #[test]
-fn an_unreadable_file_means_no_subscriptions() {
+fn an_unreadable_row_means_no_subscriptions() {
     let dir = tempfile::tempdir().unwrap();
-    std::fs::create_dir_all(dir.path().join(".internal")).unwrap();
-    std::fs::write(
-        dir.path().join(".internal").join(SUBSCRIPTIONS_FILE),
-        "{nope",
-    )
-    .unwrap();
+    put(dir.path(), SUBSCRIPTIONS_ROW, "{nope");
     assert!(PushStore::open(dir.path()).list().is_empty());
 }
 
@@ -153,4 +141,8 @@ fn unsubscribing_an_endpoint_keeps_a_replacement() {
     assert!(s.is_subscribed("dev_a"));
     assert_eq!(s.unsubscribe_endpoint("dev_a", newer), Ok(true));
     assert!(!s.is_subscribed("dev_a"));
+}
+
+fn put(data_dir: &std::path::Path, id: &str, text: &str) {
+    documents::put_for_test(&documents::database_in(data_dir), id, text);
 }

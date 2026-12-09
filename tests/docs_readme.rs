@@ -3,6 +3,7 @@
 
 mod common;
 
+use board_core::foundation::database::documents;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -26,12 +27,10 @@ fn cli(home: &Path, args: &[&str]) -> String {
 }
 
 fn set_locale(home: &Path, locale: &str) {
-    let dir = home.join(".internal");
-    fs::create_dir_all(&dir).unwrap();
     let file = format!(
         r#"{{"formatVersion":1,"revision":1,"locale":"{locale}","theme":{{"mode":"light","accent":"blue"}}}}"#
     );
-    fs::write(dir.join("preferences.json"), file).unwrap();
+    documents::put_for_test(&documents::database_in(home), "preferences", &file);
 }
 
 fn create(home: &Path, name: &str) -> PathBuf {

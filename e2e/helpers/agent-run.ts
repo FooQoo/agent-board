@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { Locator, Page } from '@playwright/test';
@@ -16,6 +16,7 @@ import {
   stopServe,
   workspace,
 } from './cli';
+import { readProjectDocument, writeProjectDocument } from './project-row';
 import { expect, test as base } from './fixtures';
 
 // A board whose agent is the shared fake `claude` (docs/dev/concepts/fake-agents.md), for the specs that start runs
@@ -47,13 +48,13 @@ function prepareProject(home: string, project: string, maxSessions: number): voi
   createEmptyProject(home, project);
   cliOk(project, ['add', 'Seed', '--assignee', 'ai', '--actor', 'human'], home);
   connectFixtureAgent(home, project);
-  const file = path.join(workspace(project, home).folder, 'agents.json');
-  const registry = JSON.parse(readFileSync(file, 'utf8'));
+  const file = workspace(project, home).folder;
+  const registry = JSON.parse(readProjectDocument(file, 'agents') ?? '{}');
   for (const agent of registry.agents) {
     agent.tool = 'claude-code';
     agent.maxSessions = maxSessions;
   }
-  writeFileSync(file, JSON.stringify(registry));
+  writeProjectDocument(file, 'agents', JSON.stringify(registry));
 }
 
 let nextProject = 0;

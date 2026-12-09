@@ -200,8 +200,7 @@ fn a_registered_phone_gets_the_public_key_and_subscribes_and_unsubscribes() {
     let mut again = sub_body();
     again["endpoint"] = json!("https://fcm.googleapis.com/fcm/send/other");
     assert_eq!(write(&s, &phone, "PUT", &again, true).status, 200);
-    let disk =
-        std::fs::read_to_string(home.path().join(".internal/push-subscriptions.json")).unwrap();
+    let disk = row(home.path(), "push_subscriptions").unwrap();
     assert!(disk.contains("fcm.googleapis.com") && !disk.contains("web.push.apple.com"));
 
     let r = write(&s, &phone, "DELETE", &json!({}), true);
@@ -262,15 +261,7 @@ fn the_subscription_survives_a_restart_and_the_key_stays_the_same() {
     let r = get_push(&s, &phone);
     assert_eq!(r.json()["subscribed"], true);
     assert_eq!(r.json()["publicKey"], key);
-    #[cfg(unix)]
-    for name in ["vapid-key.json", "push-subscriptions.json"] {
-        use std::os::unix::fs::PermissionsExt;
-        let mode = std::fs::metadata(home.path().join(".internal").join(name))
-            .unwrap()
-            .permissions()
-            .mode();
-        assert_eq!(mode & 0o077, 0, "{name}");
-    }
+    assert!(row(home.path(), "vapid_key").is_some());
 }
 
 #[test]
@@ -286,21 +277,23 @@ fn unregistering_the_device_drops_its_subscription() {
         &json!({}),
     );
     assert_eq!(r.status, 200, "{}", r.body);
-    let disk =
-        std::fs::read_to_string(home.path().join(".internal/push-subscriptions.json")).unwrap();
+    let disk = row(home.path(), "push_subscriptions").unwrap();
     assert!(!disk.contains("web.push.apple.com"), "{disk}");
     // The session of the removed device ends, so it cannot subscribe again.
     assert_eq!(get_push(&s, &phone).status, 401);
 }
 
-#[cfg(unix)]
 #[test]
 fn a_session_without_a_registered_device_cannot_subscribe() {
     let home = fixture();
-    // A device list that cannot be saved still lets the passcode open a session, with no device.
-    let blocked = home.path().join(".internal/remote-devices.json");
-    std::fs::create_dir_all(blocked.join("keep")).unwrap();
     let s = up(home.path());
+    // A device list that cannot be saved still lets the passcode open a session, with no device.
+    database(home.path())
+        .execute_batch(
+            "CREATE TRIGGER no_devices BEFORE INSERT ON app_documents
+             WHEN NEW.id = 'remote_devices' BEGIN SELECT RAISE(ABORT, 'blocked'); END;",
+        )
+        .unwrap();
     let phone = unlock(&s);
     assert!(phone.device.is_none());
     let r = get_push(&s, &phone);
@@ -310,12 +303,22 @@ fn a_session_without_a_registered_device_cannot_subscribe() {
     let r = write(&s, &phone, "PUT", &sub_body(), true);
     assert_eq!(r.status, 409, "{}", r.body);
     assert_eq!(r.json()["error"]["code"], "device_required");
-    assert!(
-        !home
-            .path()
-            .join(".internal/push-subscriptions.json")
-            .exists()
-    );
+    assert!(row(home.path(), "push_subscriptions").is_none());
+}
+
+fn database(home: &std::path::Path) -> rusqlite::Connection {
+    rusqlite::Connection::open(home.join(board_core::brand::DB_FILE)).unwrap()
+}
+
+/// The text of the app_documents row `id`, if there is one.
+fn row(home: &std::path::Path, id: &str) -> Option<String> {
+    use rusqlite::OptionalExtension;
+    database(home)
+        .query_row("SELECT doc FROM app_documents WHERE id = ?1", [id], |r| {
+            r.get(0)
+        })
+        .optional()
+        .unwrap()
 }
 
 #[test]

@@ -1,4 +1,4 @@
-//! `GET /api/providers`: the external providers the user registered in `providers.json`, for the
+//! `GET /api/providers`: the external providers the user registered in the provider registry, for the
 //! tool picker of the agent settings. The command, arguments, and variables of a provider are
 //! not sent: the screen needs only what to show and what to save.
 

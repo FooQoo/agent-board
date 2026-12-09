@@ -9,7 +9,7 @@ use std::ffi::OsString;
 use std::sync::{Mutex, mpsc};
 use std::time::{Duration, Instant};
 
-use board_core::business::store::{FileStore, layout, lock::WriteLock};
+use board_core::business::store::{FileStore, layout, write_lease};
 use board_core::lifecycle::LifecycleGuard;
 use board_core::server::{ServeConfig, run_until};
 
@@ -55,11 +55,7 @@ fn server_startup_keeps_its_captured_directory_when_environment_changes() {
         .create_project("Blocked startup", chrono::Utc::now())
         .unwrap();
     // Startup reconciliation cannot reach serve.json until this temporary lock is released.
-    let write_lock = WriteLock::acquire(&layout::write_lock(&layout::project_dir(
-        &shared,
-        &project.id,
-    )))
-    .unwrap();
+    let write_lock = write_lease::project(&layout::project_dir(&shared, &project.id)).unwrap();
     set_home(home.path());
     let (ready_tx, ready_rx) = mpsc::channel();
     let (stop_tx, stop_rx) = tokio::sync::oneshot::channel();

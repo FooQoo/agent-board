@@ -10,7 +10,14 @@ use assert_cmd::Command;
 use serde_json::Value;
 
 const TOKEN: &str = "tok_secret_value_123";
-const FILE: &str = ".internal/monitor-connection.json";
+/// The saved settings row, or `None` when nothing was saved.
+fn saved(home: &std::path::Path) -> Option<String> {
+    board_core::foundation::database::documents::read(
+        &board_core::foundation::database::documents::database_in(home),
+        "monitor_connection",
+    )
+    .unwrap()
+}
 
 fn run_cli(home: &Path) -> Command {
     let mut cmd = Command::cargo_bin("agboard").unwrap();
@@ -57,8 +64,7 @@ fn saving_a_domain_and_enabled_uses_the_boards_file_and_says_when_it_applies() {
             .unwrap()
             .contains("does not replace a running connection")
     );
-    let file: Value =
-        serde_json::from_str(&std::fs::read_to_string(home.path().join(FILE)).unwrap()).unwrap();
+    let file: Value = serde_json::from_str(&saved(home.path()).unwrap()).unwrap();
     assert_eq!(file["formatVersion"], 1);
     assert_eq!(file["revision"], 1);
     assert_eq!(file["domain"], "example.ngrok-free.dev");
@@ -73,8 +79,7 @@ fn saving_a_domain_and_enabled_uses_the_boards_file_and_says_when_it_applies() {
         human.contains("applies the next time") || human.contains("apply the next time"),
         "{human}"
     );
-    let file: Value =
-        serde_json::from_str(&std::fs::read_to_string(home.path().join(FILE)).unwrap()).unwrap();
+    let file: Value = serde_json::from_str(&saved(home.path()).unwrap()).unwrap();
     assert_eq!(
         (file["revision"].as_u64(), file.get("domain")),
         (Some(2), None)
@@ -97,7 +102,7 @@ fn a_bad_domain_exits_2_with_invalid_domain_and_saves_nothing() {
     assert_eq!(out.status.code(), Some(2));
     let json: Value = serde_json::from_slice(&out.stderr).unwrap();
     assert_eq!(json["error"]["code"], "invalid_domain");
-    assert!(!home.path().join(FILE).exists());
+    assert_eq!(saved(home.path()), None);
 }
 
 #[test]
@@ -131,7 +136,7 @@ fn the_token_is_read_only_from_stdin_and_never_appears_anywhere() {
         text(&out)
     );
     assert!(!text(&out).contains(TOKEN));
-    assert!(!home.path().join(FILE).exists());
+    assert_eq!(saved(home.path()), None);
 
     // An empty or malformed token is refused without echoing it.
     for input in ["", "two words"] {
@@ -181,7 +186,7 @@ fn it_does_not_take_a_project_or_mix_with_the_agent_options() {
         let out = run_cli(home.path()).args(&args).output().unwrap();
         assert_eq!(out.status.code(), Some(2), "{args:?}: {}", text(&out));
     }
-    assert!(!home.path().join(FILE).exists());
+    assert_eq!(saved(home.path()), None);
 }
 
 fn walk(dir: &Path) -> Vec<std::path::PathBuf> {
@@ -255,8 +260,7 @@ fn the_provider_is_saved_and_a_name_other_than_ngrok_or_tailscale_is_refused() {
     assert!(out.status.success(), "{}", text(&out));
     let json: Value = serde_json::from_slice(&out.stdout).unwrap();
     assert_eq!(json["provider"], "tailscale");
-    let file: Value =
-        serde_json::from_str(&std::fs::read_to_string(home.path().join(FILE)).unwrap()).unwrap();
+    let file: Value = serde_json::from_str(&saved(home.path()).unwrap()).unwrap();
     assert_eq!(file["provider"], "tailscale");
     assert_eq!(file["enabled"], true);
 
@@ -265,8 +269,7 @@ fn the_provider_is_saved_and_a_name_other_than_ngrok_or_tailscale_is_refused() {
         .output()
         .unwrap();
     assert_eq!(bad.status.code(), Some(2), "{}", text(&bad));
-    let file: Value =
-        serde_json::from_str(&std::fs::read_to_string(home.path().join(FILE)).unwrap()).unwrap();
+    let file: Value = serde_json::from_str(&saved(home.path()).unwrap()).unwrap();
     assert_eq!(file["provider"], "tailscale");
 }
 
@@ -296,8 +299,7 @@ fn save_tailscale(home: &Path, path: &Path) -> (Value, String) {
     };
     let json = serde_json::from_slice(&run(true).stdout).unwrap();
     let human = String::from_utf8_lossy(&run(false).stdout).into_owned();
-    let file: Value =
-        serde_json::from_str(&std::fs::read_to_string(home.join(FILE)).unwrap()).unwrap();
+    let file: Value = serde_json::from_str(&saved(home).unwrap()).unwrap();
     assert_eq!(file["provider"], "tailscale");
     (json, human)
 }

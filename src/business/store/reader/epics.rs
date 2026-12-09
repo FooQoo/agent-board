@@ -33,8 +33,13 @@ pub(in crate::business) fn read_epics(
     for (name, folder) in folders {
         let json_path = folder.join("epic.json");
         let json_label = layout::shared_label(shared, &json_path);
-        let file: EpicFile = match io::read_bytes(&json_path, &json_label)
-            .and_then(|bytes| parse_epic_file(&bytes, &json_label))
+        let file: EpicFile = match crate::business::store::records::bytes_of(
+            project_dir,
+            crate::business::store::records::Kind::Epic,
+            &name,
+            &json_label,
+        )
+        .and_then(|bytes| parse_epic_file(&bytes, &json_label))
         {
             Ok(file) => file,
             Err(error) => {

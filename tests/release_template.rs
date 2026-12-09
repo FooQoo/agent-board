@@ -67,7 +67,7 @@ impl Fixture {
 
     fn task_json(&self, id: i64) -> Value {
         let path = self.dir().join(format!("tasks/{id}/task.json"));
-        serde_json::from_slice(&fs::read(path).unwrap()).unwrap()
+        serde_json::from_slice(&task_record::read(path).unwrap()).unwrap()
     }
 
     fn project_json(&self) -> String {
@@ -235,7 +235,7 @@ fn ac2_a_task_in_the_way_does_not_block_the_add() {
     // An unreadable neighbour card must not stop another version from being added.
     f.store.add_version(&f.project, "v1.9.0", at(6)).unwrap();
     let other = f.tasks().into_iter().find(|t| t.id != id).unwrap();
-    fs::write(f.dir().join(format!("tasks/{}/task.json", other.id)), "{").unwrap();
+    task_record::write(f.dir().join(format!("tasks/{}/task.json", other.id)), "{").unwrap();
     f.store.add_version(&f.project, "v2.0.0", at(7)).unwrap();
     assert!(f.release().join("v2.0.0.md").exists());
 }
@@ -290,3 +290,6 @@ fn ac3_setting_the_release_version_keeps_the_task_counter() {
 
 #[path = "support/project_row.rs"]
 mod project_row;
+
+#[path = "support/task_record.rs"]
+mod task_record;

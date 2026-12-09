@@ -146,7 +146,7 @@ To find the project's folder, use the following command.
 agboard --project "My project" workspace --json
 ```
 
-The result contains `folder` (the project's absolute path), `projectId`, `readme`, `tasks`, and `epics`. Read the project's `README.md` first. Write a temporary file in the same folder and rename it over the original, so that the board never reads a half-written file. Use the CLI for metadata and status changes; never edit `task.json`, `epic.json`, or the lock files, and never delete task or epic folders by hand. Keep personal absolute paths out of shared files.
+The result contains `folder` (the project's absolute path), `projectId`, `readme`, `tasks`, and `epics`. Read the project's `README.md` first. Write a temporary file in the same folder and rename it over the original, so that the board never reads a half-written file. Use the CLI for metadata and status changes; never edit the lock files (a task's and an epic's state is in the board's database, not in a file), and never delete task or epic folders by hand. Keep personal absolute paths out of shared files.
 
 The required structure of these files is in [Markdown file format](../reference/file-format).
 

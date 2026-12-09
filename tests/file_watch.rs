@@ -10,11 +10,10 @@ use std::time::Duration;
 
 use board_core::business::store::FileStore;
 use board_core::business::store::index::{ProjectEntry, ProjectIndex};
-use board_core::business::store::layout;
 use board_core::business::store::projection::ChangeSet;
 use board_core::business::store::watch::Watch;
 use board_core::domain::{Actor, Assignee, NewTask, ProjectId};
-use board_core::foundation::lock::{WRITE_LOCK_WAIT, WriteLock};
+use board_core::foundation::lock::WRITE_LOCK_WAIT;
 use chrono::{TimeZone, Utc};
 use tokio::sync::broadcast;
 
@@ -205,7 +204,7 @@ async fn a_reload_blocked_by_a_writer_keeps_the_board_and_reads_again_after_the_
     let mut fx = Fixture::start().await;
     fx.drain();
     let project_dir = fx.shared.join("projects").join(fx.project.as_str());
-    let lock = WriteLock::acquire(&layout::write_lock(&project_dir)).unwrap();
+    let lock = board_core::business::store::write_lease::project(&project_dir).unwrap();
     // The save is seen while the lock is held, and its reload gives up after the wait.
     fs::write(fx.task_md(), body("Saved by the writer")).unwrap();
     tokio::time::sleep(WRITE_LOCK_WAIT + Duration::from_secs(1)).await;
@@ -320,7 +319,8 @@ async fn a_task_placed_without_acceptance_is_registered_only_once_it_lists_one()
     let fx = Fixture::start().await;
     let project_dir = fx.shared.join("projects").join(fx.project.as_str());
     let source = project_dir.join("tasks/1/task.json");
-    let mut json: serde_json::Value = serde_json::from_slice(&fs::read(&source).unwrap()).unwrap();
+    let mut json: serde_json::Value =
+        serde_json::from_slice(&task_record::read(&source).unwrap()).unwrap();
     let map = json.as_object_mut().unwrap();
     map.remove("contentDigest");
     map.remove("acceptanceDigest");
@@ -328,7 +328,7 @@ async fn a_task_placed_without_acceptance_is_registered_only_once_it_lists_one()
     map.insert("title".into(), "Placed".into());
     let dir = project_dir.join("tasks/7");
     fs::create_dir_all(&dir).unwrap();
-    fs::write(dir.join("task.json"), serde_json::to_vec(&json).unwrap()).unwrap();
+    task_record::write(dir.join("task.json"), serde_json::to_vec(&json).unwrap()).unwrap();
     fs::write(
         dir.join("TASK.md"),
         "---\nacceptance: []\n---\n\nNo conditions.\n",
@@ -370,3 +370,6 @@ async fn a_task_placed_without_acceptance_is_registered_only_once_it_lists_one()
         "the fixed task is not registered"
     );
 }
+
+#[path = "support/task_record.rs"]
+mod task_record;

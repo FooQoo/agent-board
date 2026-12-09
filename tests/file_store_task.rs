@@ -61,7 +61,7 @@ impl Fixture {
     }
 
     fn raw_task(&self, id: i64) -> serde_json::Value {
-        let text = fs::read_to_string(self.task_dir(id).join("task.json")).unwrap();
+        let text = task_record::read_to_string(self.task_dir(id).join("task.json")).unwrap();
         serde_json::from_str(&text).unwrap()
     }
 
@@ -75,7 +75,7 @@ impl Fixture {
     }
 
     fn task_bytes(&self, id: i64) -> Vec<u8> {
-        fs::read(self.task_dir(id).join("task.json")).unwrap()
+        task_record::read(self.task_dir(id).join("task.json")).unwrap()
     }
 
     fn body_bytes(&self, id: i64) -> Vec<u8> {
@@ -527,7 +527,7 @@ fn a_task_with_a_broken_task_file_is_left_out_and_reported_by_its_relative_path(
     let path = fx.task_dir(2).join("task.json");
     let mut json = fx.raw_task(2);
     json["extra"] = serde_json::json!(1);
-    fs::write(&path, serde_json::to_string_pretty(&json).unwrap()).unwrap();
+    task_record::write(&path, serde_json::to_string_pretty(&json).unwrap()).unwrap();
 
     let snapshot = fx.store.snapshot(&fx.project).unwrap();
     let ids: Vec<i64> = snapshot.tasks.iter().map(|c| c.id).collect();
@@ -557,12 +557,12 @@ fn a_task_file_with_the_old_task_field_names_is_left_out_and_not_converted() {
     json[format!("{}Status", "ca".to_string() + "rd")] = status;
     json[format!("{}StatusChangedAt", "ca".to_string() + "rd")] = changed;
     let text = serde_json::to_string_pretty(&json).unwrap();
-    fs::write(&path, &text).unwrap();
+    task_record::write(&path, &text).unwrap();
 
     let snapshot = fx.store.snapshot(&fx.project).unwrap();
     assert!(snapshot.tasks.is_empty());
     assert!(!snapshot.problems.is_empty());
-    assert_eq!(fs::read_to_string(&path).unwrap(), text);
+    assert_eq!(task_record::read_to_string(&path).unwrap(), text);
 }
 
 #[test]
@@ -574,12 +574,12 @@ fn a_task_file_of_another_format_version_is_left_out_and_not_converted() {
     json["formatVersion"] = serde_json::json!(4);
     json["history"] = fx.history(1);
     let text = serde_json::to_string_pretty(&json).unwrap();
-    fs::write(&path, &text).unwrap();
+    task_record::write(&path, &text).unwrap();
 
     let snapshot = fx.store.snapshot(&fx.project).unwrap();
     assert!(snapshot.tasks.is_empty());
     assert!(snapshot.problems.iter().any(|p| p.field == "formatVersion"));
-    assert_eq!(fs::read_to_string(&path).unwrap(), text);
+    assert_eq!(task_record::read_to_string(&path).unwrap(), text);
 }
 
 #[test]
@@ -588,7 +588,7 @@ fn writing_to_a_task_with_a_broken_task_file_is_refused() {
     fx.create("one");
     let mut json = fx.raw_task(1);
     json["extra"] = serde_json::json!(1);
-    fs::write(
+    task_record::write(
         fx.task_dir(1).join("task.json"),
         serde_json::to_string_pretty(&json).unwrap(),
     )
@@ -720,3 +720,6 @@ fn reordering_puts_a_task_before_another_and_renumbers_the_lane() {
 
 #[path = "support/project_row.rs"]
 mod project_row;
+
+#[path = "support/task_record.rs"]
+mod task_record;

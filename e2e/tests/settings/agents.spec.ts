@@ -1,8 +1,7 @@
-import { readFileSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
-import { cliOk, connectFixtureAgent, createEmptyProject, projectId, replaceFileAtomically, workspace } from '../../helpers/cli';
+import { cliOk, connectFixtureAgent, createEmptyProject, projectId, workspace } from '../../helpers/cli';
 import { lane, notice } from '../../helpers/board-ui';
 import { expect, test, type OwnServe, type Page } from '../../helpers/own-serve';
+import { readTaskRecord, writeProjectDocument, writeTaskRecord } from '../../helpers/project-row';
 import { openHeaderItem } from '../../helpers/ui';
 
 // The agents of a project in Settings, and the picker that changes the agent of a card in Doing, on the PC and on the
@@ -96,10 +95,9 @@ test('an existing card can use the first agent set up in Settings', async ({ pag
   const { path, run } = setup(ownServe);
   const { task } = JSON.parse(run('add', 'Existing AI card', '--assignee', 'ai', '--actor', 'human', '--json').stdout) as { task: { id: number } };
   const folder = workspace(PROJECT, ownServe.home).folder;
-  const metadataPath = join(folder, 'tasks', String(task.id), 'task.json');
-  const metadata = JSON.parse(readFileSync(metadataPath, 'utf8'));
-  replaceFileAtomically(metadataPath, JSON.stringify({ ...metadata, agentId: null }));
-  rmSync(join(folder, 'agents.json'));
+  const metadata = JSON.parse(readTaskRecord(folder, task.id) ?? '{}');
+  writeTaskRecord(folder, task.id, JSON.stringify({ ...metadata, agentId: null }));
+  writeProjectDocument(folder, 'agents', null);
 
   await page.goto(path);
   await openHeaderItem(page, 'Settings');

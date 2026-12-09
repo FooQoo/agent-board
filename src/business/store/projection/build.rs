@@ -2,7 +2,6 @@
 
 use crate::business::store::detail_version::{epic_version, task_versions};
 use std::collections::{BTreeMap, BTreeSet};
-use std::fs;
 use std::path::Path;
 
 use serde::Serialize;
@@ -136,7 +135,10 @@ fn epic_progress(epic: &EpicView, tasks: &[TaskView]) -> EpicProgress {
 /// A digest of the raw files of something that could not be read, so a change to a broken
 /// file is still a change.
 fn raw_digest(files: &[std::path::PathBuf]) -> String {
-    let parts: Vec<Option<Vec<u8>>> = files.iter().map(|path| fs::read(path).ok()).collect();
+    let parts: Vec<Option<Vec<u8>>> = files
+        .iter()
+        .map(|path| crate::business::store::records::read_any(path))
+        .collect();
     digest(&parts)
 }
 

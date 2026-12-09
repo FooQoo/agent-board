@@ -1,7 +1,6 @@
 //! The first-run guide's one stored fact: whether this data area has seen it. The
 //! file and the two routes on a running `agboard serve`.
 
-use std::fs;
 use std::io::{BufRead, BufReader};
 use std::path::Path;
 use std::process::{Child, Command, Stdio};
@@ -9,6 +8,7 @@ use std::process::{Child, Command, Stdio};
 use board_core::business::store::FileStore;
 use board_core::business::store::onboarding_state::{GuideOutcome, GuideStatus};
 use board_core::domain::{Actor, Assignee, NewTask, ProjectId};
+use board_core::foundation::database::documents;
 use chrono::{TimeZone, Utc};
 use serde_json::{Value, json};
 
@@ -18,12 +18,17 @@ fn now() -> chrono::DateTime<Utc> {
     Utc.with_ymd_and_hms(2026, 10, 10, 1, 0, 0).unwrap()
 }
 
-fn state_path(home: &Path) -> std::path::PathBuf {
-    home.join("shared/.internal/onboarding.json")
+fn db(home: &Path) -> std::path::PathBuf {
+    documents::database_in(home)
 }
 
 fn read_state(home: &Path) -> Value {
-    serde_json::from_str(&fs::read_to_string(state_path(home)).unwrap()).unwrap()
+    let text = documents::read(&db(home), "onboarding").unwrap().unwrap();
+    serde_json::from_str(&text).unwrap()
+}
+
+fn put_state(home: &Path, text: &str) {
+    documents::put_for_test(&db(home), "onboarding", text);
 }
 
 fn new_task(store: &FileStore, project: &ProjectId, title: &str) -> i64 {
@@ -52,18 +57,22 @@ fn mark_as_old_sample(home: &Path, project: &ProjectId, id: i64, ordinal: u8) {
         .join("tasks")
         .join(id.to_string())
         .join("task.json");
-    let mut value: Value = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+    let mut value: Value =
+        serde_json::from_str(&task_record::read_to_string(&path).unwrap()).unwrap();
     value["onboardingSample"] = json!({"runId": RUN_ID, "ordinal": ordinal});
-    fs::write(path, serde_json::to_string_pretty(&value).unwrap()).unwrap();
+    task_record::write(path, serde_json::to_string_pretty(&value).unwrap()).unwrap();
 }
 
 #[test]
-fn a_data_area_without_the_file_is_unseen_and_reading_writes_nothing() {
+fn a_data_area_without_the_row_is_unseen_and_reading_writes_nothing() {
     let home = tempfile::tempdir().unwrap();
     let store = FileStore::open(&home.path().join("shared"));
     let file = store.guide().unwrap();
     assert_eq!((file.format_version, file.status), (2, GuideStatus::Unseen));
-    assert!(!state_path(home.path()).exists());
+    assert_eq!(
+        documents::read(&db(home.path()), "onboarding").unwrap(),
+        None
+    );
 }
 
 #[test]
@@ -84,11 +93,9 @@ fn the_outcome_is_saved_as_version_two_and_a_later_outcome_replaces_it() {
 }
 
 #[test]
-fn a_version_one_file_is_refused_like_any_unsupported_version() {
+fn a_version_one_row_is_refused_like_any_unsupported_version() {
     let home = tempfile::tempdir().unwrap();
-    let path = state_path(home.path());
-    fs::create_dir_all(path.parent().unwrap()).unwrap();
-    fs::write(&path, r#"{"formatVersion":1,"status":"completed"}"#).unwrap();
+    put_state(home.path(), r#"{"formatVersion":1,"status":"completed"}"#);
     let store = FileStore::open(&home.path().join("shared"));
     assert!(store.guide().is_err());
     assert!(store.guide_seen(GuideOutcome::Skipped).is_err());
@@ -97,9 +104,7 @@ fn a_version_one_file_is_refused_like_any_unsupported_version() {
 #[test]
 fn an_unknown_format_version_is_refused() {
     let home = tempfile::tempdir().unwrap();
-    let path = state_path(home.path());
-    fs::create_dir_all(path.parent().unwrap()).unwrap();
-    fs::write(&path, r#"{"formatVersion":9,"status":"completed"}"#).unwrap();
+    put_state(home.path(), r#"{"formatVersion":9,"status":"completed"}"#);
     let store = FileStore::open(&home.path().join("shared"));
     assert!(store.guide().is_err());
     assert!(store.guide_seen(GuideOutcome::Skipped).is_err());
@@ -121,7 +126,7 @@ fn a_task_file_with_the_old_marker_still_reads_and_keeps_it() {
         .join("tasks")
         .join(id.to_string())
         .join("task.json");
-    let value: Value = serde_json::from_str(&fs::read_to_string(path).unwrap()).unwrap();
+    let value: Value = serde_json::from_str(&task_record::read_to_string(path).unwrap()).unwrap();
     assert_eq!(value["onboardingSample"]["ordinal"], 1);
 }
 
@@ -280,3 +285,6 @@ fn the_other_guide_routes_are_gone() {
         assert_eq!(status, 404, "{path}");
     }
 }
+
+#[path = "support/task_record.rs"]
+mod task_record;
