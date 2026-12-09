@@ -15,6 +15,10 @@ pub const FORMAT_NAME: &str = crate::brand::STORAGE_FORMAT;
 /// The only `formatVersion` this build reads and writes.
 pub const FORMAT_VERSION: u32 = 1;
 
+/// The `formatVersion` of `workspace.json`: the projects' rows are in the database, and the
+/// project folders hold no `project.json`. Earlier versions are refused; nothing is converted.
+pub const WORKSPACE_FORMAT_VERSION: u32 = 2;
+
 /// The `formatVersion` of a `task.json` or `epic.json` that uses the Backlog: a
 /// `backlog` lane. Earlier versions cannot read such a file.
 pub const BACKLOG_FORMAT_VERSION: u32 = 2;
@@ -32,9 +36,13 @@ pub fn workspace_file(shared: &Path) -> PathBuf {
     shared.join("workspace.json")
 }
 
-/// The lock that serializes project creation, so project names stay unique.
-pub fn catalog_lock(shared: &Path) -> PathBuf {
-    shared.join(".internal").join("catalog.lock")
+/// The database of the data area, next to `shared/`.
+pub fn database_file(shared: &Path) -> PathBuf {
+    shared
+        .parent()
+        .filter(|dir| !dir.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."))
+        .join(crate::brand::DB_FILE)
 }
 
 pub fn projects_dir(shared: &Path) -> PathBuf {
@@ -43,10 +51,6 @@ pub fn projects_dir(shared: &Path) -> PathBuf {
 
 pub fn project_dir(shared: &Path, id: &ProjectId) -> PathBuf {
     projects_dir(shared).join(id.as_str())
-}
-
-pub fn project_file(project_dir: &Path) -> PathBuf {
-    project_dir.join("project.json")
 }
 
 pub fn readme_file(project_dir: &Path) -> PathBuf {

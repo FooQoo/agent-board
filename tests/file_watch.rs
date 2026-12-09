@@ -157,15 +157,28 @@ async fn temporary_files_internal_folder_and_readme_do_not_reload_the_project() 
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_defective_project_json_is_invalid_and_recovers_when_fixed() {
+async fn a_defective_project_row_is_invalid_and_recovers_when_fixed() {
     let mut fx = Fixture::start().await;
-    let project_json = fx
-        .shared
-        .join("projects")
-        .join(fx.project.as_str())
-        .join("project.json");
-    let good = fs::read_to_string(&project_json).unwrap();
-    fs::write(&project_json, "{ not json").unwrap();
+    // Another process changes the row and bumps the project's revision, as every board write
+    // does; the database follower reloads the project.
+    let database = fx.shared.parent().unwrap().join(board_core::brand::DB_FILE);
+    let project = fx.project.clone();
+    let write_name = move |name: &str| {
+        let db = rusqlite::Connection::open(&database).unwrap();
+        db.execute(
+            "UPDATE board_projects SET name = ?2 WHERE id = ?1",
+            [project.as_str(), name],
+        )
+        .unwrap();
+        db.execute(
+            "INSERT INTO board_revisions (project_id, revision) VALUES (?1, 1)
+             ON CONFLICT (project_id) DO UPDATE SET revision = revision + 1",
+            [project.as_str()],
+        )
+        .unwrap();
+    };
+    let good = "Alpha".to_string();
+    write_name(" spaced ");
     assert!(fx.changed_within(Duration::from_secs(3)).await);
     {
         let index = fx.index.read().unwrap();
@@ -178,7 +191,7 @@ async fn a_defective_project_json_is_invalid_and_recovers_when_fixed() {
     }
     fx.drain();
 
-    fs::write(&project_json, good).unwrap();
+    write_name(&good);
     assert!(fx.changed_within(Duration::from_secs(3)).await);
     let index = fx.index.read().unwrap();
     assert!(matches!(

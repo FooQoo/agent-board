@@ -130,7 +130,7 @@ pub(in crate::business) fn new_task_file(fields: NewTaskFields) -> Result<TaskFi
 impl FileStore {
     /// Create a task at the end of its lane: Todo, or the Backlog for a task an
     /// agent creates (which must say how far the work is handed over). The number is reserved in
-    /// `project.json` before the task folder is written, so a failed write
+    /// the project's row before the task folder is written, so a failed write
     /// leaves a gap in the numbers and never reuses one. A body that is not
     /// given (empty or blank) gets the TASK.md template.
     pub fn create_task(
@@ -260,8 +260,8 @@ impl FileStore {
         }
         file.next_task_id = id
             .checked_add(1)
-            .ok_or_else(|| io::write_error("project.json", "The task number overflowed."))?;
-        save_project(shared, project_dir, &file)?;
+            .ok_or_else(|| io::write_error("board_projects", "The task number overflowed."))?;
+        save_project(shared, &file)?;
         let markdown = new_task_markdown(shared, project_dir, &task, &body)?;
         create_task_folder(shared, project_dir, &task, &markdown, &[])?;
         view(shared, project, id)

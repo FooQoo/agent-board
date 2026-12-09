@@ -56,7 +56,7 @@ impl Fixture {
     }
 
     fn project_json(&self, project: &ProjectId) -> Vec<u8> {
-        fs::read(self.dir(project).join("project.json")).unwrap()
+        project_row::text(&self.dir(project)).into_bytes()
     }
 
     fn task(&self, title: &str, assignee: Assignee) -> TaskView {
@@ -183,7 +183,7 @@ fn files_without_the_fields_load_and_a_task_never_gets_a_version_by_itself() {
     assert!(!text.contains("plannedVersion"));
     assert!(f.store.snapshot(&f.project).unwrap().problems.is_empty());
 
-    // Clearing the release version again returns project.json to its legacy shape.
+    // Clearing the release version again leaves the project without one.
     f.store
         .set_release_version(&f.project, None, at(5))
         .unwrap();
@@ -540,3 +540,6 @@ fn archived_tasks_take_a_plan_alone_and_are_skipped_in_bulk() {
     assert_eq!(result.changed, [a.id]);
     assert_eq!(result.skipped, [b.id]);
 }
+
+#[path = "support/project_row.rs"]
+mod project_row;

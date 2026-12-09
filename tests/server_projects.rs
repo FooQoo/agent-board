@@ -1743,14 +1743,11 @@ fn two_choices() -> Vec<board_core::business::store::model::Choice> {
 // ------------------------------------------------------------------- docs
 
 #[test]
-fn a_new_project_has_a_docs_folder_and_its_project_file_names_no_docs_root() {
+fn a_new_project_has_a_docs_folder() {
     let home = tempfile::tempdir().unwrap();
     let id = store(home.path()).create_project("alpha", t(0)).unwrap().id;
     let project = home.path().join("shared/projects").join(id.to_string());
     assert!(project.join("docs").is_dir());
-    let file = std::fs::read_to_string(project.join("project.json")).unwrap();
-    assert!(!file.contains("docsRoot"), "{file}");
-    // A project file written before the Docs existed reads as it did.
     assert_eq!(store(home.path()).board(&id).unwrap().project.name, "alpha");
 }
 

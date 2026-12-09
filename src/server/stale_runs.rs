@@ -18,7 +18,7 @@ pub(super) fn release_stale_runs(state: &Arc<AppState>) {
             let _ = tokio::task::spawn_blocking(move || {
                 let store = crate::business::store::FileStore::open(&shared);
                 let now = crate::clock::Clock::now(&crate::clock::SystemClock);
-                // Read the folder names, not the catalog: one defective project.json must not
+                // Read the folder names, not the catalog: one defective project row must not
                 // stop the cleanup of the others.
                 let names =
                     std::fs::read_dir(crate::business::store::layout::projects_dir(&shared))

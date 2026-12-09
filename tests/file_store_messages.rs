@@ -202,8 +202,7 @@ fn every_message_is_one_file_and_one_sequence_numbers_them() {
         assert_eq!(entries, ["QA.md"], "{id}");
     }
 
-    let project: serde_json::Value =
-        serde_json::from_slice(&fs::read(f.project_dir().join("project.json")).unwrap()).unwrap();
+    let project = project_row::json(&f.project_dir());
     assert_eq!(project["nextQuestionId"], 4);
 
     let q1 = f.file("Q-1");
@@ -851,8 +850,7 @@ fn a_refused_ask_writes_nothing_and_reserves_no_number() {
                 .next()
                 .is_none()
     );
-    let project: serde_json::Value =
-        serde_json::from_slice(&fs::read(f.project_dir().join("project.json")).unwrap()).unwrap();
+    let project = project_row::json(&f.project_dir());
     assert_eq!(project["nextQuestionId"], 1);
     assert_eq!(f.ask("Fine?", &two, &[task]), "Q-1");
 }
@@ -973,3 +971,6 @@ fn a_released_held_question_keeps_which_question_an_image_came_from() {
             && h.reason.contains("![](attachments/gone.png)")
     }));
 }
+
+#[path = "support/project_row.rs"]
+mod project_row;

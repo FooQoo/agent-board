@@ -1,8 +1,8 @@
 //! Shared-file storage: every project's canonical state as files below the
-//! shared directory (see MODEL.md, "共有領域の形式").
+//! shared directory (see MODEL.md, "共有領域の形式"), and each project's row in
+//! the database.
 //!
-//! Text (TASK.md, README.md) and operational state (task.json, project.json)
-//! are kept apart. JSON writes take the project's write lock, read the latest
+//! Text (TASK.md, README.md) and operational state (task.json) are kept apart. JSON writes take the project's write lock, read the latest
 //! file, change only the required items, and replace the file atomically.
 
 pub mod bindings;
@@ -22,6 +22,7 @@ pub mod onboarding_model;
 pub mod onboarding_state;
 pub(crate) mod ops;
 pub mod project;
+pub(crate) mod project_rows;
 pub mod projection;
 pub mod reader;
 pub mod session_secret;

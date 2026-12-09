@@ -7,7 +7,7 @@ use super::releases::{effective_release, listed_versions};
 use crate::business::store::FileStore;
 use crate::business::store::history_language::HistoryLanguage;
 use crate::business::store::layout;
-use crate::business::store::model::{HistoryRecord, ProjectFile, TaskFile, TaskMetadata};
+use crate::business::store::model::{HistoryRecord, ProjectRecord, TaskFile, TaskMetadata};
 use crate::business::store::reader;
 use crate::domain::{Actor, Assignee, Column, NewTask, ProjectId, compare_versions};
 use crate::error::CliError;
@@ -131,7 +131,7 @@ impl FileStore {
             expected_markdown,
         ) {
             if let Some(previous) = previous
-                && let Err(restore) = save_project(self.shared_dir(), project_dir, &previous)
+                && let Err(restore) = save_project(self.shared_dir(), &previous)
             {
                 // The release version stays advanced while the card is not Done, and a retry
                 // finds nothing to advance: say so, beside the error the caller gets.
@@ -157,7 +157,7 @@ impl FileStore {
         project_dir: &std::path::Path,
         task: &mut TaskFile,
         now: DateTime<Utc>,
-    ) -> Result<Option<ProjectFile>, CliError> {
+    ) -> Result<Option<ProjectRecord>, CliError> {
         let Some(version) = task.release_notes_version.clone() else {
             return Ok(None);
         };
@@ -197,7 +197,7 @@ impl FileStore {
         if let Some(next) = next {
             previous = Some(file.clone());
             file.release_version = Some(next);
-            save_project(shared, project_dir, &file)?;
+            save_project(shared, &file)?;
         }
         let reason = reason_or_default(None, language.text(&english, &japanese).to_owned())?;
         task.history.push(HistoryRecord {

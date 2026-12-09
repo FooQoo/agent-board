@@ -52,19 +52,18 @@ pub fn scan_ids(shared: &Path) -> Result<Vec<ProjectId>, CliError> {
 }
 
 /// The content version of one project folder: 32 lowercase hexadecimal
-/// digits. It covers `project.json`, `agents.json`, every epic's `epic.json` and `EPIC.md`,
+/// digits. It covers the project's row in `board_projects`, `agents.json`, every epic's `epic.json` and `EPIC.md`,
 /// every task's `task.json` and `TASK.md`, every question request's
 /// `qa/Q-<n>/QA.md`, and the names (not the contents) of the
 /// files in `assets/` and of the version files in `docs/release/`. Dot-prefixed names are skipped.
 pub fn project_version(project_dir: &Path) -> String {
     let mut items: Vec<(String, Option<String>)> = Vec::new();
-    for path in [
-        layout::project_file(project_dir),
-        project_dir.join("agents.json"),
-    ] {
-        if path.is_file() {
-            items.push(content_item(project_dir, &path));
-        }
+    if let Some(item) = row_item(project_dir) {
+        items.push(item);
+    }
+    let agents = project_dir.join("agents.json");
+    if agents.is_file() {
+        items.push(content_item(project_dir, &agents));
     }
     for (dir, files) in [
         (
@@ -117,6 +116,21 @@ pub fn project_version(project_dir: &Path) -> String {
         outer.update(b"\n");
     }
     hex_prefix(&outer.finalize())
+}
+
+/// The project's row, as a label and the SHA-256 of its JSON form. A row that cannot be read
+/// still counts, with a marker. A folder that is not named by a project ID has no row.
+fn row_item(project_dir: &Path) -> Option<(String, Option<String>)> {
+    let id = ProjectId::from_str(project_dir.file_name()?.to_str()?).ok()?;
+    let shared = project_dir.parent()?.parent()?;
+    let digest = match super::project_rows::read(shared, &id) {
+        Ok(Some(row)) => serde_json::to_vec(&row)
+            .map(|bytes| hex_full(&Sha256::digest(&bytes)))
+            .unwrap_or_else(|_| "unreadable".to_string()),
+        Ok(None) => "missing".to_string(),
+        Err(_) => "unreadable".to_string(),
+    };
+    Some(("board_projects".to_string(), Some(digest)))
 }
 
 /// A file's relative label and the SHA-256 of its bytes. A file that cannot be
@@ -175,7 +189,7 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         let project = root.path().join("p");
         fs::create_dir_all(project.join("tasks/1")).unwrap();
-        fs::write(project.join("project.json"), "{}").unwrap();
+        fs::write(project.join("agents.json"), "{}").unwrap();
         fs::write(project.join("tasks/1/TASK.md"), "text").unwrap();
         let first = project_version(&project);
         assert_eq!(first.len(), 32);

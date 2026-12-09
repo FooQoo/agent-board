@@ -1,7 +1,7 @@
-//! Project creation. The name check and the new folder are done under the
-//! catalog lock, so two creations of one name cannot both succeed.
-//! The folder is built under a temporary name and renamed into place, so a
-//! failure leaves no half-made project.
+//! Project creation, rename and deletion. The project's row in `board_projects` keeps names
+//! unique, so two creations of one name cannot both succeed. A new folder is built under a
+//! temporary name and renamed into place after the row is added, so a failure leaves no
+//! half-made project.
 
 use crate::business::docs::DocsLocale;
 use std::fs;
@@ -10,9 +10,10 @@ use chrono::{DateTime, Utc};
 
 use super::FileStore;
 use super::io;
-use super::layout::{self, FORMAT_NAME, FORMAT_VERSION};
+use super::layout::{self, FORMAT_NAME, WORKSPACE_FORMAT_VERSION};
 use super::lock::WriteLock;
-use super::model::{ProjectFile, WorkspaceFile};
+use super::model::{ProjectRecord, WorkspaceFile};
+use super::project_rows;
 use super::reader;
 use crate::clock::{format_utc, parse_utc};
 use crate::domain::BoardMeta;
@@ -24,9 +25,8 @@ use crate::error::CliError;
 pub fn readme_text() -> String {
     "# Project files\n\
 \n\
-This folder is one Agent Board project. Its state is kept in these files.\n\
+This folder is one Agent Board project. Its name and counters are kept in the Agent Board database; the rest of its state is kept in these files.\n\
 \n\
-- `project.json`: the project ID, name, creation time, and the next task number. Do not edit it; use the `agboard` CLI.\n\
 - `tasks/<task-id>/task.json`: a task's metadata such as its current status and assignee. Do not edit it; use the `agboard` CLI.\n\
 - `tasks/<task-id>/TASK.md`: a task's body, acceptance conditions, and operation history. TASK.md history is the source of truth for task operation history.\n\
 - `epics/<epic-id>/epic.json`: an epic's fields. Do not edit it; use the `agboard` CLI.\n\
@@ -50,7 +50,7 @@ pub(crate) fn ensure_workspace(shared: &std::path::Path) -> Result<(), CliError>
     }
     let file = WorkspaceFile {
         format: FORMAT_NAME.to_string(),
-        format_version: FORMAT_VERSION,
+        format_version: WORKSPACE_FORMAT_VERSION,
     };
     io::write_json(&layout::workspace_file(shared), &file, "workspace.json")
 }
@@ -76,13 +76,6 @@ impl FileStore {
         let shared = self.shared_dir();
         fs::create_dir_all(shared).map_err(|e| io::write_error("shared", e))?;
 
-        let _catalog = WriteLock::acquire(&layout::catalog_lock(shared))?;
-        if reader::list_projects(shared)?
-            .iter()
-            .any(|project| project.name == name)
-        {
-            return Err(CliError::ProjectNameExists { name });
-        }
         ensure_workspace(shared)?;
 
         let projects = layout::projects_dir(shared);
@@ -105,8 +98,12 @@ impl FileStore {
                 &format!("{label}/docs/README.md"),
             )?;
             fs::create_dir(layout::release_dir(&temp)).map_err(|e| io::write_error(&label, e))?;
-            let file = ProjectFile {
-                format_version: FORMAT_VERSION,
+            io::write_atomic(
+                &layout::readme_file(&temp),
+                readme_text().as_bytes(),
+                &format!("{label}/README.md"),
+            )?;
+            let row = ProjectRecord {
                 id: id.clone(),
                 name: name.clone(),
                 created_at,
@@ -115,18 +112,15 @@ impl FileStore {
                 next_question_id: 1,
                 release_version: None,
             };
-            io::write_json(
-                &layout::project_file(&temp),
-                &file,
-                &format!("{label}/project.json"),
-            )?;
-            io::write_atomic(
-                &layout::readme_file(&temp),
-                readme_text().as_bytes(),
-                &format!("{label}/README.md"),
-            )?;
-            fs::rename(&temp, &target).map_err(|e| io::write_error(&label, e))?;
-            io::sync_dir(&projects).map_err(|e| io::write_error(&label, e))
+            // The row is the commit point: a name another project has stops here.
+            project_rows::insert(shared, &row)?;
+            let placed = fs::rename(&temp, &target)
+                .map_err(|e| io::write_error(&label, e))
+                .and_then(|()| io::sync_dir(&projects).map_err(|e| io::write_error(&label, e)));
+            if placed.is_err() && !target.is_dir() {
+                let _ = project_rows::delete(shared, &id);
+            }
+            placed
         })();
         if let Err(error) = result {
             let _ = fs::remove_dir_all(&temp);
@@ -163,8 +157,8 @@ impl FileStore {
     }
 
     /// Rename a project. The ID and the tasks do not change. The name is
-    /// trimmed and checked against the other projects' names under the catalog
-    /// lock; a name equal to the current one changes nothing.
+    /// trimmed and must not be another project's name; a name equal to the
+    /// current one changes nothing.
     pub fn rename_project(
         &self,
         id: &ProjectId,
@@ -172,7 +166,6 @@ impl FileStore {
     ) -> Result<Changed<ProjectMeta>, CliError> {
         let new_name = validate_project_name(new_name)?;
         let shared = self.shared_dir();
-        let _catalog = WriteLock::acquire(&layout::catalog_lock(shared))?;
         let dir = reader::project_dir_checked(shared, id)?;
         let _project = WriteLock::acquire(&layout::write_lock(&dir))?;
         let mut file = reader::read_project_file(shared, id)?;
@@ -182,15 +175,8 @@ impl FileStore {
                 changed: false,
             });
         }
-        let taken = reader::list_projects(shared)?
-            .iter()
-            .any(|project| project.id != *id && project.name == new_name);
-        if taken {
-            return Err(CliError::ProjectNameExists { name: new_name });
-        }
         file.name = new_name;
-        let path = layout::project_file(&dir);
-        io::write_json(&path, &file, &layout::shared_label(shared, &path))?;
+        project_rows::update(shared, &file)?;
         Ok(Changed {
             value: reader::meta_of(file),
             changed: true,
@@ -198,11 +184,10 @@ impl FileStore {
     }
 
     /// Delete a project and all its tasks. The folder is first renamed out of
-    /// the projects folder, so it disappears from the list in one step, then
-    /// removed. Other projects are not touched.
+    /// the projects folder, so it disappears from the list in one step; then
+    /// its row is deleted and the folder removed. Other projects are not touched.
     pub fn delete_project(&self, id: &ProjectId) -> Result<(), CliError> {
         let shared = self.shared_dir();
-        let _catalog = WriteLock::acquire(&layout::catalog_lock(shared))?;
         let dir = reader::project_dir_checked(shared, id)?;
         let _project = WriteLock::acquire(&layout::write_lock(&dir))?;
         let projects = layout::projects_dir(shared);
@@ -213,6 +198,7 @@ impl FileStore {
         ));
         fs::rename(&dir, &trash).map_err(|e| io::write_error(&label, e))?;
         io::sync_dir(&projects).map_err(|e| io::write_error(&label, e))?;
+        project_rows::delete(shared, id)?;
         fs::remove_dir_all(&trash).map_err(|e| io::write_error(&label, e))
     }
 }

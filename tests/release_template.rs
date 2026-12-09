@@ -71,7 +71,7 @@ impl Fixture {
     }
 
     fn project_json(&self) -> String {
-        fs::read_to_string(self.dir().join("project.json")).unwrap()
+        project_row::text(&self.dir())
     }
 }
 
@@ -287,3 +287,6 @@ fn ac3_setting_the_release_version_keeps_the_task_counter() {
     assert_eq!(next.id, 2);
     assert!(f.project_json().contains("v1.8.0"));
 }
+
+#[path = "support/project_row.rs"]
+mod project_row;

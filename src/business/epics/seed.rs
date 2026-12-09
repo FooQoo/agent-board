@@ -3,8 +3,6 @@
 use chrono::{DateTime, Utc};
 
 use crate::business::store::FileStore;
-use crate::business::store::io;
-use crate::business::store::layout;
 use crate::business::store::model::NewEpic;
 use crate::business::store::reader;
 use crate::domain::ProjectId;
@@ -21,7 +19,7 @@ pub const DEFAULT_EPICS: [(&str, &str, &str); 2] = [
 
 impl FileStore {
     /// Create the default epics the project does not have yet, then record in
-    /// `project.json` that they were offered. An epic that already has the
+    /// the project's row that they were offered. An epic that already has the
     /// same ID is left as it is.
     pub fn seed_default_epics(
         &self,
@@ -45,11 +43,10 @@ impl FileStore {
             }
         }
         let shared = self.shared_dir();
-        let (dir, _lock) = lock_project(shared, project)?;
+        let (_dir, _lock) = lock_project(shared, project)?;
         let mut file = reader::read_project_file(shared, project)?;
         file.default_epics_seeded = true;
-        let path = layout::project_file(&dir);
-        io::write_json(&path, &file, &layout::shared_label(shared, &path))
+        crate::business::store::project_rows::update(shared, &file)
     }
 
     /// Offer the default epics to every project that has not been offered them,

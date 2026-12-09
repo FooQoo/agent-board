@@ -30,7 +30,7 @@ pub enum ProjectEntry {
         /// The Summary projection of `view`.
         projection: Arc<Projection>,
     },
-    /// `project.json` could not be read. `last_good` keeps the previous read,
+    /// The project's row could not be read. `last_good` keeps the previous read,
     /// so the screen can show it next to the error.
     Invalid {
         error: CliError,
@@ -365,8 +365,16 @@ mod tests {
         index.reload_all(&shared).unwrap();
         index.take_changes();
 
-        let project_file = layout::project_file(&layout::project_dir(&shared, &id));
-        std::fs::write(&project_file, "{ not json").unwrap();
+        // A name with spaces around it fails the project checks.
+        crate::foundation::database::write(&layout::database_file(&shared), |tx| {
+            tx.execute(
+                "UPDATE board_projects SET name = ' Alpha ' WHERE id = ?1",
+                [id.as_str()],
+            )
+            .map(drop)
+            .map_err(crate::foundation::database::DatabaseError::from)
+        })
+        .unwrap();
         index.reload_project(&shared, &id);
 
         let entry = index.entry(&id).unwrap();

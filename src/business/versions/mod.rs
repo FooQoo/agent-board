@@ -16,7 +16,7 @@ use chrono::{DateTime, Utc};
 use self::releases::{create_release_file, effective_release, listed_versions};
 use crate::business::epics::read_epic_file;
 use crate::business::store::FileStore;
-use crate::business::store::model::{ProjectFile, TaskFile, TaskView};
+use crate::business::store::model::{ProjectRecord, TaskFile, TaskView};
 use crate::business::store::ops::{lock_project, save_project, save_task_planning};
 use crate::business::store::reader;
 use crate::business::store::validate::EpicId;
@@ -35,7 +35,7 @@ pub struct ProjectVersions {
 fn versions_of(
     shared: &std::path::Path,
     project: &ProjectId,
-    file: &ProjectFile,
+    file: &ProjectRecord,
 ) -> ProjectVersions {
     let versions = listed_versions(&crate::business::store::layout::project_dir(
         shared, project,
@@ -114,14 +114,14 @@ impl FileStore {
             && create_release_file(shared, &project_dir, name)?
         {
             self.ensure_release_notes_task(&project_dir, project, name, now)?;
-            // Creating the card advanced the task counter in project.json: read the file
+            // Creating the card advanced the task counter in the project's row: read it
             // again so saving the release version does not write the old counter back.
             file = reader::read_project_file(shared, project)?;
             changed = true;
         }
         if file.release_version != name {
             file.release_version = name;
-            save_project(shared, &project_dir, &file)?;
+            save_project(shared, &file)?;
             changed = true;
         }
         Ok(Changed {
