@@ -344,8 +344,16 @@ fn projection_a_direct_edit_gets_the_same_classification_from_the_content() {
     assert!(facets.contains(&Facet::Document), "{facets:?}");
     assert!(!facets.contains(&Facet::History), "{facets:?}");
 
-    // The same bytes again change nothing.
+    // The same bytes again, at the same file time, change nothing. The card shows the file's
+    // time, so a rewrite in a later second is a real change; keep the time to test the bytes.
+    let modified = fs::metadata(&md_path).unwrap().modified().unwrap();
     fs::write(&md_path, fs::read_to_string(&md_path).unwrap()).unwrap();
+    fs::File::options()
+        .write(true)
+        .open(&md_path)
+        .unwrap()
+        .set_modified(modified)
+        .unwrap();
     assert!(fx.reload().is_empty());
 }
 

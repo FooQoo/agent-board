@@ -348,12 +348,22 @@ fn a_run_now_session_updates_only_its_own_card_and_its_connection_ends_with_the_
     assert_eq!(board.read("envset.txt"), "set");
     assert!(!board.out.join("leak.txt").exists(), "secret in arguments");
     // No file in the data area holds a secret; only digests are stored.
+    // The database is read through SQLite, from a copy: opening and closing its files directly
+    // would drop this process's SQLite locks on them, and another process could then truncate
+    // the shared memory this process still has mapped. The copy is in `out`, so the scan below reads it.
+    let database = board.home.path().join("agboard.db");
+    let copy = board.out.join("agboard-copy.db");
+    rusqlite::Connection::open(&database)
+        .unwrap()
+        .execute("VACUUM INTO ?1", [copy.to_str().unwrap()])
+        .unwrap();
     let mut files = Vec::new();
     files_under(board.home.path(), &mut files);
-    for file in files
-        .into_iter()
-        .filter(|f| !f.starts_with(board.home.path().join("bin")))
-    {
+    for file in files.into_iter().filter(|f| {
+        let name = f.file_name().unwrap().to_string_lossy();
+        let live_database = f.parent() == Some(board.home.path()) && name.starts_with("agboard.db");
+        !f.starts_with(board.home.path().join("bin")) && !live_database
+    }) {
         let bytes = std::fs::read(&file).unwrap();
         assert!(
             !String::from_utf8_lossy(&bytes).contains("conn_"),
