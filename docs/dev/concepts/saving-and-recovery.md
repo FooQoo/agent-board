@@ -2,6 +2,19 @@
 
 Several agents, the CLI, the web server, and text editors may touch the same files at once. This page explains how Agent Board keeps the files consistent and what happens when something goes wrong. If you are debugging a failure, also read [Troubleshooting](../troubleshooting.md).
 
+## Where the state lives {#where-the-state-lives}
+
+The state the board manages is kept in `agboard.db`, one SQLite database in the data area. The documents that people and agents read and write directly stay as files in `shared/`.
+
+- **In the database:** each project's row, every task's state, every epic's fields, every message, each project's agents, connections, summaries and set-aside messages, the app's settings and modes, the remote devices and Web Push state, the folder bindings, the provider registry, the hook's per-session state, and the records of runs. No JSON file and no `QA.md` is read or written for them.
+- **In files:** `TASK.md` (a task's body, acceptance, and history), `EPIC.md`, attachments and images, and each project's `docs/`.
+
+The database runs in WAL mode with `synchronous=FULL`. A change that touches several records and files is one write transaction: the records are written in it, and each file is reserved as a file write intent that is applied after the commit (see [The database commit point and file write intents](#file-intents)). Operations on one project are kept apart by the project's write lease (see [Locks](#locks)).
+
+Because WAL needs file locks and shared memory that only a local disk gives reliably, the data area must be on a local disk. Sharing it through a sync tool (Dropbox, iCloud Drive, and the like) or keeping it on a network drive is not supported: two machines writing the database can damage it, and a sync tool can copy the database without its `-wal` file.
+
+To back up, stop the server with `agboard stop`, then copy `agboard.db`, `agboard.db.objects/`, and `shared/` together; restore them together before the server starts again. The user-facing steps are in [Data and backups](../../guide/operations/data.md#back-up-and-restore).
+
 ## Locks
 
 | Lock | Scope | Used for |
@@ -173,7 +186,7 @@ A reader that finds a pending intent for a file uses the intent's bytes as the f
 | The project lock is busy for more than 5 seconds | `database_busy`; nothing changes; retry. |
 | A run the board started stops without finishing its card (a failure, a stall, a denied operation, a usage limit, or a missing sign-in) | The run state keeps the reason (see [Derived run state](./tasks-and-states.md#derived-run-state)). Automatic recovery retries it in the saved session or hands the card to another agent within fixed bounds, writes one history line, and, when it gives up, raises one question for the person (see [Automatic recovery](./agents.md#automatic-recovery)). |
 | An agent crashes while its task is Running | A task that runs on a connection returns to waiting after the connection has been quiet for a fixed time, or when its session ends. A task without a connection stays Running; nothing resets it automatically. |
-| The shared area is on a network drive | Not supported: OS events may not arrive. |
+| The data area is on a network drive or in a sync tool's folder | Not supported: OS events may not arrive, and the database can be damaged (see [Where the state lives](#where-the-state-lives)). |
 
 Browser-side failures (lost responses, retries, disconnects) are covered in [Server and web UI](./server-and-ui.md#behavior-on-failure-in-the-ui).
 

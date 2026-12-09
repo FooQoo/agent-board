@@ -43,7 +43,6 @@ Agent Boardのデータは、すべて手元のマシンの一つのフォルダ
         assets/
       qa/Q-<n>/
         attachments/
-        attachments/
 ```
 
 ファイルはプレーンなMarkdownとJSONです。各ファイルに必要な内容は[Markdownファイルの形式](../reference/file-format)に説明があります。タスクとエピックの状態、メッセージ、プロジェクトのエージェントと接続はファイルではなく、`agboard.db`の行です（下記）。`workspace.json`は`formatVersion: 2`、ほかのJSONファイルは`formatVersion: 1`（ページに書かれている場合は2）を宣言する必要があり、ほかのバージョンのファイルは未対応で、アプリは問題として報告し、ファイルを変更しません。移行、旧形式へのフォールバック、旧データの削除・初期化は行いません。

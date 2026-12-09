@@ -29,7 +29,7 @@ This folder is one Agent Board project. Its name and counters, each task's statu
 \n\
 - `tasks/<task-id>/TASK.md`: a task's body, acceptance conditions, and operation history. TASK.md history is the source of truth for task operation history.\n\
 - `epics/<epic-id>/EPIC.md`: an epic's document. Write a temporary file in the same folder and rename it over EPIC.md.\n\
-- `.internal/`: lock files. Do not edit or delete them.\n\
+- `.internal/`: temporary files of Agent Board. Do not edit or delete them.\n\
 \n\
 TASK.md frontmatter holds its `acceptance` completion conditions and `history` entries containing only `at` and a nonempty `reason`; new tasks accept an empty list and Agent Board adds a creation note.\n\
 Each condition is an item with `id` (AC-n), `text`, and `done` (true or false), for example:\n\

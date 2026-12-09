@@ -43,7 +43,6 @@ Set `AGBOARD_HOME` to use another data folder. An empty value counts as unset. T
         assets/
       qa/Q-<n>/
         attachments/
-        attachments/
 ```
 
 The files are plain Markdown and JSON. What each file must contain is described in [Markdown file format](../reference/file-format). A task's state, an epic's state, a message, and a project's agents and connections are not files but rows in `agboard.db` (see below). `workspace.json` must declare its version (`formatVersion: 2`), and every other JSON file `formatVersion: 1` (or 2 where a page says so); a file with any other version is unsupported: the application reports it and leaves the file unchanged. It never migrates, falls back to, deletes, or resets old data.
