@@ -164,11 +164,38 @@ pub fn open_with<E: From<DatabaseError>>(
     setup(&tx)?;
     tx.commit().map_err(DatabaseError::from)?;
     // After the check, so a foreign file is never switched.
-    connection
-        .pragma_update(None, "journal_mode", "WAL")
-        .map_err(DatabaseError::from)?;
+    switch_to_wal(&connection)?;
     keep_open(path)?;
     Ok(connection)
+}
+
+/// Switch the file to WAL. The switch needs the file to itself, and SQLite refuses it with
+/// `SQLITE_BUSY` at once, without its busy wait, while another connection still reads the new
+/// file in the old journal mode. That happens when several threads or processes create the same
+/// new file at once, so the switch is tried again for up to [`BUSY_TIMEOUT`].
+fn switch_to_wal(connection: &Connection) -> Result<(), DatabaseError> {
+    let deadline = std::time::Instant::now() + BUSY_TIMEOUT;
+    loop {
+        let switched = connection
+            .pragma_update_and_check(None, "journal_mode", "WAL", |row| row.get::<_, String>(0));
+        match switched {
+            Ok(mode) if mode.eq_ignore_ascii_case("wal") => return Ok(()),
+            Ok(_) if std::time::Instant::now() < deadline => {
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            Ok(mode) => {
+                return Err(rusqlite::Error::SqliteFailure(
+                    rusqlite::ffi::Error::new(rusqlite::ffi::SQLITE_BUSY),
+                    Some(format!("the journal mode stayed {mode}")),
+                )
+                .into());
+            }
+            Err(error) if is_busy(&error) && std::time::Instant::now() < deadline => {
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            Err(error) => return Err(error.into()),
+        }
+    }
 }
 
 /// One idle connection per database, held for the life of the process.
