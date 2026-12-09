@@ -117,7 +117,7 @@ The board reads a project in two steps. The Summary lists everything a card or a
 
 The shapes below are fixed by the Rust types in `src/server/contracts/` and by the golden examples in `tests/fixtures/data-layer/`, which the Rust and TypeScript tests both read.
 
-**Summary.** `GET …/summary` returns `project` (`id`, `name`, `versions`, `releaseVersion`), `version`, `tasks`, `epics`, `questions`, `messages`, and `problems`. The response never holds a body, acceptance text, history, epic document, or image bytes. It is built from the projection in the index, so no file is read for it. Archived tasks are not listed (the epics count them). `version` is a hash of the parsed data and is also the `ETag` (`"<version>"`); a request whose `If-None-Match` names it (a list, a weak tag, or `*` also match) gets `304` with no body. A missing project is 404 `project_not_found`, a malformed ID is 422 `invalid_value`, and a project whose `project.json` cannot be read gets that file's error.
+**Summary.** `GET …/summary` returns `project` (`id`, `name`, `versions`, `releaseVersion`), `version`, `tasks`, `epics`, `questions`, `messages`, and `problems`. The response never holds a body, acceptance text, history, epic document, or image bytes. It is built from the projection in the index, so no file is read for it. Archived tasks are not listed (the epics count them). `version` is a hash of the parsed data and is also the `ETag` (`"<version>"`); a request whose `If-None-Match` names it (a list, a weak tag, or `*` also match) gets `304` with no body. A missing project is 404 `project_not_found`, a malformed ID is 422 `invalid_value`, and a project whose row in the database cannot be read gets that error.
 
 | Item | Fields |
 | --- | --- |

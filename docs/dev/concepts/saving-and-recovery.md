@@ -6,8 +6,7 @@ Several agents, the CLI, the web server, and text editors may touch the same fil
 
 | Lock | Scope | Used for |
 | --- | --- | --- |
-| `.internal/write.lock` | One project | Every CLI and web write: `task.json`, `epic.json`, `project.json`, `TASK.md`, `EPIC.md`, and `qa/Q-<n>/QA.md`. |
-| `shared/.internal/catalog.lock` | All projects | Project create, rename, and delete, after checking name uniqueness. |
+| `.internal/write.lock` | One project | Every CLI and web write: `task.json`, `epic.json`, the project's row, `TASK.md`, `EPIC.md`, and `qa/Q-<n>/QA.md`. |
 | `lifecycle.lock` | The data area | Held by `serve` from start to exit so only one server runs (see [Server and web UI](./server-and-ui.md#starting-and-stopping-serve)). |
 | `autostart.lock` | The data area | Taken by a command that starts the server, and handed to that server until it is ready, so commands started together start only one. A command waits up to 40 seconds for it. |
 
@@ -57,7 +56,7 @@ Each stored file has one writer. Operations call these entry points and never wr
 
 ### Saving messages
 
-Asking, answering, accepting, withdrawing, and linking messages can change several `QA.md` files and several task pairs at once. These are committed as one change through a journal in `.internal/batches/` that lists every target file (a batch may hold message files, task and epic files, and `.internal/connections.json`) with its old and new contents (none for a file that does not exist before or after). The phases and recovery match the task journal: `prepared` rolls back to the old files, `committed` keeps the new ones, and bytes that no longer match block recovery rather than overwrite a direct edit. A request sent from the board is published with one rename of `qa/Q-<n>/`, so it is never seen without its images. The message numbers are reserved in `project.json` before the files are written, so a failed ask can leave numbers unused. An answer writes its images before the batch and removes them only when the batch fails before its commit point; once `committed` is written, recovery keeps the replies, so the images they name stay.
+Asking, answering, accepting, withdrawing, and linking messages can change several `QA.md` files and several task pairs at once. These are committed as one change through a journal in `.internal/batches/` that lists every target file (a batch may hold message files, task and epic files, and `.internal/connections.json`) with its old and new contents (none for a file that does not exist before or after). The phases and recovery match the task journal: `prepared` rolls back to the old files, `committed` keeps the new ones, and bytes that no longer match block recovery rather than overwrite a direct edit. A request sent from the board is published with one rename of `qa/Q-<n>/`, so it is never seen without its images. The message numbers are reserved in the project's row before the files are written, so a failed ask can leave numbers unused. An answer writes its images before the batch and removes them only when the batch fails before its commit point; once `committed` is written, recovery keeps the replies, so the images they name stay.
 
 Only the `TASK.md`/`task.json` pair, and a message change with the task pairs it touches, are atomic. Images, `EPIC.md`, and `epic.json` are saved separately; if a task save fails after its images were saved, the response states what was saved and the UI keeps the input. A web save of a task composes the whole `TASK.md` from frontmatter and body, validates it, and writes it once; if validation fails nothing is written. Unknown keys are preserved, key order follows the YAML writer, and comments are not preserved.
 
@@ -96,7 +95,7 @@ The product never repairs files on its own. It reports what is wrong, keeps show
 | Unreadable file | `file_unreadable` with the relative path; nothing is written. |
 | Invalid `task.json` | That task is left out of `tasks` and listed in `problems`; writes to it fail with `file_invalid`. |
 | `task.json` whose `formatVersion` is not 3, or another file whose version is not 1 or 2 | Listed as `format_unsupported` and left out; the file is never converted, deleted, or rewritten. |
-| Invalid `project.json` | The whole read of that project fails with `file_invalid`. |
+| A project folder without a row in `board_projects`, or a row that fails the checks | The whole read of that project fails with `file_invalid`, naming `board_projects/<project-id>`. |
 | Unparsable YAML in `TASK.md` | The text after the closing line (or the whole file) is shown as the body, with empty `acceptance` and `acceptanceError: true`. Updates are refused for every actor. |
 | Invalid `acceptance` only | Body and history still work. AI moves to Done are refused because unmet conditions cannot be ruled out; people's moves still work. |
 | Invalid `history` only | The body and valid acceptance stay readable; history is returned as empty but never saved from that value. Strict reads, updates, answers, and automatic Done are refused. |
