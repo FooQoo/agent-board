@@ -6,7 +6,6 @@ use chrono::{DateTime, Utc};
 use super::releases::{effective_release, listed_versions};
 use crate::business::store::FileStore;
 use crate::business::store::history_language::HistoryLanguage;
-use crate::business::store::layout;
 use crate::business::store::model::{HistoryRecord, ProjectRecord, TaskFile, TaskMetadata};
 use crate::business::store::reader;
 use crate::domain::{Actor, Assignee, Column, NewTask, ProjectId, compare_versions};
@@ -70,9 +69,8 @@ impl FileStore {
         now: DateTime<Utc>,
     ) -> Result<bool, CliError> {
         for id in reader::task_ids(project_dir)? {
-            let path = layout::task_json(&layout::task_dir(project_dir, id));
             // A card that cannot be read cannot be the marked one; it must not block the add.
-            let Ok(bytes) = std::fs::read(&path) else {
+            let Ok(Some(bytes)) = crate::business::store::records::task_doc(project_dir, id) else {
                 continue;
             };
             let Ok(meta) = serde_json::from_slice::<TaskMetadata>(&bytes) else {

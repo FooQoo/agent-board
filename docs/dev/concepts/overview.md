@@ -31,7 +31,7 @@ There is no database. Every project lives as plain files in the shared area, `.a
 
 ### Reading and writing data
 
-The CLI and browser read and write the same local files. Task state is stored in `task.json`, bodies, acceptance conditions, and history in `TASK.md`, and epic details in `EPIC.md`.
+The CLI and browser read and write the same local data. Task state is stored as one row per task in `agboard.db`; bodies, acceptance conditions, and history in `TASK.md`; and epic details in `EPIC.md`.
 
 ```mermaid
 flowchart LR
@@ -118,7 +118,7 @@ flowchart LR
 Three ideas run through the whole design:
 
 - **Every operation names its project.** Projects are identified by an immutable ProjectId, and commands never guess the target from the working folder or a selection. Folder bindings exist only to help the hook find the right project.
-- **A task is saved as a pair.** `task.json` (state) and `TASK.md` (body, conditions, history) are committed together under a lock, so nobody ever sees one without the other. See [Storage and consistency](./saving-and-recovery.md).
+- **A task is saved as a pair.** The task's record in `agboard.db` (state) and `TASK.md` (body, conditions, history) are committed together under a lock and one database transaction, so nobody ever sees one without the other. See [Storage and consistency](./saving-and-recovery.md).
 - **The server is a cache, not an owner.** `serve` keeps an in-memory index for fast reads, but the files decide. If the server is stopped, the CLI still works; when it starts again, it reads the files. A command that needs the server (a wait, or a question that waits) starts it, and a server started that way stops by itself after it has gone unused.
 
 ## Follow one change
@@ -129,8 +129,8 @@ When an agent runs `agboard --project demo mv 12 doing --actor ai`:
 
 1. The CLI resolves the project by name to its ProjectId.
 2. It takes the project's write lock (`.internal/write.lock`), waiting up to 5 seconds.
-3. Under the lock it re-reads the latest `task.json` and `TASK.md`, checks the rules (for example, that an AI may not move this task to Done while conditions are unmet), and computes the new state and a history entry.
-4. It saves both files as one pair through a journal, then releases the lock.
+3. Under the lock it re-reads the latest task record and `TASK.md`, checks the rules (for example, that an AI may not move this task to Done while conditions are unmet), and computes the new state and a history entry.
+4. It saves the task's record and `TASK.md` together in one database transaction, applies the file write, then releases the lock.
 5. If something actually changed, it reads `serve.json` and sends `POST /api/notify` to the running server. If no server runs, that is fine.
 6. The server reloads the project, sees that the data changed, and sends SSE `changed` with the changed tasks and facets to every browser. Each browser reads the project's Summary again and re-fetches only the open details that changed.
 

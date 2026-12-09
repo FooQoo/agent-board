@@ -86,7 +86,7 @@ impl Fixture {
 }
 
 fn bytes_of(path: PathBuf) -> Vec<u8> {
-    fs::read(path).unwrap()
+    task_record::read(path).unwrap()
 }
 
 #[test]
@@ -691,3 +691,6 @@ fn an_existing_project_is_offered_the_defaults_once_on_start() {
 
 #[path = "support/project_row.rs"]
 mod project_row;
+
+#[path = "support/task_record.rs"]
+mod task_record;

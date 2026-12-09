@@ -66,7 +66,7 @@ impl Board {
             .join(&self.project)
             .join("tasks/1/task.json");
         let json: serde_json::Value =
-            serde_json::from_str(&std::fs::read_to_string(file).unwrap()).unwrap();
+            serde_json::from_str(&task_record::read_to_string(file).unwrap()).unwrap();
         json["agentStatus"].as_str().unwrap().to_owned()
     }
 }
@@ -229,3 +229,6 @@ fn the_agent_status_route_answers_a_card_the_board_runs_like_the_command_line() 
     server.stop();
     assert_eq!(board.stored_state(), "idle");
 }
+
+#[path = "support/task_record.rs"]
+mod task_record;

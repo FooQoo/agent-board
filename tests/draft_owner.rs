@@ -87,10 +87,11 @@ fn stored_is_draft_reads_as_draft_and_the_new_field_is_written() {
     let off = f.task(Actor::Human, Assignee::Ai, None);
     let path = |id: i64| f.project_dir.join(format!("tasks/{id}/task.json"));
     let set = |id: i64, value: Value| {
-        let mut meta: Value = serde_json::from_str(&fs::read_to_string(path(id)).unwrap()).unwrap();
+        let mut meta: Value =
+            serde_json::from_str(&task_record::read_to_string(path(id)).unwrap()).unwrap();
         meta.as_object_mut().unwrap().remove("draft");
         meta["isDraft"] = value;
-        fs::write(path(id), serde_json::to_string_pretty(&meta).unwrap()).unwrap();
+        task_record::write(path(id), serde_json::to_string_pretty(&meta).unwrap()).unwrap();
     };
     set(on, json!(true));
     set(off, json!(false));
@@ -101,7 +102,8 @@ fn stored_is_draft_reads_as_draft_and_the_new_field_is_written() {
     f.store
         .set_draft(&f.project, off, Some(Draft::Human), false, now())
         .unwrap();
-    let meta: Value = serde_json::from_str(&fs::read_to_string(path(off)).unwrap()).unwrap();
+    let meta: Value =
+        serde_json::from_str(&task_record::read_to_string(path(off)).unwrap()).unwrap();
     assert_eq!(meta["draft"], "human");
     assert!(meta.get("isDraft").is_none());
 
@@ -131,3 +133,6 @@ fn a_persons_draft_still_refuses_an_agent_edit() {
         Err(CliError::TaskIsDraft { .. })
     ));
 }
+
+#[path = "support/task_record.rs"]
+mod task_record;

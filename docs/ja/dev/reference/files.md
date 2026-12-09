@@ -4,7 +4,7 @@ Agent Boardが保存するすべてのファイルを、項目と例とともに
 
 ## タスク
 
-タスクはカンバン上の作業の単位です。タスクの状態は`task.json`に、本文・完了条件・履歴は`TASK.md`にあります。
+タスクはカンバン上の作業の単位です。タスクの状態は`agboard.db`の`board_tasks`テーブルの1行（[タスクの記録](#task-records)）に、本文・完了条件・履歴は`TASK.md`にあります。
 
 | 項目 | 規則 |
 | --- | --- |
@@ -18,7 +18,7 @@ Agent Boardが保存するすべてのファイルを、項目と例とともに
 | `epicId` | 同じプロジェクトのEPIC-ID、または`null`。 |
 | `taskStatus` | レーン。`backlog`・`todo`・`doing`・`done`。バックログは、まだ始めてはいけない確定済みの計画を置くレーンで、未着手へは送信でだけ移り、送るのは人か、ユーザーに指示されたエージェントです。 |
 | `position` | 正の整数。同じレーンの未アーカイブのタスク内で一意。 |
-| `agentStatus` | AIの稼働状態で、`idle`・`running`・`paused`のどれかです。それ以外の値（`ran`や`awaiting_answer`を含む）があると`task.json`は不正になります。`running`と`paused`があるのはDoingにあるAI担当のタスクだけで、ほかのタスクはすべて`idle`です。人の判断待ちは稼働状態ではなく、導き出す`awaitingAnswer`の印です（[メッセージ](../concepts/history-and-decisions.md#メッセージ)）。 |
+| `agentStatus` | AIの稼働状態で、`idle`・`running`・`paused`のどれかです。それ以外の値（`ran`や`awaiting_answer`を含む）があるとタスクの記録は不正になります。`running`と`paused`があるのはDoingにあるAI担当のタスクだけで、ほかのタスクはすべて`idle`です。人の判断待ちは稼働状態ではなく、導き出す`awaitingAnswer`の印です（[メッセージ](../concepts/history-and-decisions.md#メッセージ)）。 |
 | `draft` | `null`または`"human"`。`human`は人がブラウザで書いている下書きで、編集ロックです。以前のバージョンのファイルは`isDraft`を持ち、`true`は`human`、`false`は`null`として読む。書き込みは`draft`だけを使う。エピックの場合、CLIの`epic edit`は`human`の下書きを`epic_is_draft`で拒否する。 |
 | `questions` | `TASK.md`のfrontmatterにあり、タスクが参照するプロジェクトの質問のIDを`[Q-12, Q-15]`のように並べます。省略・`null`・空はどれも0件で、重複は拒否します。 |
 | `plannedVersion` | `TASK.md`のフロントマター。タスクがリリースを予定しているバージョンで、たとえば`v1.8.0`です。キーがなければ予定なしです。[リリース予定のバージョン](#planned-versions)を参照。 |
@@ -27,7 +27,7 @@ Agent Boardが保存するすべてのファイルを、項目と例とともに
 | `attachments` | 画像のID・名前・サイズ・MIME型・作成日時。 |
 | `results` | 依頼者に届けた成果。古いものから順に並び、ない場合は`[]`。[成果](#results)を参照。 |
 | `simpleRequest` | 過去の簡易依頼フォームが保存した任意のメタデータ`{requestId, payloadHash}`。新規タスクでは保存・利用しない。 |
-| `createdAt`・`updatedAt` | 作成日時と、取得時に`task.json`と`TASK.md`の更新日時の新しい方。 |
+| `createdAt`・`updatedAt` | 作成日時と、取得時に記録の`updatedAt`と`TASK.md`の更新日時の新しい方。 |
 | `agentStatusChangedAt`・`taskStatusChangedAt` | 稼働状態の最後の変更と、レーンの最後の実際の変更。本文の編集・進捗の記録・同じレーンへの操作では`taskStatusChangedAt`は変わらない。 |
 | `history` | `TASK.md`から読む。保存と応答は古い順。 |
 
@@ -47,13 +47,11 @@ Agent Boardが保存するすべてのファイルを、項目と例とともに
         README.md
         docs/<任意のフォルダ>/<名前>.md
         epics/<EPIC-ID>/{epic.json, EPIC.md, assets/<attachment-id>.<ext>}
-        tasks/<task-id>/{task.json, TASK.md, assets/<attachment-id>.<ext>}
+        tasks/<task-id>/{TASK.md, assets/<attachment-id>.<ext>}
         qa/Q-<n>/{QA.md, attachments/<name>}
         notify/{<YYYY-MM-DD>.ldjson, messages-set-aside.json}
         .internal/write.lock
         .internal/connections.json
-        .internal/transactions/<transaction-id>.json
-        .internal/batches/<batch-id>.json
   agboard.db
   agboard.db.objects/
   agboard-logs/attempt-<attempt-id>.{jsonl,err,notes.jsonl}
@@ -79,7 +77,7 @@ Agent Boardが保存するすべてのファイルを、項目と例とともに
 ```
 
 - JSONはUTF-8・camelCase・2スペースのインデントで、末尾に改行を一つ付けます。未知の項目は拒否します。
-- `workspace.json`は`{"format":"agboard-files","formatVersion":2}`です。バージョン2は、プロジェクトの行をデータベースに持つデータ領域を表します。バージョン1の`workspace.json`は`format_unsupported`になり、変換しません。`task.json`は`formatVersion: 3`です（[エージェントと接続](#agents-and-connections)を参照）。バックログを使う`epic.json`は`formatVersion: 2`、ほかのエピックのファイルは`formatVersion: 1`のままで、どちらも読めます。それ以外のバージョンは`format_unsupported`を報告し、変更せずに残します。以前のバージョンの`agboard`はバージョン2のファイルを読めません。古いAI下書きは一度だけ自動で変換します（[保存と復旧](../concepts/saving-and-recovery.md#形式のバージョンとdraftの値)を参照）。
+- `workspace.json`は`{"format":"agboard-files","formatVersion":2}`です。バージョン2は、プロジェクトの行をデータベースに持つデータ領域を表します。バージョン1の`workspace.json`は`format_unsupported`になり、変換しません。タスクの記録は`formatVersion: 3`です（[エージェントと接続](#agents-and-connections)を参照）。バックログを使う`epic.json`は`formatVersion: 2`、ほかのエピックのファイルは`formatVersion: 1`のままで、どちらも読めます。それ以外のバージョンは`format_unsupported`を報告し、変更せずに残します。以前のバージョンの`agboard`はバージョン2のファイルを読めません。古いAI下書きは一度だけ自動で変換します（[保存と復旧](../concepts/saving-and-recovery.md#形式のバージョンとdraftの値)を参照）。
 - `.`で始まる名前は正本ではありません。`README.md`はフォルダと編集の規則の案内で、製品が作成時に書きます。
 - 画像は所有者の`assets/`に置きます。本文からは`assets/<attachment-id>.<ext>`（または旧形式の`attachment:<id>`）で画像を参照します。画像はPNG・JPEG・WebP・GIFで、1件10 MiBまで、所有者ごとに20件・合計50 MiBまでです。
 - `<データフォルダ>/hook-sessions/<セッションキー>.json`は`{version, reminders, nextTaskSent}`で、エージェントのHookが1つのセッションに渡した内容（最後のカンバンの`version`、見せたリマインダーのキー、Stopフックが着手を促したタスク）です。長く使われないファイルは掃除されます。そのマシンだけで使うファイルです。
@@ -113,7 +111,11 @@ waves:
 ```
 
 
-`task.json`は次のような形です。
+### タスクの記録 {#task-records}
+
+タスクの状態は、`agboard.db`の`board_tasks`テーブルの1行です。列は`project_id`・`id`・`doc`で、`doc`は下のJSONドキュメント、主キーは（`project_id`、`id`）のSTRICTテーブルです。タスクは行があるときだけ存在し、行のない`tasks/<id>/`フォルダーはタスクではありません。行を書くたびに、`board_revisions`のそのプロジェクトのカウンターが1増えます。読み取りは`doc`をファイルと同じように検証し、未知のフィールド、未対応の`formatVersion`、不正な値は`problems`になります。その`file`には、今も`projects/<project-id>/tasks/<id>/task.json`というラベルが入ります。ラベルは記録を指すもので、その名前のファイルはありません。フォルダー`tasks/<id>/`に残るのは`TASK.md`と`assets/`だけです。そのため、`shared/`だけのバックアップではすべてのタスクの状態が欠けます。`agboard stop`のあと、`agboard.db`も一緒にコピーしてください。
+
+タスクの記録は次のような形です。
 
 ```json
 {
@@ -203,11 +205,11 @@ history: []
 - **テンプレート。** `docs/release/TEMPLATE.md`はリリースノートのテンプレートです。ないときは、バージョンを追加する際に標準のテンプレートを先に書きます。置き換える冒頭の1文のあとに、`## Changes`、`## Fixes`、`## Breaking changes`、`## Required update steps`が続き、それぞれ`None.`が入ります。すでにあるテンプレートはそのまま読み、書き換えません。プロジェクトごとに編集できます。
 - **生成した文書。** `release doc`と`POST …/release-doc`は、あるバージョンの生成ブロックを`docs/release/<version>.md`の`<!-- agboard:generated:start -->`と`<!-- agboard:generated:end -->`の行の間に書き、ファイルのほかの部分は1バイトも変えません。マーカーのないファイルは末尾にブロックを追加し、マーカーが壊れているファイルは拒否します（`release_doc_refused`）。新しいプロジェクトには空の`docs/release/`フォルダがあり、既存のプロジェクトではバージョンを最初に追加または生成したときにできます。[リリースドキュメントを生成する](../../guide/reference/cli.md#generate-a-release-document)を参照してください。
 - **追加。** `version add`、`POST …/versions`、まだ載っていないバージョンをリリースバージョンに設定する操作は、テンプレートをコピーして`docs/release/<バージョン>.md`を作ります。`docs/release/`がなければそれも作ります。ファイルは隠しの一時ファイルに全体を書いてから所定の場所にリンクするので、完成した形で現れるか、まったく現れないかのどちらかで、既存のファイルは上書きしません。すでにファイルがあるバージョンは一覧にあるものとして扱い、`changed: false`を返します。ファイルの内容はAgent Boardのデータではないので、同じファイルにリリースドキュメントを書けます。バージョンを追加してもリリースバージョンは変わりません。
-- **リリース作業のカード。** 同じ操作が、担当がAIで、タイトルが`Release <バージョン>`（カンバンの言語が日本語なら`<バージョン> をリリースする`）のBacklogのカードを1枚作ります。予定のバージョン（`plannedVersion`）はそのバージョン自身で、対象のリリースに予定されたカードになります（作成の履歴に加えて、予定のバージョンを変えた履歴は付きません）。`TASK.md`のfrontmatterには、完了条件が2つと最終成果の予定が1つ、カンバンの言語で入ります。完了条件は`AC-1`（テンプレートをもとに`docs/release/<バージョン>.md`のリリースノートが書かれている）と`AC-2`（リリースが公開され、利用者に届いたことが確かめられている）、最終成果の予定は`RP-1`（公開したリリースの報告と、そのリリースへのリンク）です。本文には同じチェックリストを重ねて書かず、人がTodoに送ってから着手すること、Doneでリリースバージョンが進むことを書きます。カードの`task.json`には`releaseNotesVersion: "<バージョン>"`が入ります。カードを作る前に、そのキーを持つカードをアーカイブ済みも含めて探すので、同じバージョンをもう一度追加しても、失敗後に再試行しても、2枚目は作りません。先にファイル、次にカードを、どちらもプロジェクトの書き込みロックの下で作ります。カードを作れなかったときもバージョンは一覧に残り、もう一度追加するとカードが作られます。リリースバージョンの設定は、ファイルも新しく作ったときだけカードを作ります。`task.json`が読めないカードは飛ばすので、バージョンの追加を妨げません。
-- **カードがDoneになるとリリース版が進みます。** `releaseNotesVersion`を持つカードが、CLI・Web API・完了条件を満たしたときの自動Doneのいずれかで Done になり、そのバージョンがプロジェクトのリリースバージョンのとき、リリースバージョンは登録済みの版のうち、いちばん近い新しい版へ進みます。バージョンの並び順に従います。この更新は移動と同じ書き込みロックの下で行い、プロジェクトの行をカードより先に保存します。カードの履歴には`リリース版を <旧> から <新> に進めました。`（英語では`Release version moved from <old> to <new>.`）と残ります。より新しい版が登録されていないときはリリースバージョンを変えず、履歴に`リリース版は <バージョン> のままです。これより新しい版は登録されていません。`（英語では`Release version stays at <version>: no newer version is listed.`）と残します。リリースバージョンが別の版のとき、Done以外のレーンへ動かすとき、すでにDoneのカードのときは、何も変えず、何も記録しません。リリースバージョンを動かせるのは、カードの最初の完了だけです。その完了で`task.json`に`releaseCompletedAt`を書き（何も進まないときも書きます）、カードを戻してもう一度Doneにしても、そのときどの版が登録されていても何も変わりません。
+- **リリース作業のカード。** 同じ操作が、担当がAIで、タイトルが`Release <バージョン>`（カンバンの言語が日本語なら`<バージョン> をリリースする`）のBacklogのカードを1枚作ります。予定のバージョン（`plannedVersion`）はそのバージョン自身で、対象のリリースに予定されたカードになります（作成の履歴に加えて、予定のバージョンを変えた履歴は付きません）。`TASK.md`のfrontmatterには、完了条件が2つと最終成果の予定が1つ、カンバンの言語で入ります。完了条件は`AC-1`（テンプレートをもとに`docs/release/<バージョン>.md`のリリースノートが書かれている）と`AC-2`（リリースが公開され、利用者に届いたことが確かめられている）、最終成果の予定は`RP-1`（公開したリリースの報告と、そのリリースへのリンク）です。本文には同じチェックリストを重ねて書かず、人がTodoに送ってから着手すること、Doneでリリースバージョンが進むことを書きます。カードの記録には`releaseNotesVersion: "<バージョン>"`が入ります。カードを作る前に、そのキーを持つカードをアーカイブ済みも含めて探すので、同じバージョンをもう一度追加しても、失敗後に再試行しても、2枚目は作りません。先にファイル、次にカードを、どちらもプロジェクトの書き込みロックの下で作ります。カードを作れなかったときもバージョンは一覧に残り、もう一度追加するとカードが作られます。リリースバージョンの設定は、ファイルも新しく作ったときだけカードを作ります。記録が読めないカードは飛ばすので、バージョンの追加を妨げません。
+- **カードがDoneになるとリリース版が進みます。** `releaseNotesVersion`を持つカードが、CLI・Web API・完了条件を満たしたときの自動Doneのいずれかで Done になり、そのバージョンがプロジェクトのリリースバージョンのとき、リリースバージョンは登録済みの版のうち、いちばん近い新しい版へ進みます。バージョンの並び順に従います。この更新は移動と同じ書き込みロックの下で行い、プロジェクトの行をカードより先に保存します。カードの履歴には`リリース版を <旧> から <新> に進めました。`（英語では`Release version moved from <old> to <new>.`）と残ります。より新しい版が登録されていないときはリリースバージョンを変えず、履歴に`リリース版は <バージョン> のままです。これより新しい版は登録されていません。`（英語では`Release version stays at <version>: no newer version is listed.`）と残します。リリースバージョンが別の版のとき、Done以外のレーンへ動かすとき、すでにDoneのカードのときは、何も変えず、何も記録しません。リリースバージョンを動かせるのは、カードの最初の完了だけです。その完了でタスクの記録に`releaseCompletedAt`を書き（何も進まないときも書きます）、カードを戻してもう一度Doneにしても、そのときどの版が登録されていても何も変わりません。
 - **リリースバージョン。** プロジェクトの行は`release_version`（バージョンの名前、または`NULL`）を持ちます。データベースにバージョンの一覧はありません。CLIやAPIで設定するときは、一覧にあるバージョンでなければなりません。あとでそのファイルが消えると、保存した名前は残したまま、リリースバージョンはないものとして読みます。`version ls`、Web API、Summaryは`releaseVersion: null`を返し、`--release-version`は`no_release_version`で失敗し、`release`の選択は拒否されます。何も消さないので、ファイルをもう一度置けばリリースバージョンが戻ります。
 - **バージョンの名前**は1〜64文字で、空白文字と制御文字、ファイル名に使えない文字（`/ \ : * ? " < > |`）、先頭のドットを含められません。ファイル名でもあるためです。名前はそのまま保存し、完全一致で比べます。`v1.8.0`と`1.8.0`は別のバージョンで、semverなどの形式は要求しません。
-- **タスクの予定。** `TASK.md`のフロントマターは、最上位に`plannedVersion: v1.8.0`を持てます。キーがない場合、`null`、空白だけの値は予定なしです。`task.json`に予定は置きません。人はキーを手で追加・変更・削除でき、カンバンとCLIはほかの`TASK.md`の変更と同じようにその編集を反映します。手で書いた名前が一覧になくても読み込み、書かれたとおりに表示します。名前を一覧と照合するのは、CLIとAPIの書き込みだけです。文字列でない値（数や配列）は、読めない`acceptance`と同じように、そのファイルの問題（項目は`plannedVersion`）として扱い、タスクは予定なしとして読みます。数に見える名前は引用符で囲みます（`"1.8"`）。
+- **タスクの予定。** `TASK.md`のフロントマターは、最上位に`plannedVersion: v1.8.0`を持てます。キーがない場合、`null`、空白だけの値は予定なしです。タスクの記録に予定は置きません。人はキーを手で追加・変更・削除でき、カンバンとCLIはほかの`TASK.md`の変更と同じようにその編集を反映します。手で書いた名前が一覧になくても読み込み、書かれたとおりに表示します。名前を一覧と照合するのは、CLIとAPIの書き込みだけです。文字列でない値（数や配列）は、読めない`acceptance`と同じように、そのファイルの問題（項目は`plannedVersion`）として扱い、タスクは予定なしとして読みます。数に見える名前は引用符で囲みます（`"1.8"`）。
 - **バージョンは自動で割り当てません。** プロジェクトのリリースバージョンがタスクに及ぶこともありません。プロジェクトのリリースバージョンをタスクに割り当てると、保存した時点のそのバージョンの名前を保存します。あとでリリースバージョンを変えても、タスクは動きません。
 - **履歴。** 実際に変わるたびに、キーと同じ保存で`TASK.md`の履歴へ通常のエントリを1件追加します。たとえば`リリース予定のバージョンをv1.8.0からv1.9.0に変更しました。`です。理由の言語は他の自動エントリと同じ規則で決まり、英語では`Changed planned version from v1.8.0 to v1.9.0.`となります。予定がない側は英語で`none`、日本語で`なし`と書きます。このエントリが、前のバージョン・あとのバージョン・時刻の記録です。すでにあるバージョンを設定し直しても何も起きません。保存せず、履歴も増えず、`updatedAt`も動きません。書き込みは、読めない`plannedVersion`を置き換えます。
 - **書き込み。** 書き込みはすべて、最新のファイルを読んだうえで、プロジェクトの書き込みロックの下でタスクのアトミックな保存として行い、ほかのフロントマターのキー、キーの順序、本文はそのまま残します。新しいキーは`history`の前に書きます。そのため、同じバージョンの再試行や同時の設定は変更を1件だけ記録します。エピックの全タスクへの設定は、タスクごとに別々に保存します。アーカイブ済みのタスク（AIの場合は下書きとDoneのタスクも）は飛ばし、すでにそのバージョンのタスクには触れず、変更した・そのままだった・飛ばしたタスクを報告します。途中で失敗しても、先に変わったタスクはそのままで、再試行で残りが完了します。
@@ -226,7 +228,7 @@ history:
 
 ### 成果 {#results}
 
-成果は、依頼者が見られるものとしてエージェントが`agboard result add`で届けるものです（[成果を届ける](../../guide/reference/cli.md#deliver-a-result)を参照）。成果は`TASK.md`ではなく`task.json`に保存します。クライアントがバージョンを指定して読む構造化データだからです。`TASK.md`で時系列のテキストを持つのは、これまでどおり履歴だけです。`results`の各項目は次のとおりです。
+成果は、依頼者が見られるものとしてエージェントが`agboard result add`で届けるものです（[成果を届ける](../../guide/reference/cli.md#deliver-a-result)を参照）。成果は`TASK.md`ではなくタスクの記録に保存します。クライアントがバージョンを指定して読む構造化データだからです。`TASK.md`で時系列のテキストを持つのは、これまでどおり履歴だけです。`results`の各項目は次のとおりです。
 
 | フィールド | 意味 |
 | --- | --- |
@@ -243,12 +245,12 @@ history:
 
 予定は、`planId`を持つ成果が保存されている間「登録済み」とみなします。予定そのものには何も書かず、`show --json`とAPIが各予定の`deliveredResultVersion`として返します。届けた成果の`version`で、未届けの間は`null`です。1つの予定を届ける成果は1件までで、同じ予定に別の成果を届けると`result_plan_delivered`で拒否し、同じ配信の再送は最初の成果を見つけて何も書きません。あとから予定を編集しても、保存した`planId`は変わりません。
 
-成果を記録しても、`taskStatus`と`agentStatus`は変わりません。プロジェクトのロックの下で、画像があれば順に先に書き、そのあと`task.json`と`TASK.md`を、履歴1件と一緒に保存します。画像が拒否されたときや保存に失敗したときは、それまでに書いた画像ファイルを消し、項目も残らないため、失敗した保存が届ける対象になることはありません。同じキーが同じ内容ですでにあるときは、何も書かず、既存の項目を返します。1つのタスクに残せる成果は100件までです。
+成果を記録しても、`taskStatus`と`agentStatus`は変わりません。プロジェクトのロックの下で、画像があれば順に先に書き、そのあとタスクの記録と`TASK.md`を、履歴1件と一緒に保存します。画像が拒否されたときや保存に失敗したときは、それまでに書いた画像ファイルを消し、項目も残らないため、失敗した保存が届ける対象になることはありません。同じキーが同じ内容ですでにあるときは、何も書かず、既存の項目を返します。1つのタスクに残せる成果は100件までです。
 
 
 ### エージェントと接続 {#agents-and-connections}
 
-`task.json`は`formatVersion: 3`です。上の項目に加えて、`agentId`（`null`、またはカードを持つエージェントの`A-<n>`。人のカードでは常に`null`）、`assignmentGeneration`（1から始まり、取得や割り当てのたびに増える整数）、`runConnectionId`（タスクを稼働中にした接続。そうでなければ`null`）を持ちます。ほかのバージョンは`format_unsupported`で、変換はしません。
+タスクの記録は`formatVersion: 3`です。上の項目に加えて、`agentId`（`null`、またはカードを持つエージェントの`A-<n>`。人のカードでは常に`null`）、`assignmentGeneration`（1から始まり、取得や割り当てのたびに増える整数）、`runConnectionId`（タスクを稼働中にした接続。そうでなければ`null`）を持ちます。ほかのバージョンは`format_unsupported`で、変換はしません。
 
 `<project>/agents.json`は`{formatVersion: 1, nextAgentId, agents: [{id, name, roles: {planning, execution}, maxSessions, tool?, createdAt, archivedAt}]}`です。`tool`はエージェントのタスクを実行するAIツール（`codex`、`claude-code`、または`providers.json`のプロバイダーの`external:<id>`）で、設定したときだけ書かれます。`tool`のないファイルは、同じ`formatVersion`のまま「ツールなし」として読み込まれます。`roles.planning`と`roles.execution`は真偽値で、両方`false`のエージェントは役割なしです。役割に応じたエージェントは、その役割を持つ有効なエージェントのうちID番号が最も小さいものです（[エージェントの選び方と書き込み保護](../concepts/agents.md#write-guard)を参照）。以前の`role`や`isDefault`など、この版が知らない項目が残ったファイルは、理由を付けて無効なファイル（`file_invalid`）として拒否します。ID（`A-1`、`A-2`…）は変わらず再利用もしないので、改名や役割の編集をしても、カードの`agentId`はそのまま残ります。有効な名前は重複できず、50文字までです。エージェントを削除すると`archivedAt`が入ります。
 
@@ -343,11 +345,11 @@ createdAt: 2026-11-14T03:00:00Z
 
 読めない`QA.md`、上の規則に反するもの、`Q-<n>`以外の名前のフォルダにあるものは、どの一覧からも外し、`problems`に`projects/<id>/qa/Q-<n>/QA.md`として載せます。そのファイルへの書き込みは`file_invalid`で失敗します。読めない質問を参照するタスクは、回答待（Awaiting answer）です。
 
-プロジェクトは`shared/projects/<project-id>/`を複製してバックアップし、`serve`を止めてフォルダを戻して復元します。エクスポートやインポートのコマンドはありません。[データのガイド](../../guide/operations/data.md)を参照してください。
+バックアップは、`agboard stop`でサーバーを止めてから、`shared/`と一緒に`agboard.db`をコピーします。プロジェクトのフォルダだけでは、プロジェクトの行とすべてのタスクの状態が欠けます。復元は、両方を一緒に戻します。エクスポートやインポートのコマンドはありません。[データのガイド](../../guide/operations/data.md)を参照してください。
 
 ## 実行のデータベース {#runtime-database}
 
-`<data-root>/agboard.db`は、作業を実行するエンジン（`src/system/`）のSQLiteデータベースです。実行についての情報を持ち、カード・エピック・メッセージ・履歴は上のファイルに残ります。データベースはそのマシンだけで使い、共有領域に含まれないので、プロジェクトのバックアップには入りません。ハッシュで参照する文書は、隣の`agboard.db.objects/`にあります。
+`<data-root>/agboard.db`は、作業を実行するエンジン（`src/system/`）のSQLiteデータベースです。実行についての情報、各プロジェクトの行、各タスクの状態（`board_tasks`）を持ち、本文・エピック・メッセージ・履歴は上のファイルに残ります。データベースはそのマシンだけで使い、共有領域に含まれないので、`shared/`だけのバックアップには入りません。`agboard stop`のあと、`shared/`と一緒に`agboard.db`をコピーしてください。ハッシュで参照する文書は、隣の`agboard.db.objects/`にあります。
 
 スキーマの定義は`src/foundation/database/schema.sql`の1つだけで、ファイルはアプリケーションIDと`user_version`（`src/foundation/database/mod.rs`の`SCHEMA_VERSION`）を持ちます。ファイルを開く処理はfoundationにあり、すべての層が使います（`src/system/store/`の`RuntimeStore`はそこへ任せます）。新しいファイルや空のファイルを開くと、1つのトランザクションでスキーマ全体を作ってこの2つを書き込み、続けてファイルを`journal_mode=WAL`にします。WALはファイルに残ります。すべての接続は`synchronous=FULL`、`foreign_keys=ON`、5秒のビジータイムアウトで動きます。unixでは、ファイルを本人だけが読める形で作り、`-wal`と`-shm`も同じ権限になります。データベースを開いたプロセスは、終わるまで何もしない接続を1つ持ち続けます。そのため、プロセスが動いている間に最後の接続が閉じることはありません。WALでは最後の接続が閉じるときに、SQLiteがプロセス全体のロックを持ったままログのチェックポイントと共有メモリの片付けを行い、忙しいサーバーでは他の接続を開く処理がすべてそれを待っていたためです。実行状態の読み取りは、ファイルを読み書きできる形で開き`query_only`を設定します。読み取り専用の接続では`-shm`ファイルを作れないためです。マイグレーションはありません。
 
@@ -358,6 +360,7 @@ createdAt: 2026-11-14T03:00:00Z
 
 | テーブル | 内容 |
 | --- | --- |
+| `board_tasks` | タスクごとに1行。`project_id`・`id`・`doc`（タスクの状態を表す1つのJSONドキュメント、[タスクの記録](#task-records)を参照）。主キーは（`project_id`、`id`）で、STRICTテーブル。 |
 | `board_revisions` | プロジェクトごとに1行。`project_id`と`revision`で、ボードを書くトランザクションのたびに1増えるカウンター。 |
 | `board_file_writes` | [保存と復旧](../concepts/saving-and-recovery.md#file-intents)のファイル書き込みの意図。トランザクションが置き換えまたは削除しようとする文書ごとに1行で、`project_id`、`path`（`shared/`からの相対パス、区切りは`/`、一意）、`old_digest`（書く前にディスクにあるはずのSHA-256の16進。ファイルがないはずなら`NULL`）、`new_digest`と`new_bytes`（削除ならどちらも`NULL`）、`created_at`を持ちます。行はコミットからファイルを置き換えるまで残ります。 |
 | `work_items`、`sessions`、`attempts` | エンジンが知るカードやエピックごとの行（`lane`、`phase`）、作業項目のプロバイダーのセッション（`native_id`はプロバイダー自身のセッションID）、セッションを実行する試行。 |
@@ -374,7 +377,7 @@ createdAt: 2026-11-14T03:00:00Z
 
 削除した持ち主の行は、その番号を使うもの（開いた作業項目とworktree）がなくなると消えます。稼働状態の掃引が、`board_runs`、`sessions`、`attempts`（その`attempt_usage`を含む）、`scheduler_dispatches`、`scheduler_work`、`scheduler_workspaces`、`scheduler_waiting`、`board_worktrees`、`board_recovery`の行を消します（`src/system/cleanup/purge.rs`の`purge_owner_rows`）。削除した持ち主とは、プロジェクトのフォルダーはあるのにフォルダーがなくなったカードと、記録（`epic_runs`）を手放したエピックの実行です。後者はもう誰も読めません。残るものは3つです。閉じた作業項目は、文書、計画版、実行契約とともに残ります。保存した実行契約は削除できないからです。エピックの実行のgit worktreeの行は、削除済みか作られなかったときに残ります。そのキーと、キーから名付けたブランチを、ほかのエピックに渡さないためです。また、フォルダーごとなくなったプロジェクトの行も残ります。共有領域が一時的に読めないときに、すべてのカードが削除されたように見えないためです。
 
-カードの実行状態は列ではなく、これらの行から導きます。Agent Boardが実行するカードでは、`task.json`の`agentStatus`は読みません（[導出される実行状態](../concepts/tasks-and-states.md#導き出した稼働状態)を参照）。トリガーが、スケジューラ自身の書き込みから`board_runs.started_at`と`state_changed_at`を最新に保ちます。
+カードの実行状態は列ではなく、これらの行から導きます。Agent Boardが実行するカードでは、タスクの記録の`agentStatus`は読みません（[導出される実行状態](../concepts/tasks-and-states.md#導き出した稼働状態)を参照）。トリガーが、スケジューラ自身の書き込みから`board_runs.started_at`と`state_changed_at`を最新に保ちます。
 
 ## モニター接続の設定
 
@@ -546,9 +549,9 @@ ngrokのリモート接続は、秘密ではない設定を`<データ領域>/.i
 
 保存では、送った項目だけを変えます。ほかの項目は保存済みの値を保ちます。後から保存した内容が優先され、競合の確認はありません。このファイルには秘密の値を含みません。トークン、合言葉、sessionは入りません。
 
-## タスクのJSONとスナップショット
+## タスクの記録とスナップショット {#task-records-and-snapshots}
 
-CLI・Web API・Hookは、camelCaseの同じタスクの表現を使います。`task.json`のメタデータ（`results`を含み、常に配列として入ります）に、`history`・`description`・`body`・`acceptance`・`acceptanceError`・`resultPlans`・`resultPlansError`、表示用の`updatedAt`、`epic`（`{id, name, color}`または`null`）を加えたものです。読むときに導く項目は、`agentStatus`（保存した稼働状態で、待ちに置き換わることはありません）、`awaitingAnswer`（未回答の質問を参照している、またはその`questions`のfrontmatterを読めないときに真になる真偽値。担当者もレーンも問わず、アーカイブ済みのタスクでは偽）、`questionIds`（タスクの`questions`）・`questionsError`（そのfrontmatterが不正か）・`openQuestionIds`、そして`pendingRequestId`・`pendingReason`・`pendingChoices`です。最後の3つは、`awaitingAnswer`が真の間、IDが最も小さい未回答の質問から取り、それ以外は`null`と空です。`pendingRequestId`にはその質問のID（`Q-12`など）が入り、Agent Boardは回答するときにこのIDを送ります。`requestAnswers`が履歴に現れることはありません。
+CLI・Web API・Hookは、camelCaseの同じタスクの表現を使います。タスクの記録のメタデータ（`results`を含み、常に配列として入ります）に、`history`・`description`・`body`・`acceptance`・`acceptanceError`・`resultPlans`・`resultPlansError`、表示用の`updatedAt`、`epic`（`{id, name, color}`または`null`）を加えたものです。読むときに導く項目は、`agentStatus`（保存した稼働状態で、待ちに置き換わることはありません）、`awaitingAnswer`（未回答の質問を参照している、またはその`questions`のfrontmatterを読めないときに真になる真偽値。担当者もレーンも問わず、アーカイブ済みのタスクでは偽）、`questionIds`（タスクの`questions`）・`questionsError`（そのfrontmatterが不正か）・`openQuestionIds`、そして`pendingRequestId`・`pendingReason`・`pendingChoices`です。最後の3つは、`awaitingAnswer`が真の間、IDが最も小さい未回答の質問から取り、それ以外は`null`と空です。`pendingRequestId`にはその質問のID（`Q-12`など）が入り、Agent Boardは回答するときにこのIDを送ります。`requestAnswers`が履歴に現れることはありません。
 
 - スナップショットは、`project`・`version`・`cursor`・`epics`・`tasks`（それぞれ全履歴を持つ）・`problems`を一度の読み込みから返します。CLIのスナップショットは`nextTaskId`も含み、CLIのスナップショットとHookは`fetchedAt`を含みます。
 - プロジェクト一覧は`projects`（id・name・createdAt）と`catalogVersion`を返し、タスクは含みません。
@@ -559,8 +562,8 @@ CLI・Web API・Hookは、camelCaseの同じタスクの表現を使います。
 ## 初回の案内
 
 - `shared/.internal/onboarding.json`: `{ "formatVersion": 2, "status": "unseen" | "completed" | "skipped" }`。ほかのバージョンは、ほかの共有ファイルと同じく対応していません。[保存と復旧](../concepts/saving-and-recovery.md)を参照してください。
-- `tasks/<id>/task.json`の`onboardingSample`: `{ "runId": "<32桁の小文字の16進数>", "ordinal": 1 | 2 }`。以前のリリースが、案内のサンプルカードにだけ書いたものです。今は何も書きませんが、読み込みでは、そのまま保持します。
-- `tasks/<id>/task.json`の`releaseNotesVersion`: バージョンの名前。そのバージョンを作ったときに、リリース作業のために発行するBacklogのカードにだけ書かれ、ほかのカードにはありません。同じバージョンをもう一度追加したときにこのカードを見つけ、2枚目を作らないためのキーです。このカードがDoneになったとき、リリースバージョンを次の版へ進める対象かどうかの判断にも使います。`releaseCompletedAt`（時刻）はカードの最初のDoneで書かれ、2回目以降の完了でリリースバージョンが動かないようにします。
+- タスクの記録のフィールド`onboardingSample`: `{ "runId": "<32桁の小文字の16進数>", "ordinal": 1 | 2 }`。以前のリリースが、案内のサンプルカードにだけ書いたものです。今は何も書きませんが、読み込みでは、そのまま保持します。
+- タスクの記録のフィールド`releaseNotesVersion`: バージョンの名前。そのバージョンを作ったときに、リリース作業のために発行するBacklogのカードにだけ書かれ、ほかのカードにはありません。同じバージョンをもう一度追加したときにこのカードを見つけ、2枚目を作らないためのキーです。このカードがDoneになったとき、リリースバージョンを次の版へ進める対象かどうかの判断にも使います。`releaseCompletedAt`（時刻）はカードの最初のDoneで書かれ、2回目以降の完了でリリースバージョンが動かないようにします。
 
 ## setupが書き込むファイル {#agent-settings}
 

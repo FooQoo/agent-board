@@ -320,7 +320,8 @@ async fn a_task_placed_without_acceptance_is_registered_only_once_it_lists_one()
     let fx = Fixture::start().await;
     let project_dir = fx.shared.join("projects").join(fx.project.as_str());
     let source = project_dir.join("tasks/1/task.json");
-    let mut json: serde_json::Value = serde_json::from_slice(&fs::read(&source).unwrap()).unwrap();
+    let mut json: serde_json::Value =
+        serde_json::from_slice(&task_record::read(&source).unwrap()).unwrap();
     let map = json.as_object_mut().unwrap();
     map.remove("contentDigest");
     map.remove("acceptanceDigest");
@@ -328,7 +329,7 @@ async fn a_task_placed_without_acceptance_is_registered_only_once_it_lists_one()
     map.insert("title".into(), "Placed".into());
     let dir = project_dir.join("tasks/7");
     fs::create_dir_all(&dir).unwrap();
-    fs::write(dir.join("task.json"), serde_json::to_vec(&json).unwrap()).unwrap();
+    task_record::write(dir.join("task.json"), serde_json::to_vec(&json).unwrap()).unwrap();
     fs::write(
         dir.join("TASK.md"),
         "---\nacceptance: []\n---\n\nNo conditions.\n",
@@ -370,3 +371,6 @@ async fn a_task_placed_without_acceptance_is_registered_only_once_it_lists_one()
         "the fixed task is not registered"
     );
 }
+
+#[path = "support/task_record.rs"]
+mod task_record;

@@ -25,7 +25,7 @@ agboard --project "<name>" result add <id> --actor ai --published <V> \
   --link https://example.com/releases/<V> --summary "Released."
 ```
 
-It stores a progress result whose summary starts with `Published: <V>`. This is the one result a Done card still takes, even when it already has a final result; every other change to a Done card (other results, body, acceptance, column) stays refused, so do not ask a person to move the card just to record a publication. Do not work around anything by editing `task.json`. Never record `Published:` for something you did not see published; when the release is not out yet, report the card as unconfirmed.
+It stores a progress result whose summary starts with `Published: <V>`. This is the one result a Done card still takes, even when it already has a final result; every other change to a Done card (other results, body, acceptance, column) stays refused, so do not ask a person to move the card just to record a publication. Never record `Published:` for something you did not see published; when the release is not out yet, report the card as unconfirmed.
 
 ## Theme retrospective
 

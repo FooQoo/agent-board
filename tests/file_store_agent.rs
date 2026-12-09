@@ -70,7 +70,7 @@ impl Fixture {
     }
 
     fn bytes(&self, id: i64) -> Vec<u8> {
-        fs::read(self.task_path(id)).unwrap()
+        task_record::read(self.task_path(id)).unwrap()
     }
 
     fn ai_task(&self, title: &str) -> i64 {
@@ -533,3 +533,6 @@ fn running_on_a_done_task_is_refused_by_the_state_table() {
         "{err:?}"
     );
 }
+
+#[path = "support/task_record.rs"]
+mod task_record;

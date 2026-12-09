@@ -259,14 +259,14 @@ fn a_stored_ran_or_awaiting_answer_state_is_an_invalid_file() {
         .join("tasks")
         .join(id.to_string())
         .join("task.json");
-    let original = std::fs::read_to_string(&path).unwrap();
+    let original = task_record::read_to_string(&path).unwrap();
     for state in ["ran", "awaiting_answer"] {
         let broken = original.replace(
             "\"agentStatus\": \"idle\"",
             &format!("\"agentStatus\": \"{state}\""),
         );
         assert_ne!(broken, original);
-        std::fs::write(&path, broken).unwrap();
+        task_record::write(&path, broken).unwrap();
         assert!(fx.store.task(&fx.project, id).is_err(), "{state}");
     }
 }
@@ -447,12 +447,14 @@ impl Fx {
             .join(self.project.as_str())
             .join("tasks")
             .join(id.to_string());
-        std::fs::read_dir(dir)
+        // The task's files and its state, which the database holds under the old file name.
+        std::fs::read_dir(&dir)
             .unwrap()
             .map(|e| e.unwrap().path())
             .filter(|p| p.is_file())
+            .chain([dir.join("task.json")])
             .map(|p| {
-                let bytes = std::fs::read(&p).unwrap();
+                let bytes = task_record::read(&p).unwrap();
                 (p, bytes)
             })
             .collect()
@@ -530,7 +532,7 @@ fn a_replayed_acceptance_finishes_a_resume_that_never_happened() {
             .accept_message(&fx.project, "Q-1", Actor::Ai, now())
             .unwrap();
         for (path, bytes) in &before {
-            std::fs::write(path, bytes).unwrap();
+            task_record::write(path, bytes).unwrap();
         }
         assert_eq!(fx.view(id).agent_status, RunState::Paused);
         assert_eq!(fx.resumes(id), 0);
@@ -635,3 +637,6 @@ fn accepting_resumes_by_the_tasks_current_references() {
     assert_eq!(fx.view(linked).agent_status, RunState::Running);
     assert_eq!(fx.resumes(linked), 1);
 }
+
+#[path = "support/task_record.rs"]
+mod task_record;

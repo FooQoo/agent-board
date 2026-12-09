@@ -12,6 +12,7 @@ import {
 } from '../../helpers/cli';
 import { putDraft } from '../../helpers/drafts';
 import { expect, test as base, type Page } from '../../helpers/own-serve';
+import { readTaskRecord } from '../../helpers/project-row';
 import { waitForSync } from '../../helpers/ui';
 
 // The history of a card on the real page: it is kept in TASK.md, survives a restart of the server, shows what was
@@ -76,7 +77,8 @@ test('a new task keeps its history in TASK.md, and the details show it again aft
   expect(task.history).toHaveLength(2);
   for (const event of task.history) expect(Object.keys(event).sort()).toEqual(['at', 'reason']);
   expect(task.history.at(-1)).toMatchObject({ reason: 'Start the real task' });
-  const metadata = JSON.parse(readFileSync(path.join(path.dirname(project.taskFile(id)), 'task.json'), 'utf8')) as Record<string, unknown>;
+  const folder = path.dirname(path.dirname(path.dirname(project.taskFile(id))));
+  const metadata = JSON.parse(readTaskRecord(folder, id) ?? '{}') as Record<string, unknown>;
   expect(metadata).toMatchObject({ formatVersion: 3, taskStatus: 'doing' });
   expect(metadata).not.toHaveProperty('history');
   expect(readFileSync(project.taskFile(id), 'utf8')).toContain('history:');

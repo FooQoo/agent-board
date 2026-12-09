@@ -324,9 +324,9 @@ fn only_the_assigned_agents_connection_may_write_from_doing_onward() {
         .join(format!("tasks/{legacy}/task.json"));
     let omit_legacy_owner = || {
         let mut value: serde_json::Value =
-            serde_json::from_slice(&std::fs::read(&metadata).unwrap()).unwrap();
+            serde_json::from_slice(&task_record::read(&metadata).unwrap()).unwrap();
         value["agentId"] = serde_json::Value::Null;
-        std::fs::write(&metadata, serde_json::to_vec_pretty(&value).unwrap()).unwrap();
+        task_record::write(&metadata, serde_json::to_vec_pretty(&value).unwrap()).unwrap();
     };
     omit_legacy_owner();
     assert_eq!(
@@ -649,9 +649,9 @@ fn listing_agents_repairs_the_default_for_a_legacy_project_before_connection_cod
         .unwrap()
         .join(format!("tasks/{id}/task.json"));
     let mut task_json: serde_json::Value =
-        serde_json::from_slice(&std::fs::read(&metadata).unwrap()).unwrap();
+        serde_json::from_slice(&task_record::read(&metadata).unwrap()).unwrap();
     task_json["agentId"] = serde_json::Value::Null;
-    std::fs::write(&metadata, serde_json::to_vec(&task_json).unwrap()).unwrap();
+    task_record::write(&metadata, serde_json::to_vec(&task_json).unwrap()).unwrap();
 
     let agents = fx.store.list_agents(&fx.project).unwrap();
     assert_eq!(agents.len(), 1);
@@ -931,3 +931,6 @@ fn walk_connections(dir: &std::path::Path) -> std::path::PathBuf {
     }
     dir.join("connections.json.missing")
 }
+
+#[path = "support/task_record.rs"]
+mod task_record;

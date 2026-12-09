@@ -52,9 +52,10 @@ fn mark_as_old_sample(home: &Path, project: &ProjectId, id: i64, ordinal: u8) {
         .join("tasks")
         .join(id.to_string())
         .join("task.json");
-    let mut value: Value = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+    let mut value: Value =
+        serde_json::from_str(&task_record::read_to_string(&path).unwrap()).unwrap();
     value["onboardingSample"] = json!({"runId": RUN_ID, "ordinal": ordinal});
-    fs::write(path, serde_json::to_string_pretty(&value).unwrap()).unwrap();
+    task_record::write(path, serde_json::to_string_pretty(&value).unwrap()).unwrap();
 }
 
 #[test]
@@ -121,7 +122,7 @@ fn a_task_file_with_the_old_marker_still_reads_and_keeps_it() {
         .join("tasks")
         .join(id.to_string())
         .join("task.json");
-    let value: Value = serde_json::from_str(&fs::read_to_string(path).unwrap()).unwrap();
+    let value: Value = serde_json::from_str(&task_record::read_to_string(path).unwrap()).unwrap();
     assert_eq!(value["onboardingSample"]["ordinal"], 1);
 }
 
@@ -280,3 +281,6 @@ fn the_other_guide_routes_are_gone() {
         assert_eq!(status, 404, "{path}");
     }
 }
+
+#[path = "support/task_record.rs"]
+mod task_record;

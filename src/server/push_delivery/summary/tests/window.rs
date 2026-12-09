@@ -51,7 +51,7 @@ fn break_task_json(root: &std::path::Path, project: &ProjectId, task: i64) {
         .join("tasks")
         .join(task.to_string())
         .join("task.json");
-    std::fs::write(&path, "{ not json").unwrap();
+    task_record::write(&path, "{ not json").unwrap();
 }
 
 #[test]
@@ -137,3 +137,5 @@ fn a_project_that_recovers_with_an_empty_window_continues_from_its_end() {
         .unwrap();
     assert_eq!(summary.results[0].title, "Later");
 }
+
+use crate::business::store::records::test_fs as task_record;

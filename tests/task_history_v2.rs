@@ -88,7 +88,8 @@ fn task_json_is_metadata_only_and_task_md_is_the_history_source() {
         "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n\nBody",
     );
     let json: serde_json::Value =
-        serde_json::from_slice(&fs::read(fx.task_dir(id).join("task.json")).unwrap()).unwrap();
+        serde_json::from_slice(&task_record::read(fx.task_dir(id).join("task.json")).unwrap())
+            .unwrap();
     let markdown = fs::read_to_string(fx.task_dir(id).join("TASK.md")).unwrap();
 
     assert_eq!(json["formatVersion"], 3);
@@ -105,11 +106,11 @@ fn task_format_versions_other_than_one_are_reported_and_left_byte_for_byte_uncha
     );
     let json_path = fx.task_dir(id).join("task.json");
     let mut json: serde_json::Value =
-        serde_json::from_slice(&fs::read(&json_path).unwrap()).unwrap();
+        serde_json::from_slice(&task_record::read(&json_path).unwrap()).unwrap();
     for version in [0, 2, 4] {
         json["formatVersion"] = version.into();
         let bytes = serde_json::to_vec_pretty(&json).unwrap();
-        fs::write(&json_path, &bytes).unwrap();
+        task_record::write(&json_path, &bytes).unwrap();
         let files_before = file_tree(&fx.task_dir(id));
 
         let snapshot = fx.store.board(&fx.project).unwrap();
@@ -123,7 +124,7 @@ fn task_format_versions_other_than_one_are_reported_and_left_byte_for_byte_uncha
             fx.store.task(&fx.project, id),
             Err(CliError::FormatUnsupported { .. })
         ));
-        assert_eq!(fs::read(&json_path).unwrap(), bytes);
+        assert_eq!(task_record::read(&json_path).unwrap(), bytes);
         assert_eq!(file_tree(&fx.task_dir(id)), files_before);
     }
 }
@@ -151,13 +152,13 @@ fn malformed_history_keeps_body_and_acceptance_but_blocks_updates() {
             .iter()
             .any(|problem| { problem.file.ends_with("TASK.md") && problem.field == "history" })
     );
-    let before_json = fs::read(fx.task_dir(id).join("task.json")).unwrap();
+    let before_json = task_record::read(fx.task_dir(id).join("task.json")).unwrap();
     assert!(matches!(
         fx.store.set_draft(&fx.project, id, Some(board_core::domain::Draft::Human), false, Utc::now()),
         Err(CliError::FileInvalid { field, .. }) if field == "history"
     ));
     assert_eq!(
-        fs::read(fx.task_dir(id).join("task.json")).unwrap(),
+        task_record::read(fx.task_dir(id).join("task.json")).unwrap(),
         before_json
     );
 }
@@ -200,7 +201,8 @@ fn state_history_and_questions_survive_reopen() {
     let answered = reopened.task(&fx.project, id).unwrap();
     assert_eq!(answered.agent_status, RunState::Idle);
     let json: serde_json::Value =
-        serde_json::from_slice(&fs::read(fx.task_dir(id).join("task.json")).unwrap()).unwrap();
+        serde_json::from_slice(&task_record::read(fx.task_dir(id).join("task.json")).unwrap())
+            .unwrap();
     assert!(json.get("history").is_none());
     assert!(
         json.get("requestAnswers")
@@ -215,3 +217,6 @@ fn state_history_and_questions_survive_reopen() {
     assert!(history.history[2].reason.contains("Continue?"));
     assert!(history.history[3].reason.contains("Proceed"));
 }
+
+#[path = "support/task_record.rs"]
+mod task_record;

@@ -85,12 +85,13 @@ flowchart LR
 | `model` | 永続形式のserdeの型（`deny_unknown_fields`、camelCase、`formatVersion`）。 |
 | `layout` | 検証済みのIDだけから所有パスを組み立てる。<br>文字列を直接パスにしない。 |
 | `frontmatter`<br>`history`<br>`validate` | 本文とfrontmatterの分割、完了条件と履歴の解析、未知のキーを保ったファイルの検証。 |
-| `transaction` | `task.json`と`TASK.md`の組を、永続ジャーナルで保存・復旧する。複数のファイルをまとめて保存するバッチのジャーナル（`batch.rs`）も持つ。 |
+| `records` | 旧来のレコードのパス（`tasks/<id>/task.json`）を`board_tasks`の行に対応づける。`Record`、`task_doc`、`read_any`、`task_bytes`。 |
+| `transaction` | タスクの記録とファイルをまとめて保存する。1回のSQLite書き込みトランザクションで、期待する元の内容を照合し、タスクの行を書き、ファイルごとにファイル書き込みの意図（file intent）を記録する。意図はコミット後に反映する（`batch.rs`）。 |
 | `reader` | JSONとMarkdownから、スナップショットと`problems`を組み立てる。 |
 | `projection` | 解析済みのスナップショットから作るプロジェクトのSummaryと、2つの投影の間の変更の組。タスクとエピックごとのversionを持つ。 |
 | `detail_version` | タスクのDetailの2つの節と、エピックの文書のversion。解析した内容のハッシュ。Detailのストリームそのものは`server/detail.rs`が作る。 |
 | `io` | renameによる置き換え保存。ロックは`foundation/lock.rs`にある。 |
-| `file_intents` | `agboard.db`のファイル書き込みの意図。トランザクション内で記録し、コミット後に適用し、残ったものを前へ進め、未処理のファイルのバイト列を読む。保存はまだ使っていない。 |
+| `file_intents` | `agboard.db`のファイル書き込みの意図。トランザクション内で記録し、コミット後に適用し、残ったものを前へ進め、未処理のファイルのバイト列を読む。タスクなどファイルの保存はすべてこれを通る。 |
 | `project`・`project_rows`・`bindings` | プロジェクトの作成・名前変更・削除、`board_projects`にある各プロジェクトの行、フォルダの紐付け。 |
 | `index`・`watch` | `serve`内のメモリ上の索引と、OSイベントの監視。 |
 

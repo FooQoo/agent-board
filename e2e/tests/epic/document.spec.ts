@@ -4,6 +4,7 @@ import { cliCatalogOk, cliOk, projectId, workspace } from '../../helpers/cli';
 import { expect, test as base, type Page } from '../../helpers/own-serve';
 import { setPreferences } from '../../helpers/preferences';
 import { openHeaderItem, waitForSync } from '../../helpers/ui';
+import { readTaskRecord } from '../../helpers/project-row';
 
 // Each epic keeps its details in EPIC.md. The real server leaves the files as they are, and the page shows the
 // details, the cards in wave order, and the Markdown image, and keeps an edit across a restart. Every test runs on its
@@ -82,7 +83,7 @@ test('starting and restarting the server keeps every byte of each EPIC.md, the c
   const read = (file: string) => readFileSync(file);
   const before = { alpha: read(path.join(data.alpha, 'EPIC.md')), beta: read(path.join(data.beta, 'EPIC.md')) };
   const epicJson = Object.fromEntries(['ALPHA', 'BETA', 'GAMMA'].map((id) => [id, readFileSync(path.join(data.folder, 'epics', id, 'epic.json'), 'utf8')]));
-  const taskJson = Object.fromEntries([1, 2, 3, 4, 5, 6].map((id) => [id, readFileSync(path.join(data.folder, 'tasks', String(id), 'task.json'), 'utf8')]));
+  const taskState = Object.fromEntries([1, 2, 3, 4, 5, 6].map((id) => [id, readTaskRecord(data.folder, id)]));
 
   await ownServe.restart();
 
@@ -95,9 +96,9 @@ test('starting and restarting the server keeps every byte of each EPIC.md, the c
   for (const id of ['ALPHA', 'BETA', 'GAMMA']) {
     expect(readFileSync(path.join(data.folder, 'epics', id, 'epic.json'), 'utf8')).toBe(epicJson[id]);
   }
-  // The card side keeps the membership: task.json is unchanged and the epic stores no list of cards.
+  // The card side keeps the membership: the task state is unchanged and the epic stores no list of cards.
   for (const id of [1, 2, 3, 4, 5, 6]) {
-    expect(readFileSync(path.join(data.folder, 'tasks', String(id), 'task.json'), 'utf8')).toBe(taskJson[id]);
+    expect(readTaskRecord(data.folder, id)).toBe(taskState[id]);
   }
   const tasks = json(data.home, ['ls', '--json']).tasks as { id: number; epicId: string | null }[];
   expect(tasks.map(({ id, epicId }) => [id, epicId])).toEqual([[1, 'ALPHA'], [2, 'ALPHA'], [3, 'ALPHA'], [4, 'BETA'], [5, 'BETA'], [6, null]]);

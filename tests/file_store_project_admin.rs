@@ -77,7 +77,7 @@ fn renaming_keeps_the_id_and_the_tasks_and_saves_the_trimmed_name() {
     let fx = fixture();
     let id = fx.with_task("Alpha");
     let dir = fx.project_dir(&id);
-    let task_before = fs::read(dir.join("tasks/1/task.json")).unwrap();
+    let task_before = task_record::read(dir.join("tasks/1/task.json")).unwrap();
 
     let renamed = fx.store.rename_project(&id, "  Gamma  ").unwrap();
     assert!(renamed.changed);
@@ -94,7 +94,7 @@ fn renaming_keeps_the_id_and_the_tasks_and_saves_the_trimmed_name() {
     assert_eq!(names, vec!["Gamma"]);
     assert_eq!(fx.row(&id), ("Gamma".to_string(), 2));
     assert_eq!(
-        fs::read(dir.join("tasks/1/task.json")).unwrap(),
+        task_record::read(dir.join("tasks/1/task.json")).unwrap(),
         task_before
     );
 }
@@ -178,7 +178,7 @@ fn deleting_removes_only_that_project_and_its_tasks() {
     let kept = fx.with_task("Kept");
     let kept_dir = fx.project_dir(&kept);
     let kept_project = fx.row(&kept);
-    let kept_task = fs::read(kept_dir.join("tasks/1/task.json")).unwrap();
+    let kept_task = task_record::read(kept_dir.join("tasks/1/task.json")).unwrap();
 
     fx.store.delete_project(&doomed).unwrap();
 
@@ -188,7 +188,7 @@ fn deleting_removes_only_that_project_and_its_tasks() {
     assert_eq!(projects[0].id, kept);
     assert_eq!(fx.row(&kept), kept_project);
     assert_eq!(
-        fs::read(kept_dir.join("tasks/1/task.json")).unwrap(),
+        task_record::read(kept_dir.join("tasks/1/task.json")).unwrap(),
         kept_task
     );
     let snapshot = fx.store.snapshot(&kept).unwrap();
@@ -223,3 +223,6 @@ fn a_deleted_name_can_be_used_again_by_a_new_project() {
     assert_ne!(old, new);
     assert_eq!(fx.store.projects().unwrap().len(), 1);
 }
+
+#[path = "support/task_record.rs"]
+mod task_record;

@@ -213,14 +213,14 @@ fn watcher_reconciliation_bootstraps_acceptance_digest_without_touching_task_mar
     let metadata_path = dir.join("task.json");
     let markdown = std::fs::read(&markdown_path).unwrap();
     let mut metadata: crate::business::store::model::TaskMetadata =
-        serde_json::from_slice(&std::fs::read(&metadata_path).unwrap()).unwrap();
+        serde_json::from_slice(&task_record::read(&metadata_path).unwrap()).unwrap();
     metadata.acceptance_digest = None;
     let json = serde_json::to_vec_pretty(&metadata).unwrap();
-    std::fs::write(&metadata_path, json).unwrap();
+    task_record::write(&metadata_path, json).unwrap();
 
     assert!(f.store.auto_complete_all(at(2)).unwrap());
     let upgraded: crate::business::store::model::TaskMetadata =
-        serde_json::from_slice(&std::fs::read(&metadata_path).unwrap()).unwrap();
+        serde_json::from_slice(&task_record::read(&metadata_path).unwrap()).unwrap();
     assert_eq!(
         upgraded.content_digest.as_deref(),
         Some(crate::business::store::ops::save::content_digest(&markdown).as_str())
@@ -262,3 +262,5 @@ fn generated_notes_without_a_request_follow_the_saved_language() {
     let last = &task.history.last().unwrap().reason;
     assert!(last.contains("最終の成果を記録し"), "{last}");
 }
+
+use crate::business::store::records::test_fs as task_record;

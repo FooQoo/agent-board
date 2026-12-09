@@ -56,12 +56,14 @@ pub fn new_task_load_errors(shared: &Path, snapshot: &ProjectSnapshot) -> Vec<Ta
         .into_iter()
         .filter_map(|(task_id, causes)| {
             let dir = layout::task_dir(&project_dir, task_id);
-            let json = layout::task_json(&dir);
-            let registered = std::fs::read(&json).is_ok_and(|bytes| task_json_registered(&bytes));
+            let registered = crate::business::store::records::task_doc(&project_dir, task_id)
+                .ok()
+                .flatten()
+                .is_some_and(|bytes| task_json_registered(&bytes));
             if registered {
                 return None;
             }
-            let modified_at = [dir.clone(), json, layout::task_md(&dir)]
+            let modified_at = [dir.clone(), layout::task_md(&dir)]
                 .iter()
                 .filter_map(|path| std::fs::metadata(path).and_then(|m| m.modified()).ok())
                 .max();

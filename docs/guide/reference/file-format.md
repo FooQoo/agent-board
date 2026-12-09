@@ -10,7 +10,7 @@ Each task is a `TASK.md` file and each epic's details are an `EPIC.md` file. Age
 | --- | --- | --- |
 | `TASK.md` | The task's body, acceptance conditions, planned results, the questions it refers to, and history. | Yes, unless the task is a draft. |
 | `EPIC.md` | The epic's details and the order of its tasks. | Yes. |
-| `task.json`, `epic.json` | State and metadata. | No. Use the CLI. |
+| `epic.json` | The epic's state and metadata. | No. Use the CLI. |
 | `agents.json` | The project's agents: name, tool, roles (`planning`, `execution`), and `maxSessions`. | No. Use **Settings** → **Agents**. |
 | `.internal/connections.json` | The connections the board opened for its runs and for approved chats. | No. The app writes it. |
 | `qa/Q-<n>/QA.md` | One question an agent asked with its answer, or one request you sent to agents. | No. Use `message` commands or the board. |
@@ -58,7 +58,7 @@ Add a condition with the next free number; do not renumber. Other keys in the fr
 
 ### Planned results
 
-`resultPlans` is an optional list of what the task will deliver and when, set at planning time. Each item has `id` (`RP-` and a number), `content` (what is delivered), `condition` (when it should be delivered, in words), and `final` (`true` for the final result, `false` or absent for an intermediate one). At most one item is final. An AI task is complete when its planned results have been delivered, so an AI task gets a final plan: if you leave the list out, the board adds the final one, "A report of what was made (1 to 3 lines)". Agents deliver a plan with `result add --plan RP-<n>` (see [Deliver a result](./cli#deliver-a-result)); the delivery is recorded in `task.json`, not in this list. `edit --desc-file` replaces the whole list, so keep the plans that stay. The field-by-field rules are in the [developer guide](../../dev/reference/files.md#result-plans).
+`resultPlans` is an optional list of what the task will deliver and when, set at planning time. Each item has `id` (`RP-` and a number), `content` (what is delivered), `condition` (when it should be delivered, in words), and `final` (`true` for the final result, `false` or absent for an intermediate one). At most one item is final. An AI task is complete when its planned results have been delivered, so an AI task gets a final plan: if you leave the list out, the board adds the final one, "A report of what was made (1 to 3 lines)". Agents deliver a plan with `result add --plan RP-<n>` (see [Deliver a result](./cli#deliver-a-result)); the delivery is recorded in the task's state in the database, not in this list. `edit --desc-file` replaces the whole list, so keep the plans that stay. The field-by-field rules are in the [developer guide](../../dev/reference/files.md#result-plans).
 
 ### Questions
 
@@ -123,7 +123,7 @@ An `EPIC.md` without frontmatter is entirely body text. Save the order from the 
 
 If the frontmatter cannot be read (invalid YAML, a missing key, a duplicate ID, an empty text), the board reports the file, the item, and the reason as a problem. The task then shows no progress and its text is shown in full as the body. The board never rewrites the file to fix it; fix it by hand and the next read shows it normally.
 
-A `task.json` declares `formatVersion: 3`; an `epic.json` declares `formatVersion: 1`, and the board also reads `formatVersion: 2` there, which a Backlog epic uses; every other JSON file declares `formatVersion: 1`. A file with any other version is unsupported: the board reports it and leaves it unchanged, with no migration, fallback, deletion, or reset.
+A task's state is a row in `agboard.db`, not a file, so it has no file to edit. An `epic.json` declares `formatVersion: 1`, and the board also reads `formatVersion: 2` there, which a Backlog epic uses; every other JSON file declares `formatVersion: 1`. A file with any other version is unsupported: the board reports it and leaves it unchanged, with no migration, fallback, deletion, or reset.
 
 ## Next
 

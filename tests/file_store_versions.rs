@@ -44,7 +44,7 @@ impl Fixture {
     }
 
     fn task_json(&self, id: i64) -> Vec<u8> {
-        fs::read(
+        task_record::read(
             self.dir(&self.project)
                 .join(format!("tasks/{id}/task.json")),
         )
@@ -543,3 +543,6 @@ fn archived_tasks_take_a_plan_alone_and_are_skipped_in_bulk() {
 
 #[path = "support/project_row.rs"]
 mod project_row;
+
+#[path = "support/task_record.rs"]
+mod task_record;

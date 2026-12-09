@@ -32,10 +32,11 @@ fn task_json(home: &Path, id: i64) -> PathBuf {
                 if let Some(found) = find(&path, id) {
                     return Some(found);
                 }
-            } else if path.file_name().is_some_and(|n| n == "task.json")
+            } else if path.file_name().is_some_and(|n| n == "TASK.md")
                 && path.parent().and_then(|p| p.file_name()) == Some(id.to_string().as_ref())
             {
-                return Some(path);
+                // The task's state is its record, named by the path task.json had.
+                return Some(path.with_file_name("task.json"));
             }
         }
         None
@@ -120,7 +121,7 @@ fn image_and_link_are_stored_once_and_retry_keeps_one_attachment() {
     assert_eq!(task["attachments"].as_array().unwrap().len(), 1);
     assert_eq!(task["results"].as_array().unwrap().len(), 1);
 
-    let stored = std::fs::read_to_string(task_json(home.path(), 1)).unwrap();
+    let stored = task_record::read_to_string(task_json(home.path(), 1)).unwrap();
     assert!(!stored.contains(home.path().to_str().unwrap()));
 }
 
@@ -177,13 +178,13 @@ fn a_rejected_result_is_not_recorded_and_leaves_no_file() {
 #[test]
 fn tasks_without_results_read_as_before_and_store_no_results_key() {
     let home = ConnectedDemo::new();
-    let stored = std::fs::read_to_string(task_json(home.path(), 1)).unwrap();
+    let stored = task_record::read_to_string(task_json(home.path(), 1)).unwrap();
     assert!(!stored.contains("results"));
     let listed = run(&home, &["ls"]);
     assert_eq!(listed["tasks"][0]["results"], serde_json::json!([]));
 
     add(&home, "1", &["--summary", "Hello"]);
-    let stored = std::fs::read_to_string(task_json(home.path(), 1)).unwrap();
+    let stored = task_record::read_to_string(task_json(home.path(), 1)).unwrap();
     assert!(stored.contains("\"results\""));
     // The record still reads after a later change of another kind.
     run(
@@ -348,9 +349,13 @@ fn a_result_stored_without_a_title_reads_with_the_first_sentence() {
     let home = ConnectedDemo::new();
     add(&home, "1", &["--summary", "Old one. Details."]);
     let path = task_json(home.path(), 1);
-    let mut value: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+    let mut value: Value =
+        serde_json::from_str(&task_record::read_to_string(&path).unwrap()).unwrap();
     value["results"][0].as_object_mut().unwrap().remove("title");
-    std::fs::write(&path, serde_json::to_string(&value).unwrap()).unwrap();
+    task_record::write(&path, serde_json::to_string(&value).unwrap()).unwrap();
     let listed = run(&home, &["result", "ls", "1"]);
     assert_eq!(listed["results"][0]["title"], "Old one.");
 }
+
+#[path = "support/task_record.rs"]
+mod task_record;

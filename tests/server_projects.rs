@@ -1524,7 +1524,7 @@ fn put_draft_toggles_idle_tasks_and_records_history_with_markdown_time() {
     );
     let markdown_modified = DateTime::from_timestamp(markdown_modified.timestamp(), 0).unwrap();
     let metadata: Value =
-        serde_json::from_slice(&std::fs::read(task_dir.join("task.json")).unwrap()).unwrap();
+        serde_json::from_slice(&task_record::read(task_dir.join("task.json")).unwrap()).unwrap();
     let metadata_updated_at = DateTime::parse_from_rfc3339(metadata["updatedAt"].as_str().unwrap())
         .unwrap()
         .with_timezone(&Utc);
@@ -1814,3 +1814,6 @@ fn changes_in_the_docs_folder_do_not_reload_the_board_or_send_changed() {
         store(home.path()).catalog().unwrap().catalog_version
     });
 }
+
+#[path = "support/task_record.rs"]
+mod task_record;
