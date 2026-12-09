@@ -22,13 +22,15 @@ use crate::business::store::ops::save::create_task_folder;
 use crate::business::store::ops::{
     HistoryKind, Transition, lane_end, lock_project, save_project, stamp, transition_event,
 };
-use crate::business::versions::names::apply_version_in;
+use crate::business::versions::names::{apply_version_in, current_release, plan_release_in};
 
 /// Where a new task goes: its lane, and the epic and planned version it starts with.
 pub(super) struct Placement {
     pub lane: Column,
     pub epic: Option<String>,
     pub plan: Option<String>,
+    /// The plan was removed on purpose (`--unplanned`): a card created in Todo stays unplanned.
+    pub keep_unplanned: bool,
 }
 
 /// The `TASK.md` of a new task: `body` with the creation history composed in, result plans given
@@ -181,6 +183,7 @@ impl FileStore {
             lane,
             epic: None,
             plan: None,
+            keep_unplanned: false,
         };
         self.create_task_locked_with(
             project_dir,
@@ -263,6 +266,13 @@ impl FileStore {
         }
         if placement.plan.is_some() {
             apply_version_in(&mut task, placement.plan, language, now)?;
+        }
+        // A card created straight in Todo without a plan is planned for the release version now,
+        // unless the plan was removed on purpose or the description names one.
+        let named_in_text = frontmatter::planned_version_of(&body).is_ok_and(|v| v.is_some());
+        if lane == Column::Todo && !placement.keep_unplanned && !named_in_text {
+            let release = current_release(shared, project)?;
+            plan_release_in(&mut task, release.as_deref(), language, now)?;
         }
         file.next_task_id = id
             .checked_add(1)
