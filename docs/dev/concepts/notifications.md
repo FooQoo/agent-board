@@ -35,7 +35,9 @@ flowchart LR
 5. After a reload, the server compares the parsed data with the data before it. A save that changes nothing a Summary or Detail shows sends no event. A change set gets the next `seq` of this server run, and every open stream receives SSE `changed` with the changed resources and facets.
 
    A reload always reads the project's files again, even when they hash to the content version of the last read. The version cannot tell a read that mixed two states from a clean one: when a folder is deleted and written again while the read runs, the files can be back at the same version before the read finishes. A read that finds nothing new sends no event.
-6. The server finds changes only by events, never by polling. The browser reads again only when a notification or a reconnect says so; the one exception is a screen that follows a live log, which reads on an interval while its tab is shown.
+
+   Board state that lives in `agboard.db` has a fallback for a lost notification. Every board write bumps its project's row in `board_revisions` in the same transaction. One connection of the server checks SQLite's `data_version` every 200 ms; it changes whenever another connection commits, and reading it costs nothing until something was committed. When it changed, the server reads `board_revisions` and queues a reload, through the same 200 ms coalescing, for each project whose revision moved. The first check is the baseline, and a commit that moves no revision, such as one of the run engine, reloads nothing (`src/business/store/watch/db.rs`). A missing database is waited for, never created.
+6. The server finds file changes only by events. Its one check on an interval is the database's `data_version` above. The browser reads again only when a notification or a reconnect says so; the one exception is a screen that follows a live log, which reads on an interval while its tab is shown.
 
 ## Facets and change events
 
