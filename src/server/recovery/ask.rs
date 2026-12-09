@@ -37,17 +37,53 @@ impl Step<'_> {
         }
         let project = &self.card.project;
         if let Some(raised) = self.row("raised") {
-            // A question that is still open stands; one that was answered or withdrawn is
-            // forgotten, so this stop raises a new one.
-            if super::question_open(files, project, &raised.question_id) {
-                return;
+            // A question that is still open stands. One that was answered stands for this stop
+            // too while its action runs: the person decided, and a second question would ask the
+            // same again. A question that was withdrawn, or answered before the run stopped
+            // again, is forgotten, so this stop raises a new one.
+            let id = raised.question_id.as_str();
+            let Ok(question) = files.question(project, id) else {
+                let _ = self
+                    .state
+                    .runtime
+                    .store
+                    .clear_raised(project.as_str(), &self.owner);
+                return self.ask(files, agent);
+            };
+            let reply = question.reply.as_ref();
+            match super::policy::raised(
+                question.status,
+                reply.map(|reply| reply.at.timestamp()),
+                self.card.info.since.map(|at| at.timestamp()),
+                super::answers::acting(project, id),
+                self.now,
+                super::policy::answer_grace(),
+            ) {
+                super::policy::Raised::Waiting | super::policy::Raised::Answering => return,
+                super::policy::Raised::Lost => {
+                    if let Some(choice) = reply.and_then(|reply| reply.choice_id.as_deref()) {
+                        eprintln!(
+                            "recovery: acting on the answer to {id} for {}, which was not acted on",
+                            self.card.subject()
+                        );
+                        super::answers::act(self.state, project, id, choice);
+                        return;
+                    }
+                }
+                super::policy::Raised::Forgotten => {}
             }
-            let _ = self
-                .state
-                .runtime
-                .store
-                .clear_raised(project.as_str(), &self.owner);
+            let _ =
+                self.state
+                    .runtime
+                    .store
+                    .clear_raised_question(project.as_str(), &self.owner, id);
         }
+        self.ask(files, agent);
+    }
+
+    /// Asks the question and remembers it on the `raised` row.
+    fn ask(&self, files: &FileStore, agent: &str) {
+        let project = &self.card.project;
         let name_of = |id: &str| {
             files
                 .registered_agent(project, id)
