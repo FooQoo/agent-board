@@ -48,3 +48,35 @@ export const HeaderButtons: Story = {
     }
   },
 };
+
+/** The waiting display: the spinner takes the icon's place, or comes before a text-only label. */
+export const Busy: Story = {
+  render: () => (
+    <div style={{ display: 'flex', gap: 12 }}>
+      <Button variant="outline" busy>
+        <IconLabel icon={ArchiveIcon} busy>
+          Archive
+        </IconLabel>
+      </Button>
+      <Button type="submit" busy>
+        <IconLabel busy>Save</IconLabel>
+      </Button>
+      <Button type="submit">
+        <IconLabel>Save</IconLabel>
+      </Button>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const view = within(canvasElement);
+    const archive = view.getByRole('button', { name: 'Archive' });
+    const [save, idle] = view.getAllByRole('button', { name: 'Save' }) as [HTMLElement, HTMLElement];
+    for (const button of [archive, save]) {
+      await expect(button).toBeDisabled();
+      await expect(button).toHaveAttribute('aria-busy', 'true');
+      await expect(button.querySelector('.spinner-ui__icon')).not.toBeNull();
+    }
+    await expect(archive).toHaveAccessibleName('Archive');
+    await expect(save).toHaveAccessibleName('Save');
+    await expect(idle.querySelector('svg')).toBeNull();
+  },
+};
