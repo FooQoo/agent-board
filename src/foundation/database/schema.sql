@@ -437,8 +437,10 @@ CREATE TABLE board_summaries (
 -- The app-level settings, one row each, its JSON in `doc` as the old file held it:
 -- `preferences` (display preferences), `notification_settings` (phone notifications),
 -- `monitor_connection` (remote-access connection), `modes` (agent modes), and `onboarding`
--- (the guided tour a person has seen).
+-- (the guided tour a person has seen); and for remote access, `remote_devices` (the registered
+-- phones, with token digests only), `push_subscriptions` (their Web Push subscriptions),
+-- `push_ledger` (what was sent to which device), and `vapid_key` (the board's Web Push key).
 CREATE TABLE app_documents (
-    id TEXT PRIMARY KEY CHECK (id IN ('preferences', 'notification_settings', 'monitor_connection', 'modes', 'onboarding')),
+    id TEXT PRIMARY KEY CHECK (id IN ('preferences', 'notification_settings', 'monitor_connection', 'modes', 'onboarding', 'remote_devices', 'push_subscriptions', 'push_ledger', 'vapid_key')),
     doc TEXT NOT NULL
 ) STRICT;

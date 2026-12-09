@@ -64,10 +64,6 @@ The data area is `.agent-board/` in the home directory on every OS, or a non-emp
   autostart.lock
   autostart.paused
   .internal/monitor-connection.lock
-  .internal/push-ledger.json
-  .internal/push-subscriptions.json
-  .internal/vapid-key.json
-  .internal/remote-devices.json
 ```
 
 - JSON is UTF-8, camelCase, two-space indented, with one trailing newline. Unknown fields are rejected.
@@ -382,7 +378,7 @@ A change to the schema edits `schema.sql` and raises `SCHEMA_VERSION`.
 | `board_messages` | One row per message: `project_id`, `id` (`Q-<n>`), and `doc`, the message text with its YAML frontmatter (see [Message records](#message-records)). Primary key (`project_id`, `id`); a STRICT table. |
 | `board_project_docs` | One row per project document: `project_id`, `id` (`agents`, `connections`, or `set_aside`), and `doc`, the JSON document of the agent registry, the connections, or the IDs set aside (see [Project documents](#project-documents)). Primary key (`project_id`, `id`); a STRICT table. |
 | `board_summaries` | One row per periodic summary: `project_id`, `id` (`s-<window end>`), and `doc`, the summary as one JSON object (see [Periodic summaries](#periodic-summaries)). Primary key (`project_id`, `id`); a STRICT table. |
-| `app_documents` | One row per app-level setting: `id` (`preferences`, `notification_settings`, `monitor_connection`, `modes`, or `onboarding`) and `doc`, the JSON document of that setting (see [Display preferences](#display-preferences), [Phone notification settings](#phone-notification-settings), [Monitor connection settings](#monitor-connection-settings), the `modes` bullet of the data-area list, and [First-run guide](#first-run-guide)). Primary key `id`; a STRICT table. A change reads and replaces the row in one transaction. |
+| `app_documents` | One row per app-level setting: `id` (`preferences`, `notification_settings`, `monitor_connection`, `modes`, `onboarding`, `remote_devices`, `push_subscriptions`, `push_ledger`, or `vapid_key`) and `doc`, the JSON document of that setting (see [Display preferences](#display-preferences), [Phone notification settings](#phone-notification-settings), [Monitor connection settings](#monitor-connection-settings), the `modes` bullet of the data-area list, and [First-run guide](#first-run-guide)). Primary key `id`; a STRICT table. A change reads and replaces the row in one transaction. |
 | `board_revisions` | One row per project: `project_id` and `revision`, a counter every board write transaction adds one to. A project's summaries and set-aside IDs have a row of their own, with the key `<project id>/notify` in `project_id`; the follower reads it as a change of the summaries. |
 | `board_file_writes` | The file write intents of [saving and recovery](../concepts/saving-and-recovery.md#file-intents), one row per document a transaction is about to replace or delete: `project_id`, `path` (relative to `shared/`, with `/` separators, unique), `old_digest` (hex SHA-256 expected on disk first; `NULL` when the file must not exist), `new_digest` and `new_bytes` (both `NULL` for a delete), and `created_at`. The row lives from the commit until the file is replaced. |
 | `work_items`, `sessions`, `attempts` | One row per card or epic the engine knows (`lane`, `phase`), the provider sessions of a work item (`native_id` is the provider's own session id), and the attempts to run a session. |
@@ -428,7 +424,7 @@ The row never holds the ngrok token, the phone passcode, a session, or a CSRF to
 
 ## Registered devices
 
-The phones and browsers that entered the passcode keep their registration in `<data-root>/.internal/remote-devices.json`. Like the settings it belongs to the application: it is written only by the entrance and the PC dialog, replaced atomically with owner-only permissions, and not part of the shared area. It stays across a pause, a restart, and an update.
+The phones and browsers that entered the passcode keep their registration in the `remote_devices` row of `app_documents` in `agboard.db`. Like the settings it belongs to the application: it is written only by the entrance and the PC dialog, replaced in one transaction, and not part of the shared area. It stays across a pause, a restart, and an update.
 
 ```json
 {
@@ -448,11 +444,11 @@ The phones and browsers that entered the passcode keep their registration in `<d
 
 - `tokenHash` is the only trace of the device token; the token itself is in the phone's cookie and nowhere else. `origin` is the public address the device was registered for; a cookie presented at another address does not match.
 - `label` is a short name from the browser's `User-Agent`, only to tell devices apart. `lastSeenAt` is updated when the device comes back without a session.
-- A file that cannot be read, or has another `formatVersion`, is treated as an empty list: no device is accepted until it is registered again, and the next change writes a new file. At most 32 devices are kept.
+- A row that cannot be read, or has another `formatVersion`, is treated as an empty list: no device is accepted until it is registered again, and the next change writes a new row. At most 32 devices are kept.
 
 ## Web Push subscriptions
 
-The Web Push subscription of each registered device is kept in `<data-root>/.internal/push-subscriptions.json`, and the VAPID key pair that identifies this board to push services in `<data-root>/.internal/vapid-key.json`. Both belong to the application: written only by the entrance and the PC's device removal, replaced atomically with owner-only permissions, and not part of the shared area. They stay across a pause, a restart, and an update.
+The Web Push subscription of each registered device is kept in the `push_subscriptions` row of `app_documents` in `agboard.db`, and the VAPID key pair that identifies this board to push services in the `vapid_key` row. Both belong to the application: written only by the entrance and the PC's device removal, each replaced in one transaction, and not part of the shared area. They stay across a pause, a restart, and an update.
 
 ```json
 {
@@ -469,11 +465,11 @@ The Web Push subscription of each registered device is kept in `<data-root>/.int
 }
 ```
 
-`vapid-key.json` is `{"formatVersion": 1, "pkcs8": "<base64url PKCS#8 private key>"}`; the private key is never sent anywhere except as a signature. There is one subscription per device id. An unreadable subscription file is treated as empty, and a lost key file is replaced by a new key pair, which drops the subscriptions made for the old one.
+The `vapid_key` row is `{"formatVersion": 1, "pkcs8": "<base64url PKCS#8 private key>"}`; the private key is never sent anywhere except as a signature. There is one subscription per device id. An unreadable subscription row is treated as empty, and a lost key row is replaced by a new key pair, which drops the subscriptions made for the old one.
 
 ## Push delivery ledger
 
-What was sent to which device is kept in `<data-root>/.internal/push-ledger.json`, so a restart, or a second read of the same board data, never sends the same notification twice. Like the other internal files it is written only by the server, replaced atomically with owner-only permissions, and not part of the shared area.
+What was sent to which device is kept in the `push_ledger` row of `app_documents` in `agboard.db`, so a restart, or a second read of the same board data, never sends the same notification twice. Like the other app rows it is written only by the server, replaced in one transaction, and not part of the shared area.
 
 ```json
 {

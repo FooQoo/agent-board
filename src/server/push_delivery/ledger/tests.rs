@@ -29,23 +29,14 @@ fn an_event_is_remembered_per_device() {
 }
 
 #[test]
-fn the_ledger_survives_a_restart_in_an_owner_only_file() {
+fn the_ledger_survives_a_restart() {
     let dir = tempfile::tempdir().unwrap();
     let ledger = Ledger::open(dir.path());
     ledger.record(entry("dev_a", "k", State::Sent, 0));
     let again = Ledger::open(dir.path());
     assert!(again.has("dev_a", "k"));
-    let path = dir.path().join(".internal/push-ledger.json");
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        assert_eq!(
-            std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
-            0o600
-        );
-    }
-    // A file that cannot be read is an empty ledger.
-    std::fs::write(&path, "not json").unwrap();
+    // A row that cannot be read is an empty ledger.
+    put(dir.path(), "not json");
     assert!(Ledger::open(dir.path()).entries().is_empty());
 }
 
@@ -99,10 +90,8 @@ fn forgetting_a_device_removes_its_entries() {
 }
 
 #[test]
-fn a_ledger_with_the_removed_periodic_time_is_an_invalid_file_and_reads_as_empty() {
+fn a_ledger_with_the_removed_periodic_time_is_invalid_and_reads_as_empty() {
     let dir = tempfile::tempdir().unwrap();
-    let internal = dir.path().join(".internal");
-    std::fs::create_dir_all(&internal).unwrap();
     let old = serde_json::json!({
         "formatVersion": 1,
         "periodicAt": "2026-11-01T00:00:00Z",
@@ -111,7 +100,12 @@ fn a_ledger_with_the_removed_periodic_time_is_an_invalid_file_and_reads_as_empty
             "at": "2026-11-01T00:00:00Z"
         }]
     });
-    std::fs::write(internal.join("push-ledger.json"), old.to_string()).unwrap();
+    put(dir.path(), &old.to_string());
     let ledger = Ledger::open(dir.path());
     assert!(!ledger.has("dev_a", "k"));
+}
+
+fn put(data_dir: &std::path::Path, text: &str) {
+    use crate::foundation::database::documents;
+    documents::put_for_test(&documents::database_in(data_dir), "push_ledger", text);
 }

@@ -5,7 +5,6 @@
 //! only what the contract allows on disk. Tokens, passcodes and sessions are
 //! never written here.
 
-use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
@@ -131,37 +130,6 @@ impl ConfigStore {
         documents::update(&self.db(), ROW, |_| Ok((Some(text), ())))
             .map_err(|e: crate::foundation::database::DatabaseError| ConfigError::Io(e.to_string()))
     }
-}
-
-pub(crate) fn write_private_atomic(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
-    let dir = path
-        .parent()
-        .ok_or_else(|| std::io::Error::other("no parent folder"))?;
-    create_private_dir(dir)?;
-    let mut nonce = [0u8; 8];
-    getrandom::fill(&mut nonce).map_err(|e| std::io::Error::other(e.to_string()))?;
-    let suffix: String = nonce.iter().map(|b| format!("{b:02x}")).collect();
-    let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("file");
-    let temp = dir.join(format!(".{name}.tmp-{suffix}"));
-    let result = (|| -> std::io::Result<()> {
-        let mut options = std::fs::OpenOptions::new();
-        options.write(true).create_new(true);
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::OpenOptionsExt;
-            options.mode(0o600);
-        }
-        let mut file = options.open(&temp)?;
-        file.write_all(bytes)?;
-        file.sync_all()?;
-        drop(file);
-        std::fs::rename(&temp, path)?;
-        crate::business::store::io::sync_dir(dir)
-    })();
-    if result.is_err() {
-        let _ = std::fs::remove_file(&temp);
-    }
-    result
 }
 
 fn create_private_dir(dir: &Path) -> std::io::Result<()> {

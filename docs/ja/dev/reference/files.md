@@ -64,10 +64,6 @@ Agent Boardが保存するすべてのファイルを、項目と例とともに
   autostart.lock
   autostart.paused
   .internal/monitor-connection.lock
-  .internal/push-ledger.json
-  .internal/push-subscriptions.json
-  .internal/vapid-key.json
-  .internal/remote-devices.json
 ```
 
 - JSONはUTF-8・camelCase・2スペースのインデントで、末尾に改行を一つ付けます。未知の項目は拒否します。
@@ -381,7 +377,7 @@ createdAt: 2026-11-14T03:00:00Z
 | `board_messages` | メッセージごとに1行。`project_id`・`id`（`Q-<n>`）・`doc`（YAMLのfrontmatterを含むメッセージのテキスト、[メッセージの記録](#message-records)を参照）。主キーは（`project_id`、`id`）で、STRICTテーブル。 |
 | `board_project_docs` | プロジェクトの文書ごとに1行。`project_id`・`id`（`agents`・`connections`・`set_aside`）・`doc`（エージェントの登録、接続、一覧から外したメッセージのIDのJSONドキュメント、[プロジェクトの文書](#project-documents)を参照）。主キーは（`project_id`、`id`）で、STRICTテーブル。 |
 | `board_summaries` | 定期サマリーごとに1行。`project_id`・`id`（`s-<期間の終わり>`）・`doc`（サマリーのJSONオブジェクト、[定期サマリー](#定期サマリー)を参照）。主キーは（`project_id`、`id`）で、STRICTテーブル。 |
-| `app_documents` | アプリ全体の設定ごとに1行。`id`（`preferences`・`notification_settings`・`monitor_connection`・`modes`・`onboarding`のいずれか）と`doc`（その設定のJSON文書。[表示設定](#表示設定)・[通知設定](#通知設定)・[モニター接続の設定](#モニター接続の設定)・データ領域の一覧の`modes`の項目・[初回の案内](#初回の案内)を参照）。主キーは`id`で、STRICTテーブル。変更は、1つのトランザクションで行を読んで置き換えます。 |
+| `app_documents` | アプリ全体の設定ごとに1行。`id`（`preferences`・`notification_settings`・`monitor_connection`・`modes`・`onboarding`・`remote_devices`・`push_subscriptions`・`push_ledger`・`vapid_key`のいずれか）と`doc`（その設定のJSON文書。[表示設定](#表示設定)・[通知設定](#通知設定)・[モニター接続の設定](#モニター接続の設定)・データ領域の一覧の`modes`の項目・[初回の案内](#初回の案内)を参照）。主キーは`id`で、STRICTテーブル。変更は、1つのトランザクションで行を読んで置き換えます。 |
 | `board_epics` | エピックごとに1行。`project_id`・`id`（文字列のエピックID）・`doc`（エピックの状態を表す1つのJSONドキュメント、[エピックの記録](#epic-records)を参照）。主キーは（`project_id`、`id`）で、STRICTテーブル。 |
 | `board_revisions` | プロジェクトごとに1行。`project_id`と`revision`で、ボードを書くトランザクションのたびに1増えるカウンター。サマリーと一覧から外したIDには、`project_id`が`<project id>/notify`の別の行があり、フォロワーはそれをサマリーの変更として読みます。 |
 | `board_file_writes` | [保存と復旧](../concepts/saving-and-recovery.md#file-intents)のファイル書き込みの意図。トランザクションが置き換えまたは削除しようとする文書ごとに1行で、`project_id`、`path`（`shared/`からの相対パス、区切りは`/`、一意）、`old_digest`（書く前にディスクにあるはずのSHA-256の16進。ファイルがないはずなら`NULL`）、`new_digest`と`new_bytes`（削除ならどちらも`NULL`）、`created_at`を持ちます。行はコミットからファイルを置き換えるまで残ります。 |
@@ -427,7 +423,7 @@ ngrokのリモート接続は、秘密ではない設定を、`agboard.db`の`ap
 
 ## 登録済みの端末
 
-合言葉を入力したスマホやブラウザの登録は、`<データ領域>/.internal/remote-devices.json`に保存します。設定と同じく、アプリのものです。書くのは入口とPCのダイアログだけで、所有者だけが読み書きできる権限でatomicに置き換え、共有領域には含まれません。一時停止・再起動・更新のあとも残ります。
+合言葉を入力したスマホやブラウザの登録は、`agboard.db`の`app_documents`にある`remote_devices`行に保存します。設定と同じく、アプリのものです。書くのは入口とPCのダイアログだけで、1つのトランザクションで行を置き換え、共有領域には含まれません。一時停止・再起動・更新のあとも残ります。
 
 ```json
 {
@@ -447,11 +443,11 @@ ngrokのリモート接続は、秘密ではない設定を、`agboard.db`の`ap
 
 - `tokenHash`が端末トークンの唯一の痕跡です。トークン自体はスマホのCookieにだけあり、ほかにはありません。`origin`は端末を登録した公開アドレスで、別のアドレスで示されたCookieは一致しません。
 - `label`は、端末を見分けるためだけの、ブラウザの`User-Agent`から作る短い名前です。`lastSeenAt`は、sessionなしで端末が戻ったときに更新します。
-- 読めないファイル、または`formatVersion`が違うファイルは、空の一覧として扱います。登録し直すまで端末は受け付けず、次の変更で新しいファイルを書きます。保持するのは最大32台です。
+- 読めない行、または`formatVersion`が違う行は、空の一覧として扱います。登録し直すまで端末は受け付けず、次の変更で新しい行を書きます。保持するのは最大32台です。
 
 ## Web Pushの購読
 
-登録済みの端末ごとのWeb Pushの購読は`<データ領域>/.internal/push-subscriptions.json`に、このカンバンをプッシュサービスに示すVAPID鍵ペアは`<データ領域>/.internal/vapid-key.json`に保存します。どちらもアプリのものです。書くのは入口とPCでの端末の削除だけで、所有者だけが読み書きできる権限でatomicに置き換え、共有領域には含まれません。一時停止・再起動・更新のあとも残ります。
+登録済みの端末ごとのWeb Pushの購読は`agboard.db`の`app_documents`にある`push_subscriptions`行に、このカンバンをプッシュサービスに示すVAPID鍵ペアは`vapid_key`行に保存します。どちらもアプリのものです。書くのは入口とPCでの端末の削除だけで、それぞれ1つのトランザクションで置き換え、共有領域には含まれません。一時停止・再起動・更新のあとも残ります。
 
 ```json
 {
@@ -468,11 +464,11 @@ ngrokのリモート接続は、秘密ではない設定を、`agboard.db`の`ap
 }
 ```
 
-`vapid-key.json`は`{"formatVersion": 1, "pkcs8": "<base64urlのPKCS#8秘密鍵>"}`で、秘密鍵は署名として使う以外に外へ出しません。購読は端末idごとに1件です。読めない購読ファイルは空として扱い、鍵ファイルを失うと新しい鍵ペアを作って、古い鍵での購読を破棄します。
+`vapid_key`行は`{"formatVersion": 1, "pkcs8": "<base64urlのPKCS#8秘密鍵>"}`で、秘密鍵は署名として使う以外に外へ出しません。購読は端末idごとに1件です。読めない購読の行は空として扱い、鍵の行を失うと新しい鍵ペアを作って、古い鍵での購読を破棄します。
 
 ## プッシュ配信の台帳
 
-どの端末に何を送ったかは`<データ領域>/.internal/push-ledger.json`に記録します。再起動したときや、同じAgent Boardのデータをもう一度読んだときに、同じ通知を2回送らないためです。ほかの内部ファイルと同じく、サーバーだけが書き込み、所有者だけが読める権限でアトミックに置き換え、共有領域には含みません。
+どの端末に何を送ったかは`agboard.db`の`app_documents`にある`push_ledger`行に記録します。再起動したときや、同じAgent Boardのデータをもう一度読んだときに、同じ通知を2回送らないためです。ほかのアプリの行と同じく、サーバーだけが書き込み、1つのトランザクションで置き換え、共有領域には含みません。
 
 ```json
 {

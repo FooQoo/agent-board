@@ -1,12 +1,12 @@
-//! The delivery ledger: what was sent to which device, kept in
-//! `<data_dir>/.internal/push-ledger.json` (owner-only, replaced atomically).
+//! The delivery ledger: what was sent to which device, kept in the `push_ledger` row of
+//! `app_documents` in `agboard.db`.
 //!
 //! One entry per device and event key says what became of that event on that device: it was
 //! `sent`, it failed and waits for another try (`pending`), it was not sent because the public
 //! address was down (`skipped`), or it was given up (`dropped`). An event with an entry is never
 //! sent to that device again, so a restart, or a second read of the same board data, shows
 //! nothing twice. The ledger is bounded: old finished entries are forgotten, and an unreadable
-//! file is an empty ledger. A save that fails is ignored; the board never waits for this file.
+//! row is an empty ledger. A save that fails is ignored; the board never waits for this row.
 
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -15,10 +15,9 @@ use chrono::{DateTime, Duration, Utc};
 use serde::{Deserialize, Serialize};
 
 use super::message::Payload;
-use crate::server::monitor_connection::config::write_private_atomic;
+use crate::foundation::database::documents;
 
-const FILE_NAME: &str = "push-ledger.json";
-const INTERNAL_DIR: &str = ".internal";
+const ROW: &str = "push_ledger";
 const FORMAT_VERSION: u32 = 1;
 /// Finished entries are kept this long, and at most [`MAX_FINISHED`] of them.
 const KEEP_DAYS: i64 = 14;
@@ -65,10 +64,9 @@ pub(super) struct Ledger {
 
 impl Ledger {
     pub(super) fn open(data_dir: &Path) -> Self {
-        let path = data_dir.join(INTERNAL_DIR).join(FILE_NAME);
-        let file = std::fs::read(&path)
-            .ok()
-            .and_then(|b| serde_json::from_slice::<File>(&b).ok())
+        let path = data_dir.to_path_buf();
+        let file = documents::load(&path, ROW)
+            .and_then(|text| serde_json::from_str::<File>(&text).ok())
             .filter(|f| f.format_version == FORMAT_VERSION);
         Self {
             path: Some(path),
@@ -98,7 +96,7 @@ impl Ledger {
         };
         if let Ok(mut text) = serde_json::to_string_pretty(&file) {
             text.push('\n');
-            let _ = write_private_atomic(path, text.as_bytes());
+            let _ = documents::store(path, ROW, &text);
         }
     }
 

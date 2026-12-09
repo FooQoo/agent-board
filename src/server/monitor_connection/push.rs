@@ -3,13 +3,12 @@
 //!
 //! A phone that has added the board to its home screen can subscribe to Web Push. The browser
 //! hands over an endpoint URL and two keys; they are kept here, one subscription per device, in
-//! `<data_dir>/.internal/push-subscriptions.json` (owner-only, replaced atomically), so they
-//! survive a restart. A device that is unregistered loses its subscription.
+//! the `push_subscriptions` row of `app_documents` in `agboard.db`, so they survive a restart. A device that is unregistered loses its subscription.
 //!
 //! The VAPID key pair (P-256) is made once, the first time something asks for it, and kept in
-//! `<data_dir>/.internal/vapid-key.json` (owner-only). The private key never leaves this
+//! the `vapid_key` row. The private key never leaves this
 //! module except through [`PushStore::vapid_signer`], which the sender uses to sign.
-//! An unreadable subscription file is an empty list; a lost key file is replaced, dropping the
+//! An unreadable subscription row is an empty list; a lost key row is replaced, dropping the
 //! subscriptions made for the old key.
 
 use std::path::{Path, PathBuf};
@@ -21,16 +20,15 @@ use ring::rand::SystemRandom;
 use ring::signature::{ECDSA_P256_SHA256_FIXED_SIGNING, EcdsaKeyPair, KeyPair};
 use serde::{Deserialize, Serialize};
 
-use super::config::write_private_atomic;
 use super::devices::SaveFailed;
+use crate::foundation::database::documents;
 
 mod check;
 pub(crate) use check::endpoint_ok;
 use check::key_ok;
 
-const SUBSCRIPTIONS_FILE: &str = "push-subscriptions.json";
-const KEY_FILE: &str = "vapid-key.json";
-const INTERNAL_DIR: &str = ".internal";
+const SUBSCRIPTIONS_ROW: &str = "push_subscriptions";
+const KEY_ROW: &str = "vapid_key";
 const FORMAT_VERSION: u32 = 1;
 
 /// One device's subscription, as the browser's `PushSubscription` gives it.
@@ -97,12 +95,11 @@ fn vapid_of(pkcs8: Vec<u8>) -> Option<Vapid> {
 }
 
 impl PushStore {
-    /// The subscriptions saved in this data area's internal folder.
+    /// The subscriptions saved in this data area's database.
     pub fn open(data_dir: &Path) -> Self {
-        let dir = data_dir.join(INTERNAL_DIR);
-        let subscriptions = std::fs::read(dir.join(SUBSCRIPTIONS_FILE))
-            .ok()
-            .and_then(|b| serde_json::from_slice::<SubscriptionsFile>(&b).ok())
+        let dir = data_dir.to_path_buf();
+        let subscriptions = documents::load(&dir, SUBSCRIPTIONS_ROW)
+            .and_then(|text| serde_json::from_str::<SubscriptionsFile>(&text).ok())
             .filter(|f| f.format_version == FORMAT_VERSION)
             .map(|f| f.subscriptions)
             .unwrap_or_default();
@@ -113,7 +110,7 @@ impl PushStore {
         }
     }
 
-    /// A store that is never written to disk (tests and unit checks).
+    /// A store that is never saved (tests and unit checks).
     pub fn in_memory() -> Self {
         Self {
             dir: None,
@@ -136,7 +133,7 @@ impl PushStore {
         };
         let mut text = serde_json::to_string_pretty(&file).map_err(|_| SaveFailed)?;
         text.push('\n');
-        write_private_atomic(&dir.join(SUBSCRIPTIONS_FILE), text.as_bytes()).map_err(|_| SaveFailed)
+        documents::store(dir, SUBSCRIPTIONS_ROW, &text).map_err(|_| SaveFailed)
     }
 
     /// The key pair, made and saved the first time. When it cannot be saved nothing is used, so
@@ -147,8 +144,7 @@ impl PushStore {
             return Ok(vapid.clone());
         }
         let saved = self.dir.as_ref().and_then(|dir| {
-            let file: KeyFile =
-                serde_json::from_slice(&std::fs::read(dir.join(KEY_FILE)).ok()?).ok()?;
+            let file: KeyFile = serde_json::from_str(&documents::load(dir, KEY_ROW)?).ok()?;
             (file.format_version == FORMAT_VERSION)
                 .then(|| B64.decode(file.pkcs8).ok())
                 .flatten()
@@ -169,8 +165,7 @@ impl PushStore {
                         pkcs8: B64.encode(&vapid.pkcs8),
                     };
                     let text = serde_json::to_string_pretty(&file).map_err(|_| SaveFailed)?;
-                    write_private_atomic(&dir.join(KEY_FILE), text.as_bytes())
-                        .map_err(|_| SaveFailed)?;
+                    documents::store(dir, KEY_ROW, &text).map_err(|_| SaveFailed)?;
                     // A new key makes every older subscription useless.
                     let mut list = self.lock();
                     if !list.is_empty() {

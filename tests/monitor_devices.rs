@@ -236,19 +236,18 @@ fn a_right_passcode_registers_the_device_and_only_a_digest_is_kept() {
     assert!(list[0]["id"].as_str().unwrap().starts_with("dev_"));
     assert!(!list.to_string().contains(&token));
 
-    // Only a digest is on disk, in an owner-only file.
+    // Only a digest is on disk, in the database.
     let disk = all_files_text(home.path());
     assert!(!disk.contains(&token), "the device token reached the disk");
-    let file = home.path().join(".internal/remote-devices.json");
-    assert!(file.is_file());
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        assert_eq!(
-            std::fs::metadata(&file).unwrap().permissions().mode() & 0o077,
-            0
-        );
-    }
+    let row: String = rusqlite::Connection::open(home.path().join(board_core::brand::DB_FILE))
+        .unwrap()
+        .query_row(
+            "SELECT doc FROM app_documents WHERE id = 'remote_devices'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert!(row.contains("tokenHash") && !row.contains(&token));
 
     // Entering the passcode again with the device cookie keeps one device.
     let again = unlock(&s, &s.passcode(), &pair(&device));

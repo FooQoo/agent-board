@@ -52,6 +52,19 @@ pub fn update<T, E: From<DatabaseError>>(
     })
 }
 
+/// The text of row `id` of the data area `data_dir`, or `None` when there is no row or the
+/// database cannot be read: for the stores that treat an unreadable state as an empty one.
+pub fn load(data_dir: &Path, id: &str) -> Option<String> {
+    read(&database_in(data_dir), id).ok().flatten()
+}
+
+/// Replace row `id` of the data area `data_dir` with `text`.
+pub fn store(data_dir: &Path, id: &str, text: &str) -> Result<(), DatabaseError> {
+    update::<(), DatabaseError>(&database_in(data_dir), id, |_| {
+        Ok((Some(text.to_string()), ()))
+    })
+}
+
 /// Put `text` in row `id`, whatever it was. For tests, which need a damaged or a prepared row.
 pub fn put_for_test(db: &Path, id: &str, text: &str) {
     update::<(), DatabaseError>(db, id, |_| Ok((Some(text.to_string()), ()))).unwrap();
