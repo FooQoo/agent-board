@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shared/ui/button';
+import { IconLabel } from '@/shared/ui/icon-label';
 import { keepFocusOnPress } from '@/shared/ui/keepFocus';
 
 /**
@@ -37,8 +38,14 @@ export function MessageFooter({
         </Button>
       )}
       {sendable && (
-        <Button type="button" disabled={!canSend} onClick={onSend} {...keepFocusOnPress}>
-          {busy ? t('messages.detail.sending') : t('messages.detail.send')}
+        <Button
+          type="button"
+          busy={busy}
+          disabled={!canSend}
+          onClick={onSend}
+          {...keepFocusOnPress}
+        >
+          <IconLabel busy={busy}>{t('messages.detail.send')}</IconLabel>
         </Button>
       )}
     </div>
