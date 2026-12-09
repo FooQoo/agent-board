@@ -7,6 +7,7 @@
 
 pub mod bindings;
 pub mod detail_version;
+pub mod file_intents;
 pub mod frontmatter;
 pub mod history;
 pub mod history_language;

@@ -499,6 +499,79 @@ fn answering_stop_leaves_the_run_stopped() {
     assert_eq!(board.state()["stopped"], true, "{}", board.state());
 }
 
+impl Board {
+    /// The IDs of the questions the board raised for the card, in order.
+    fn questions(&self) -> Vec<String> {
+        (1..=9)
+            .map(|n| format!("Q-{n}"))
+            .filter(|id| self.store.question(&self.project, id).is_ok())
+            .collect()
+    }
+
+    /// Records the answer as the board page's request does, but without the action that follows
+    /// it: the moment between the two, which a busy board can make last seconds.
+    fn record_answer_only(&self, choice: &str) {
+        use board_core::business::decisions::AnswerItem;
+        use board_core::business::decisions::record::AnswerVia;
+        self.store
+            .answer_questions(
+                &self.project,
+                vec![AnswerItem {
+                    question_id: "Q-1".into(),
+                    choice_id: Some(choice.into()),
+                    text: None,
+                    images: Vec::new(),
+                }],
+                AnswerVia::Ui,
+                Utc::now(),
+            )
+            .unwrap();
+    }
+}
+
+#[test]
+fn an_answer_whose_action_is_late_raises_no_second_question_and_acts_once() {
+    // The sweep acts on an answer whose action has not run after three seconds.
+    unsafe { std::env::set_var("AGBOARD_RECOVERY_ANSWER_GRACE_SECS", "3") };
+    let board = Board::start(false);
+    board.run();
+    board.wait_for_question();
+    assert!(board.brief(2).is_empty());
+    // The answer is saved, and the run is not resumed yet. The sweeps that run meanwhile see the
+    // same stop with an answered question, and raise no second one.
+    board.record_answer_only("resume-same");
+    std::thread::sleep(Duration::from_millis(2_500));
+    assert_eq!(board.questions(), vec!["Q-1"], "{:?}", board.history());
+    assert!(board.brief(2).is_empty(), "nothing resumed the run yet");
+    // The action never came, so the sweep runs it: the run resumes once.
+    board.wait_for("the sweep to resume the run", |b| !b.brief(2).is_empty());
+    assert_eq!(board.questions(), vec!["Q-1"], "{:?}", board.history());
+    // The action ran once: a second start would have been refused and said so.
+    let history = board.history();
+    assert!(
+        !history.iter().any(|h| h.contains("could not be resumed")),
+        "{history:?}"
+    );
+}
+
+#[test]
+fn a_stop_after_the_answered_resume_raises_a_new_question() {
+    let board = Board::start(false);
+    board.run();
+    board.wait_for_question();
+    board.answer("resume-same");
+    board.wait_for("the person's resume", |b| !b.brief(2).is_empty());
+    // The resumed run ends with its condition unmet again: that is a new stop, which the board
+    // retries once, and then asks about again.
+    board.wait_for("the question about the new stop", |b| {
+        b.store.question(&b.project, "Q-2").is_ok()
+    });
+    assert!(!board.brief(3).is_empty(), "the board retried the new stop");
+    std::thread::sleep(Duration::from_secs(4));
+    assert_eq!(board.questions(), vec!["Q-1", "Q-2"]);
+    assert!(board.brief(4).is_empty(), "nothing runs while Q-2 is open");
+}
+
 #[test]
 fn a_run_of_a_planned_epics_card_started_alone_with_force_is_resumed_by_the_board() {
     let board = Board::start(false);

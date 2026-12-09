@@ -4,7 +4,7 @@
 //! run state, and the run summary are read from them. A card or an epic that was deleted has no
 //! one to read them, so once its runs are all closed and its worktree is removed, its rows go.
 //! The work item itself and its documents, plan revisions, and execution contracts stay: a
-//! stored contract can never be deleted (see `schema.sql`), and the work item it belongs to is
+//! stored contract can never be deleted (see `foundation/database/schema.sql`), and the work item it belongs to is
 //! closed, so it holds nothing and nothing lists it. The removed worktree row of an epic's run
 //! stays too (removed or never made), so its key is never given to another epic.
 

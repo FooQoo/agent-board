@@ -133,6 +133,29 @@ The stale-run sweep (`src/server/stale_runs.rs`) is not part of this. It puts a 
 
 The rows of a run that has ended stay in `agboard.db` as its history while its owner is there: the log, the run state, and the run summary are read from them. The run-state sweep deletes the rows of a deleted card, and of an epic run whose record was let go of, once nothing goes by its number any more (see [the runtime database](../reference/files.md#runtime-database)).
 
+## The database commit point and file write intents {#file-intents}
+
+This is the mechanism the board state is being moved onto. The pieces below exist in the code (`src/foundation/database/` and `src/business/store/file_intents.rs`), but the task, epic, and project saves described above do not use them yet; they still use the journals.
+
+A board save will be one write transaction in `agboard.db` (`BEGIN IMMEDIATE`). The commit of that transaction is the commit point: before it nothing is visible, and after it the save has happened. A second writer waits up to 5 seconds for the lock and then fails with `database_busy`, the same code as a busy project lock today. Connections use `journal_mode=WAL` (set once, when the file is opened), `synchronous=FULL`, and `foreign_keys=ON`.
+
+Every board write transaction also adds one to the project's counter in `board_revisions`, so a reader can tell that the board changed.
+
+Documents stay files (`TASK.md`, with its history frontmatter, and `EPIC.md`). When a save changes one, the transaction records a file write intent in `board_file_writes` next to the rows it changes: the path relative to `shared/` (never absolute, never containing `..`), the digest of the bytes expected on disk before (none when the file must not exist), and the new bytes with their digest (neither for a delete). The save then continues after the commit:
+
+1. Replace the file with the new bytes: a temporary file in the same folder, synced, renamed over the target, and the folder synced. A delete removes the file and syncs the folder.
+2. Delete the intent row.
+
+A crash between the commit and the end of step 2 leaves the intent behind. Recovery rolls it forward, in a write transaction, for each pending intent of a project:
+
+| What is on disk | Recovery |
+| --- | --- |
+| The new content (or no file, for a delete) | The write already happened; delete the row. |
+| The old content (or no file, when none was expected) | Apply the change as the intent says, then delete the row. |
+| Anything else | A person or another tool changed the file. Keep the row and fail with `file_error` naming the path. The edit is never overwritten. |
+
+A reader that finds a pending intent for a file uses the intent's bytes as the file's content, so it sees the committed state before recovery has run.
+
 ## Failure behavior at a glance
 
 | Situation | What happens |
