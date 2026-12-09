@@ -143,6 +143,25 @@ impl RuntimeStore {
         })
     }
 
+    /// Forgets the question the board raised for the owner only while the `raised` row still
+    /// names `question_id`: the action of an answer clears its own question, and never one the
+    /// board raised after it.
+    pub fn clear_raised_question(
+        &self,
+        project_id: &str,
+        owner: &RunOwner,
+        question_id: &str,
+    ) -> Result<(), RuntimeError> {
+        self.write(|tx| {
+            tx.execute(
+                "DELETE FROM board_recovery WHERE project_id = ?1 AND owner = ?2
+                 AND kind = 'raised' AND question_id = ?3",
+                params![project_id, owner.key(), question_id],
+            )?;
+            Ok(())
+        })
+    }
+
     /// Drops the attempt rows whose last attempt is before `before`; returns how many. The row
     /// of a raised question is kept for as long as the question is open (a question held in sleep
     /// mode is answered hours later), and the cap row ages by its own window.
@@ -315,6 +334,24 @@ mod tests {
         assert_eq!(store.record_cap("p", &card, 100_000, 86_400).unwrap(), 1);
         store.clear_raised("p", &card).unwrap();
         assert_eq!(store.recovery_owner_of("p", "Q-4").unwrap(), None);
+    }
+
+    #[test]
+    fn an_answer_clears_only_its_own_question() {
+        let (_dir, store) = store();
+        let card = RunOwner::Card(7);
+        store
+            .record_recovery("p", &card, "raised", 10, 0, None)
+            .unwrap();
+        store.set_recovery_question("p", &card, "Q-5").unwrap();
+        // The action of the answer to an earlier question leaves the later one alone.
+        store.clear_raised_question("p", &card, "Q-4").unwrap();
+        assert_eq!(
+            store.recovery_owner_of("p", "Q-5").unwrap(),
+            Some(card.clone())
+        );
+        store.clear_raised_question("p", &card, "Q-5").unwrap();
+        assert_eq!(store.recovery_owner_of("p", "Q-5").unwrap(), None);
     }
 
     #[test]
