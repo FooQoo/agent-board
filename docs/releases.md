@@ -34,6 +34,7 @@ Agent Board v3.3.0 keeps the board's state in a database, brings Agent Board to 
 - Answering a plan's questions no longer leaves the plan waiting forever when an earlier attempt to continue it failed to start.
 - When automatic recovery gives up, the "How should it continue?" question is raised once for each stop, and answering it always acts on the card.
 - A note sent from the run log shows as one bubble, instead of briefly showing twice.
+- A screen no longer keeps an old state when a change arrives while it is being read. For example, the run log of a run that ended with its acceptance conditions unmet now always says why it stopped.
 
 ### Breaking changes
 
