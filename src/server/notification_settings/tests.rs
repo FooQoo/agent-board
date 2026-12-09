@@ -4,12 +4,16 @@ fn store(dir: &Path) -> NotificationSettingsStore {
     NotificationSettingsStore::new(dir)
 }
 
+fn put(dir: &Path, text: &str) {
+    documents::put_for_test(&documents::database_in(dir), ROW, text);
+}
+
 fn patch(json: serde_json::Value) -> Patch {
     serde_json::from_value(json).unwrap()
 }
 
 #[test]
-fn a_missing_file_reads_as_the_defaults() {
+fn a_missing_row_reads_as_the_defaults() {
     let tmp = tempfile::tempdir().unwrap();
     let loaded = store(tmp.path()).load();
     assert_eq!(loaded, NotificationSettings::default());
@@ -29,10 +33,9 @@ fn a_saved_value_is_read_back_and_all_off_is_allowed() {
     assert_eq!(s.load(), saved);
     assert!(!saved.kinds.results && !saved.kinds.questions);
     assert!(
-        tmp.path()
-            .join(".internal")
-            .join("notification-settings.json")
-            .is_file()
+        documents::read(&documents::database_in(tmp.path()), ROW)
+            .unwrap()
+            .is_some()
     );
 }
 
@@ -67,40 +70,26 @@ fn invalid_patches_save_nothing() {
     );
     assert!(serde_json::from_value::<Patch>(serde_json::json!({"extra": 1})).is_err());
     assert_eq!(s.load(), NotificationSettings::default());
-    assert!(!tmp.path().join(".internal").exists());
+    assert_eq!(
+        documents::read(&documents::database_in(tmp.path()), ROW).unwrap(),
+        None
+    );
 }
 
 #[test]
-fn an_invalid_file_reads_as_the_defaults() {
+fn an_invalid_row_reads_as_the_defaults() {
     let tmp = tempfile::tempdir().unwrap();
-    let dir = tmp.path().join(".internal");
-    std::fs::create_dir_all(&dir).unwrap();
-    std::fs::write(dir.join("notification-settings.json"), b"{not json").unwrap();
+    put(tmp.path(), "{not json");
     assert_eq!(store(tmp.path()).load(), NotificationSettings::default());
-    std::fs::write(
-        dir.join("notification-settings.json"),
-        br#"{"formatVersion":2,"revision":3,"kinds":{"results":false,"questions":false,"stateChanges":false,"history":false},"stateChanges":{"started":true,"pending":true,"done":true}}"#,
-    )
-    .unwrap();
+    put(
+        tmp.path(),
+        r#"{"formatVersion":2,"revision":3,"kinds":{"results":false,"questions":false,"stateChanges":false,"history":false},"stateChanges":{"started":true,"pending":true,"done":true}}"#,
+    );
     assert_eq!(store(tmp.path()).load(), NotificationSettings::default());
 }
 
-#[cfg(unix)]
 #[test]
-fn the_file_is_owner_only() {
-    use std::os::unix::fs::PermissionsExt;
-    let tmp = tempfile::tempdir().unwrap();
-    let s = store(tmp.path());
-    s.update(patch(serde_json::json!({
-        "kinds": {"results": true, "questions": true, "history": true}
-    })))
-    .unwrap();
-    let mode = std::fs::metadata(&s.path).unwrap().permissions().mode() & 0o777;
-    assert_eq!(mode, 0o600);
-}
-
-#[test]
-fn the_removed_state_change_groups_are_refused_in_a_patch_and_in_the_file() {
+fn the_removed_state_change_groups_are_refused_in_a_patch_and_in_the_row() {
     assert!(
         serde_json::from_value::<Patch>(serde_json::json!({
             "stateChanges": {"started": true, "pending": true, "done": true}
@@ -114,12 +103,9 @@ fn the_removed_state_change_groups_are_refused_in_a_patch_and_in_the_file() {
         .is_err()
     );
     let tmp = tempfile::tempdir().unwrap();
-    let dir = tmp.path().join(".internal");
-    std::fs::create_dir_all(&dir).unwrap();
-    std::fs::write(
-        dir.join("notification-settings.json"),
-        br#"{"formatVersion":1,"revision":7,"kinds":{"results":false,"questions":true,"history":false},"periodic":{"enabled":true,"intervalMinutes":240}}"#,
-    )
-    .unwrap();
+    put(
+        tmp.path(),
+        r#"{"formatVersion":1,"revision":7,"kinds":{"results":false,"questions":true,"history":false},"periodic":{"enabled":true,"intervalMinutes":240}}"#,
+    );
     assert_eq!(store(tmp.path()).load(), NotificationSettings::default());
 }

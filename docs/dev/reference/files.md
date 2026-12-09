@@ -63,13 +63,10 @@ The data area is `.agent-board/` in the home directory on every OS, or a non-emp
   lifecycle.lock
   autostart.lock
   autostart.paused
-  .internal/modes.json
-  .internal/monitor-connection.json
-  .internal/notification-settings.json
+  .internal/monitor-connection.lock
   .internal/push-ledger.json
   .internal/push-subscriptions.json
   .internal/vapid-key.json
-  .internal/preferences.json
   .internal/remote-devices.json
 ```
 
@@ -84,7 +81,7 @@ The data area is `.agent-board/` in the home directory on every OS, or a non-emp
 - `<data folder>/agboard.db` is the database of the engine that runs work; see [The runtime database](#runtime-database). `agboard.db.objects/` beside it holds the documents the database refers to by hash.
 - `<data folder>/worktrees/` holds one git worktree per card or epic run that the board created. The rows that describe them are in `board_worktrees`, which is also what binds each worktree to its project (see [Folder bindings](#folder-bindings)).
 - `<data folder>/providers.json` registers external ACP providers (an array of objects with `id`, `label`, `command`, `args`, `env`, and optionally `resume`, `planning`, and `cwdArg`). `agboard provider` edits it, it is read again at each request, and `GET /api/providers` lists it without the command, arguments, or variables. A provider's tool name in an agent is `external:<id>`. `<data folder>/agent-policy.json` is optional and is merged over the built-in rules of what an execution session may run, write, and reach: `deny`, `allow`, `allowWrite`, `allowedDomains`, `sandbox`, `allowScriptRunners`, `publish`, `codexPublish`, `codexSubagents`, and `autoRecovery` (`false` turns automatic recovery off). A file that cannot be read as these fields is skipped and the defaults stay.
-- `.internal/modes.json` holds each project's sleep mode and schedule (see [Sleep mode](../concepts/agents.md#sleep-mode)), guarded by `modes.lock`.
+- The `modes` row of `app_documents` in `agboard.db` holds each project's sleep mode and schedule (see [Sleep mode](../concepts/agents.md#sleep-mode)). A change reads and replaces the row in one transaction.
 
   ```json
   {"pid":41235,"port":7420,"started_at":"2026-11-14T03:00:00Z","mode":"auto","idleTimeoutSeconds":1800}
@@ -369,7 +366,7 @@ Back up by stopping the server with `agboard stop` and copying `agboard.db` toge
 
 ## The runtime database {#runtime-database}
 
-`<data-root>/agboard.db` is the SQLite database of the engine that runs work (`src/system/`). It holds what is about the runs, each project's row, and the state of every task (`board_tasks`) epic (`board_epics`), message (`board_messages`), each project's agents, connections, and IDs set aside (`board_project_docs`), and its periodic summaries (`board_summaries`); the bodies, epic documents, and history stay in the files above, and so do the images of messages. The database is machine-local and is not part of the shared area, so a backup of `shared/` alone does not include it: copy `agboard.db` together with `shared/` after `agboard stop`. Documents it refers to by hash are in `agboard.db.objects/` beside it.
+`<data-root>/agboard.db` is the SQLite database of the engine that runs work (`src/system/`). It holds what is about the runs, each project's row, and the state of every task (`board_tasks`) epic (`board_epics`), message (`board_messages`), each project's agents, connections, and IDs set aside (`board_project_docs`), and its periodic summaries (`board_summaries`), and the app-level settings (`app_documents`); the bodies, epic documents, and history stay in the files above, and so do the images of messages. The database is machine-local and is not part of the shared area, so a backup of `shared/` alone does not include it: copy `agboard.db` together with `shared/` after `agboard stop`. Documents it refers to by hash are in `agboard.db.objects/` beside it.
 
 The schema has one definition, `src/foundation/database/schema.sql`, and the file carries an application id and a `user_version` (`SCHEMA_VERSION` in `src/foundation/database/mod.rs`). The foundation opens the file for every layer (`RuntimeStore` in `src/system/store/` delegates to it): opening a new or empty file creates the whole schema in one transaction and stamps both, then switches the file to `journal_mode=WAL`, which persists in the file. Every connection uses `synchronous=FULL`, `foreign_keys=ON`, and a 5 second busy timeout. On unix the file is created owner-only, and SQLite gives its `-wal` and `-shm` files the same permissions. A process that opens the database keeps one idle connection to it until it exits, so the last connection never closes while the process runs: in WAL mode that close checkpoints the log and tears down the shared memory under a process-wide SQLite lock, which made every other open in a busy server wait. The run-state reader opens the file read-write with `query_only` set, because a read-only connection cannot create the `-shm` file. There are no migrations:
 
@@ -385,6 +382,7 @@ A change to the schema edits `schema.sql` and raises `SCHEMA_VERSION`.
 | `board_messages` | One row per message: `project_id`, `id` (`Q-<n>`), and `doc`, the message text with its YAML frontmatter (see [Message records](#message-records)). Primary key (`project_id`, `id`); a STRICT table. |
 | `board_project_docs` | One row per project document: `project_id`, `id` (`agents`, `connections`, or `set_aside`), and `doc`, the JSON document of the agent registry, the connections, or the IDs set aside (see [Project documents](#project-documents)). Primary key (`project_id`, `id`); a STRICT table. |
 | `board_summaries` | One row per periodic summary: `project_id`, `id` (`s-<window end>`), and `doc`, the summary as one JSON object (see [Periodic summaries](#periodic-summaries)). Primary key (`project_id`, `id`); a STRICT table. |
+| `app_documents` | One row per app-level setting: `id` (`preferences`, `notification_settings`, `monitor_connection`, `modes`, or `onboarding`) and `doc`, the JSON document of that setting (see [Display preferences](#display-preferences), [Phone notification settings](#phone-notification-settings), [Monitor connection settings](#monitor-connection-settings), the `modes` bullet of the data-area list, and [First-run guide](#first-run-guide)). Primary key `id`; a STRICT table. A change reads and replaces the row in one transaction. |
 | `board_revisions` | One row per project: `project_id` and `revision`, a counter every board write transaction adds one to. A project's summaries and set-aside IDs have a row of their own, with the key `<project id>/notify` in `project_id`; the follower reads it as a change of the summaries. |
 | `board_file_writes` | The file write intents of [saving and recovery](../concepts/saving-and-recovery.md#file-intents), one row per document a transaction is about to replace or delete: `project_id`, `path` (relative to `shared/`, with `/` separators, unique), `old_digest` (hex SHA-256 expected on disk first; `NULL` when the file must not exist), `new_digest` and `new_bytes` (both `NULL` for a delete), and `created_at`. The row lives from the commit until the file is replaced. |
 | `work_items`, `sessions`, `attempts` | One row per card or epic the engine knows (`lane`, `phase`), the provider sessions of a work item (`native_id` is the provider's own session id), and the attempts to run a session. |
@@ -405,7 +403,7 @@ The run state of a card is not a column: it is derived from these rows, and `age
 
 ## Monitor connection settings
 
-The ngrok remote connection keeps its non-secret settings in `<data-root>/.internal/monitor-connection.json`. The file belongs to the application: it is written by the PC settings screen, by `serve`, and by [`agboard setup remote`](../../guide/reference/cli.md#save-the-remote-access-settings), not by hand, and it is not part of the shared area, so it is not backed up with a project. It is replaced atomically with owner-only permissions (`0600` where the OS has them).
+The ngrok remote connection keeps its non-secret settings in the row `monitor_connection` of `app_documents` in `agboard.db`. The row belongs to the application: it is written by the PC settings screen, by `serve`, and by [`agboard setup remote`](../../guide/reference/cli.md#save-the-remote-access-settings), not by hand, and it is not part of the shared area, so it is not backed up with a project. A save replaces the row in one transaction. A command or the server that reads the settings in order to change them also holds the lock file `<data-root>/.internal/monitor-connection.lock` from the read to the save, together with the keychain access in between.
 
 ```json
 {
@@ -419,18 +417,18 @@ The ngrok remote connection keeps its non-secret settings in `<data-root>/.inter
 
 | Field | Rule |
 | --- | --- |
-| `formatVersion` | Always `1`. Any other value, an unknown field, or a malformed file makes the settings unreadable (`config_unreadable`); the PC entrance keeps working and saving new settings replaces the file. |
+| `formatVersion` | Always `1`. Any other value, an unknown field, or a malformed document makes the settings unreadable (`config_unreadable`); the PC entrance keeps working and saving new settings replaces the row. |
 | `revision` | Increases with each save, including a save from the command line that only changes the token. The settings API uses it to detect a change made on another screen, and a running server uses it to notice a change made by the command line. |
 | `enabled` | Whether the connection starts again with the next `serve`. A stop saves `false`. |
-| `provider` | Optional. `ngrok` (the default when left out) or `tailscale`: how the phone reaches the board. Any other value makes the file unreadable. |
-| `domain` | Optional. The ngrok domain the endpoint is requested on, a bare lower-case host name, so the public address is the same at every start. Left out when none is saved. A saved value that is not a bare host name is ignored when read. `AGBOARD_NGROK_DOMAIN`, when set, is used instead of it and is never written to the file. |
+| `provider` | Optional. `ngrok` (the default when left out) or `tailscale`: how the phone reaches the board. Any other value makes the settings unreadable. |
+| `domain` | Optional. The ngrok domain the endpoint is requested on, a bare lower-case host name, so the public address is the same at every start. Left out when none is saved. A saved value that is not a bare host name is ignored when read. `AGBOARD_NGROK_DOMAIN`, when set, is used instead of it and is never written to the row. |
 
-The file never holds the ngrok token, the phone passcode, a session, or a CSRF token. A token the user chooses to save lives in the PC's secure storage (the OS credential store) instead (service `agent-board`, account `ngrok-authtoken`). There is no `monitor/config.json`.
+The row never holds the ngrok token, the phone passcode, a session, or a CSRF token. A token the user chooses to save lives in the PC's secure storage (the OS credential store) instead (service `agent-board`, account `ngrok-authtoken`). 
 
 
 ## Registered devices
 
-The phones and browsers that entered the passcode keep their registration in `<data-root>/.internal/remote-devices.json`. Like the settings file it belongs to the application: it is written only by the entrance and the PC dialog, replaced atomically with owner-only permissions, and not part of the shared area. It stays across a pause, a restart, and an update.
+The phones and browsers that entered the passcode keep their registration in `<data-root>/.internal/remote-devices.json`. Like the settings it belongs to the application: it is written only by the entrance and the PC dialog, replaced atomically with owner-only permissions, and not part of the shared area. It stays across a pause, a restart, and an update.
 
 ```json
 {
@@ -524,7 +522,7 @@ A person can set a question or a request aside from the lists of the Messages sc
 
 ## Phone notification settings
 
-Which notifications the phone receives are saved in `<data-root>/.internal/notification-settings.json`. Like the preferences file, it belongs to the application: it is written only by `PUT /api/notification-settings`, is not in `shared/`, and is replaced atomically with owner-only permissions (`0600` where the OS has them).
+Which notifications the phone receives are saved in the row `notification_settings` of `app_documents` in `agboard.db`. Like the preferences, it belongs to the application: it is written only by `PUT /api/notification-settings`, is not in `shared/`, and a save replaces the row in one transaction.
 
 ```json
 {
@@ -537,18 +535,18 @@ Which notifications the phone receives are saved in `<data-root>/.internal/notif
 
 | Field | Rule |
 | --- | --- |
-| `formatVersion` | Always `1`. Any other value, an unknown field, a missing required field, or a malformed file is read as the defaults, and the next save replaces the file. |
+| `formatVersion` | Always `1`. Any other value, an unknown field, a missing required field, or a malformed document is read as the defaults, and the next save replaces the row. |
 | `revision` | `0` when nothing is saved, and goes up by one with each save. |
-| `kinds` | Four switches: `results` (a result was recorded, intermediate or final), `questions` (a decision request is waiting), `history` (a history entry was added), and `summary` (a periodic summary was recorded). The defaults are `results` and `summary` on, `questions` and `history` off. A saved file keeps its own choices; only a missing or unreadable file reads as these defaults. All off is allowed. A file saved before `summary` existed has no `kinds.summary`, and it reads as on. |
-| `summary.intervalMinutes` | How often the server records a [periodic summary](#periodic-summaries): `0` (off, nothing is recorded), `30`, `60`, `120`, or `240`. The default is `60`. A file saved before summaries existed has no `summary` group, and it reads as `60`; the file is not rewritten until the next save. Any other value makes the group read as the default. |
+| `kinds` | Four switches: `results` (a result was recorded, intermediate or final), `questions` (a decision request is waiting), `history` (a history entry was added), and `summary` (a periodic summary was recorded). The defaults are `results` and `summary` on, `questions` and `history` off. A saved row keeps its own choices; only a missing or unreadable row reads as these defaults. All off is allowed. A row saved before `summary` existed has no `kinds.summary`, and it reads as on. |
+| `summary.intervalMinutes` | How often the server records a [periodic summary](#periodic-summaries): `0` (off, nothing is recorded), `30`, `60`, `120`, or `240`. The default is `60`. A row saved before summaries existed has no `summary` group, and it reads as `60`; the row is not rewritten until the next save. Any other value makes the group read as the default. |
 
 A save sends the `kinds` group with all of its fields, the `summary` group, or both. The last save wins, and there is no conflict check. The file holds no secret.
 
-The code that sends the notifications reads the saved value with `NotificationSettingsStore::load()` in `src/server/notification_settings/`, which returns the defaults when the file cannot be used. The module's `Default` is the single definition of the defaults. A save does not announce itself on the events stream: the settings dialog reads the value each time it opens.
+The code that sends the notifications reads the saved value with `NotificationSettingsStore::load()` in `src/server/notification_settings/`, which returns the defaults when the row cannot be used. The module's `Default` is the single definition of the defaults. A save does not announce itself on the events stream: the settings dialog reads the value each time it opens.
 
 ## Display preferences
 
-The saved language and color theme live in `<data-root>/.internal/preferences.json`. The file belongs to the application: it is written only by `PUT /api/preferences`, from the PC or through the ngrok entrance, never by hand. It is not in `shared/`, so a project backup does not include it. It is replaced atomically with owner-only permissions (`0600` where the OS has them), and a failed write leaves the old file as it was.
+The saved language and color theme live in the row `preferences` of `app_documents` in `agboard.db`. The row belongs to the application: it is written only by `PUT /api/preferences`, from the PC or through the ngrok entrance, never by hand. It is not in `shared/`, so a project backup does not include it. A save reads and replaces the row in one transaction, and a failed write leaves the old row as it was.
 
 ```json
 {
@@ -564,15 +562,15 @@ The saved language and color theme live in `<data-root>/.internal/preferences.js
 
 | Field | Rule |
 | --- | --- |
-| `formatVersion` | Always `1`. Any other value, an unknown field, or a malformed file is read as the defaults, and the next save replaces the file. |
+| `formatVersion` | Always `1`. Any other value, an unknown field, or a malformed document is read as the defaults, and the next save replaces the row. |
 | `revision` | `0` when nothing is saved, and goes up by one with each save. |
 | `locale` | `en` or `ja`. The default is `en`. |
 | `theme.mode` | `light` or `dark`. The default is `light`. |
 | `theme.accent` | One of the 12 accents: `blue`, `sky`, `cyan`, `teal`, `green`, `lime`, `yellow`, `orange`, `red`, `pink`, `purple`, `gray`. The default is `blue`. |
 
-The progress table reads the file too: `agboard progress --json` and the hook add `locale` to the table whenever a language is saved, English included, so an agent writes board content in that language (see [Hook, progress, and wait output](./agent-output.md#progress-table)). Like the README language, this is a read of the file alone; the server need not run, and a missing or invalid file simply leaves the field out.
+The progress table reads the row too: `agboard progress --json` and the hook add `locale` to the table whenever a language is saved, English included, so an agent writes board content in that language (see [Hook, progress, and wait output](./agent-output.md#progress-table)). Like the README language, this is a read of the row alone; the server need not run, and a missing or invalid row simply leaves the field out.
 
-A save changes only the fields it sends; the others keep their saved values. The last save wins, and there is no conflict check. The preferences hold no secret, and the file never holds a token, a passcode, or a session.
+A save changes only the fields it sends; the others keep their saved values. The last save wins, and there is no conflict check. The preferences hold no secret, and the row never holds a token, a passcode, or a session.
 
 ## Task records and snapshots {#task-records-and-snapshots}
 
@@ -586,7 +584,7 @@ The CLI, web API, and hook share one camelCase task representation: the task rec
 
 ## First-run guide
 
-- `shared/.internal/onboarding.json`: `{ "formatVersion": 2, "status": "unseen" | "completed" | "skipped" }`. Any other version is unsupported, like any other shared file. See [saving and recovery](../concepts/saving-and-recovery.md).
+- The `onboarding` row of `app_documents` in `agboard.db`: `{ "formatVersion": 2, "status": "unseen" | "completed" | "skipped" }`. Any other version is unsupported, and a save replaces the row in one transaction. See [saving and recovery](../concepts/saving-and-recovery.md).
 - Task record field `onboardingSample`: `{ "runId": "<32 lowercase hex>", "ordinal": 1 | 2 }`. Written only by earlier releases, on their guide's sample cards. Nothing writes it now; it is still read and kept as it is.
 - Task record field `releaseNotesVersion`: a version name. Written only on the Backlog card that creating that version issues for the release work; absent on every other card. It is the key that finds this card when the same version is added again, so no second card is made, and the key that decides whether finishing the card advances the release version. `releaseCompletedAt` (a timestamp) is written on the card's first Done and keeps later completions from moving the release version.
 
@@ -615,7 +613,7 @@ A card's git worktree belongs to the card's project too, so the hook and `agboar
 
 `shared/projects/<project-id>/docs/` is the project's document folder. It belongs to the user, not to the board: its files have no format, no `formatVersion`, and no fields, and Agent Board never validates them.
 
-- **Created with the project.** `project create`, and `init` when it creates the project, build `docs/` inside the new project's temporary folder, with a `README.md`, before the folder is renamed into place. The README is English or Japanese, following the app's language in `.internal/preferences.json` (`ja` gives Japanese; anything else, English). Its text is in `src/business/docs/templates/`.
+- **Created with the project.** `project create`, and `init` when it creates the project, build `docs/` inside the new project's temporary folder, with a `README.md`, before the folder is renamed into place. The README is English or Japanese, following the app's language in the `preferences` row of `agboard.db` (`ja` gives Japanese; anything else, English). Its text is in `src/business/docs/templates/`.
 - **Filled in at startup.** `serve` creates `docs/` and its README for every project that has no `docs/` folder. A folder that exists is left alone, so a README the user deleted stays deleted. A failure here is skipped, because a missing folder reads as an empty tree.
 - **Deleted with the project.** `project rm` removes the whole project folder, `docs/` included. Nothing is kept aside. `init` on an existing project resets only `tasks/` and `epics/`, so `docs/` stays.
 - **Not board data.** The watcher ignores everything under `docs/`, and the files are not part of the project's `version` (see [Change notifications](../concepts/notifications.md)). Editing them never sends `changed`.

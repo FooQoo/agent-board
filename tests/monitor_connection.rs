@@ -14,6 +14,7 @@ use std::time::{Duration, Instant};
 
 use assert_cmd::Command;
 use board_core::cli::args::{Command as CliCommand, Parsed, parse, validate_monitor_args};
+use board_core::foundation::database::documents;
 use board_core::server::monitor_connection::config::ConfigStore;
 use board_core::server::monitor_connection::contracts::ConnectionConfig;
 use serde_json::{Value, json};
@@ -281,15 +282,6 @@ fn settings_use_revisions_validate_input_and_are_saved_privately() {
     let saved = ConfigStore::new(home.path()).load().unwrap();
     assert_eq!(saved.revision, 2);
     assert!(saved.enabled);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        let mode = std::fs::metadata(home.path().join(".internal/monitor-connection.json"))
-            .unwrap()
-            .permissions()
-            .mode();
-        assert_eq!(mode & 0o777, 0o600);
-    }
 }
 
 #[cfg(unix)]
@@ -690,14 +682,13 @@ fn a_saved_enabled_setting_is_restored_only_with_a_token() {
 }
 
 #[test]
-fn an_unreadable_settings_file_keeps_the_pc_entrance_and_can_be_replaced() {
+fn an_unreadable_settings_row_keeps_the_pc_entrance_and_can_be_replaced() {
     let home = home();
-    std::fs::create_dir_all(home.path().join(".internal")).unwrap();
-    std::fs::write(
-        home.path().join(".internal/monitor-connection.json"),
+    documents::put_for_test(
+        &documents::database_in(home.path()),
+        "monitor_connection",
         "{ not json",
-    )
-    .unwrap();
+    );
     let s = Server::start(
         home.path(),
         Opts {
@@ -901,8 +892,12 @@ fn settings_live_in_the_internal_area_and_no_settings_file_is_made() {
     let home = home();
     let s = Server::start(home.path(), Opts::default());
     assert_eq!(s.put(true, 0).status, 200);
-    let file = home.path().join(".internal/monitor-connection.json");
-    assert!(file.is_file());
+    let db = documents::database_in(home.path());
+    assert!(
+        documents::read(&db, "monitor_connection")
+            .unwrap()
+            .is_some()
+    );
     assert!(!home.path().join("monitor").exists());
     assert!(ConfigStore::new(home.path()).load().unwrap().enabled);
     // the old location is not read: a file there changes nothing
@@ -920,14 +915,13 @@ fn settings_live_in_the_internal_area_and_no_settings_file_is_made() {
 }
 
 #[test]
-fn a_settings_file_written_for_the_google_sign_in_is_unreadable_and_can_be_replaced() {
+fn a_settings_row_written_for_the_google_sign_in_is_unreadable_and_can_be_replaced() {
     let home = home();
-    std::fs::create_dir_all(home.path().join(".internal")).unwrap();
-    std::fs::write(
-        home.path().join(".internal/monitor-connection.json"),
+    documents::put_for_test(
+        &documents::database_in(home.path()),
+        "monitor_connection",
         r#"{"formatVersion":1,"revision":3,"enabled":true,"allowEmails":["a@x.com"],"oauthApp":"managed"}"#,
-    )
-    .unwrap();
+    );
     let s = Server::start(
         home.path(),
         Opts {

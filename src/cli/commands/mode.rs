@@ -11,7 +11,7 @@ use crate::system::mode::{self, ModeKind, Schedule, Source};
 fn write_failed(error: std::io::Error) -> CliError {
     CliError::FileError {
         action: crate::error::FileAction::Write,
-        file: "modes.json".to_string(),
+        file: crate::brand::DB_FILE.to_string(),
         reason: error.to_string(),
     }
 }

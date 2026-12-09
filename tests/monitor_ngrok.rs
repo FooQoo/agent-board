@@ -20,6 +20,7 @@ use std::time::{Duration, Instant};
 
 use board_core::business::store::FileStore;
 use board_core::domain::{Actor, Assignee, NewTask};
+use board_core::foundation::database::documents;
 use serde_json::{Value, json};
 use support::home;
 
@@ -1098,8 +1099,11 @@ fn the_passcode_is_four_digits_for_the_pc_only_while_ready_and_is_never_written_
     // is compared as a JSON string, since a plain search would match ids and times.
     let disk = all_files_text(t.home.path()).to_lowercase();
     assert!(!disk.contains("passcode"));
-    for file in ["serve.json", ".internal/monitor-connection.json"] {
-        let text = std::fs::read_to_string(t.home.path().join(file)).unwrap();
+    let saved = documents::read(&documents::database_in(t.home.path()), "monitor_connection")
+        .unwrap()
+        .unwrap();
+    let serve = std::fs::read_to_string(t.home.path().join("serve.json")).unwrap();
+    for (file, text) in [("serve.json", serve), ("monitor_connection", saved)] {
         let value: Value = serde_json::from_str(&text).unwrap();
         for (key, field) in value.as_object().unwrap() {
             assert_ne!(field.as_str(), Some(code.as_str()), "{file} {key}");

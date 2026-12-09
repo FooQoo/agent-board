@@ -112,7 +112,7 @@ flowchart LR
 | `run_log/` | プロバイダーに依存しない実行ログ（`acp.rs`・`claude.rs`・`codex.rs`。人が入力したノートは`notes.rs`）と、ログのストリームが1つの作業について知る必要のあること（`source.rs`）。 |
 | `providers/` | 外部のACPプロバイダーの登録（`providers.json`、その解析と検査）と、自前のACPエージェント（`acp_agent/`。内部用の引数`acp codex`と`acp claude`で起動）。 |
 | `permissions/` | Agent Boardが始めたセッションにできること。Claude Codeの方針と許可の一覧（`mod.rs`・`rules.rs`）、`agent-policy.json`の利用者の設定（`user.rs`）、Codexのセッションのネットワークとサブエージェントの切り替え（`codex_network.rs`・`subagents.rs`）。プロバイダーの許可の求めへの答えは`execution/acp/`（`policy.rs`・`deny.rs`）にある。 |
-| `mode/` | プロジェクトのスリープモード（`.internal/modes.json`に保存）と、その毎日の時間帯（`schedule.rs`）。 |
+| `mode/` | プロジェクトのスリープモード（`agboard.db`の`modes`行に保存）と、その毎日の時間帯（`schedule.rs`）。 |
 
 `server`の中では、ルーター同士が依存し合わず、共有のモジュールに依存します。
 
@@ -120,8 +120,8 @@ flowchart LR
 | --- | --- |
 | `api/` | サーバーのルーター（`router`と、ローカルのガードとローカル専用の経路を外したngrokの入口用の`remote_router`）、Hostのガードと書き込みのガード（`guards`）、ルートごとにまとめたハンドラ（ページ、プロジェクト、タスク、タスクの編集、人による完了条件のチェック（`task_acceptance`）、multipart、アーカイブ、タスクの画像、エピック、エピックの画像、プロジェクトのドキュメントの`docs/`（`tree`・`file_get`・`assets`・`open`）、リモート接続の`monitor_connections`）。 |
 | `monitor_connection/` | ngrokのリモート接続。監督役と状態（`lifecycle`・`restore`・`start`・`run`）、保存する設定（`config`。コマンドラインからの保存は`settings`を通ります）、トークンと安全な保管場所への保存（`token`・`keychain`）、公開アドレスの契約と、Traffic Policyなしで開くngrokのエンドポイント（`contracts/`）、ngrokのセッション（`backend`）、モニターの前段の入口の検査（`router`・`entry`と、合言葉のunlockを扱うその`session`の経路）。 |
-| `notification_settings/` | スマホに届ける通知の種類。内部領域の`notification-settings.json`（`NotificationSettingsStore`）、種類・サマリーの間隔・既定値の定義、`/api/notification-settings`の`GET`・`PUT`の処理。 |
-| `preferences/` | `/api/preferences`の`GET`・`PUT`の処理と、変更の通知。保存した言語とカラーテーマそのもの、内部領域の`preferences.json`（`PreferencesStore`）は`foundation/preferences/`にある。 |
+| `notification_settings/` | スマホに届ける通知の種類。`agboard.db`の`notification_settings`行（`NotificationSettingsStore`）、種類・サマリーの間隔・既定値の定義、`/api/notification-settings`の`GET`・`PUT`の処理。 |
+| `preferences/` | `/api/preferences`の`GET`・`PUT`の処理と、変更の通知。保存した言語とカラーテーマそのもの、`agboard.db`の`preferences`行（`PreferencesStore`）は`foundation/preferences/`にある。 |
 | `refusal_text/` | 画面の操作を断るときの理由の日本語文と、英語の理由に合う文を選ぶ仕組み。ボードの保存言語が日本語のとき、レイヤー`api/finish/refusal_lang`がエラーの応答の理由をこれで書き換える。 |
 | `monitor_auth/` | 入口のアプリsessionとCSRFトークン（`session`）、4桁の合言葉と間違いの回数の制限（`passcode`）、そのヘッダーの検査（`guard`）、Cookie名や12時間の上限などの定数（`contracts`）。 |
 | `guard` | ローカルの書き込みに対するHost・Origin・Sec-Fetch-Site・トークンの確認。 |

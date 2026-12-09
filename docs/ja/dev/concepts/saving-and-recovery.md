@@ -113,7 +113,7 @@ Agent Boardは、不正なファイルを自動修正しません。問題のあ
 
 ## 初回案内の状態
 
-初回案内はWeb UIの中で進みます。サーバーが持つのは、このデータ領域がすでに案内を見たかどうか、という事実だけです。共有ディレクトリ全体で1つの `shared/.internal/onboarding.json` に `{ "formatVersion": 2, "status": "unseen" | "completed" | "skipped" }` として保存します。
+初回案内はWeb UIの中で進みます。サーバーが持つのは、このデータ領域がすでに案内を見たかどうか、という事実だけです。共有ディレクトリ全体で1つの、`agboard.db`の`app_documents`にある`onboarding`行に `{ "formatVersion": 2, "status": "unseen" | "completed" | "skipped" }` として保存します。
 
 `GET /api/onboarding` で読み、`POST /api/onboarding/seen` に `{ "outcome": "completed" | "skipped" }` を送ると案内の終わり方を記録します。あとからもう一度呼ぶと前の結果を置き換えるため、スキップしたあとに再生を最後まで見ると `completed` になります。どちらも案内のロックを取り、ファイルをアトミックに保存します。
 

@@ -309,8 +309,12 @@ mod tests {
         ] {
             assert!(!text.contains(TOKEN), "{text}");
         }
-        let file =
-            std::fs::read_to_string(dir.path().join(".internal/monitor-connection.json")).unwrap();
+        let file = crate::foundation::database::documents::read(
+            &crate::foundation::database::documents::database_in(dir.path()),
+            "monitor_connection",
+        )
+        .unwrap()
+        .unwrap();
         assert!(!file.contains(TOKEN));
     }
 
@@ -344,10 +348,13 @@ mod tests {
         .err()
         .unwrap();
         assert_eq!(error.code(), "invalid_argument");
-        assert!(
-            !dir.path()
-                .join(".internal/monitor-connection.json")
-                .exists()
+        assert_eq!(
+            crate::foundation::database::documents::read(
+                &crate::foundation::database::documents::database_in(dir.path()),
+                "monitor_connection",
+            )
+            .unwrap(),
+            None
         );
     }
 

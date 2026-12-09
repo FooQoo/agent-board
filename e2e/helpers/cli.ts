@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect } from '@playwright/test';
+import { skipGuideRow } from './app-documents.mjs';
 import { connectFixtureAgent, fixtureEnv, forgetFixtureConnections } from './fixture-agent.mjs';
 import { readProjectRow, replaceTaskRecords, updateProjectRow } from './project-row';
 
@@ -77,12 +78,7 @@ export function makeHome(label: string, guide: 'skipped' | 'unseen' = 'skipped')
 
 /** Marks a data area's first-run guide as skipped, so a test sees the board without the guide on top. */
 export function skipGuide(home: string): void {
-  const internal = path.join(home, 'shared', '.internal');
-  mkdirSync(internal, { recursive: true });
-  writeFileSync(
-    path.join(internal, 'onboarding.json'),
-    JSON.stringify({ formatVersion: 2, status: 'skipped' }),
-  );
+  skipGuideRow(home);
 }
 
 export function removeHome(home: string): void {

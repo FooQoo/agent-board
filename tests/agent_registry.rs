@@ -8,6 +8,7 @@ use board_core::business::store::{
 };
 use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState};
 use board_core::error::CliError;
+use board_core::foundation::database::documents;
 use chrono::{DateTime, Duration, TimeZone, Utc};
 
 #[path = "support/qa.rs"]
@@ -1392,15 +1393,14 @@ fn an_agents_file_in_the_old_shape_is_refused_as_invalid() {
 
 /// Save the board language as the settings page does, in the data area that holds `shared`.
 fn save_language(fx: &Fx, locale: &str) {
-    let dir = fx.store.shared_dir().parent().unwrap().join(".internal");
-    std::fs::create_dir_all(&dir).unwrap();
-    std::fs::write(
-        dir.join("preferences.json"),
-        format!(
+    let home = fx.store.shared_dir().parent().unwrap();
+    documents::put_for_test(
+        &documents::database_in(home),
+        "preferences",
+        &format!(
             r#"{{"formatVersion":1,"revision":1,"locale":"{locale}","theme":{{"mode":"light","accent":"blue"}}}}"#
         ),
-    )
-    .unwrap();
+    );
 }
 
 fn last_reason(fx: &Fx, id: i64) -> String {

@@ -113,7 +113,7 @@ A record that another program wrote straight into the database has no digest. Ev
 
 ## The first-run guide's state
 
-The first-run guide runs in the web UI. The server keeps one fact for the whole shared directory: whether this data area has already seen the guide. It is stored in `shared/.internal/onboarding.json` as `{ "formatVersion": 2, "status": "unseen" | "completed" | "skipped" }`.
+The first-run guide runs in the web UI. The server keeps one fact for the whole shared directory: whether this data area has already seen the guide. It is stored in the `onboarding` row of `app_documents` in `agboard.db` as `{ "formatVersion": 2, "status": "unseen" | "completed" | "skipped" }`.
 
 `GET /api/onboarding` reads it, and `POST /api/onboarding/seen` with `{ "outcome": "completed" | "skipped" }` records how the guide ended. A later call replaces the earlier outcome, so finishing a replay after a skip records `completed`. Both take the guide lock and save the file atomically.
 

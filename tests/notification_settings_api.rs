@@ -3,6 +3,7 @@
 
 mod common;
 
+use board_core::foundation::database::documents;
 use common::{Running, demo_project};
 use serde_json::json;
 
@@ -57,16 +58,12 @@ fn a_save_is_read_back_and_kept_across_a_restart() {
 }
 
 #[test]
-fn a_saved_file_without_the_summary_fields_reads_with_their_defaults_and_is_not_rewritten() {
+fn a_saved_row_without_the_summary_fields_reads_with_their_defaults_and_is_not_rewritten() {
     let home = tempfile::tempdir().unwrap();
     demo_project(home.path());
-    let file = home
-        .path()
-        .join(".internal")
-        .join("notification-settings.json");
-    std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+    let db = documents::database_in(home.path());
     let old = r#"{"formatVersion":1,"revision":7,"kinds":{"results":false,"questions":true,"history":false}}"#;
-    std::fs::write(&file, old).unwrap();
+    documents::put_for_test(&db, "notification_settings", old);
     let server = Running::start(home.path());
     assert_eq!(
         server.get("/api/notification-settings").json(),
@@ -76,7 +73,12 @@ fn a_saved_file_without_the_summary_fields_reads_with_their_defaults_and_is_not_
             "revision": 7
         })
     );
-    assert_eq!(std::fs::read_to_string(&file).unwrap(), old);
+    assert_eq!(
+        board_core::foundation::database::documents::read(&db, "notification_settings")
+            .unwrap()
+            .as_deref(),
+        Some(old)
+    );
     server.stop();
 }
 

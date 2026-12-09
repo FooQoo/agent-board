@@ -112,7 +112,7 @@ The system layer runs the work: it keeps the run records, decides what runs, run
 | `run_log/` | The provider-neutral run log (`acp.rs`, `claude.rs`, `codex.rs`, with `notes.rs` for the notes a person typed), and what a log stream needs to know about one work item (`source.rs`). |
 | `providers/` | The registry of external ACP providers (`providers.json`, its parsing, and its checks), and our own ACP agents (`acp_agent/`, started with the internal arguments `acp codex` and `acp claude`). |
 | `permissions/` | What a session the board started may do: the Claude Code policy and its allow-list (`mod.rs`, `rules.rs`), the user's settings in `agent-policy.json` (`user.rs`), and the network and subagent switches of a Codex session (`codex_network.rs`, `subagents.rs`). The answers to a provider's permission requests are in `execution/acp/` (`policy.rs`, `deny.rs`). |
-| `mode/` | The sleep mode of a project, stored in `.internal/modes.json`, and its daily window (`schedule.rs`). |
+| `mode/` | The sleep mode of a project, stored in the `modes` row of `agboard.db`, and its daily window (`schedule.rs`). |
 
 Inside `server`, routers depend on shared modules rather than on each other:
 
@@ -120,8 +120,8 @@ Inside `server`, routers depend on shared modules rather than on each other:
 | --- | --- |
 | `api/` | The board router (`router`, and `remote_router` for the ngrok entrance, without the local guards and local-only routes), its Host and write guards (`guards`), and its handlers grouped by route: pages, projects, tasks, task edits, a person's acceptance check (`task_acceptance`), multipart, archive, task images, epics, epic images, project docs (`docs/`: `tree`, `file_get`, `assets`, `open`), and the remote connection (`monitor_connections`). |
 | `monitor_connection/` | The ngrok remote connection: the supervisor and its states (`lifecycle`, `restore`, `start`, `run`), the saved settings (`config`; the command line saves through `settings`), the token and its secure storage (`token`, `keychain`), the public-address contract and the ngrok endpoint, opened without a Traffic Policy (`contracts/`), the ngrok session (`backend`), and the entry checks that sit in front of the board (`router`, `entry`, with its `session` routes for the passcode unlock). |
-| `notification_settings/` | Which notifications the phone receives: `notification-settings.json` in the internal area (`NotificationSettingsStore`), the kinds, the summary interval, and defaults, and the `GET` and `PUT` handling of `/api/notification-settings`. |
-| `preferences/` | The `GET` and `PUT` handling of `/api/preferences` and the change notice. The saved language and color theme themselves, `preferences.json` in the internal area (`PreferencesStore`), are in `foundation/preferences/`. |
+| `notification_settings/` | Which notifications the phone receives: the `notification_settings` row of `agboard.db` (`NotificationSettingsStore`), the kinds, the summary interval, and defaults, and the `GET` and `PUT` handling of `/api/notification-settings`. |
+| `preferences/` | The `GET` and `PUT` handling of `/api/preferences` and the change notice. The saved language and color theme themselves, the `preferences` row of `agboard.db` (`PreferencesStore`), are in `foundation/preferences/`. |
 | `refusal_text/` | The Japanese sentences of the reasons a page is refused with, and the matcher that picks one for an English reason. The layer `api/finish/refusal_lang` rewrites the reason of an error answer with them when the board is saved in Japanese. |
 | `monitor_auth/` | The entrance's application sessions and CSRF tokens (`session`), the 4-digit passcode and its limit on wrong guesses (`passcode`), their header checks (`guard`), and constants such as the cookie name and 12-hour limit (`contracts`). |
 | `guard` | Host, Origin, Sec-Fetch-Site and token checks for local writes. |

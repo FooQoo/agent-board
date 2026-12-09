@@ -63,13 +63,10 @@ Agent Boardが保存するすべてのファイルを、項目と例とともに
   lifecycle.lock
   autostart.lock
   autostart.paused
-  .internal/modes.json
-  .internal/monitor-connection.json
-  .internal/notification-settings.json
+  .internal/monitor-connection.lock
   .internal/push-ledger.json
   .internal/push-subscriptions.json
   .internal/vapid-key.json
-  .internal/preferences.json
   .internal/remote-devices.json
 ```
 
@@ -84,7 +81,7 @@ Agent Boardが保存するすべてのファイルを、項目と例とともに
 - `<データフォルダ>/agboard.db`は、作業を実行するエンジンのデータベースです（[実行のデータベース](#runtime-database)を参照）。隣の`agboard.db.objects/`には、データベースがハッシュで参照する文書を置きます。
 - `<データフォルダ>/worktrees/`には、Agent Boardが作ったカードまたはエピックの実行ごとのgit worktreeを置きます。それを説明する行は`board_worktrees`にあり、この行が各worktreeとプロジェクトの紐付けにもなります（[フォルダの紐付け](#folder-bindings)を参照）。
 - `<データフォルダ>/providers.json`は、外部のACPプロバイダーの登録です（`id`・`label`・`command`・`args`・`env`と、任意の`resume`・`planning`・`cwdArg`を持つオブジェクトの配列）。`agboard provider`が編集し、リクエストのたびに読み直します。`GET /api/providers`は、コマンド・引数・変数を除いて一覧にします。エージェントでのプロバイダーのツール名は`external:<id>`です。`<データフォルダ>/agent-policy.json`は任意で、実行セッションが実行・書き込み・到達してよいものの組み込みの規則に重ねて適用します。項目は`deny`・`allow`・`allowWrite`・`allowedDomains`・`sandbox`・`allowScriptRunners`・`publish`・`codexPublish`・`codexSubagents`・`autoRecovery`（`false`で自動の復帰を止めます）です。この項目として読めないファイルは読み飛ばし、既定のままにします。
-- `.internal/modes.json`は、プロジェクトごとのスリープモードとスケジュールを持ちます（[スリープモード](../concepts/agents.md#sleep-mode)を参照）。`modes.lock`で排他します。
+- `agboard.db`の`app_documents`にある`modes`行は、プロジェクトごとのスリープモードとスケジュールを持ちます（[スリープモード](../concepts/agents.md#sleep-mode)を参照）。変更は、1つのトランザクションで行を読んで置き換えます。
 
   ```json
   {"pid":41235,"port":7420,"started_at":"2026-11-14T03:00:00Z","mode":"auto","idleTimeoutSeconds":1800}
@@ -369,7 +366,7 @@ createdAt: 2026-11-14T03:00:00Z
 
 ## 実行のデータベース {#runtime-database}
 
-`<data-root>/agboard.db`は、作業を実行するエンジン（`src/system/`）のSQLiteデータベースです。実行についての情報、各プロジェクトの行、各タスクの状態（`board_tasks`）、各エピックの状態（`board_epics`）、各メッセージ（`board_messages`）、各プロジェクトのエージェント・接続・一覧から外したメッセージのID（`board_project_docs`）と定期サマリー（`board_summaries`）を持ち、本文・エピックの文書・履歴は上のファイルに残ります。メッセージの画像もファイルのままです。データベースはそのマシンだけで使い、共有領域に含まれないので、`shared/`だけのバックアップには入りません。`agboard stop`のあと、`shared/`と一緒に`agboard.db`をコピーしてください。ハッシュで参照する文書は、隣の`agboard.db.objects/`にあります。
+`<data-root>/agboard.db`は、作業を実行するエンジン（`src/system/`）のSQLiteデータベースです。実行についての情報、各プロジェクトの行、各タスクの状態（`board_tasks`）、各エピックの状態（`board_epics`）、各メッセージ（`board_messages`）、各プロジェクトのエージェント・接続・一覧から外したメッセージのID（`board_project_docs`）、定期サマリー（`board_summaries`）、アプリ全体の設定（`app_documents`）を持ち、本文・エピックの文書・履歴は上のファイルに残ります。メッセージの画像もファイルのままです。データベースはそのマシンだけで使い、共有領域に含まれないので、`shared/`だけのバックアップには入りません。`agboard stop`のあと、`shared/`と一緒に`agboard.db`をコピーしてください。ハッシュで参照する文書は、隣の`agboard.db.objects/`にあります。
 
 スキーマの定義は`src/foundation/database/schema.sql`の1つだけで、ファイルはアプリケーションIDと`user_version`（`src/foundation/database/mod.rs`の`SCHEMA_VERSION`）を持ちます。ファイルを開く処理はfoundationにあり、すべての層が使います（`src/system/store/`の`RuntimeStore`はそこへ任せます）。新しいファイルや空のファイルを開くと、1つのトランザクションでスキーマ全体を作ってこの2つを書き込み、続けてファイルを`journal_mode=WAL`にします。WALはファイルに残ります。すべての接続は`synchronous=FULL`、`foreign_keys=ON`、5秒のビジータイムアウトで動きます。unixでは、ファイルを本人だけが読める形で作り、`-wal`と`-shm`も同じ権限になります。データベースを開いたプロセスは、終わるまで何もしない接続を1つ持ち続けます。そのため、プロセスが動いている間に最後の接続が閉じることはありません。WALでは最後の接続が閉じるときに、SQLiteがプロセス全体のロックを持ったままログのチェックポイントと共有メモリの片付けを行い、忙しいサーバーでは他の接続を開く処理がすべてそれを待っていたためです。実行状態の読み取りは、ファイルを読み書きできる形で開き`query_only`を設定します。読み取り専用の接続では`-shm`ファイルを作れないためです。マイグレーションはありません。
 
@@ -384,6 +381,7 @@ createdAt: 2026-11-14T03:00:00Z
 | `board_messages` | メッセージごとに1行。`project_id`・`id`（`Q-<n>`）・`doc`（YAMLのfrontmatterを含むメッセージのテキスト、[メッセージの記録](#message-records)を参照）。主キーは（`project_id`、`id`）で、STRICTテーブル。 |
 | `board_project_docs` | プロジェクトの文書ごとに1行。`project_id`・`id`（`agents`・`connections`・`set_aside`）・`doc`（エージェントの登録、接続、一覧から外したメッセージのIDのJSONドキュメント、[プロジェクトの文書](#project-documents)を参照）。主キーは（`project_id`、`id`）で、STRICTテーブル。 |
 | `board_summaries` | 定期サマリーごとに1行。`project_id`・`id`（`s-<期間の終わり>`）・`doc`（サマリーのJSONオブジェクト、[定期サマリー](#定期サマリー)を参照）。主キーは（`project_id`、`id`）で、STRICTテーブル。 |
+| `app_documents` | アプリ全体の設定ごとに1行。`id`（`preferences`・`notification_settings`・`monitor_connection`・`modes`・`onboarding`のいずれか）と`doc`（その設定のJSON文書。[表示設定](#表示設定)・[通知設定](#通知設定)・[モニター接続の設定](#モニター接続の設定)・データ領域の一覧の`modes`の項目・[初回の案内](#初回の案内)を参照）。主キーは`id`で、STRICTテーブル。変更は、1つのトランザクションで行を読んで置き換えます。 |
 | `board_epics` | エピックごとに1行。`project_id`・`id`（文字列のエピックID）・`doc`（エピックの状態を表す1つのJSONドキュメント、[エピックの記録](#epic-records)を参照）。主キーは（`project_id`、`id`）で、STRICTテーブル。 |
 | `board_revisions` | プロジェクトごとに1行。`project_id`と`revision`で、ボードを書くトランザクションのたびに1増えるカウンター。サマリーと一覧から外したIDには、`project_id`が`<project id>/notify`の別の行があり、フォロワーはそれをサマリーの変更として読みます。 |
 | `board_file_writes` | [保存と復旧](../concepts/saving-and-recovery.md#file-intents)のファイル書き込みの意図。トランザクションが置き換えまたは削除しようとする文書ごとに1行で、`project_id`、`path`（`shared/`からの相対パス、区切りは`/`、一意）、`old_digest`（書く前にディスクにあるはずのSHA-256の16進。ファイルがないはずなら`NULL`）、`new_digest`と`new_bytes`（削除ならどちらも`NULL`）、`created_at`を持ちます。行はコミットからファイルを置き換えるまで残ります。 |
@@ -405,7 +403,7 @@ createdAt: 2026-11-14T03:00:00Z
 
 ## モニター接続の設定
 
-ngrokのリモート接続は、秘密ではない設定を`<データ領域>/.internal/monitor-connection.json`に保存します。このファイルはアプリのもので、PCの設定画面、`serve`、[`agboard setup remote`](../../guide/reference/cli.md#save-the-remote-access-settings)だけが書き、手で編集するものではありません。共有領域には含まれないため、プロジェクトのバックアップには入りません。所有者だけが読み書きできる権限（OSにある場合は`0600`）でatomicに置き換えます。
+ngrokのリモート接続は、秘密ではない設定を、`agboard.db`の`app_documents`にある`monitor_connection`行に保存します。この行はアプリのもので、PCの設定画面、`serve`、[`agboard setup remote`](../../guide/reference/cli.md#save-the-remote-access-settings)だけが書き、手で編集するものではありません。共有領域には含まれないため、プロジェクトのバックアップには入りません。保存は1つのトランザクションで行を置き換えます。設定を変えるために読むコマンドやサーバーは、読み取りから保存までのあいだ、キーチェーンの操作も含めて、`<データ領域>/.internal/monitor-connection.lock`のロックファイルを持ち続けます。
 
 ```json
 {
@@ -419,17 +417,17 @@ ngrokのリモート接続は、秘密ではない設定を`<データ領域>/.i
 
 | フィールド | 規則 |
 | --- | --- |
-| `formatVersion` | 常に`1`。ほかの値、未知のフィールド、壊れたファイルは、設定を読めない（`config_unreadable`）扱いになる。PCの入口は動き続け、新しい設定を保存するとファイルが置き換わる。 |
+| `formatVersion` | 常に`1`。ほかの値、未知のフィールド、壊れた文書は、設定を読めない（`config_unreadable`）扱いになる。PCの入口は動き続け、新しい設定を保存すると行が置き換わる。 |
 | `revision` | 保存のたびに増える。トークンだけを変えるコマンドラインからの保存でも増える。設定APIが、別の画面での変更を検出するために使い、動いているサーバーが、コマンドラインでの変更に気づくために使う。 |
 | `enabled` | 次の`serve`で接続を再び始めるか。停止すると`false`で保存する。 |
-| `provider` | 省略できる。`ngrok`（省略時の既定）か`tailscale`で、スマホがカンバンに届く方法。ほかの値はファイルを読めないものにする。 |
-| `domain` | 省略できる。エンドポイントを要求するngrokのドメインで、小文字のホスト名だけ。開始のたびに公開アドレスが同じになる。保存していないときは書かない。ホスト名でない値は、読み込み時に無視する。環境変数`AGBOARD_NGROK_DOMAIN`があるときはそちらを使い、ファイルには書かない。 |
+| `provider` | 省略できる。`ngrok`（省略時の既定）か`tailscale`で、スマホがカンバンに届く方法。ほかの値は設定を読めないものにする。 |
+| `domain` | 省略できる。エンドポイントを要求するngrokのドメインで、小文字のホスト名だけ。開始のたびに公開アドレスが同じになる。保存していないときは書かない。ホスト名でない値は、読み込み時に無視する。環境変数`AGBOARD_NGROK_DOMAIN`があるときはそちらを使い、行には書かない。 |
 
-ファイルには、ngrokのトークン、スマホの合言葉、session、CSRFトークンを入れません。利用者が保存を選んだトークンは、代わりにこのPCの安全な保管場所（OSの資格情報ストア。service `agent-board`、account `ngrok-authtoken`）に置きます。`monitor/config.json`はありません。
+この行には、ngrokのトークン、スマホの合言葉、session、CSRFトークンを入れません。利用者が保存を選んだトークンは、代わりにこのPCの安全な保管場所（OSの資格情報ストア。service `agent-board`、account `ngrok-authtoken`）に置きます。
 
 ## 登録済みの端末
 
-合言葉を入力したスマホやブラウザの登録は、`<データ領域>/.internal/remote-devices.json`に保存します。設定ファイルと同じく、アプリのものです。書くのは入口とPCのダイアログだけで、所有者だけが読み書きできる権限でatomicに置き換え、共有領域には含まれません。一時停止・再起動・更新のあとも残ります。
+合言葉を入力したスマホやブラウザの登録は、`<データ領域>/.internal/remote-devices.json`に保存します。設定と同じく、アプリのものです。書くのは入口とPCのダイアログだけで、所有者だけが読み書きできる権限でatomicに置き換え、共有領域には含まれません。一時停止・再起動・更新のあとも残ります。
 
 ```json
 {
@@ -523,7 +521,7 @@ ngrokのリモート接続は、秘密ではない設定を`<データ領域>/.i
 
 ## 通知設定
 
-スマホに届ける通知の種類は、`<データ領域>/.internal/notification-settings.json`に保存されます。表示設定のファイルと同じくアプリのもので、`PUT /api/notification-settings`だけが書きます。`shared/`にはなく、所有者だけが読み書きできる権限（OSにある場合は`0600`）で原子的に置き換えます。
+スマホに届ける通知の種類は、`agboard.db`の`app_documents`にある`notification_settings`行に保存されます。表示設定と同じくアプリのもので、`PUT /api/notification-settings`だけが書きます。`shared/`にはなく、保存は1つのトランザクションで行を置き換えます。
 
 ```json
 {
@@ -536,18 +534,18 @@ ngrokのリモート接続は、秘密ではない設定を`<データ領域>/.i
 
 | 項目 | 規則 |
 | --- | --- |
-| `formatVersion` | 常に`1`。ほかの値、未知の項目、足りない項目、壊れたファイルは既定値として読み、次の保存でファイルを置き換えます。 |
+| `formatVersion` | 常に`1`。ほかの値、未知の項目、足りない項目、壊れた文書は既定値として読み、次の保存で行を置き換えます。 |
 | `revision` | 何も保存していないときは`0`で、保存のたびに1ずつ増えます。 |
-| `kinds` | 4つのスイッチ。`results`（成果の記録。途中のものも最終のものも）、`questions`（判断を待つ質問）、`history`（履歴の追加）、`summary`（定期サマリーの記録）。既定は`results`と`summary`がオン、`questions`と`history`がオフです。保存済みのファイルは自分の選択を保ち、ファイルがない、または読めないときだけこの既定として読みます。すべてをオフにすることもできます。`summary`がなかった時期に保存したファイルには`kinds.summary`がなく、オンとして読みます。 |
-| `summary.intervalMinutes` | サーバーが[定期サマリー](#定期サマリー)を記録する間隔。`0`（オフ。何も記録しない）、`30`、`60`、`120`、`240`のいずれか。既定は`60`です。サマリーがなかった時期に保存したファイルには`summary`グループがなく、`60`として読みます。次に保存するまでファイルは書き換えません。ほかの値のときは、グループを既定として読みます。 |
+| `kinds` | 4つのスイッチ。`results`（成果の記録。途中のものも最終のものも）、`questions`（判断を待つ質問）、`history`（履歴の追加）、`summary`（定期サマリーの記録）。既定は`results`と`summary`がオン、`questions`と`history`がオフです。保存済みの行は自分の選択を保ち、行がない、または読めないときだけこの既定として読みます。すべてをオフにすることもできます。`summary`がなかった時期に保存した行には`kinds.summary`がなく、オンとして読みます。 |
+| `summary.intervalMinutes` | サーバーが[定期サマリー](#定期サマリー)を記録する間隔。`0`（オフ。何も記録しない）、`30`、`60`、`120`、`240`のいずれか。既定は`60`です。サマリーがなかった時期に保存した行には`summary`グループがなく、`60`として読みます。次に保存するまで行は書き換えません。ほかの値のときは、グループを既定として読みます。 |
 
-保存では、`kinds`グループ（すべての項目付き）、`summary`グループ、またはその両方を送ります。後から保存した内容が優先され、競合の確認はありません。ファイルに秘密は含まれません。
+保存では、`kinds`グループ（すべての項目付き）、`summary`グループ、またはその両方を送ります。後から保存した内容が優先され、競合の確認はありません。この行に秘密は含まれません。
 
-通知を送る側は、`src/server/notification_settings/`の`NotificationSettingsStore::load()`で保存済みの値を読みます。ファイルを使えないときは既定値を返します。既定値の定義は、このモジュールの`Default`だけです。保存してもイベントストリームには知らせません。設定ダイアログは、開くたびに値を読み直します。
+通知を送る側は、`src/server/notification_settings/`の`NotificationSettingsStore::load()`で保存済みの値を読みます。行を使えないときは既定値を返します。既定値の定義は、このモジュールの`Default`だけです。保存してもイベントストリームには知らせません。設定ダイアログは、開くたびに値を読み直します。
 
 ## 表示設定
 
-保存した言語とカラーテーマは、`<データ領域>/.internal/preferences.json`にあります。このファイルはアプリのもので、`PUT /api/preferences`（PCから、またはngrokの入口を通して）だけが書き、手で書くことはありません。`shared/`にはないため、プロジェクトのバックアップには含まれません。所有者だけが読み書きできる権限（OSにある場合は`0600`）で、原子的に置き換えます。書き込みに失敗した場合は、以前のファイルをそのまま残します。
+保存した言語とカラーテーマは、`agboard.db`の`app_documents`にある`preferences`行にあります。この行はアプリのもので、`PUT /api/preferences`（PCから、またはngrokの入口を通して）だけが書き、手で書くことはありません。`shared/`にはないため、プロジェクトのバックアップには含まれません。保存では1つのトランザクションで行を読んで置き換えます。書き込みに失敗した場合は、以前の行をそのまま残します。
 
 ```json
 {
@@ -563,15 +561,15 @@ ngrokのリモート接続は、秘密ではない設定を`<データ領域>/.i
 
 | 項目 | 規則 |
 | --- | --- |
-| `formatVersion` | 常に`1`。ほかの値、未知の項目、壊れたファイルは既定値として読み、次の保存でファイルを置き換える。 |
+| `formatVersion` | 常に`1`。ほかの値、未知の項目、壊れた文書は既定値として読み、次の保存で行を置き換える。 |
 | `revision` | 何も保存していなければ`0`。保存するたびに1増える。 |
 | `locale` | `en`か`ja`。既定は`en`。 |
 | `theme.mode` | `light`か`dark`。既定は`light`。 |
 | `theme.accent` | 12色のいずれか: `blue`・`sky`・`cyan`・`teal`・`green`・`lime`・`yellow`・`orange`・`red`・`pink`・`purple`・`gray`。既定は`blue`。 |
 
-進行表もこのファイルを読みます。`agboard progress --json`とHookは、言語が保存されていれば英語も含めて表に`locale`を加え、エージェントがカンバンに書く文章をその言語にします（[Hook・進捗・waitの出力](./agent-output.md#進行表)を参照）。READMEの言語と同じく、ファイルだけを読むのでサーバーが動いていなくても読め、ファイルがないか不正なときはフィールドを省くだけです。
+進行表もこの行を読みます。`agboard progress --json`とHookは、言語が保存されていれば英語も含めて表に`locale`を加え、エージェントがカンバンに書く文章をその言語にします（[Hook・進捗・waitの出力](./agent-output.md#進行表)を参照）。READMEの言語と同じく、この行だけを読むのでサーバーが動いていなくても読め、行がないか不正なときはフィールドを省くだけです。
 
-保存では、送った項目だけを変えます。ほかの項目は保存済みの値を保ちます。後から保存した内容が優先され、競合の確認はありません。このファイルには秘密の値を含みません。トークン、合言葉、sessionは入りません。
+保存では、送った項目だけを変えます。ほかの項目は保存済みの値を保ちます。後から保存した内容が優先され、競合の確認はありません。この行には秘密の値を含みません。トークン、合言葉、sessionは入りません。
 
 ## タスクの記録とスナップショット {#task-records-and-snapshots}
 
@@ -585,7 +583,7 @@ CLI・Web API・Hookは、camelCaseの同じタスクの表現を使います。
 
 ## 初回の案内
 
-- `shared/.internal/onboarding.json`: `{ "formatVersion": 2, "status": "unseen" | "completed" | "skipped" }`。ほかのバージョンは、ほかの共有ファイルと同じく対応していません。[保存と復旧](../concepts/saving-and-recovery.md)を参照してください。
+- `agboard.db`の`app_documents`にある`onboarding`行: `{ "formatVersion": 2, "status": "unseen" | "completed" | "skipped" }`。ほかのバージョンには対応していません。保存は1つのトランザクションで行を置き換えます。[保存と復旧](../concepts/saving-and-recovery.md)を参照してください。
 - タスクの記録のフィールド`onboardingSample`: `{ "runId": "<32桁の小文字の16進数>", "ordinal": 1 | 2 }`。以前のリリースが、案内のサンプルカードにだけ書いたものです。今は何も書きませんが、読み込みでは、そのまま保持します。
 - タスクの記録のフィールド`releaseNotesVersion`: バージョンの名前。そのバージョンを作ったときに、リリース作業のために発行するBacklogのカードにだけ書かれ、ほかのカードにはありません。同じバージョンをもう一度追加したときにこのカードを見つけ、2枚目を作らないためのキーです。このカードがDoneになったとき、リリースバージョンを次の版へ進める対象かどうかの判断にも使います。`releaseCompletedAt`（時刻）はカードの最初のDoneで書かれ、2回目以降の完了でリリースバージョンが動かないようにします。
 
@@ -614,7 +612,7 @@ CLI・Web API・Hookは、camelCaseの同じタスクの表現を使います。
 
 `shared/projects/<project-id>/docs/`は、プロジェクトの文書のフォルダです。カンバンではなく利用者のものです。ファイルには形式も`formatVersion`も項目もなく、Agent Boardは検証しません。
 
-- **プロジェクトと一緒に作る。** `project create`と、プロジェクトを作るときの`init`は、新しいプロジェクトの一時フォルダの中に`docs/`と`README.md`を作り、それからフォルダを正式な名前に変えます。READMEは英語か日本語で、`.internal/preferences.json`のアプリの言語に合わせます（`ja`なら日本語、それ以外は英語）。文面は`src/business/docs/templates/`にあります。
+- **プロジェクトと一緒に作る。** `project create`と、プロジェクトを作るときの`init`は、新しいプロジェクトの一時フォルダの中に`docs/`と`README.md`を作り、それからフォルダを正式な名前に変えます。READMEは英語か日本語で、`agboard.db`の`preferences`行にあるアプリの言語に合わせます（`ja`なら日本語、それ以外は英語）。文面は`src/business/docs/templates/`にあります。
 - **起動時に補う。** `serve`は、`docs/`がないプロジェクトに`docs/`とREADMEを作ります。すでにあるフォルダには触れないので、利用者が消したREADMEは消えたままです。ここでの失敗は無視します。フォルダがなければ空のツリーとして読むためです。
 - **プロジェクトと一緒に消える。** `project rm`はプロジェクトのフォルダを丸ごと削除し、`docs/`も消えます。退避はしません。既存のプロジェクトに対する`init`は`tasks/`と`epics/`だけを初期化するので、`docs/`は残ります。
 - **Agent Boardのデータではない。** 監視は`docs/`の下をすべて無視し、ファイルはプロジェクトの`version`に含まれません（[変更の通知](../concepts/notifications.md)を参照）。編集しても`changed`は送られません。

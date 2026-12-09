@@ -3,19 +3,18 @@
 
 mod common;
 
+use board_core::foundation::database::documents;
 use serde_json::Value;
 use std::path::Path;
 
 fn save_language(home: &Path, locale: &str) {
-    let dir = home.join(".internal");
-    std::fs::create_dir_all(&dir).unwrap();
-    std::fs::write(
-        dir.join("preferences.json"),
-        format!(
+    documents::put_for_test(
+        &documents::database_in(home),
+        "preferences",
+        &format!(
             r#"{{"formatVersion":1,"revision":1,"locale":"{locale}","theme":{{"mode":"light","accent":"blue"}}}}"#
         ),
-    )
-    .unwrap();
+    );
 }
 
 fn board() -> tempfile::TempDir {

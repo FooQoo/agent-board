@@ -60,7 +60,7 @@ Serve adds `Tailscale-User-Login` and `X-Forwarded-*` headers. The entrance port
 
 ## Saved language and color theme
 
-The language and color theme are saved on the PC in `<data root>/.internal/preferences.json`. The route that writes them is `PUT /api/preferences`, which passes the write guard below on the PC and the entrance checks above through ngrok.
+The language and color theme are saved on the PC in the `preferences` row of `agboard.db`. The route that writes them is `PUT /api/preferences`, which passes the write guard below on the PC and the entrance checks above through ngrok.
 
 - A save through the entrance needs the same checks as an answer: the Host check, a live passcode session, the exact public Origin, `Sec-Fetch-Site: same-origin`, and the CSRF token.
 - The route accepts only `locale` and `theme`. In a well-formed JSON object, any other field or a value that is not allowed is refused with `invalid_preferences`. Malformed JSON is refused with 400 `invalid_json`, and a body that is not JSON content is refused with 415. Nothing is saved in any of these cases.

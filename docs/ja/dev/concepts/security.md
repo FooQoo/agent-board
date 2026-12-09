@@ -60,7 +60,7 @@ Serveは`Tailscale-User-Login`と`X-Forwarded-*`のヘッダーを付けます�
 
 ## 保存した言語とカラーテーマ
 
-言語とカラーテーマは、PCの`<データ領域>/.internal/preferences.json`に保存します。書き込む経路は`PUT /api/preferences`で、PCでは後述のブラウザからの書き込みの保護を、ngrokの入口では前述の入口の確認を通ります。
+言語とカラーテーマは、PCの`agboard.db`の`preferences`行に保存します。書き込む経路は`PUT /api/preferences`で、PCでは後述のブラウザからの書き込みの保護を、ngrokの入口では前述の入口の確認を通ります。
 
 - 入口を通る保存には、回答と同じ確認が必要です。Hostの確認、有効な合言葉のsession、公開Originとの完全一致、`Sec-Fetch-Site: same-origin`、CSRFトークンを求めます。
 - 受け付けるのは`locale`と`theme`だけです。正しいJSONオブジェクトに含まれるほかの項目や許可されない値は、`invalid_preferences`で拒否します。JSONとして壊れた本文は400の`invalid_json`、JSON以外のcontent typeは415で拒否します。いずれの場合も何も保存しません。

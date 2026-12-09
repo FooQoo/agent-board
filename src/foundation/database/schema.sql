@@ -433,3 +433,12 @@ CREATE TABLE board_summaries (
     doc TEXT NOT NULL,
     PRIMARY KEY (project_id, id)
 ) STRICT;
+
+-- The app-level settings, one row each, its JSON in `doc` as the old file held it:
+-- `preferences` (display preferences), `notification_settings` (phone notifications),
+-- `monitor_connection` (remote-access connection), `modes` (agent modes), and `onboarding`
+-- (the guided tour a person has seen).
+CREATE TABLE app_documents (
+    id TEXT PRIMARY KEY CHECK (id IN ('preferences', 'notification_settings', 'monitor_connection', 'modes', 'onboarding')),
+    doc TEXT NOT NULL
+) STRICT;

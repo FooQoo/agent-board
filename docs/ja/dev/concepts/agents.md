@@ -28,7 +28,7 @@ Agent Boardは見守るすべての実行を自分で始めるので、起動し
 
 `src/business/progress.rs`は、`Include`に応じて任意の`awaitingAnswer`節と`done`節を作ります。`agboard progress`と`agboard hook`が`--include-awaiting-answer`と`--include-done`から`Include`を作ります。既定の`Include`は何も追加しないため、既定の表は変わりません。オプションは[エピックと進行表](../../guide/watch/epics.md#進行表を読む)を参照してください。
 
-Hookは、入力の`cwd`（なければプロセスのcwd）に最も近い登録済みの祖先からプロジェクトを識別します。セッションIDは使わず、登録がないときに全プロジェクトを選ぶことも、最も近い登録が壊れているときに親へ戻ることもありません。言語が保存されているときは（英語を含む）、`preferences.json`から直接読んだ値（`src/server/preferences/`の`saved_language`）を、一覧の最上位の`locale`に載せます。エージェントがAgent Boardに書く内容の必須の言語です（[エージェントが書く文章の言語](#language-of-agent-text)を参照）。一覧は`hookSpecificOutput.additionalContext`に`AGBOARD_PROGRESS`のJSONとして返し、失敗したときは`bound_project_missing`などの`AGBOARD_ERROR`を返します。登録がまったくないフォルダはエラーではありません。[Hookのスキップとエラー](#hookのスキップとエラー)を参照してください。
+Hookは、入力の`cwd`（なければプロセスのcwd）に最も近い登録済みの祖先からプロジェクトを識別します。セッションIDは使わず、登録がないときに全プロジェクトを選ぶことも、最も近い登録が壊れているときに親へ戻ることもありません。言語が保存されているときは（英語を含む）、`agboard.db`の`preferences`行から直接読んだ値（`src/server/preferences/`の`saved_language`）を、一覧の最上位の`locale`に載せます。エージェントがAgent Boardに書く内容の必須の言語です（[エージェントが書く文章の言語](#language-of-agent-text)を参照）。一覧は`hookSpecificOutput.additionalContext`に`AGBOARD_PROGRESS`のJSONとして返し、失敗したときは`bound_project_missing`などの`AGBOARD_ERROR`を返します。登録がまったくないフォルダはエラーではありません。[Hookのスキップとエラー](#hookのスキップとエラー)を参照してください。
 
 - **Claude Code。** プラグインの`hooks/claude.json`が、プロジェクト名を固定せずに`agboard hook --agent claude`をSessionStart（`startup`、`resume`、`clear`、`compact`）、PostToolUse、PostToolUseFailure、Stopに登録します。汎用スキルのfrontmatterのHookは使いません。
 - **Codex。** プラグインの`hooks/codex.json`が、`agboard hook --agent codex`をSessionStart、PostToolUse、Stopに登録します。Codexはプラグインのhookを、信頼されたものだけ実行します。信頼の設定は`agboard setup`と`agboard update`が行います（[setupとupdate](#setupとupdate)を参照）。
@@ -52,7 +52,7 @@ Hookは、入力の`cwd`（なければプロセスのcwd）に最も近い登�
 
 ### スリープモード {#sleep-mode}
 
-プロジェクトにはモードがあり、プロジェクトIDごとに`<data_dir>/.internal/modes.json`へ保存します（`src/system/mode.rs`）。モードは利用者の設定で、プロジェクトの共有ファイルには入らず、タスクの担当者にも依存しません。エントリのないプロジェクトは既定の組手です。`agboard mode [sparring|sleep|auto]`はサーバーなしで読み書きし、ない・壊れている・未知のエントリは組手として読みます。エントリは`kind`、`since`、毎日の`schedule`を持ちます。コードが知らない`kind`（古いバージョンが保存したものなど）は手動のモードなしとして読むので、スケジュールが決めます。コードは`src/system/mode/`にあり、`store.rs`がファイルの読み込みとロック下での置き換え、`state.rs`が効いているモードの決定、`progress_fields.rs`が進行表のモードの項目を担います。
+プロジェクトにはモードがあり、プロジェクトIDごとに`agboard.db`の`app_documents`にある`modes`行へ保存します（`src/system/mode.rs`）。モードは利用者の設定で、プロジェクトの共有ファイルには入らず、タスクの担当者にも依存しません。エントリのないプロジェクトは既定の組手です。`agboard mode [sparring|sleep|auto]`はサーバーなしで読み書きし、ない・壊れている・未知のエントリは組手として読みます。エントリは`kind`、`since`、毎日の`schedule`を持ちます。コードが知らない`kind`（古いバージョンが保存したものなど）は手動のモードなしとして読むので、スケジュールが決めます。コードは`src/system/mode/`にあり、`store.rs`がファイルの読み込みとロック下での置き換え、`state.rs`が効いているモードの決定、`progress_fields.rs`が進行表のモードの項目を担います。
 
 モードの効果は3つです。
 

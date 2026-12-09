@@ -1,10 +1,11 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect } from '@playwright/test';
+import { skipGuideRow } from '../../helpers/app-documents.mjs';
 import { installFakeAgents } from '../../helpers/agents/install.mjs';
 import { fixedInstant, pinClock } from '../../helpers/clock.mjs';
 import { connectFixtureAgent, fixtureEnv } from '../../helpers/fixture-agent.mjs';
@@ -97,12 +98,7 @@ export function cli(home, args) {
 
 /** Marks the first-run guide of a data area as skipped, so the screenshots show the board and not the guide. */
 function skipGuide(home) {
-  const internal = path.join(home, 'shared', '.internal');
-  mkdirSync(internal, { recursive: true });
-  writeFileSync(
-    path.join(internal, 'onboarding.json'),
-    JSON.stringify({ formatVersion: 2, status: 'skipped' }),
-  );
+  skipGuideRow(home);
 }
 
 export function seed(home, text) {

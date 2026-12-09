@@ -1,8 +1,13 @@
 use super::*;
+use crate::foundation::database::documents;
 use crate::foundation::lang::{Lang, saved_lang, saved_lang_in};
 
 fn store(dir: &Path) -> PreferencesStore {
     PreferencesStore::new(dir)
+}
+
+fn put(dir: &Path, text: &str) {
+    documents::put_for_test(&documents::database_in(dir), "preferences", text);
 }
 
 fn theme(mode: &str, accent: &str) -> Theme {
@@ -13,7 +18,7 @@ fn theme(mode: &str, accent: &str) -> Theme {
 }
 
 #[test]
-fn a_missing_file_reads_as_the_defaults() {
+fn a_missing_row_reads_as_the_defaults() {
     let tmp = tempfile::tempdir().unwrap();
     assert_eq!(store(tmp.path()).load(), Preferences::default());
 }
@@ -31,10 +36,9 @@ fn a_saved_value_is_read_back_with_its_revision() {
     assert!(saved.revision >= unix_millis().saturating_sub(60_000));
     assert_eq!(s.load(), saved);
     assert!(
-        tmp.path()
-            .join(".internal")
-            .join("preferences.json")
-            .is_file()
+        documents::read(&documents::database_in(tmp.path()), "preferences")
+            .unwrap()
+            .is_some()
     );
 }
 
@@ -94,11 +98,9 @@ fn an_invalid_value_or_an_empty_patch_changes_nothing() {
 }
 
 #[test]
-fn a_broken_file_reads_as_the_defaults_and_the_next_save_replaces_it() {
+fn a_broken_row_reads_as_the_defaults_and_the_next_save_replaces_it() {
     let tmp = tempfile::tempdir().unwrap();
-    let dir = tmp.path().join(".internal");
-    std::fs::create_dir_all(&dir).unwrap();
-    std::fs::write(dir.join("preferences.json"), b"{ not json").unwrap();
+    put(tmp.path(), "{ not json");
     let s = store(tmp.path());
     assert_eq!(s.load(), Preferences::default());
     let saved = s
@@ -112,11 +114,9 @@ fn a_broken_file_reads_as_the_defaults_and_the_next_save_replaces_it() {
 }
 
 #[test]
-fn a_save_after_an_invalid_file_gets_a_timestamp_revision_then_counts_up() {
+fn a_save_after_an_invalid_row_gets_a_timestamp_revision_then_counts_up() {
     let tmp = tempfile::tempdir().unwrap();
-    let dir = tmp.path().join(".internal");
-    std::fs::create_dir_all(&dir).unwrap();
-    std::fs::write(dir.join("preferences.json"), b"{ not json").unwrap();
+    put(tmp.path(), "{ not json");
     let s = store(tmp.path());
     let patch = || Patch {
         locale: Some("ja".to_string()),
@@ -129,69 +129,25 @@ fn a_save_after_an_invalid_file_gets_a_timestamp_revision_then_counts_up() {
 }
 
 #[test]
-fn a_leftover_temporary_file_is_removed_by_a_save() {
+fn a_row_with_unknown_keys_or_another_version_is_not_used() {
     let tmp = tempfile::tempdir().unwrap();
-    let dir = tmp.path().join(".internal");
-    std::fs::create_dir_all(&dir).unwrap();
-    let stale = dir.join("preferences.json.123.tmp");
-    std::fs::write(&stale, b"half").unwrap();
-    store(tmp.path())
-        .update(Patch {
-            locale: Some("ja".to_string()),
-            theme: None,
-        })
-        .unwrap();
-    assert!(!stale.exists());
-}
-
-#[test]
-fn a_file_with_unknown_keys_or_another_version_is_not_used() {
-    let tmp = tempfile::tempdir().unwrap();
-    let dir = tmp.path().join(".internal");
-    std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("preferences.json");
-    std::fs::write(
-        &path,
-        br#"{"formatVersion":1,"revision":4,"locale":"ja","theme":{"mode":"dark","accent":"teal"},"extra":1}"#,
-    )
-    .unwrap();
+    put(
+        tmp.path(),
+        r#"{"formatVersion":1,"revision":4,"locale":"ja","theme":{"mode":"dark","accent":"teal"},"extra":1}"#,
+    );
     assert_eq!(store(tmp.path()).load(), Preferences::default());
-    std::fs::write(
-        &path,
-        br#"{"formatVersion":2,"revision":4,"locale":"ja","theme":{"mode":"dark","accent":"teal"}}"#,
-    )
-    .unwrap();
+    put(
+        tmp.path(),
+        r#"{"formatVersion":2,"revision":4,"locale":"ja","theme":{"mode":"dark","accent":"teal"}}"#,
+    );
     assert_eq!(store(tmp.path()).load(), Preferences::default());
-}
-
-#[cfg(unix)]
-#[test]
-fn the_file_is_owner_only_and_no_temporary_file_remains() {
-    use std::os::unix::fs::PermissionsExt;
-    let tmp = tempfile::tempdir().unwrap();
-    store(tmp.path())
-        .update(Patch {
-            locale: Some("ja".to_string()),
-            theme: None,
-        })
-        .unwrap();
-    let path = tmp.path().join(".internal").join("preferences.json");
-    let mode = std::fs::metadata(&path).unwrap().permissions().mode() & 0o777;
-    assert_eq!(mode, 0o600);
-    let leftovers: Vec<_> = std::fs::read_dir(path.parent().unwrap())
-        .unwrap()
-        .filter_map(Result::ok)
-        .map(|e| e.file_name().to_string_lossy().into_owned())
-        .filter(|name| name.ends_with(".tmp"))
-        .collect();
-    assert!(leftovers.is_empty(), "{leftovers:?}");
 }
 
 #[test]
 fn a_save_that_cannot_be_written_reports_unavailable() {
     let tmp = tempfile::tempdir().unwrap();
-    // A regular file where the internal folder should be makes the write fail.
-    std::fs::write(tmp.path().join(".internal"), b"x").unwrap();
+    // A folder where the database file should be makes the write fail.
+    std::fs::create_dir(tmp.path().join("agboard.db")).unwrap();
     let result = store(tmp.path()).update(Patch {
         locale: Some("ja".to_string()),
         theme: None,
