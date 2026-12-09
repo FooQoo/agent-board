@@ -32,7 +32,7 @@ Your first change to a task's title, description, conditions, or images, or to a
 - The bottom left says **You have unsaved changes.** and **Agents can't change this task until you save.** For an epic, the last sentence says **Agents can't change this epic until you save.**
 - **Save** becomes enabled, and the preview stops following updates.
 
-**Save** writes your changes and releases the draft in one step. If the item was already a draft before you opened the preview, it stays a draft. You can also save with Cmd+S on macOS or Ctrl+S; the keys do nothing while **Save** is disabled.
+**Save** writes your changes and releases the draft in one step. If the item was already a draft before you opened the preview, it stays a draft. You can also save with Cmd+S on macOS or Ctrl+S; the keys do nothing while **Save** is disabled. While the save waits for a response, **Save** keeps its name and place, shows a spinner before its name, and cannot be pressed again, and the bottom left says **Saving…**.
 
 To drop your changes, choose **Cancel** and then **Discard and close**. The text returns to the saved version and the draft is released. A draft that was already there before you opened the preview stays. If you type the original text back, the item stays a draft until you close the preview.
 

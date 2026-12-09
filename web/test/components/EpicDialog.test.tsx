@@ -349,7 +349,11 @@ describe('saving', () => {
     const { dialog, onClosed } = await openEpic(api);
     setDocument('slow', dialog);
     await userEvent.click(button(dialog, 'Save'));
-    expect(button(dialog, 'Saving…').disabled).toBe(true);
+    const saving = button(dialog, 'Save');
+    expect(saving.disabled).toBe(true);
+    expect(saving.type).toBe('submit');
+    expect(saving.getAttribute('aria-busy')).toBe('true');
+    expect(saving.querySelector('.spinner-ui__icon')).not.toBeNull();
     expect(button(dialog, 'Cancel').disabled).toBe(true);
     expect((within(dialog).getByLabelText('Title') as HTMLInputElement).disabled).toBe(true);
     expect(bodyOf(dialog).disabled).toBe(true);

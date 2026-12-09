@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Button, CloseButton } from '@/shared/ui/button';
 import { DialogActions } from '@/shared/ui/dialog-actions';
 import { Dialog, DialogContent, DialogTitle } from '@/shared/ui/dialog';
+import { IconLabel } from '@/shared/ui/icon-label';
 import { restoreBoardFocus } from '../../lib/modals/modalSwitch';
 import { useExclusiveModal } from '../../lib/modals/useExclusiveModal';
 import { isTouchScreen } from '../../lib/viewport/isTouchScreen';
@@ -199,8 +200,8 @@ export function DialogFrame({
                   >
                     {t('dialog.cancel')}
                   </Button>
-                  <Button type="submit" disabled={saving || submitDisabled}>
-                    {saving ? t('dialog.saving') : submitLabel}
+                  <Button type="submit" busy={saving} disabled={submitDisabled}>
+                    <IconLabel busy={saving}>{submitLabel}</IconLabel>
                   </Button>
                 </DialogActions>
               </div>

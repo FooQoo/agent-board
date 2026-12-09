@@ -97,7 +97,6 @@ export const monitorEn = {
     domainFromEnv:
       'Using the AGBOARD_NGROK_DOMAIN environment variable. It is used instead of a saved domain.',
     save: 'Save and connect',
-    connecting: 'Connecting…',
     startingTitle: 'Connecting to ngrok…',
     startingBody: 'Preparing the public address and the passcode.',
     reconnectingTitle: 'Reconnecting to ngrok…',
@@ -118,7 +117,6 @@ export const monitorEn = {
     protectNotice: 'Do not share the URL or the passcode with others.',
     resetToken: 'Reset token',
     stop: 'Pause connection',
-    stopping: 'Pausing…',
     devices: {
       open: 'Registered phones ({{count}})',
       title: 'Registered phones',
@@ -139,7 +137,6 @@ export const monitorEn = {
       passcodeBody: 'Enter the 4-digit passcode shown on your PC.',
       passcodeLabel: 'Passcode',
       passcodeAction: 'Connect',
-      checking: 'Checking…',
       waitingTitle: 'Reconnecting',
       waitingBody:
         'Check that your PC is on and connected to the internet.\nYou cannot send answers while reconnecting.',
