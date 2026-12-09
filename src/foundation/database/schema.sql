@@ -197,8 +197,8 @@ CREATE TABLE board_runs (
     request_id TEXT CHECK (request_id IS NULL OR trim(request_id) <> ''),
     -- The first instruction of a request's planning run; empty for a card's run.
     brief TEXT NOT NULL DEFAULT '',
-    -- What the board held when the run was linked (opaque to the store), so the run's own
-    -- epics and tasks can be told from the ones that existed before; empty for a card's run.
+    -- No longer written or read: a planning run's epics and tasks carry its request in their
+    -- own files (`planRequestId`). Kept so the schema version stays the same.
     baseline TEXT NOT NULL DEFAULT '',
     linked_at INTEGER NOT NULL DEFAULT (CAST(strftime('%s', 'now') AS INTEGER)),
     ended_at INTEGER,

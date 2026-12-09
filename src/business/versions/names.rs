@@ -45,6 +45,34 @@ pub(in crate::business) fn resolve(
     }
 }
 
+/// The project's release version now, or `None` when it has none: the version a card entering
+/// Todo without a planned version is given.
+pub(in crate::business) fn current_release(
+    shared: &std::path::Path,
+    project: &ProjectId,
+) -> Result<Option<String>, CliError> {
+    let file = reader::read_project_file(shared, project)?;
+    let listed = listed_versions(&layout::project_dir(shared, project));
+    Ok(effective_release(&listed, file.release_version.as_deref()))
+}
+
+/// Give a card that enters Todo with no planned version the `release` version, read when the
+/// operation started, and record it. A card that has a plan keeps it, and with no release
+/// version the card stays unplanned. Returns whether the plan changed.
+pub(in crate::business) fn plan_release_in(
+    task: &mut TaskFile,
+    release: Option<&str>,
+    language: crate::business::store::history_language::HistoryLanguage,
+    now: DateTime<Utc>,
+) -> Result<bool, CliError> {
+    match release {
+        Some(release) if task.planned_version.is_none() => {
+            apply_version_in(task, Some(release.to_owned()), language, now)
+        }
+        _ => Ok(false),
+    }
+}
+
 /// [`FileStore::apply_version`] with the history language given, for a task that is not saved
 /// yet: set `target` and record the change. Unchanged is `false` and records nothing.
 pub(in crate::business) fn apply_version_in(

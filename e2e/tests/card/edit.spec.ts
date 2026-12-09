@@ -210,8 +210,12 @@ test('while it saves the dialog cannot be sent twice or closed', async ({ page }
   await dialog.getByRole('button', { name: 'Save', exact: true }).click();
 
   await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeDisabled();
-  await expect(dialog.getByRole('button', { name: 'Saving…' })).toBeDisabled();
+  const save = dialog.getByRole('button', { name: 'Save', exact: true });
+  await expect(save).toBeDisabled();
+  await expect(save).toHaveAttribute('aria-busy', 'true');
+  await expect(save.locator('.spinner-ui__icon')).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Close' })).toBeDisabled();
+  await page.keyboard.press('ControlOrMeta+s');
   await page.keyboard.press('Escape');
   await expect(dialog).toBeVisible();
   expect(patches).toBe(1);

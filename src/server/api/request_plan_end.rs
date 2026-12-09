@@ -6,7 +6,7 @@ use std::collections::HashSet;
 use std::sync::Arc;
 use std::time::Duration;
 
-use super::request_plan_detail::{CreatedByPlan, created_during};
+use super::request_plan_detail::{CreatedByPlan, created_by};
 use crate::business::decisions::record::{
     MessageView, Plan, PlanFailure, PlanState, QuestionStatus, QuestionView, RequestStatus,
     RequestView,
@@ -124,7 +124,7 @@ async fn record(state: &Arc<AppState>, run: &EndedPlanRun) -> bool {
         {
             return Ok(false);
         }
-        let created = created_during(&files, &project, &plan_run)?;
+        let created = created_by(&files, &project, &id, None)?;
         let open = created
             .tasks
             .iter()
