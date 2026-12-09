@@ -5,7 +5,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use super::request_plan_detail::created_during;
+use super::request_plan_detail::created_by;
 use super::request_plan_end::assign_plan_cards;
 use crate::business::decisions::record::MessageView;
 use crate::domain::{Assignee, Column, ProjectId};
@@ -76,15 +76,18 @@ async fn decide(state: &Arc<AppState>, run: &PendingImplementation, lang: Lang) 
             "プロジェクトを使えません。",
         );
     };
-    let Ok(Some(plan)) = state
+    let Ok(Some(_)) = state
         .runtime
         .store
         .request_plan_run(&run.project_id, &run.request_id)
     else {
         return Decision::Retry;
     };
-    let pid = project.clone();
-    let created = with_files(state, move |files| created_during(&files, &pid, &plan)).await;
+    let (pid, request_id) = (project.clone(), run.request_id.clone());
+    let created = with_files(state, move |files| {
+        created_by(&files, &pid, &request_id, None)
+    })
+    .await;
     let Ok(created) = created else {
         return Decision::Retry;
     };

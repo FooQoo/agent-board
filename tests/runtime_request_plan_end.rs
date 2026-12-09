@@ -62,7 +62,7 @@ fn setup(root: &std::path::Path) -> (RuntimeStore, SchedulerStore, WorkId) {
         .configure_work(work, Provider::ClaudeCode, true)
         .unwrap();
     store
-        .link_request_run(work, "demo", "Q-1", "Plan it.", "")
+        .link_request_run(work, "demo", "Q-1", "Plan it.")
         .unwrap();
     (store, scheduler, work)
 }
