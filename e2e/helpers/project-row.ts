@@ -174,6 +174,37 @@ export function writeProjectDocument(folder: string, name: ProjectDocument, doc:
   }
 }
 
+/**
+ * Replace the periodic summaries of the project whose folder is `folder` with `docs`, one JSON document each, and
+ * move the project's summary revision, as the server does when it writes a summary.
+ */
+export function writeSummaries(folder: string, docs: string[]): void {
+  const { db, id } = open(folder);
+  try {
+    db.exec('BEGIN IMMEDIATE');
+    db.prepare('DELETE FROM board_summaries WHERE project_id = ?').run(id);
+    const insert = db.prepare('INSERT INTO board_summaries (project_id, id, doc) VALUES (?, ?, ?)');
+    for (const doc of docs) insert.run(id, (JSON.parse(doc) as { id: string }).id, doc);
+    bump(db, `${id}/notify`);
+    db.exec('COMMIT');
+  } finally {
+    db.close();
+  }
+}
+
+/** The stored periodic summaries of the project whose folder is `folder`, as JSON documents. */
+export function readSummaries(folder: string): string[] {
+  const { db, id } = open(folder);
+  try {
+    const rows = db.prepare('SELECT doc FROM board_summaries WHERE project_id = ? ORDER BY id').all(id) as {
+      doc: string;
+    }[];
+    return rows.map((row) => row.doc);
+  } finally {
+    db.close();
+  }
+}
+
 function bump(db: DatabaseSync, id: string): void {
   db.prepare(
     'INSERT INTO board_revisions (project_id, revision) VALUES (?, 1) ON CONFLICT (project_id) DO UPDATE SET revision = revision + 1',
