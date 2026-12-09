@@ -395,12 +395,11 @@ export function seedProject(project: string, file: string, home: string = mainHo
   rmSync(path.join(folder, 'tasks'), { recursive: true, force: true });
   rmSync(path.join(folder, 'epics'), { recursive: true, force: true });
   rmSync(path.join(folder, 'qa'), { recursive: true, force: true });
-  // The IDs a person set aside belong to the messages that were removed, and the next messages reuse them.
-  rmSync(path.join(folder, 'notify', 'messages-set-aside.json'), { force: true });
-  // The periodic summaries a notification test wrote, and the version files a release test listed.
-  for (const [dir, keep] of [[path.join(folder, 'notify'), /\.ldjson$/], [path.join(folder, 'docs', 'release'), /\.md$/]] as const) {
-    if (!existsSync(dir)) continue;
-    for (const name of readdirSync(dir)) if (keep.test(name) && name !== 'TEMPLATE.md') rmSync(path.join(dir, name), { force: true });
+  // The version files a release test listed. The periodic summaries and the IDs set aside are records
+  // of the database, cleared with the tasks below.
+  const release = path.join(folder, 'docs', 'release');
+  if (existsSync(release)) {
+    for (const name of readdirSync(release)) if (/\.md$/.test(name) && name !== 'TEMPLATE.md') rmSync(path.join(release, name), { force: true });
   }
   let nextQuestionId = 1;
   const records: { id: number; doc: unknown }[] = [];

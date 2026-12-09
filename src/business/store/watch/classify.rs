@@ -33,9 +33,6 @@ pub fn classify(shared: &Path, path: &Path) -> Option<Target> {
         [projects, id, docs, ..] if projects == "projects" && docs == "docs" => {
             ProjectId::from_str(id).ok().map(Target::Docs)
         }
-        [projects, id, dir, ..] if projects == "projects" && dir == "notify" => {
-            ProjectId::from_str(id).ok().map(Target::Notify)
-        }
         [projects, _, file] if projects == "projects" && file == "README.md" => None,
         [projects, id, ..] if projects == "projects" => {
             ProjectId::from_str(id).ok().map(Target::Project)

@@ -13,8 +13,9 @@ pub(crate) enum Kind {
     Epic,
     /// One message, formerly `qa/Q-<n>/QA.md`, as the same Markdown text.
     Message,
-    /// One document of the whole project, named `agents` (formerly `agents.json`) or
-    /// `connections` (formerly `.internal/connections.json`).
+    /// One document of the whole project: `agents` (formerly `agents.json`), `connections`
+    /// (formerly `.internal/connections.json`), or `set_aside` (formerly
+    /// `notify/messages-set-aside.json`).
     Document,
 }
 
@@ -22,9 +23,10 @@ pub(crate) enum Kind {
 pub(crate) const KINDS: [Kind; 4] = [Kind::Task, Kind::Epic, Kind::Message, Kind::Document];
 
 /// The project documents and the paths their files had in the project folder.
-pub(super) const DOCUMENTS: [(&str, &str); 2] = [
+pub(super) const DOCUMENTS: [(&str, &str); 3] = [
     ("agents", "agents.json"),
     ("connections", ".internal/connections.json"),
+    ("set_aside", "notify/messages-set-aside.json"),
 ];
 
 impl Kind {

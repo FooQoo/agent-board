@@ -1,5 +1,5 @@
 //! The periodic summary: every configured interval, the server records the results of each
-//! project's last window in its `notify/` folder (see `business::store::notify`) and, when the summary
+//! project's last window among its stored summaries (see `business::store::notify`) and, when the summary
 //! kind is on, tells the phones that a summary arrived.
 //!
 //! Nothing here reads a model: a summary is the list of results the board already holds. The

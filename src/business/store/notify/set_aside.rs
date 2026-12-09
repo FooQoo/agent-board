@@ -1,7 +1,7 @@
 //! Questions and requests a person set aside from the lists of the Messages screen.
 //!
-//! The IDs live in `notify/messages-set-aside.json`, next to the summaries, as `{"ids": [...]}`.
-//! Setting a message aside only adds its ID there: the message file is never touched, and every
+//! The IDs are the project document `set_aside` in the database, as `{"ids": [...]}`. Setting a
+//! message aside only adds its ID there: the message is never touched, and every
 //! history line and card reference stays as it was. An answer an agent has not taken in yet can
 //! be set aside too; the answer still reaches the agent, because nothing about the question
 //! changes. A question that waits for an answer cannot be set aside: it needs an answer first. A
@@ -10,21 +10,22 @@
 //! `server::api::messages::set_aside`).
 
 use std::collections::HashSet;
-use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
-use super::{NOTIFY_DIR, io, layout, project_dir_checked};
+use super::{io, layout, project_dir_checked, rows};
 use crate::business::decisions::message::{
     Message, MessageKind, MessageSource, Party, Question, Request,
 };
 use crate::business::decisions::record::{MessageView, RequestStatus};
 use crate::business::store::FileStore;
 use crate::business::store::lock::WriteLock;
+use crate::business::store::records::{self, Kind};
 use crate::domain::ProjectId;
 use crate::error::CliError;
 
-const FILE: &str = "messages-set-aside.json";
+/// The project document that holds the IDs.
+const DOCUMENT: &str = "set_aside";
 
 #[derive(Debug, Default, Serialize, Deserialize)]
 struct Record {
@@ -67,23 +68,14 @@ fn can_set_aside(view: &MessageView, message: &Message) -> bool {
 }
 
 impl FileStore {
-    fn set_aside_path(&self, project: &ProjectId) -> Result<PathBuf, CliError> {
-        Ok(project_dir_checked(&self.shared, project)?
-            .join(NOTIFY_DIR)
-            .join(FILE))
-    }
-
-    /// The IDs set aside. A file that cannot be read counts as empty: the lists then show
+    /// The IDs set aside. A document that cannot be read counts as empty: the lists then show
     /// everything again, which loses nothing.
     pub fn set_aside_ids(&self, project: &ProjectId) -> Result<Vec<String>, CliError> {
-        let path = self.set_aside_path(project)?;
-        if !path.is_file() {
-            return Ok(Vec::new());
-        }
-        let Ok(text) = io::read_text(&path, &layout::shared_label(&self.shared, &path)) else {
+        let project_dir = project_dir_checked(&self.shared, project)?;
+        let Ok(Some(bytes)) = records::doc(&project_dir, Kind::Document, DOCUMENT) else {
             return Ok(Vec::new());
         };
-        Ok(serde_json::from_str::<Record>(&text)
+        Ok(serde_json::from_slice::<Record>(&bytes)
             .map(|record| record.ids)
             .unwrap_or_default())
     }
@@ -145,14 +137,14 @@ impl FileStore {
         let mut ids = self.set_aside_ids(project)?;
         if !ids.iter().any(|known| known == id) {
             ids.push(id.to_owned());
-            let path = self.set_aside_path(project)?;
-            let label = layout::shared_label(&self.shared, &path);
-            if let Some(dir) = path.parent() {
-                std::fs::create_dir_all(dir).map_err(|e| io::write_error(&label, e))?;
-            }
-            let text =
-                serde_json::to_string(&Record { ids }).map_err(|e| io::write_error(&label, e))?;
-            io::write_atomic(&path, text.as_bytes(), &label)?;
+            let text = serde_json::to_string(&Record { ids })
+                .map_err(|e| io::write_error("messages set aside", e))?;
+            let record = records::Record::of(Kind::Document, project.as_str(), DOCUMENT)
+                .ok_or_else(|| io::write_error("messages set aside", "no such document"))?;
+            rows::write(&self.shared, project.as_str(), |tx| {
+                record.write(tx, Some(text.as_bytes()))?;
+                Ok(((), true))
+            })?;
         }
         Ok(message)
     }

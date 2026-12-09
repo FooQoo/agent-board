@@ -46,7 +46,7 @@ pub enum Target {
     /// Something in one project's `docs/release/` folder, whose `*.md` files name the project's
     /// versions: announced like a Docs change, and the project is reloaded.
     Release(ProjectId),
-    /// Something in one project's `notify/` folder; announced, never loaded.
+    /// A write of one project's summaries, seen in the database; announced, never loaded.
     Notify(ProjectId),
 }
 
@@ -196,7 +196,6 @@ async fn reload_loop(
         .unwrap_or_else(|e| e.into_inner())
         .take_retries();
     queue_retries(&mut due, first);
-    let mut prints = prints::NotifyPrints::baseline(&root);
     loop {
         let next = due.values().min().copied();
         tokio::select! {
@@ -220,17 +219,8 @@ async fn reload_loop(
                     match target {
                         Target::Docs(id) | Target::Release(id) => (docs.0)(Some(id.clone())),
                         // Lost events may have been in any project's Docs.
-                        Target::All => {
-                            (docs.0)(None);
-                            // Announce only the summary changes that no event announced yet.
-                            for id in prints.changed_since(&root) {
-                                changed.send(super::notify::summaries_changed(&id));
-                            }
-                        }
-                        Target::Notify(id) => {
-                            prints.seen(&root, id);
-                            changed.send(super::notify::summaries_changed(id));
-                        }
+                        Target::All => (docs.0)(None),
+                        Target::Notify(id) => changed.send(super::notify::summaries_changed(id)),
                         Target::Project(_) => {}
                     }
                 }
@@ -268,7 +258,6 @@ mod apply;
 mod classify;
 pub mod db;
 mod mode;
-mod prints;
 
 #[cfg(test)]
 mod tests;

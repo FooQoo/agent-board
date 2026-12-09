@@ -130,7 +130,7 @@ fn only_the_system_layer_and_the_board_save_write_the_database() {
         .into_iter()
         .filter(|(path, code)| {
             // The database opening lives in the foundation, and the board state is written by the
-            // business layer's file intents, its project rows, and its records (with the test
+            // business layer's file intents, its project rows, its records, and its summaries (with the test
             // helper that edits records as a test damages a file).
             !path.starts_with("system/")
                 && !path.starts_with("foundation/database/")
@@ -138,6 +138,7 @@ fn only_the_system_layer_and_the_board_save_write_the_database() {
                 && path != "business/store/project_rows.rs"
                 && path != "business/store/records.rs"
                 && path != "business/store/records/test_fs.rs"
+                && path != "business/store/notify/rows.rs"
                 && code.contains("rusqlite")
                 && (code.contains(".execute(") || code.contains(".execute_batch("))
         })

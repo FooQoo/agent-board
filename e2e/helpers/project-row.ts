@@ -53,8 +53,8 @@ export function updateProjectRow(folder: string, changes: Partial<ProjectRow>): 
 /**
  * Replace every task state of the project whose folder is `folder` with `tasks`, the documents a task
  * once kept in `tasks/<id>/task.json`, and every message with `messages`, the text `qa/Q-<n>/QA.md` once
- * held, and drop its epic records, whose folders a seed removes, in one transaction that bumps the
- * project's revision.
+ * held, and drop its epic records (whose folders a seed removes), its periodic summaries, and the IDs
+ * set aside, in one transaction that bumps the project's revision.
  */
 export function replaceTaskRecords(
   folder: string,
@@ -66,6 +66,11 @@ export function replaceTaskRecords(
     db.exec('BEGIN IMMEDIATE');
     db.prepare('DELETE FROM board_tasks WHERE project_id = ?').run(id);
     db.prepare('DELETE FROM board_epics WHERE project_id = ?').run(id);
+    // The periodic summaries a notification test wrote, and the IDs set aside, which belong to the
+    // messages replaced here: the next messages reuse those IDs.
+    db.prepare('DELETE FROM board_summaries WHERE project_id = ?').run(id);
+    db.prepare("DELETE FROM board_project_docs WHERE project_id = ? AND id = 'set_aside'").run(id);
+    bump(db, `${id}/notify`);
     const insert = db.prepare('INSERT INTO board_tasks (project_id, id, doc) VALUES (?, ?, ?)');
     for (const task of tasks) insert.run(id, task.id, `${JSON.stringify(task.doc, null, 2)}\n`);
     db.prepare('DELETE FROM board_messages WHERE project_id = ?').run(id);

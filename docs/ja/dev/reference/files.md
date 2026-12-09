@@ -48,7 +48,6 @@ Agent Boardが保存するすべてのファイルを、項目と例とともに
         epics/<EPIC-ID>/{EPIC.md, assets/<attachment-id>.<ext>}
         tasks/<task-id>/{TASK.md, assets/<attachment-id>.<ext>}
         qa/Q-<n>/attachments/<name>
-        notify/{<YYYY-MM-DD>.ldjson, messages-set-aside.json}
         .internal/write.lock
   agboard.db
   agboard.db.objects/
@@ -267,7 +266,7 @@ history:
 
 ### プロジェクトの文書 {#project-documents}
 
-プロジェクトのエージェントの登録と接続は、そのプロジェクトの2つの文書で、それぞれ`agboard.db`の`board_project_docs`テーブルの1行です。`project_id`、`id`（`agents`または`connections`）、`doc`（[エージェントと接続](#agents-and-connections)で説明するJSONドキュメント）を持ち、主キーは（`project_id`、`id`）で、STRICTテーブルです。文書は行があるときだけ存在し、`agents`の行がなければ登録は空、`connections`の行がなければ接続はありません。文書を保存すると、行の書き込みと`board_revisions`のプロジェクトのカウンターの加算を1回のトランザクションで行います。オーケストレーターの承認では、承認依頼への回答、新しい接続、回答が触れるタスクの記録を、1回のデータベーストランザクションでコミットします（[保存と復旧](../concepts/saving-and-recovery.md#saving-messages)を参照）。リーダーは`doc`をファイルと同じように検査し、未知の項目、未対応の`formatVersion`、不正な値は`problems`になります。`file`には`projects/<project-id>/agents.json`と`projects/<project-id>/.internal/connections.json`というラベルが入ります。ラベルは記録を指すもので、その名前のファイルはありません。プロジェクトを空にする（`init`）と、タスク・エピック・メッセージの記録だけを削除するので、2つの文書はエージェントと接続を含めて残ります。プロジェクトを削除する（`project rm`）と、文書を含むすべての記録を削除します。
+プロジェクトのエージェントの登録、接続、一覧から外したメッセージのIDは、そのプロジェクトの3つの文書で、それぞれ`agboard.db`の`board_project_docs`テーブルの1行です。`project_id`、`id`（`agents`・`connections`・`set_aside`）、`doc`（[エージェントと接続](#agents-and-connections)で説明するJSONドキュメント。`set_aside`は[一覧から外したメッセージ](#一覧から外したメッセージ)）を持ち、主キーは（`project_id`、`id`）で、STRICTテーブルです。文書は行があるときだけ存在し、`agents`の行がなければ登録は空、`connections`の行がなければ接続はありません。`agents`か`connections`を保存すると、行の書き込みと`board_revisions`のプロジェクトのカウンターの加算を1回のトランザクションで行います。`set_aside`を保存すると、代わりに別のカウンター`<project-id>/notify`を1つ進めます。オーケストレーターの承認では、承認依頼への回答、新しい接続、回答が触れるタスクの記録を、1回のデータベーストランザクションでコミットします（[保存と復旧](../concepts/saving-and-recovery.md#saving-messages)を参照）。リーダーは`doc`をファイルと同じように検査し、未知の項目、未対応の`formatVersion`、不正な値は`problems`になります。`file`には`projects/<project-id>/agents.json`と`projects/<project-id>/.internal/connections.json`というラベルが入ります。ラベルは記録を指すもので、その名前のファイルはありません。プロジェクトを空にする（`init`）と、タスク・エピック・メッセージの記録だけを削除するので、文書はエージェントと接続を含めて残ります。プロジェクトを削除する（`project rm`）と、文書を含むすべての記録を削除します。
 
 ### エージェントと接続 {#agents-and-connections}
 
@@ -370,7 +369,7 @@ createdAt: 2026-11-14T03:00:00Z
 
 ## 実行のデータベース {#runtime-database}
 
-`<data-root>/agboard.db`は、作業を実行するエンジン（`src/system/`）のSQLiteデータベースです。実行についての情報、各プロジェクトの行、各タスクの状態（`board_tasks`）、各エピックの状態（`board_epics`）、各メッセージ（`board_messages`）、各プロジェクトのエージェントと接続（`board_project_docs`）を持ち、本文・エピックの文書・履歴は上のファイルに残ります。メッセージの画像もファイルのままです。データベースはそのマシンだけで使い、共有領域に含まれないので、`shared/`だけのバックアップには入りません。`agboard stop`のあと、`shared/`と一緒に`agboard.db`をコピーしてください。ハッシュで参照する文書は、隣の`agboard.db.objects/`にあります。
+`<data-root>/agboard.db`は、作業を実行するエンジン（`src/system/`）のSQLiteデータベースです。実行についての情報、各プロジェクトの行、各タスクの状態（`board_tasks`）、各エピックの状態（`board_epics`）、各メッセージ（`board_messages`）、各プロジェクトのエージェント・接続・一覧から外したメッセージのID（`board_project_docs`）と定期サマリー（`board_summaries`）を持ち、本文・エピックの文書・履歴は上のファイルに残ります。メッセージの画像もファイルのままです。データベースはそのマシンだけで使い、共有領域に含まれないので、`shared/`だけのバックアップには入りません。`agboard stop`のあと、`shared/`と一緒に`agboard.db`をコピーしてください。ハッシュで参照する文書は、隣の`agboard.db.objects/`にあります。
 
 スキーマの定義は`src/foundation/database/schema.sql`の1つだけで、ファイルはアプリケーションIDと`user_version`（`src/foundation/database/mod.rs`の`SCHEMA_VERSION`）を持ちます。ファイルを開く処理はfoundationにあり、すべての層が使います（`src/system/store/`の`RuntimeStore`はそこへ任せます）。新しいファイルや空のファイルを開くと、1つのトランザクションでスキーマ全体を作ってこの2つを書き込み、続けてファイルを`journal_mode=WAL`にします。WALはファイルに残ります。すべての接続は`synchronous=FULL`、`foreign_keys=ON`、5秒のビジータイムアウトで動きます。unixでは、ファイルを本人だけが読める形で作り、`-wal`と`-shm`も同じ権限になります。データベースを開いたプロセスは、終わるまで何もしない接続を1つ持ち続けます。そのため、プロセスが動いている間に最後の接続が閉じることはありません。WALでは最後の接続が閉じるときに、SQLiteがプロセス全体のロックを持ったままログのチェックポイントと共有メモリの片付けを行い、忙しいサーバーでは他の接続を開く処理がすべてそれを待っていたためです。実行状態の読み取りは、ファイルを読み書きできる形で開き`query_only`を設定します。読み取り専用の接続では`-shm`ファイルを作れないためです。マイグレーションはありません。
 
@@ -383,9 +382,10 @@ createdAt: 2026-11-14T03:00:00Z
 | --- | --- |
 | `board_tasks` | タスクごとに1行。`project_id`・`id`・`doc`（タスクの状態を表す1つのJSONドキュメント、[タスクの記録](#task-records)を参照）。主キーは（`project_id`、`id`）で、STRICTテーブル。 |
 | `board_messages` | メッセージごとに1行。`project_id`・`id`（`Q-<n>`）・`doc`（YAMLのfrontmatterを含むメッセージのテキスト、[メッセージの記録](#message-records)を参照）。主キーは（`project_id`、`id`）で、STRICTテーブル。 |
-| `board_project_docs` | プロジェクトの文書ごとに1行。`project_id`・`id`（`agents`または`connections`）・`doc`（エージェントの登録または接続のJSONドキュメント、[プロジェクトの文書](#project-documents)を参照）。主キーは（`project_id`、`id`）で、STRICTテーブル。 |
+| `board_project_docs` | プロジェクトの文書ごとに1行。`project_id`・`id`（`agents`・`connections`・`set_aside`）・`doc`（エージェントの登録、接続、一覧から外したメッセージのIDのJSONドキュメント、[プロジェクトの文書](#project-documents)を参照）。主キーは（`project_id`、`id`）で、STRICTテーブル。 |
+| `board_summaries` | 定期サマリーごとに1行。`project_id`・`id`（`s-<期間の終わり>`）・`doc`（サマリーのJSONオブジェクト、[定期サマリー](#定期サマリー)を参照）。主キーは（`project_id`、`id`）で、STRICTテーブル。 |
 | `board_epics` | エピックごとに1行。`project_id`・`id`（文字列のエピックID）・`doc`（エピックの状態を表す1つのJSONドキュメント、[エピックの記録](#epic-records)を参照）。主キーは（`project_id`、`id`）で、STRICTテーブル。 |
-| `board_revisions` | プロジェクトごとに1行。`project_id`と`revision`で、ボードを書くトランザクションのたびに1増えるカウンター。 |
+| `board_revisions` | プロジェクトごとに1行。`project_id`と`revision`で、ボードを書くトランザクションのたびに1増えるカウンター。サマリーと一覧から外したIDには、`project_id`が`<project id>/notify`の別の行があり、フォロワーはそれをサマリーの変更として読みます。 |
 | `board_file_writes` | [保存と復旧](../concepts/saving-and-recovery.md#file-intents)のファイル書き込みの意図。トランザクションが置き換えまたは削除しようとする文書ごとに1行で、`project_id`、`path`（`shared/`からの相対パス、区切りは`/`、一意）、`old_digest`（書く前にディスクにあるはずのSHA-256の16進。ファイルがないはずなら`NULL`）、`new_digest`と`new_bytes`（削除ならどちらも`NULL`）、`created_at`を持ちます。行はコミットからファイルを置き換えるまで残ります。 |
 | `work_items`、`sessions`、`attempts` | エンジンが知るカードやエピックごとの行（`lane`、`phase`）、作業項目のプロバイダーのセッション（`native_id`はプロバイダー自身のセッションID）、セッションを実行する試行。 |
 | `attempt_usage` | プロバイダーがACPで報告した、試行の使用量。`input_tokens`（キャッシュの読み書きを除く）、`output_tokens`、`cache_read_tokens`、`cache_write_tokens`、`thought_tokens`（出力のうち思考に使った分）、`cost_amount`と`cost_currency`（プロバイダーが金額を返したときだけ。推測はしない）、`updated_at`。カードの実行、再開、復帰はそれぞれ試行を始め、エピックの実行も同じなので、使用量は別々に残り、持ち主ごとに足し合わせられます（`src/system/runs/usage/store.rs`の`owner_usage`と`epic_run_usage`）。何も報告しなかった試行には行がありません。行は試行と一緒に消えます。 |
@@ -498,9 +498,9 @@ ngrokのリモート接続は、秘密ではない設定を`<データ領域>/.i
 
 ## 定期サマリー
 
-各プロジェクトは、定期サマリーを`shared/projects/<projectId>/notify/`に、1日1ファイルの`YYYY-MM-DD.ldjson`として記録します。日付は、集計期間が終わった日（UTC）です。書くのはサーバー自身で、モデルは使いません。[通知設定](#通知設定)の間隔ごとに、その期間に記録された成果を、プロジェクトのタスク全体から集めます（アーカイブ済みのタスク、下書き、案内のサンプルカードは除きます）。成果のない期間は何も書きません。
+各プロジェクトは、定期サマリーを`agboard.db`の`board_summaries`テーブルに、1件につき1行で記録します。列は`project_id`・`id`・`doc`（下のJSONオブジェクト）で、主キーは（`project_id`、`id`）のSTRICTテーブルです。書くのはサーバー自身で、モデルは使いません。[通知設定](#通知設定)の間隔ごとに、その期間に記録された成果を、プロジェクトのタスク全体から集めます（アーカイブ済みのタスク、下書き、案内のサンプルカードは除きます）。成果のない期間は何も書きません。
 
-1行が1つのJSONオブジェクトです。
+`doc`は1つのJSONオブジェクトです。
 
 ```json
 {"id":"s-20261102T110000Z","dismissed":false,"from":"2026-11-02T10:00:00Z","to":"2026-11-02T11:00:00Z","results":[{"taskId":3,"version":2,"title":"エクスポートボタンを追加した","at":"2026-11-02T10:12:00Z"}]}
@@ -508,18 +508,18 @@ ngrokのリモート接続は、秘密ではない設定を`<データ領域>/.i
 
 | 項目 | 規則 |
 | --- | --- |
-| `id` | `s-`に、期間の終わりを`YYYYMMDDTHHMMSSZ`で続けたもの。同じ期間を2回書いても1件だけ保存します。 |
-| `dismissed` | 書き込み時は`false`。省略でき、ない行は`false`として読みます。UIのゴミ箱の操作で`true`になります。 |
+| `id` | `s-`に、期間の終わりを`YYYYMMDDTHHMMSSZ`で続けたもの。同じ期間を2回書いても1件だけ保存します（同じ`id`は行を置き換えます）。 |
+| `dismissed` | 書き込み時は`false`。省略でき、ない文書は`false`として読みます。UIのゴミ箱の操作で`true`になります。 |
 | `from`、`to` | 集計期間。秒精度のUTCのRFC 3339です。`from < at <= to`の成果がこの期間に入ります。プロジェクトの次の期間は、保存済みの最新のサマリーが終わった時刻から始まるので、再起動しても同じ成果を二重に載せません。 |
-| `results` | 期間内に記録された成果を古い順に1件ずつ。`taskId`、成果の`version`（Web UIがその成果へリンクするためのバージョン。記録される前に書いた行にはなく、その行はタスクの成果全体へリンクします）、成果の`title`（[成果](#results)を参照）、記録した時刻`at`。 |
+| `results` | 期間内に記録された成果を古い順に1件ずつ。`taskId`、成果の`version`（Web UIがその成果へリンクするためのバージョン。記録される前に書いたサマリーにはなく、そのサマリーはタスクの成果全体へリンクします）、成果の`title`（[成果](#results)を参照）、記録した時刻`at`。 |
 
-ファイルは永続的な記録です。行は決して消さず、サマリーを片付けても、その行の`dismissed`を立てるだけです。
+行は永続的な記録です。行は決して消さず、サマリーを片付けても、その文書の`dismissed`を立てるだけです。
 
-一覧に残すサマリーは、プロジェクトごとに最大10件です（固定で、設定はありません）。サーバーはサマリーを書くたびに棚卸しをします。片付けていないサマリーを、日ごとの全ファイルをまたいで`to`の新しい順に数え、新しい10件より後ろのものすべてに`dismissed`を立てます。ゴミ箱の操作と同じ変更なので、行は消えません。一覧も、手書きの行や古いファイルがそれ以上あっても、片付けていないものの新しい10件までしか返しません。変更はプロジェクトの書き込みロックを取り、その時点のファイルを読み、対象の行だけを変えて、ファイルを原子的に置き換えます（読めない行はそのまま残します）。一覧は毎回ファイルを読むので、手で編集した内容もそのまま反映されます。`id`・`from`・`to`・`results`がそろった手書きの行は一覧に出て、読めない行は飛ばします。ウォッチャーは`notify/`を`docs/`と同じように扱います。Agent Boardのデータとしては読み込まず、プロジェクトの`version`も変えませんが、中の変更はプロジェクトIDを`id`とする`messages`リソースの`summary`ファセットで`changed`として知らせるので、クライアントは一覧を読み直します。コードは`src/business/store/notify.rs`、スケジュールは`src/server/push_delivery/summary.rs`です。
+一覧に残すサマリーは、プロジェクトごとに最大10件です（固定で、設定はありません）。サーバーはサマリーを書くたびに棚卸しをします。片付けていないサマリーを`to`の新しい順に数え、新しい10件より後ろのものすべてに`dismissed`を立てます。ゴミ箱の操作と同じ変更なので、行は消えません。一覧も、行がそれ以上あっても、片付けていないものの新しい10件までしか返しません。変更はプロジェクトの書き込みロックを取り、1回のデータベーストランザクションで行を書き換えます（文書が読めない行はそのまま残します）。一覧は毎回行を読みます。`id`・`from`・`to`・`results`がそろった文書は一覧に出て、読めない行は飛ばします。書き込みのたびに、同じトランザクションで`board_revisions`のプロジェクトのサマリー用カウンター（キー`<projectId>/notify`）を1つ進めます。ボードのカウンターとは別なので、サーバーはプロジェクトを読み直さずに、プロジェクトIDを`id`とする`messages`リソースの`summary`ファセットで`changed`を知らせ、クライアントは一覧を読み直します（[通知](../concepts/notifications.md)を参照）。コードは`src/business/store/notify.rs`、スケジュールは`src/server/push_delivery/summary.rs`です。
 
 ## 一覧から外したメッセージ
 
-質問や依頼は、スワイプやごみ箱のボタンで、メッセージの画面の一覧から外せます。外したIDは、`shared/projects/<projectId>/notify/messages-set-aside.json`に、サマリーと並べて`{"ids": ["Q-3", "Q-7"]}`の形で保存します。外すときは、このファイルにIDを足すだけで、メッセージの記録は変えません。そのため、履歴やカードの参照はそのままで、エージェントがまだ取り込んでいない回答も、これまでどおりエージェントに届きます。回答を待つ質問と、まだ受け付けられていない依頼は、このファイルには足しません。ルートが、未受理の依頼を取り下げ、進行中の計画を停止してから、IDを足します（[Web API](./web-api.md)の`POST …/messages/{messageId}/set-aside`を参照）。外した依頼は、状態にかかわらず未完了の一覧からも外すので、停止した計画の結果が表示される間も一覧に戻りません。外したメッセージは、一覧にもそのページにも入りません。ファイルはプロジェクトの書き込みロックの下で、アトミックに置き換えます。読めないファイルは空として扱います。サマリーと同じく、ファイルが変わると、プロジェクトの`messages`リソースと`summary`ファセットの`changed`が送られます。コードは`src/business/store/notify/set_aside.rs`です。
+質問や依頼は、スワイプやごみ箱のボタンで、メッセージの画面の一覧から外せます。外したIDは、プロジェクトの文書`set_aside`として、`agboard.db`の`board_project_docs`テーブルの1行に（[プロジェクトの文書](#project-documents)を参照）、`{"ids": ["Q-3", "Q-7"]}`の形で保存します。外すときは、この文書にIDを足すだけで、メッセージの記録は変えません。そのため、履歴やカードの参照はそのままで、エージェントがまだ取り込んでいない回答も、これまでどおりエージェントに届きます。回答を待つ質問と、まだ受け付けられていない依頼は、この文書には足しません。ルートが、未受理の依頼を取り下げ、進行中の計画を停止してから、IDを足します（[Web API](./web-api.md)の`POST …/messages/{messageId}/set-aside`を参照）。外した依頼は、状態にかかわらず未完了の一覧からも外すので、停止した計画の結果が表示される間も一覧に戻りません。外したメッセージは、一覧にもそのページにも入りません。行はプロジェクトの書き込みロックの下で書きます。読めない文書は空として扱います。サマリーと同じく、文書が変わると`board_revisions`の`<projectId>/notify`が1つ進み、プロジェクトの`messages`リソースと`summary`ファセットの`changed`が送られます。コードは`src/business/store/notify/set_aside.rs`です。
 
 ## 通知設定
 

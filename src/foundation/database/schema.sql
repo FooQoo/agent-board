@@ -415,10 +415,21 @@ CREATE TABLE board_messages (
 ) STRICT;
 
 -- One row per document of a whole project, in `doc` as the file held it: `agents` (what
--- `agents.json` held) and `connections` (what `.internal/connections.json` held).
+-- `agents.json` held), `connections` (what `.internal/connections.json` held), and `set_aside`
+-- (what `notify/messages-set-aside.json` held).
 CREATE TABLE board_project_docs (
     project_id TEXT NOT NULL CHECK (length(project_id) = 32),
-    id TEXT NOT NULL CHECK (id IN ('agents', 'connections')),
+    id TEXT NOT NULL CHECK (id IN ('agents', 'connections', 'set_aside')),
+    doc TEXT NOT NULL,
+    PRIMARY KEY (project_id, id)
+) STRICT;
+
+-- One row per periodic summary of a project, its JSON in `doc`, as one line of the old
+-- `notify/YYYY-MM-DD.ldjson` held it. A write moves the revision `<project>/notify` in
+-- `board_revisions`, which the server announces as a change of the summaries.
+CREATE TABLE board_summaries (
+    project_id TEXT NOT NULL CHECK (length(project_id) = 32),
+    id TEXT NOT NULL CHECK (id <> ''),
     doc TEXT NOT NULL,
     PRIMARY KEY (project_id, id)
 ) STRICT;
