@@ -14,11 +14,10 @@ use serde::{Deserialize, Serialize};
 
 use super::FileStore;
 use super::io;
-use super::layout;
-use super::lock::WriteLock;
 use super::model::TaskView;
 use super::projection::{ChangeSet, Facet, Resource, ResourceChange, ResourceId};
 use super::reader::project_dir_checked;
+use super::write_lease;
 use crate::domain::ProjectId;
 use crate::error::CliError;
 
@@ -127,7 +126,7 @@ impl FileStore {
     /// case nothing is written.
     pub fn append_summary(&self, project: &ProjectId, summary: &Summary) -> Result<bool, CliError> {
         let project_dir = project_dir_checked(&self.shared, project)?;
-        let _lock = WriteLock::acquire(&layout::write_lock(&project_dir))?;
+        let _lock = write_lease::project(&project_dir)?;
         let doc = serde_json::to_string(summary)
             .map_err(|e| io::write_error(&format!("summaries/{}", summary.id), e))?;
         rows::write(&self.shared, project.as_str(), |tx| {
@@ -144,7 +143,7 @@ impl FileStore {
     /// changes nothing.
     pub fn dismiss_summary(&self, project: &ProjectId, id: &str) -> Result<Summary, CliError> {
         let project_dir = project_dir_checked(&self.shared, project)?;
-        let _lock = WriteLock::acquire(&layout::write_lock(&project_dir))?;
+        let _lock = write_lease::project(&project_dir)?;
         let not_found = || CliError::MessageNotFound { id: id.to_string() };
         rows::write(&self.shared, project.as_str(), |tx| {
             let doc = rows::read(tx, project.as_str(), id)?.ok_or_else(not_found)?;

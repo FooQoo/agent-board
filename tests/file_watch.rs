@@ -10,11 +10,10 @@ use std::time::Duration;
 
 use board_core::business::store::FileStore;
 use board_core::business::store::index::{ProjectEntry, ProjectIndex};
-use board_core::business::store::layout;
 use board_core::business::store::projection::ChangeSet;
 use board_core::business::store::watch::Watch;
 use board_core::domain::{Actor, Assignee, NewTask, ProjectId};
-use board_core::foundation::lock::{WRITE_LOCK_WAIT, WriteLock};
+use board_core::foundation::lock::WRITE_LOCK_WAIT;
 use chrono::{TimeZone, Utc};
 use tokio::sync::broadcast;
 
@@ -205,7 +204,7 @@ async fn a_reload_blocked_by_a_writer_keeps_the_board_and_reads_again_after_the_
     let mut fx = Fixture::start().await;
     fx.drain();
     let project_dir = fx.shared.join("projects").join(fx.project.as_str());
-    let lock = WriteLock::acquire(&layout::write_lock(&project_dir)).unwrap();
+    let lock = board_core::business::store::write_lease::project(&project_dir).unwrap();
     // The save is seen while the lock is held, and its reload gives up after the wait.
     fs::write(fx.task_md(), body("Saved by the writer")).unwrap();
     tokio::time::sleep(WRITE_LOCK_WAIT + Duration::from_secs(1)).await;

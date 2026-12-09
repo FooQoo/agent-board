@@ -455,3 +455,14 @@ CREATE TABLE app_hook_sessions (
     doc TEXT NOT NULL,
     seen_at INTEGER NOT NULL
 ) STRICT;
+
+-- The write leases (`src/foundation/database/lease.rs`): one row per key while an operation reads,
+-- checks, and saves it. `project/<id>` is a project's lease and `bindings` the folder bindings'.
+-- `owner` tells the holder's lease apart; `pid` and `fingerprint` tell whether its process is gone.
+CREATE TABLE app_write_leases (
+    key TEXT PRIMARY KEY CHECK (key <> ''),
+    owner TEXT NOT NULL,
+    pid INTEGER NOT NULL,
+    fingerprint TEXT NOT NULL,
+    acquired_at INTEGER NOT NULL
+) STRICT;

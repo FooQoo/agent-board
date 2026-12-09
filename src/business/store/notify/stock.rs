@@ -1,8 +1,8 @@
 //! Keeping the list of periodic summaries to its newest ten.
 
-use super::{MAX_LISTED, Summary, io, layout, project_dir_checked, rows};
+use super::{MAX_LISTED, Summary, io, project_dir_checked, rows};
 use crate::business::store::FileStore;
-use crate::business::store::lock::WriteLock;
+use crate::business::store::write_lease;
 use crate::domain::ProjectId;
 use crate::error::CliError;
 
@@ -22,7 +22,7 @@ impl FileStore {
     /// be read stay as they are. Returns how many summaries it dismissed.
     pub fn take_stock_of_summaries(&self, project: &ProjectId) -> Result<usize, CliError> {
         let project_dir = project_dir_checked(&self.shared, project)?;
-        let _lock = WriteLock::acquire(&layout::write_lock(&project_dir))?;
+        let _lock = write_lease::project(&project_dir)?;
         let mut live: Vec<Summary> = rows::all(&self.shared, project.as_str())?
             .iter()
             .filter_map(|doc| serde_json::from_str::<Summary>(doc).ok())

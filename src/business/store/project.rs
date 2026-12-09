@@ -11,10 +11,10 @@ use chrono::{DateTime, Utc};
 use super::FileStore;
 use super::io;
 use super::layout::{self, FORMAT_NAME, WORKSPACE_FORMAT_VERSION};
-use super::lock::WriteLock;
 use super::model::{ProjectRecord, WorkspaceFile};
 use super::project_rows;
 use super::reader;
+use super::write_lease;
 use crate::clock::{format_utc, parse_utc};
 use crate::domain::BoardMeta;
 use crate::domain::{Changed, ProjectId, ProjectMeta, validate_project_name};
@@ -165,7 +165,7 @@ impl FileStore {
         let new_name = validate_project_name(new_name)?;
         let shared = self.shared_dir();
         let dir = reader::project_dir_checked(shared, id)?;
-        let _project = WriteLock::acquire(&layout::write_lock(&dir))?;
+        let _project = write_lease::project(&dir)?;
         let mut file = reader::read_project_file(shared, id)?;
         if file.name == new_name {
             return Ok(Changed {
@@ -187,7 +187,7 @@ impl FileStore {
     pub fn delete_project(&self, id: &ProjectId) -> Result<(), CliError> {
         let shared = self.shared_dir();
         let dir = reader::project_dir_checked(shared, id)?;
-        let _project = WriteLock::acquire(&layout::write_lock(&dir))?;
+        let _project = write_lease::project(&dir)?;
         let projects = layout::projects_dir(shared);
         let label = layout::shared_label(shared, &dir);
         let trash = projects.join(format!(

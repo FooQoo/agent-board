@@ -13,9 +13,9 @@ use crate::business::decisions::record::{self, QaIndex, QuestionView, RequestVie
 use crate::business::store::FileStore;
 use crate::business::store::index;
 use crate::business::store::layout;
-use crate::business::store::lock::WriteLock;
 use crate::business::store::model::{EpicView, Problem, TaskView};
 use crate::business::store::transaction;
+use crate::business::store::write_lease;
 use crate::domain::{ChangeCursor, ProjectCatalog, ProjectId, ProjectMeta};
 use crate::error::CliError;
 
@@ -91,7 +91,7 @@ pub struct FetchedSnapshot<'a> {
 /// with the defects that were tolerated.
 pub fn read_snapshot(shared: &Path, project_id: &ProjectId) -> Result<ProjectSnapshot, CliError> {
     let project_dir = project_dir_checked(shared, project_id)?;
-    let _lock = WriteLock::acquire(&layout::write_lock(&project_dir))?;
+    let _lock = write_lease::project(&project_dir)?;
     transaction::recover_locked(&project_dir)?;
     read_snapshot_locked(shared, project_id)
 }

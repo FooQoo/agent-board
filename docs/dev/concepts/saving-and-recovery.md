@@ -6,11 +6,13 @@ Several agents, the CLI, the web server, and text editors may touch the same fil
 
 | Lock | Scope | Used for |
 | --- | --- | --- |
-| `.internal/write.lock` | One project | Every CLI and web write: a task's or epic's record, the project's row, `TASK.md`, `EPIC.md`, and a message's record. |
+| The write lease `project/<id>` | One project | Every CLI and web write: a task's or epic's record, the project's row, `TASK.md`, `EPIC.md`, and a message's record. |
+| The write lease `bindings` | The data area | Changes to the folder bindings. |
 | `lifecycle.lock` | The data area | Held by `serve` from start to exit so only one server runs (see [Server and web UI](./server-and-ui.md#starting-and-stopping-serve)). |
 | `autostart.lock` | The data area | Taken by a command that starts the server, and handed to that server until it is ready, so commands started together start only one. A command waits up to 40 seconds for it. |
 
-- All are standard file locks. A writer waits up to **5 seconds** for the project lock, then fails with `database_busy` (exit code 1) and changes nothing. Agents may simply retry.
+- A write lease is a row of `app_write_leases` in `agboard.db` (`src/foundation/database/lease.rs`), taken in a short write transaction and deleted when the operation ends. The row records the holder's process ID and fingerprint, so a lease whose process is gone (or whose process ID now belongs to another process) is taken over by the next writer, and a crash never leaves a project locked. `lifecycle.lock` and `autostart.lock` are standard file locks.
+- A writer waits up to **5 seconds** for the project lease, then fails with `database_busy` (exit code 1) and changes nothing. Agents may simply retry.
 - Under the lock a writer re-reads the latest files, changes only what it needs, and replaces each file by renaming a temporary file written in the same folder.
 - A task's lock is held from reading the latest record and Markdown until the save is committed and any pending file writes are finished. Public task reads, snapshots, and version computation read both under the same lock, so they never see a half-saved task. Internal reads during a state update do not take the lock again.
 - When the server index is involved, locks are taken in the order index, then project. State updates release the project lock before updating the index and notifying.

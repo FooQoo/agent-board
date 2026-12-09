@@ -128,7 +128,7 @@ Three ideas run through the whole design:
 When an agent runs `agboard --project demo mv 12 doing --actor ai`:
 
 1. The CLI resolves the project by name to its ProjectId.
-2. It takes the project's write lock (`.internal/write.lock`), waiting up to 5 seconds.
+2. It takes the project's write lock (its write lease in `agboard.db`), waiting up to 5 seconds.
 3. Under the lock it re-reads the latest task record and `TASK.md`, checks the rules (for example, that an AI may not move this task to Done while conditions are unmet), and computes the new state and a history entry.
 4. It saves the task's record and `TASK.md` together in one database transaction, applies the file write, then releases the lock.
 5. If something actually changed, it reads `serve.json` and sends `POST /api/notify` to the running server. If no server runs, that is fine.

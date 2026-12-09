@@ -371,15 +371,22 @@ fn a_folder_of_a_deleted_project_can_be_bound_to_a_new_project() {
 fn a_project_whose_binding_fails_after_creation_is_removed_again() {
     let home = tempdir().unwrap();
     let cwd = fs::canonicalize(home.path()).unwrap();
-    // The bindings lock cannot be opened, so the binding fails after the project
-    // was created. Nothing may stay behind.
-    fs::create_dir_all(home.path().join(".bindings.lock")).unwrap();
+    // The bindings cannot be saved, so the binding fails after the project was created.
+    // Nothing may stay behind.
+    let database = home.path().join(board_core::brand::DB_FILE);
+    board_core::foundation::database::open(&database)
+        .unwrap()
+        .execute_batch(
+            "CREATE TRIGGER no_bindings BEFORE INSERT ON app_documents
+             WHEN NEW.id = 'bindings' BEGIN SELECT RAISE(ABORT, 'blocked'); END;",
+        )
+        .unwrap();
 
     let code = error_code(
         run_cli(home.path(), &cwd, &["project", "create", "Alpha", "--json"]),
         1,
     );
-    assert_eq!(code, "file_error");
+    assert_eq!(code, "database_error");
     assert!(project_names(home.path(), &cwd).is_empty());
 }
 

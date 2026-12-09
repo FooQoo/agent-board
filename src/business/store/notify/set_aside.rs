@@ -13,14 +13,14 @@ use std::collections::HashSet;
 
 use serde::{Deserialize, Serialize};
 
-use super::{io, layout, project_dir_checked, rows};
+use super::{io, project_dir_checked, rows};
 use crate::business::decisions::message::{
     Message, MessageKind, MessageSource, Party, Question, Request,
 };
 use crate::business::decisions::record::{MessageView, RequestStatus};
 use crate::business::store::FileStore;
-use crate::business::store::lock::WriteLock;
 use crate::business::store::records::{self, Kind};
+use crate::business::store::write_lease;
 use crate::domain::ProjectId;
 use crate::error::CliError;
 
@@ -133,7 +133,7 @@ impl FileStore {
         if !can_set_aside(&view, &message) {
             return Err(CliError::MessageStillOpen { id: id.to_owned() });
         }
-        let _lock = WriteLock::acquire(&layout::write_lock(&project_dir))?;
+        let _lock = write_lease::project(&project_dir)?;
         let mut ids = self.set_aside_ids(project)?;
         if !ids.iter().any(|known| known == id) {
             ids.push(id.to_owned());

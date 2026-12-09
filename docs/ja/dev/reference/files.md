@@ -48,7 +48,6 @@ Agent Boardが保存するすべてのファイルを、項目と例とともに
         epics/<EPIC-ID>/{EPIC.md, assets/<attachment-id>.<ext>}
         tasks/<task-id>/{TASK.md, assets/<attachment-id>.<ext>}
         qa/Q-<n>/attachments/<name>
-        .internal/write.lock
   agboard.db
   agboard.db.objects/
   agboard-logs/attempt-<attempt-id>.{jsonl,err,notes.jsonl}
@@ -377,6 +376,7 @@ createdAt: 2026-11-14T03:00:00Z
 | `app_documents` | アプリ全体の設定ごとに1行。`id`（`preferences`・`notification_settings`・`monitor_connection`・`modes`・`onboarding`・`remote_devices`・`push_subscriptions`・`push_ledger`・`vapid_key`・`bindings`・`providers`のいずれか）と`doc`（その設定のJSON文書。[表示設定](#表示設定)・[通知設定](#通知設定)・[モニター接続の設定](#モニター接続の設定)・データ領域の一覧の`modes`と`providers`の項目・[初回の案内](#初回の案内)・[フォルダの紐付け](#folder-bindings)を参照）。主キーは`id`で、STRICTテーブル。変更は、1つのトランザクションで行を読んで置き換えます。 |
 | `board_epics` | エピックごとに1行。`project_id`・`id`（文字列のエピックID）・`doc`（エピックの状態を表す1つのJSONドキュメント、[エピックの記録](#epic-records)を参照）。主キーは（`project_id`、`id`）で、STRICTテーブル。 |
 | `app_hook_sessions` | Hookが扱ったエージェントのセッションごとに1行。`key`（セッションキー）、`doc`（`{version, reminders, nextTaskSent}`。最後のカンバンの`version`、見せたリマインダーのキー、Stopフックが着手を促したタスク）、`seen_at`（最後に書いたUnix時刻、秒）。主キーは`key`で、STRICTテーブル。セッションの開始時に、7日間書かれていない行を消します。 |
+| `app_write_leases` | 貸し出し中の書き込みの貸し出しごとに1行。`key`（`project/<id>`または`bindings`）、`owner`（持ち主の操作の印）、`pid`と`fingerprint`（持ち主のプロセス。いなくなったかを見分ける）、`acquired_at`（Unix時刻、秒）。主キーは`key`で、STRICTテーブル。行は操作のあいだだけ存在します（[ロック](../concepts/saving-and-recovery.md#ロック)を参照）。 |
 | `board_revisions` | プロジェクトごとに1行。`project_id`と`revision`で、ボードを書くトランザクションのたびに1増えるカウンター。サマリーと一覧から外したIDには、`project_id`が`<project id>/notify`の別の行があり、フォロワーはそれをサマリーの変更として読みます。 |
 | `board_file_writes` | [保存と復旧](../concepts/saving-and-recovery.md#file-intents)のファイル書き込みの意図。トランザクションが置き換えまたは削除しようとする文書ごとに1行で、`project_id`、`path`（`shared/`からの相対パス、区切りは`/`、一意）、`old_digest`（書く前にディスクにあるはずのSHA-256の16進。ファイルがないはずなら`NULL`）、`new_digest`と`new_bytes`（削除ならどちらも`NULL`）、`created_at`を持ちます。行はコミットからファイルを置き換えるまで残ります。 |
 | `work_items`、`sessions`、`attempts` | エンジンが知るカードやエピックごとの行（`lane`、`phase`）、作業項目のプロバイダーのセッション（`native_id`はプロバイダー自身のセッションID）、セッションを実行する試行。 |
@@ -598,7 +598,7 @@ CLI・Web API・Hookは、camelCaseの同じタスクの表現を使います。
 
 ## フォルダの紐付け {#folder-bindings}
 
-フォルダの紐付けは、実フォルダとProjectIdを対応づけ、Hookと`agboard progress`が作業フォルダが属するプロジェクトを識別できるようにします。端末ローカルのデータ領域にだけ保存し、共有領域や追跡ファイルには保存しません。`agboard.db`の`app_documents`にある`bindings`行が`{formatVersion, bindings: [{projectId, folder}]}`を持ちます。この形式に従わない行は`file_invalid`で、空として扱うことはありません。紐付けの変更の順序は、データフォルダの`.bindings.lock`が守ります。ProjectIdを保存するので、名前変更に追従し、同じ名前で作り直したプロジェクトへは移りません。最も近い紐付け済みの祖先フォルダを使います。存在しないフォルダ・壊れた紐付け・削除済みのProjectIdは、説明つきのエラーにします。
+フォルダの紐付けは、実フォルダとProjectIdを対応づけ、Hookと`agboard progress`が作業フォルダが属するプロジェクトを識別できるようにします。端末ローカルのデータ領域にだけ保存し、共有領域や追跡ファイルには保存しません。`agboard.db`の`app_documents`にある`bindings`行が`{formatVersion, bindings: [{projectId, folder}]}`を持ちます。この形式に従わない行は`file_invalid`で、空として扱うことはありません。紐付けの変更は、書き込みの貸し出し`bindings`を取って1つずつ行います（[ロック](../concepts/saving-and-recovery.md#ロック)を参照）。ProjectIdを保存するので、名前変更に追従し、同じ名前で作り直したプロジェクトへは移りません。最も近い紐付け済みの祖先フォルダを使います。存在しないフォルダ・壊れた紐付け・削除済みのProjectIdは、説明つきのエラーにします。
 
 カードのgit worktreeもカードのプロジェクトに属し、Hookと`agboard`はworktreeの中からでもプロジェクトを見つけます。ただし`bindings`行には書きません。worktreeの紐付けは`board_worktrees`の行から導きます。`worktree`モードで、状態が`removed`でも`failed`でもない行を、そのプロジェクトの紐付け済みフォルダとして扱います（`src/system/worktree/folders.rs`）。worktreeの削除が終われば、どの経路で終わったかにかかわらず、そのworktreeからはプロジェクトが見つからなくなります。worktreeをプロジェクト本来のフォルダと取り違えることはありません。
 

@@ -38,7 +38,6 @@ use chrono::{DateTime, Utc};
 
 use super::io;
 use super::layout;
-use super::lock::WriteLock;
 use super::model::ProjectRecord;
 use super::reader;
 use super::transaction;
@@ -56,9 +55,9 @@ pub(in crate::business) fn stamp(now: DateTime<Utc>) -> DateTime<Utc> {
 pub(crate) fn lock_project(
     shared: &Path,
     project: &ProjectId,
-) -> Result<(PathBuf, WriteLock), CliError> {
+) -> Result<(PathBuf, super::write_lease::WriteLease), CliError> {
     let dir = reader::project_dir_checked(shared, project)?;
-    let lock = WriteLock::acquire(&layout::write_lock(&dir))?;
+    let lock = super::write_lease::project(&dir)?;
     transaction::recover_locked(&dir)?;
     Ok((dir, lock))
 }

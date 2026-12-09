@@ -1085,15 +1085,12 @@ fn a_broken_body_is_400_a_too_large_one_413_and_a_wrong_value_422() {
 
 #[test]
 fn a_busy_database_is_503() {
-    // Another writer holds the project's write lock: the write waits its 5 s
+    // Another writer holds the project's write lease: the write waits its 5 s
     // and is then refused with database_busy, changing nothing.
     let (home, a, _) = two_projects();
     let server = Running::start(home.path());
     let project_dir = home.path().join("shared/projects").join(a.as_str());
-    let _held = board_core::foundation::lock::WriteLock::acquire(
-        &board_core::business::store::layout::write_lock(&project_dir),
-    )
-    .unwrap();
+    let _held = board_core::business::store::write_lease::project(&project_dir).unwrap();
     let reply = server.write(
         "POST",
         &format!("/api/projects/{a}/tasks"),

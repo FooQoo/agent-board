@@ -14,12 +14,12 @@ use crate::business::decisions::record::{self, QaIndex};
 use crate::business::store::frontmatter;
 use crate::business::store::history::{ParseMode, parse_task};
 use crate::business::store::io;
-use crate::business::store::lock::WriteLock;
 use crate::business::store::model::{
     EpicView, Problem, ResultPlanView, TaskEpic, TaskFile, TaskMetadata, TaskView,
 };
 use crate::business::store::transaction;
 use crate::business::store::validate;
+use crate::business::store::write_lease;
 use crate::business::store::{layout, records};
 use crate::domain::ProjectId;
 use crate::error::CliError;
@@ -276,7 +276,7 @@ pub fn read_task(
     task_id: i64,
 ) -> Result<TaskView, CliError> {
     let project_dir = project_dir_checked(shared, project_id)?;
-    let _lock = WriteLock::acquire(&layout::write_lock(&project_dir))?;
+    let _lock = write_lease::project(&project_dir)?;
     transaction::recover_locked(&project_dir)?;
     read_task_locked(shared, project_id, task_id)
 }

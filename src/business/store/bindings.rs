@@ -17,8 +17,8 @@ use serde::{Deserialize, Serialize};
 
 use super::FileStore;
 use super::layout::FORMAT_VERSION;
-use super::lock::WriteLock;
 use super::reader;
+use super::write_lease;
 use crate::domain::{Changed, ProjectId, ProjectMeta};
 use crate::error::CliError;
 use crate::foundation::database::{DatabaseError, documents};
@@ -52,7 +52,6 @@ pub fn resolve_project(
 pub const BINDINGS_FILE: &str = "agboard.db (bindings)";
 /// The row of `app_documents` that holds the bindings.
 const BINDINGS_ROW: &str = "bindings";
-const BINDINGS_LOCK: &str = ".bindings.lock";
 
 /// A folder bound to a project. `folder` is canonical, so it compares equal
 /// to the folder a command starts from.
@@ -102,11 +101,6 @@ impl FileStore {
     /// The database beside the shared folder, in the data directory.
     fn bindings_database(&self) -> PathBuf {
         super::layout::database_file(self.shared_dir())
-    }
-
-    /// The lock that orders binding changes, in the data directory.
-    pub(super) fn bindings_lock_path(&self) -> PathBuf {
-        self.bindings_database().with_file_name(BINDINGS_LOCK)
     }
 
     /// Every binding. A missing row has none. A row that does not follow
@@ -193,7 +187,7 @@ impl FileStore {
     /// to a project which still exists is refused, and nothing is written. A
     /// binding whose project was deleted gives way to the new one.
     pub fn bind_folder(&self, id: &ProjectId, folder: &Path) -> Result<Changed<Binding>, CliError> {
-        let _lock = WriteLock::acquire(&self.bindings_lock_path())?;
+        let _lock = write_lease::take(&self.bindings_database(), "bindings")?;
         let mut bindings = self.bindings()?;
         let projects = reader::list_projects(self.shared_dir())?;
         if let Some(existing) = bindings.iter().find(|b| b.folder == folder).cloned() {
