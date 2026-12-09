@@ -5,6 +5,7 @@
 // a test of one part) the read uses a client of its own, kept for as long as the screen is.
 import {
   type QueryClient,
+  hashKey,
   type QueryKey,
   type UseQueryResult,
   useQuery,
@@ -45,21 +46,34 @@ export function useReadQuery<T>(
   const hash = JSON.stringify(queryKey);
   const changedBy = useRef(options.changedBy);
   changedBy.current = options.changedBy;
-  // A change that came while a read was running: that read may have been answered before the
-  // change, so the query is read once more when it ends.
-  const changedDuringRead = useRef(false);
   // biome-ignore lint/correctness/useExhaustiveDependencies: the key is compared by its hash.
   useEffect(() => {
     if (!core) return undefined;
-    return core.subscribeChanges((event) => {
+    const cache = client.getQueryCache();
+    const invalidate = () =>
+      void client.invalidateQueries({ queryKey, exact: true }, { cancelRefetch: false });
+    // A change that came while a read was running: that read may have been answered before the
+    // change, so the query is read once more when the read is over (not merely paused).
+    let changedDuringRead = false;
+    const stopFollowing = cache.subscribe((cacheEvent) => {
+      if (!changedDuringRead || cacheEvent.query.queryHash !== hashKey(queryKey)) return;
+      if (cacheEvent.query.state.fetchStatus !== 'idle') return;
+      changedDuringRead = false;
+      invalidate();
+    });
+    const stopListening = core.subscribeChanges((event) => {
       // `null`: the stream can no longer be trusted.
       if (event !== null && changedBy.current?.(event) !== true) return;
-      const query = client.getQueryCache().find({ queryKey, exact: true });
-      if (query?.state.fetchStatus === 'fetching') changedDuringRead.current = true;
-      else void client.invalidateQueries({ queryKey, exact: true }, { cancelRefetch: false });
+      const query = cache.find({ queryKey, exact: true });
+      if (query !== undefined && query.state.fetchStatus !== 'idle') changedDuringRead = true;
+      else invalidate();
     });
+    return () => {
+      stopListening();
+      stopFollowing();
+    };
   }, [core, client, hash]);
-  const result = useQuery<T, Error>(
+  return useQuery<T, Error>(
     {
       queryKey,
       queryFn: () => options.queryFn(),
@@ -70,12 +84,4 @@ export function useReadQuery<T>(
     },
     client,
   );
-  const { fetchStatus } = result;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the key is compared by its hash.
-  useEffect(() => {
-    if (fetchStatus === 'fetching' || !changedDuringRead.current) return;
-    changedDuringRead.current = false;
-    void client.invalidateQueries({ queryKey, exact: true }, { cancelRefetch: false });
-  }, [fetchStatus, client, hash]);
-  return result;
 }
