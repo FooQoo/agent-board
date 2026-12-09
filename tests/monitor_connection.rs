@@ -287,7 +287,6 @@ fn settings_use_revisions_validate_input_and_are_saved_privately() {
 #[cfg(unix)]
 #[test]
 fn a_failed_save_changes_nothing_and_starts_nothing() {
-    use std::os::unix::fs::PermissionsExt;
     let home = home();
     let s = Server::start(
         home.path(),
@@ -297,10 +296,20 @@ fn a_failed_save_changes_nothing_and_starts_nothing() {
         },
     );
     assert_eq!(s.put(false, 0).status, 200);
-    let dir = home.path().join(".internal");
-    std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o500)).unwrap();
+    let database =
+        rusqlite::Connection::open(home.path().join(board_core::brand::DB_FILE)).unwrap();
+    database
+        .execute_batch(
+            "CREATE TRIGGER no_insert BEFORE INSERT ON app_documents
+             WHEN NEW.id = 'monitor_connection' BEGIN SELECT RAISE(ABORT, 'blocked'); END;
+             CREATE TRIGGER no_update BEFORE UPDATE ON app_documents
+             WHEN NEW.id = 'monitor_connection' BEGIN SELECT RAISE(ABORT, 'blocked'); END;",
+        )
+        .unwrap();
     let r = s.put(true, 1);
-    std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700)).unwrap();
+    database
+        .execute_batch("DROP TRIGGER no_insert; DROP TRIGGER no_update;")
+        .unwrap();
     assert_eq!(r.status, 500, "{}", r.body);
     assert_eq!(r.json()["error"]["code"], "save_failed");
     let v = s.get();
