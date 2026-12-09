@@ -107,6 +107,7 @@ pub(in crate::business) fn new_task_file(fields: NewTaskFields) -> Result<TaskFi
         onboarding_sample: None,
         planned_version: None,
         held_final: None,
+        plan_request_id: None,
         release_notes_version: None,
         agent_id,
         assignment_generation: 1,
@@ -237,10 +238,15 @@ impl FileStore {
         } else {
             None
         };
+        // A task the planning session of a request creates is that request's, read from the
+        // session's connection under the lock and saved with the task itself.
+        let plan_request_id =
+            crate::business::store::ops::assignment::session_request_locked(shared, project_dir);
         let mut task = TaskFile {
             draft: new.draft,
             planned_version: release_notes_version.clone(),
             release_notes_version,
+            plan_request_id,
             ..new_task_file(NewTaskFields {
                 id,
                 title,

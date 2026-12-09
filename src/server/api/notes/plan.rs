@@ -11,7 +11,6 @@ use crate::business::store::bindings::resolve_project;
 use crate::business::store::{FileStore, PlanningAgent};
 use crate::domain::ProjectId;
 use crate::server::AppState;
-use crate::server::api::request_plan_detail::Baseline;
 use crate::server::runs::agent::provider_for_tool;
 use crate::server::runs::blockers::{RunBlock, run_blocker};
 use crate::server::runs::brief::note_plan_brief;
@@ -91,7 +90,6 @@ pub(super) fn deliver(
         &state.shared,
         note_plan_brief(&name, task_id, &task.title, &task.description, &texts),
     );
-    let baseline = Baseline::of(files, project).map_err(|e| failed(e.to_string()))?;
     let store = &state.runtime.store;
     let item = store
         .create_work(NewWork {
@@ -104,13 +102,7 @@ pub(super) fn deliver(
         })
         .map_err(|e| failed(e.to_string()))?;
     store
-        .link_request_run(
-            item.id,
-            project.as_str(),
-            note_id,
-            &brief,
-            &baseline.encode(),
-        )
+        .link_request_run(item.id, project.as_str(), note_id, &brief)
         .map_err(|e| failed(e.to_string()))?;
     state
         .runtime
