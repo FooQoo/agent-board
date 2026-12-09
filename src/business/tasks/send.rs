@@ -18,6 +18,7 @@ use crate::business::store::model::{EpicView, HistoryRecord, TaskFile, TaskView}
 use crate::business::store::ops::save::save_changes;
 use crate::business::store::reader;
 use crate::business::store::validate::EpicId;
+use crate::business::versions::names::{current_release, plan_release_in};
 use crate::domain::{
     Actor, ChangeContext, Changed, Column, Draft, ProjectId, check_send, check_sender,
 };
@@ -156,8 +157,10 @@ impl FileStore {
         check_sender(actor, ack, open_questions(shared, project, &[id])?)?;
         let language = self.history_language(project, &task)?;
         let position = lane_end(shared, project, Column::Todo)?;
+        let release = current_release(shared, project)?;
         let markdown = self.ensure_ready_to_work(shared, project, &task, language)?;
         move_to_todo(&mut task, position, actor, note, stamp(now), language)?;
+        plan_release_in(&mut task, release.as_deref(), language, now)?;
         save_task_with_markdown(shared, project_dir, &task, markdown.as_deref())?;
         Ok(Changed {
             value: reader::read_task_locked(shared, project, id)?,
@@ -236,6 +239,7 @@ impl FileStore {
 
         let at = stamp(now);
         let first = lane_end(shared, project, Column::Todo)?;
+        let release = current_release(shared, project)?;
         let mut changes = Vec::new();
         let mut texts = Vec::new();
         for task in &chosen {
@@ -245,6 +249,7 @@ impl FileStore {
         for ((position, task), markdown) in (first..).zip(chosen.iter_mut()).zip(texts) {
             let language = self.history_language(project, task)?;
             move_to_todo(task, position, actor, note, at, language)?;
+            plan_release_in(task, release.as_deref(), language, now)?;
             changes.extend(task_pair_changes(
                 shared,
                 &project_dir,

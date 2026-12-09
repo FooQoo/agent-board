@@ -90,7 +90,6 @@ export const messagesJa = {
         stalled: 'しばらく何も記録されていません。',
       },
       resend: '依頼し直す',
-      resending: '送信中...',
     },
     detail: {
       back: '一覧へ戻る',
@@ -128,7 +127,6 @@ export const messagesJa = {
       withdrawing: '取り下げています…',
       later: 'あとでやる',
       send: '回答を送る',
-      sending: '送信中…',
       loading: 'メッセージを読み込んでいます…',
       loadFailed: 'メッセージを読み込めませんでした。',
       reload: '再試行',

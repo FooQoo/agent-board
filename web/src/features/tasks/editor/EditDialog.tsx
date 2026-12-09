@@ -1,4 +1,3 @@
-import { Button } from '@/shared/ui/button';
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ActionDialogData } from '../model/actionData';
@@ -246,11 +245,8 @@ export function EditDialog({
       status={status}
       closeLabel={dirty && !readOnly ? undefined : t('dialog.close')}
       onSave={save}
-      actions={
-        <Button type="button" disabled={flow.saving || !valid || !canSend} onClick={save}>
-          {flow.saving ? t('dialog.saving') : t('editor.save')}
-        </Button>
-      }
+      submitLabel={t('editor.save')}
+      submitDisabled={!valid || !canSend}
     >
       <EditorBody
         title={title}

@@ -11,7 +11,6 @@ use axum::extract::{Path as AxumPath, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 
-use super::request_plan_detail::Baseline;
 use crate::business::decisions::record::{MessageView, RequestStatus, RequestView};
 use crate::business::store::bindings::resolve_project;
 use crate::business::store::{FileStore, PlanningAgent};
@@ -196,18 +195,10 @@ fn begin(
         &state.shared,
         plan_brief(name, &request.id, &request.body, implement),
     );
-    let baseline =
-        Baseline::of(files, project).map_err(|e| Box::new(runtime_error_response(&e)))?;
     state
         .runtime
         .store
-        .link_request_run(
-            item.id,
-            project.as_str(),
-            &request.id,
-            &brief,
-            &baseline.encode(),
-        )
+        .link_request_run(item.id, project.as_str(), &request.id, &brief)
         .map_err(|e| Box::new(runtime_error(e)))?;
     if implement {
         state

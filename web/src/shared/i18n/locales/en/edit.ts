@@ -59,7 +59,6 @@ export const editEn = {
     close: 'Close',
     saveFailed: 'Could not save the change.',
     cancel: 'Cancel',
-    saving: 'Saving…',
   },
   editor: {
     savingStatus: 'Saving…',

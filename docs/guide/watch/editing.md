@@ -32,7 +32,7 @@ Your first change to a task's title, description, conditions, or images, or to a
 - The bottom left says **You have unsaved changes.** and **Agents can't change this task until you save.** For an epic, the last sentence says **Agents can't change this epic until you save.**
 - **Save** becomes enabled, and the preview stops following updates.
 
-**Save** writes your changes and releases the draft in one step. If the item was already a draft before you opened the preview, it stays a draft. You can also save with Cmd+S on macOS or Ctrl+S; the keys do nothing while **Save** is disabled.
+**Save** writes your changes and releases the draft in one step. If the item was already a draft before you opened the preview, it stays a draft. You can also save with Cmd+S on macOS or Ctrl+S; the keys do nothing while **Save** is disabled. While the save waits for a response, **Save** keeps its name and place, shows a spinner before its name, and cannot be pressed again, and the bottom left says **Saving…**.
 
 To drop your changes, choose **Cancel** and then **Discard and close**. The text returns to the saved version and the draft is released. A draft that was already there before you opened the preview stays. If you type the original text back, the item stays a draft until you close the preview.
 
@@ -125,6 +125,8 @@ Images are referenced in the Markdown as `attachment:<attachment-id>`, and the i
 ## Planned versions {#planned-versions}
 
 On the PC board, a task's planned version is edited in its preview dialog (**Open full screen** in the task's details). The **Planned version** field is in the right column, under the epic. It shows the task's version; choosing it opens the same kind of chooser as the agents (a dialog on the PC, a bottom sheet on a phone), whose list holds the project's versions, newest first, and **Unplanned**. The project's release version is one of the versions, marked with a star; choosing it saves its name on the task.
+
+A card that enters Todo without a planned version is planned for the project's release version of that moment. This happens when you send one card or a selection of cards from the Backlog, when you send an epic, when you move a card back to Todo from another lane, and when you create a card straight in Todo without choosing a version. The card's history records the change, and the card keeps that version name when the release version changes later. A card that already has a version keeps it. When the project has no release version, the card enters Todo unplanned. Creating a card in the Backlog, or moving it to any other lane, never plans it.
 
 Only this task changes; the project's release version stays as it is. The choice is saved with the dialog's **Save**, which is enabled when only this field changed. It does not make the task a draft. The field cannot be changed while an agent is working on the task; on an archived task it can. On the phone, the plan is changed from the tag in the task's details; see [Planned versions on the board](./board#planned-versions).
 
