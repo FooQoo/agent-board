@@ -1,6 +1,6 @@
 //! Arguments that switch a provider's own permission checks off. The board never adds one: the
 //! provider's permission requests are answered from the board's own table. A user may still
-//! write one into `providers.json`; that is the user's choice and the user's responsibility, and
+//! register one; that is the user's choice and the user's responsibility, and
 //! it is reported wherever the registration is shown or used.
 
 use super::ExternalProvider;

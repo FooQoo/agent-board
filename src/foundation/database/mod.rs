@@ -14,12 +14,13 @@ use rusqlite::{Connection, ErrorCode, Transaction, TransactionBehavior};
 use crate::error::CliError;
 
 pub mod documents;
+pub mod hook_sessions;
 
 /// The one schema of the database. There are no migrations: a change to the schema raises
 /// [`SCHEMA_VERSION`], and a database at another version is refused.
 const SCHEMA: &str = include_str!("schema.sql");
 /// The version stamped in `user_version`.
-pub const SCHEMA_VERSION: i64 = 39;
+pub const SCHEMA_VERSION: i64 = 40;
 /// Marks the file as an Agent Board database (`application_id`), so another SQLite file at the
 /// same path is never written to.
 pub const APPLICATION_ID: i64 = 0x0052_4150;

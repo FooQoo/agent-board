@@ -19,12 +19,10 @@ Agent Boardのデータは、すべて手元のマシンの一つのフォルダ
 
 ```text
 .agent-board/
-  bindings.json          フォルダの登録(マシン固有)
-  agboard.db             各プロジェクトの名前と番号、各タスクの状態、アプリ自身の設定、実行の記録
+  agboard.db             各プロジェクトの名前と番号、各タスクの状態、フォルダの登録、登録したprovider、アプリ自身の設定、実行の記録
   agboard.db.objects/    その記録と一緒に保存する大きな文書
   agboard-logs/          Agent Boardが起動したエージェントのプロセスの生の出力
   worktrees/             Agent Boardが実行のために作るgitのworktree
-  providers.json         登録した外部のACP provider(任意)
   agent-policy.json      実行にできることの任意の制限(任意)
   serve.json             CLIが起動中のagboard serveを見つける情報
   serve.log              裏で起動したサーバーの出力
@@ -54,7 +52,7 @@ Agent Boardのデータは、すべて手元のマシンの一つのフォルダ
 
 各プロジェクトのエージェントは、`agboard.db`のそのプロジェクトの`agents`文書に入ります。エージェントは、ID（`A-1`、`A-2`など）、名前、任意の`tool`（`codex`、`claude-code`、登録したproviderの`external:<id>`）、`roles`（`planning`と`execution`。それぞれtrueかfalse）、同時に動かせる実行の数`maxSessions`（既定は3）を持ちます。変更は手で行わず、**設定** → **エージェント**で行います。[エージェントを登録する](../delegate/agents#choose-the-tool)を参照してください。プロジェクトの`connections`文書には、Agent Boardが実行と承認済みのチャットのために開いた接続が並びます。秘密値は入らず、ダイジェストだけです。アプリが書き込むので、手で編集しないでください。2つの文書は`shared/`ではなく`agboard.db`のバックアップに含まれます。プロジェクトを空にしてもエージェントと接続は残り、プロジェクトを削除すると消えます。
 
-`agboard.db`、`worktrees/`、`agboard-logs/`は、このマシンだけのものです。`agboard.db`には、各プロジェクトの名前、次のタスクと質問の番号、リリースバージョン、各タスクの状態（レーン、担当、実行状態、並び順、下書きとアーカイブの印、エピック、成果）と、各エピックの状態（名前、色、下書きの印、添付）、すべてのメッセージ（質問、回答、依頼）、各プロジェクトのエージェントと接続、アプリ自身の設定が入るので、`shared/`だけのバックアップでは足りません。`agboard stop`のあと、`shared/`と一緒に`agboard.db`もコピーしてください。`.objects/`フォルダとあわせて、Agent Boardが実行ごとに知っていること（待ち行列、試行、止まった理由）も入ります。`worktrees/`は、実行どうしがファイルを共有しないようにAgent Boardが作るgit worktreeを置き、`agboard-logs/`にはエージェントのプロセスの生の出力が入ります。どれも編集しないでください。`providers.json`は[`agboard provider`](../reference/cli#provider)で登録した外部のACP providerの一覧で、`agent-policy.json`は、作ると実行にできることを変えます。[自動の復帰](../delegate/agents#automatic-recovery)を止める設定もここにあります。
+`agboard.db`、`worktrees/`、`agboard-logs/`は、このマシンだけのものです。`agboard.db`には、各プロジェクトの名前、次のタスクと質問の番号、リリースバージョン、各タスクの状態（レーン、担当、実行状態、並び順、下書きとアーカイブの印、エピック、成果）と、各エピックの状態（名前、色、下書きの印、添付）、すべてのメッセージ（質問、回答、依頼）、各プロジェクトのエージェントと接続、フォルダの登録、外部のprovider、アプリ自身の設定が入るので、`shared/`だけのバックアップでは足りません。`agboard stop`のあと、`shared/`と一緒に`agboard.db`もコピーしてください。`.objects/`フォルダとあわせて、Agent Boardが実行ごとに知っていること（待ち行列、試行、止まった理由）も入ります。`worktrees/`は、実行どうしがファイルを共有しないようにAgent Boardが作るgit worktreeを置き、`agboard-logs/`にはエージェントのプロセスの生の出力が入ります。どれも編集しないでください。[`agboard provider`](../reference/cli#provider)で登録した外部のACP providerも`agboard.db`に入ります。`agent-policy.json`は、作ると実行にできることを変えます。[自動の復帰](../delegate/agents#automatic-recovery)を止める設定もここにあります。
 
 メッセージは、エージェントが出した質問とその回答、あなたがエージェントに送った依頼です。各メッセージは`agboard.db`に保存し、ファイルなのは画像だけで、プロジェクトの`qa/Q-12/`のようなフォルダーの`attachments/`に入ります。画像のないメッセージにはフォルダーがありません。質問と依頼は同じ連番を使うので、`Q-12`のようなIDは質問か依頼のどちらかです。タスクは`TASK.md`の`questions`の一覧から質問を参照します。中身は`agboard message ls`や`agboard message show`で読み、手で編集するファイルはありません。[判断依頼](../delegate/decisions)を参照してください。
 
@@ -88,7 +86,7 @@ agboard project bind "My project" --folder ./docs
 
 一つのフォルダは一つのプロジェクトに属し、複数のフォルダが同じプロジェクトに属することもできます。サブフォルダでコマンドを実行した場合は、親フォルダをたどり、最も近い登録先のプロジェクトを選びます。登録がない、または壊れているときは、別のプロジェクトを推測せずにエラーを返します。ほかのコマンドも、ブラウザやほかのエージェントからプロジェクトを推測しません。
 
-登録は、データフォルダの`bindings.json`に別に保存され、マシン固有のパスを含みます。同じマシンのバックアップには、このファイルを残してかまいません。別のマシンでは、`project bind`で正しいフォルダを登録します。コミットしたり、共有のプロジェクトファイルの中に置いたりしないでください。
+登録は、共有のプロジェクトファイルではなく`agboard.db`に保存され、マシン固有のパスを含みます。同じマシンのバックアップでは`agboard.db`と一緒に残ります。別のマシンでは、`project bind`で正しいフォルダを登録します。
 
 ## 共有フォルダをセットアップする
 

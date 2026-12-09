@@ -132,7 +132,7 @@ END;
 -- Scheduler ------------------------------------------------------------------------------------
 
 -- `provider` is a built-in provider or `external:<id>` for one the user registered in
--- providers.json. `agent_id` is the agent of a run that has no card (an epic's run or a
+-- provider registry. `agent_id` is the agent of a run that has no card (an epic's run or a
 -- request's planning run), and of a card's run that runs as another agent than the card's (a
 -- hand-over to recover it). A card's run of the card's own agent keeps none here: its agent is
 -- read from the card file when the run starts (see `scheduler_dispatches.agent_id`).
@@ -439,8 +439,19 @@ CREATE TABLE board_summaries (
 -- `monitor_connection` (remote-access connection), `modes` (agent modes), and `onboarding`
 -- (the guided tour a person has seen); and for remote access, `remote_devices` (the registered
 -- phones, with token digests only), `push_subscriptions` (their Web Push subscriptions),
--- `push_ledger` (what was sent to which device), and `vapid_key` (the board's Web Push key).
+-- `push_ledger` (what was sent to which device), and `vapid_key` (the board's Web Push key); and
+-- `bindings` (which local folder works on which project) and `providers` (the external ACP
+-- providers registered with `agboard provider`, the JSON array as written).
 CREATE TABLE app_documents (
-    id TEXT PRIMARY KEY CHECK (id IN ('preferences', 'notification_settings', 'monitor_connection', 'modes', 'onboarding', 'remote_devices', 'push_subscriptions', 'push_ledger', 'vapid_key')),
+    id TEXT PRIMARY KEY CHECK (id IN ('preferences', 'notification_settings', 'monitor_connection', 'modes', 'onboarding', 'remote_devices', 'push_subscriptions', 'push_ledger', 'vapid_key', 'bindings', 'providers')),
     doc TEXT NOT NULL
+) STRICT;
+
+-- What the agent hook delivered earlier in each agent session (`src/agent/hook_state.rs`): the
+-- JSON state in `doc`, keyed by the session, with `seen_at` (Unix seconds) so that the rows of
+-- sessions that never reported their end are pruned.
+CREATE TABLE app_hook_sessions (
+    key TEXT PRIMARY KEY CHECK (key <> ''),
+    doc TEXT NOT NULL,
+    seen_at INTEGER NOT NULL
 ) STRICT;

@@ -1,6 +1,6 @@
 //! Folder bindings: the project a local folder works on.
 //!
-//! The bindings are kept in the data directory beside `shared/`, never in the
+//! The bindings are kept in `agboard.db` (the `bindings` row of `app_documents`), never in the
 //! shared files, so one machine's folder paths are not shared. A binding names
 //! its project by ID: a rename keeps the binding, and a project created later
 //! under the same name is never taken for the old one. A folder belongs to one
@@ -16,12 +16,12 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 use super::FileStore;
-use super::io;
 use super::layout::FORMAT_VERSION;
 use super::lock::WriteLock;
 use super::reader;
 use crate::domain::{Changed, ProjectId, ProjectMeta};
 use crate::error::CliError;
+use crate::foundation::database::{DatabaseError, documents};
 
 /// The name of the project and the first of its bound folders that still exists.
 pub fn resolve_project(
@@ -48,8 +48,10 @@ pub fn resolve_project(
     Ok((meta.name.clone(), folder))
 }
 
-/// The file that holds the bindings, beside the `shared` folder.
-pub const BINDINGS_FILE: &str = "bindings.json";
+/// How the bindings are named in errors: the `bindings` row of `app_documents` in the database.
+pub const BINDINGS_FILE: &str = "agboard.db (bindings)";
+/// The row of `app_documents` that holds the bindings.
+const BINDINGS_ROW: &str = "bindings";
 const BINDINGS_LOCK: &str = ".bindings.lock";
 
 /// A folder bound to a project. `folder` is canonical, so it compares equal
@@ -97,27 +99,29 @@ pub fn canonical_folder(path: &Path) -> Result<PathBuf, CliError> {
 }
 
 impl FileStore {
-    /// `bindings.json` beside the shared folder, in the data directory.
-    fn bindings_path(&self) -> PathBuf {
-        self.shared_dir()
-            .parent()
-            .filter(|dir| !dir.as_os_str().is_empty())
-            .unwrap_or_else(|| Path::new("."))
-            .join(BINDINGS_FILE)
+    /// The database beside the shared folder, in the data directory.
+    fn bindings_database(&self) -> PathBuf {
+        super::layout::database_file(self.shared_dir())
     }
 
+    /// The lock that orders binding changes, in the data directory.
     pub(super) fn bindings_lock_path(&self) -> PathBuf {
-        self.bindings_path().with_file_name(BINDINGS_LOCK)
+        self.bindings_database().with_file_name(BINDINGS_LOCK)
     }
 
-    /// Every binding. A missing file has none. A file that does not follow
+    /// Every binding. A missing row has none. A row that does not follow
     /// the format is an error, never silently taken as empty.
     pub fn bindings(&self) -> Result<Vec<Binding>, CliError> {
-        let path = self.bindings_path();
-        if !path.exists() {
+        let database = self.bindings_database();
+        // A data area without a database has no bindings; reading must not create one.
+        if !database.exists() {
             return Ok(Vec::new());
         }
-        let text = io::read_text(&path, BINDINGS_FILE)?;
+        let Some(text) =
+            documents::read(&database, BINDINGS_ROW).map_err(DatabaseError::into_cli)?
+        else {
+            return Ok(Vec::new());
+        };
         let file: BindingsFile =
             serde_json::from_str(&text).map_err(|e| CliError::FileInvalid {
                 file: BINDINGS_FILE.to_string(),
@@ -162,7 +166,16 @@ impl FileStore {
                 })
                 .collect(),
         };
-        io::write_json(&self.bindings_path(), &file, BINDINGS_FILE)
+        let mut text = serde_json::to_string_pretty(&file).map_err(|e| CliError::FileInvalid {
+            file: BINDINGS_FILE.to_string(),
+            field: String::new(),
+            reason: e.to_string(),
+        })?;
+        text.push('\n');
+        documents::update(&self.bindings_database(), BINDINGS_ROW, |_| {
+            Ok::<_, DatabaseError>((Some(text), ()))
+        })
+        .map_err(DatabaseError::into_cli)
     }
 
     /// The binding of this folder, if its project still exists. A binding

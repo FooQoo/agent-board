@@ -3,7 +3,7 @@ import { getJson } from '../api/http';
 /** The prefix of the tool of an agent that runs with a provider the user registered. */
 export const EXTERNAL_TOOL_PREFIX = 'external:';
 
-/** One external provider the user registered in `providers.json`. */
+/** One external provider the user registered in the provider registry. */
 export interface ExternalProvider {
   id: string;
   label: string;

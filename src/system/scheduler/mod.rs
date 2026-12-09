@@ -80,7 +80,7 @@ impl ExternalId {
 pub enum Provider {
     Codex,
     ClaudeCode,
-    /// A provider the user registered in `providers.json`.
+    /// A provider the user registered in the provider registry.
     External(ExternalId),
 }
 

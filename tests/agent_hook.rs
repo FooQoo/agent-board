@@ -477,10 +477,14 @@ fn hook_with_a_missing_or_corrupt_shared_folder_stays_silent_when_unbound() {
 }
 
 #[test]
-fn hook_reports_a_broken_bindings_file_instead_of_treating_it_as_unbound() {
+fn hook_reports_broken_bindings_instead_of_treating_them_as_unbound() {
     let home = tempdir().unwrap();
     let work = tempdir().unwrap();
-    std::fs::write(home.path().join("bindings.json"), "{ broken").unwrap();
+    board_core::foundation::database::documents::put_for_test(
+        &board_core::foundation::database::documents::database_in(home.path()),
+        "bindings",
+        "{ broken",
+    );
     let run = hook(home.path(), work.path(), &[], &hook_input(None));
     assert_eq!(error_of(&run)["code"], "file_invalid");
 }

@@ -19,12 +19,10 @@ Set `AGBOARD_HOME` to use another data folder. An empty value counts as unset. T
 
 ```text
 .agent-board/
-  bindings.json          folder registrations (machine-specific)
-  agboard.db             each project's name and counters, every task's state, the app's own settings, and records of runs
+  agboard.db             each project's name and counters, every task's state, folder registrations, registered providers, the app's own settings, and records of runs
   agboard.db.objects/    larger documents stored with those records
   agboard-logs/          raw output of the agent processes the board started
   worktrees/             git worktrees the board makes for runs
-  providers.json         external ACP providers you registered (optional)
   agent-policy.json      optional limits on what runs may do (optional)
   serve.json             how the CLI finds a running agboard serve
   serve.log              output of a server started in the background
@@ -54,7 +52,7 @@ The app's own settings are rows in `agboard.db`, not files. The language and col
 
 The agents of each project are stored in `agboard.db`, in the project's `agents` document. Each agent has an ID (`A-1`, `A-2`, and so on), a name, an optional `tool` (`codex`, `claude-code`, or `external:<id>` for a registered provider), `roles` (`planning` and `execution`, each true or false), and `maxSessions`, the number of runs the agent may have at once (default 3). You change them in **Settings** → **Agents**, not by hand; see [Register agents](../delegate/agents#choose-the-tool). The project's `connections` document lists the connections the board opens for its runs and for approved chats, never a secret, only its digest; the app writes it, so do not edit it. Both documents go with a backup of `agboard.db`, not of `shared/`. Emptying a project keeps its agents and connections; deleting the project removes them.
 
-`agboard.db`, `worktrees/`, and `agboard-logs/` are machine-local. `agboard.db` holds each project's name, its next task and question numbers, its release version, the state of every task (lane, assignee, run state, position, draft and archive flags, epic, results), the state of every epic (name, color, draft flag, attachments), every message (the questions, answers, and requests), each project's agents and connections, and the app's own settings, so a backup of `shared/` alone is incomplete: copy `agboard.db` together with `shared/` after `agboard stop`. With its `.objects/` folder it also holds what the board knows about each run (the queue, the attempts, and why a run stopped); `worktrees/` holds the git worktrees it creates so that runs do not share files, and `agboard-logs/` holds the raw output of the agent processes. Do not edit them. `providers.json` lists the external ACP providers you registered with [`agboard provider`](../reference/cli#provider), and `agent-policy.json`, when you create it, changes what a run may do, including turning off [automatic recovery](../delegate/agents#automatic-recovery).
+`agboard.db`, `worktrees/`, and `agboard-logs/` are machine-local. `agboard.db` holds each project's name, its next task and question numbers, its release version, the state of every task (lane, assignee, run state, position, draft and archive flags, epic, results), the state of every epic (name, color, draft flag, attachments), every message (the questions, answers, and requests), each project's agents and connections, the folder registrations, the external providers, and the app's own settings, so a backup of `shared/` alone is incomplete: copy `agboard.db` together with `shared/` after `agboard stop`. With its `.objects/` folder it also holds what the board knows about each run (the queue, the attempts, and why a run stopped); `worktrees/` holds the git worktrees it creates so that runs do not share files, and `agboard-logs/` holds the raw output of the agent processes. Do not edit them. The external ACP providers you registered with [`agboard provider`](../reference/cli#provider) are kept in `agboard.db` too, and `agent-policy.json`, when you create it, changes what a run may do, including turning off [automatic recovery](../delegate/agents#automatic-recovery).
 
 The messages are the questions agents asked, with the answers given, and the requests you sent to agents. Each message is stored in `agboard.db`, and only its images are files, in `attachments/` of a folder such as `qa/Q-12/` in the project; a message without images has no folder. Questions and requests share one numbering, so an ID such as `Q-12` is either a question or a request. A task refers to questions from the `questions` list in its `TASK.md`. Read them with `agboard message ls` and `agboard message show`; there is no file to edit by hand. See [Decisions](../delegate/decisions).
 
@@ -88,7 +86,7 @@ agboard project bind "My project" --folder ./docs
 
 A folder belongs to one project; several folders can belong to the same project. Commands in subfolders use the nearest registered ancestor. A missing or broken registration returns an error instead of guessing another project; other commands never infer a project from the browser or from another agent.
 
-Registrations live separately in `bindings.json` in the data folder and contain machine-specific paths. Keep that file for a same-machine backup if you want to; use `project bind` to register the right folders on another machine. Do not commit it or place it inside the shared project files.
+Registrations are kept in `agboard.db`, not in the shared project files, and contain machine-specific paths. They stay with `agboard.db` in a same-machine backup; use `project bind` to register the right folders on another machine.
 
 ## Set up the shared folder
 

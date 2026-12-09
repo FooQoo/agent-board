@@ -226,7 +226,7 @@ agboard --project "My project" orchestrate end
 
 ## 外部のエージェントツールを登録する {#provider}
 
-Claude CodeとCodexは組み込みです。Agent Client Protocol（ACP）を標準入出力で話せるコマンドラインのツールなら、ほかのものも、登録するとカードを実行できます。登録先はデータフォルダの`providers.json`で、エージェントのツールが`external:<id>`のとき、登録したproviderを使います。Agent Boardはproviderを同梱せず、名前も挙げません。どれを登録するか、その利用条件をどうするかは、あなたが決めます。
+Claude CodeとCodexは組み込みです。Agent Client Protocol（ACP）を標準入出力で話せるコマンドラインのツールなら、ほかのものも、登録するとカードを実行できます。登録先はデータフォルダの`agboard.db`で、変更は`agboard provider`だけで行います。エージェントのツールが`external:<id>`のとき、登録したproviderを使います。Agent Boardはproviderを同梱せず、名前も挙げません。どれを登録するか、その利用条件をどうするかは、あなたが決めます。
 
 ```sh
 agboard provider ls

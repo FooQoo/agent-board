@@ -1,5 +1,5 @@
 //! External ACP providers: any CLI that speaks the Agent Client Protocol over stdio, registered
-//! by the user in `<data dir>/providers.json`. The board never names or ships a provider of
+//! by the user in the `providers` row of `<data dir>/agboard.db`. The board never names or ships a provider of
 //! this kind; it only reads the registry and starts the command the user wrote.
 //!
 //! The file is a JSON array of objects:
@@ -116,12 +116,38 @@ impl ExternalProvider {
     }
 }
 
-/// The registry file inside the data area `data_dir`.
+/// The address of the registry of the data area `data_dir`. The registry itself is the
+/// `providers` row of `app_documents` in that data area's `agboard.db`; the path only names
+/// the data area (its parent) and the registry in messages.
 pub fn path_in(data_dir: &Path) -> PathBuf {
     data_dir.join(FILE_NAME)
 }
 
-/// The registry next to a shared folder (`<data dir>/shared`): its parent holds `providers.json`.
+/// The row of `app_documents` that holds the registry.
+pub(crate) const ROW: &str = "providers";
+
+/// The database of the data area that the registry address `path` names.
+fn database_of(path: &Path) -> PathBuf {
+    crate::foundation::database::documents::database_in(
+        path.parent()
+            .filter(|dir| !dir.as_os_str().is_empty())
+            .unwrap_or_else(|| Path::new(".")),
+    )
+}
+
+/// The registry's text, or `None` when there is none. A data area without a database has no
+/// registry; reading never creates the database.
+fn registry_text(
+    path: &Path,
+) -> Result<Option<String>, crate::foundation::database::DatabaseError> {
+    let database = database_of(path);
+    if !database.exists() {
+        return Ok(None);
+    }
+    crate::foundation::database::documents::read(&database, ROW)
+}
+
+/// The registry next to a shared folder (`<data dir>/shared`): its parent holds `agboard.db`.
 pub fn path_near(shared: &Path) -> PathBuf {
     shared
         .parent()

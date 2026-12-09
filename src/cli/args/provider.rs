@@ -1,10 +1,10 @@
-//! Arguments of `provider`: registering the external ACP providers of `providers.json`.
+//! Arguments of `provider`: registering the external ACP providers of the provider registry.
 
 use clap::{Args, Subcommand};
 
 #[derive(Args, Debug)]
 #[command(
-    after_help = "An external provider is any CLI that speaks the Agent Client Protocol over stdio. The registry is providers.json in the data directory; an agent runs with a registered provider when its tool is external:<id>.\n\nExamples:\n  agboard provider ls\n  agboard provider add -- example-agent acp\n  agboard provider add --id example --label \"Example Agent\" -- example-agent acp\n  agboard provider test example\n  agboard provider rm example"
+    after_help = "An external provider is any CLI that speaks the Agent Client Protocol over stdio. The registry is kept in agboard.db in the data directory; an agent runs with a registered provider when its tool is external:<id>.\n\nExamples:\n  agboard provider ls\n  agboard provider add -- example-agent acp\n  agboard provider add --id example --label \"Example Agent\" -- example-agent acp\n  agboard provider test example\n  agboard provider rm example"
 )]
 pub struct ProviderArgs {
     #[command(subcommand)]

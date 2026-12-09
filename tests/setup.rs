@@ -134,7 +134,13 @@ fn default_root_is_directly_under_home_and_setup_creates_it() {
     assert!(data_root(&home).join("shared").is_dir());
     // setup creates no project and no bindings
     assert!(!data_root(&home).join("shared/projects").exists());
-    assert!(!data_root(&home).join("bindings.json").exists());
+    let database = board_core::foundation::database::documents::database_in(&data_root(&home));
+    assert!(
+        !database.exists()
+            || board_core::foundation::database::documents::read(&database, "bindings")
+                .unwrap()
+                .is_none()
+    );
     let agents = json["agents"].as_array().unwrap();
     let names: Vec<&str> = agents
         .iter()
@@ -766,12 +772,13 @@ fn serve_and_the_cli_share_the_default_root_created_by_setup() {
 fn setup_warns_about_a_provider_registered_with_an_argument_that_approves_everything() {
     let (_tmp, home) = home_with_settings("home");
     fs::create_dir_all(data_root(&home)).unwrap();
-    fs::write(
-        data_root(&home).join("providers.json"),
+    let registry = board_core::foundation::database::documents::database_in(&data_root(&home));
+    board_core::foundation::database::documents::put_for_test(
+        &registry,
+        "providers",
         r#"[{"id":"risky","label":"Risky Agent","command":"risky","args":["acp","--yolo"]},
             {"id":"careful","label":"Careful Agent","command":"careful","args":["acp"]}]"#,
-    )
-    .unwrap();
+    );
     let json = setup_json(&home, &[], &["--agent", "codex", "--dry-run"]);
     let warnings = json["providerWarnings"].as_array().unwrap();
     assert_eq!(warnings.len(), 1, "{json}");
@@ -786,7 +793,7 @@ fn setup_warns_about_a_provider_registered_with_an_argument_that_approves_everyt
     assert!(out.contains("warning: Risky Agent"), "{out}");
     assert!(!out.contains("Careful Agent"), "{out}");
     // Without a registry there is nothing to warn about, and the report keeps its keys.
-    fs::remove_file(data_root(&home).join("providers.json")).unwrap();
+    board_core::foundation::database::documents::put_for_test(&registry, "providers", "[]");
     let json = setup_json(&home, &[], &["--agent", "codex", "--dry-run"]);
     assert!(json.get("providerWarnings").is_none());
 }

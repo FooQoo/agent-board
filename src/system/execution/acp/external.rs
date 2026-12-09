@@ -1,4 +1,4 @@
-//! What differs for an external provider (one registered in `providers.json`): the command,
+//! What differs for an external provider (one registered in the provider registry): the command,
 //! its arguments and environment come from the registry, and every launch of it runs over
 //! ACP, planning included. The board knows nothing else about such a provider.
 
@@ -38,7 +38,7 @@ pub(in crate::system::execution) fn refusal(request: &LaunchRequest) -> Option<S
     let id = request.claim.provider.external()?;
     let Some(provider) = providers::find_here(id.slug()) else {
         return Some(format!(
-            "the external provider \"{}\" is not registered in providers.json",
+            "the external provider \"{}\" is not registered",
             id.slug()
         ));
     };

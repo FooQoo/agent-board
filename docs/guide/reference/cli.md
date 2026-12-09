@@ -227,7 +227,7 @@ The cards of a planned epic run together in the epic's run, so `orchestrate run`
 
 ## Register an external agent tool {#provider}
 
-Claude Code and Codex are built in. Any other command-line tool that speaks the Agent Client Protocol (ACP) over standard input and output can run cards too, once you register it. The registry is `providers.json` in the data folder, and an agent uses a registered provider when its tool is `external:<id>`. The board ships and names no provider: which one you register, and its terms, are yours to settle.
+Claude Code and Codex are built in. Any other command-line tool that speaks the Agent Client Protocol (ACP) over standard input and output can run cards too, once you register it. The registry is kept in the data folder's `agboard.db`, and you change it only with `agboard provider`. An agent uses a registered provider when its tool is `external:<id>`. The board ships and names no provider: which one you register, and its terms, are yours to settle.
 
 ```sh
 agboard provider ls

@@ -45,7 +45,7 @@ pub(super) fn check_text(field: &str, text: &str, max: usize) -> Result<String, 
 }
 
 /// The wire spellings of the tools an agent can run with: the two built in, and
-/// `external:<id>` for a provider registered in `providers.json` next to the shared folder.
+/// `external:<id>` for a provider registered in the provider registry.
 pub(super) fn check_tool(shared: &std::path::Path, tool: &str) -> Result<String, CliError> {
     if matches!(tool, "codex" | "claude-code") {
         return Ok(tool.to_string());
@@ -63,7 +63,8 @@ pub(super) fn check_tool(shared: &std::path::Path, tool: &str) -> Result<String,
     }
     Err(CliError::InvalidValue {
         field: "tool".into(),
-        reason: "The tool must be codex, claude-code, or a provider registered in providers.json (external:<id>).".into(),
+        reason: "The tool must be codex, claude-code, or a registered provider (external:<id>)."
+            .into(),
     })
 }
 

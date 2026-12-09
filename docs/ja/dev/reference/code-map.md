@@ -55,7 +55,7 @@ flowchart LR
 - `cli`は`server`と`agent`を使います。コマンドラインがサーバーを起動し（`serve`）、Hookと質問の待機を動かすためです。
 - `autostart`は`server`を使います。`cli`と`agent`のためにローカルのサーバーを起動し、サーバーの`instance`と`idle`の設定を読むためです。
 
-事業の層からシステムの層へ向かう辺が1つ残っています。エージェントの登録（プロジェクトの`agents`文書）がまだ`business::store::ops::assignment`にあり、エージェントのツールを`providers.json`と照らし合わせるので、`business`が`system::providers`を使います（テストが許すのは`system`のこの部分だけです）。登録がシステムの層へ移るときになくなります。
+事業の層からシステムの層へ向かう辺が1つ残っています。エージェントの登録（プロジェクトの`agents`文書）がまだ`business::store::ops::assignment`にあり、エージェントのツールを登録済みのプロバイダーと照らし合わせるので、`business`が`system::providers`を使います（テストが許すのは`system`のこの部分だけです）。登録がシステムの層へ移るときになくなります。
 
 同じ層の中では、`business::docs`はパスと読み込みのエラーに`business::store`の`layout`と`io`を使い、`business::store`が`business::docs`から使うのは、新しい`docs/`のREADMEを選ぶための`DocsLocale`だけです。`interact::browser`は、`agboard`のコマンドラインで動いているかどうかを`autostart`に尋ね、`server`は、Docsの経路でOSごとに開くプログラムを選ぶのに`interact::browser`を使います。`cli`に依存するモジュールはありません。全コマンドを確かめるリマインダーの対応表は、`cli`の中のテスト（`src/cli/nudge_coverage.rs`）です。
 
@@ -110,7 +110,7 @@ flowchart LR
 | `cleanup/` | ワーカーの外から実行を終わらせる唯一の道。`fate.rs`がカードやエピックの完了・アーカイブ・削除と実行の終わり方を判定し、`finish.rs`が作業を閉じ、`purge.rs`が削除された持ち主の行を消す。 |
 | `recovery.rs` | 自動の復帰の台帳（`board_recovery`）。上限と手順は`server/recovery/`にある。 |
 | `run_log/` | プロバイダーに依存しない実行ログ（`acp.rs`・`claude.rs`・`codex.rs`。人が入力したノートは`notes.rs`）と、ログのストリームが1つの作業について知る必要のあること（`source.rs`）。 |
-| `providers/` | 外部のACPプロバイダーの登録（`providers.json`、その解析と検査）と、自前のACPエージェント（`acp_agent/`。内部用の引数`acp codex`と`acp claude`で起動）。 |
+| `providers/` | 外部のACPプロバイダーの登録（`agboard.db`の`providers`行、その解析と検査）と、自前のACPエージェント（`acp_agent/`。内部用の引数`acp codex`と`acp claude`で起動）。 |
 | `permissions/` | Agent Boardが始めたセッションにできること。Claude Codeの方針と許可の一覧（`mod.rs`・`rules.rs`）、`agent-policy.json`の利用者の設定（`user.rs`）、Codexのセッションのネットワークとサブエージェントの切り替え（`codex_network.rs`・`subagents.rs`）。プロバイダーの許可の求めへの答えは`execution/acp/`（`policy.rs`・`deny.rs`）にある。 |
 | `mode/` | プロジェクトのスリープモード（`agboard.db`の`modes`行に保存）と、その毎日の時間帯（`schedule.rs`）。 |
 
@@ -202,7 +202,7 @@ flowchart LR
 - `src/server/api/request_plan.rs`、`request_plan_end.rs`、`request_plan_detail.rs`、`request_run.rs`（と`request_run/`）、`request_implement.rs`：リクエストの計画の実行、その終わり、そのログ、その続行、実装まで進めること。`plan_answers.rs`は、質問に答えが付いたときに計画を続けます。`run_answers.rs`（と`run_answers/`）は、カードやエピックの実行について同じことをします。
 - `src/server/run_state_sweep.rs`と`run_state_cache.rs`は全カードの実行状態を導いてキャッシュします。`src/system/runs/state/`が事実を読んで、読み手が見るカードに状態を重ね（`view.rs`）、`src/domain/run_state.rs`が規則を持ちます。`src/server/recovery/`は、止まった実行を範囲内で再試行し、別のエージェントへ振り替えます（`policy.rs`が範囲、`step.rs`が1枚のカードの1手、`target.rs`が振り替え先のエージェント、`ask.rs`が復帰を諦めたときの質問、`answers.rs`がその回答の効果）。`src/system/recovery.rs`が試行を数えます。`src/system/cleanup/`は、ワーカーの外から実行を終わらせる唯一の道で、再起動のあとにワーカーが確かめた停止もここを通ります（`fate.rs`がカードやエピックの完了、アーカイブ、削除と実行の終わり方を判定し、`finish.rs`が作業項目を閉じます）。`src/server/finished_runs.rs`は終わった持ち主の実行を終わらせ、終わったエピックの実行の記録を手放し、削除した持ち主の行を消し（消すのは`system/cleanup`の`purge.rs`）、`worktree_sweep.rs`はworktreeを空け、削除し、`stale_runs.rs`は活動のない接続のカードを待機に戻します。
 - `src/system/execution/worker/orphan.rs`は再起動後にプロバイダーのプロセスを見つけ直し、`src/foundation/process/`はプロセスを、IDを再利用した後のプロセスと区別します。`src/system/resources/`は、実行が持つものを割り当てて解放します（`slot.rs`、`reservation.rs`、`connection.rs`、`worktree.rs`。[実行が持つもの](../concepts/agents.md#run-resources)を参照）。
-- `src/system/execution/acp/`はすべての起動のACPクライアントです（自前のエージェントは`own.rs`、`providers.json`のプロバイダーは`external.rs`、`tests/fixtures/acp`を再生するスイートは`parity/`）。`src/system/providers/acp_agent/`は自前のエージェントで、内部用の引数`acp codex`と`acp claude`で起動します。
+- `src/system/execution/acp/`はすべての起動のACPクライアントです（自前のエージェントは`own.rs`、登録したプロバイダーは`external.rs`、`tests/fixtures/acp`を再生するスイートは`parity/`）。`src/system/providers/acp_agent/`は自前のエージェントで、内部用の引数`acp codex`と`acp claude`で起動します。
 - `src/system/run_log/`はプロバイダーの出力をプロバイダーに依存しないログに変換します（`acp.rs`、`claude.rs`、`codex.rs`。人が入力したノートは`notes.rs`）。`src/system/runs/card_runs.rs`と`src/system/run_log/source.rs`は実行の出力ファイルを列挙し、`src/server/api/run_log.rs`（と`run_log/`）が、カードの全履歴・リクエスト・エピックのログをストリームします。完了したカードでも同じです。
 - `src/business/store/ops/assignment/orchestrator.rs`、`orchestrator_approve.rs`、`orchestrator_end.rs`、`src/server/api/orchestrators.rs`と`orchestrator_scope.rs`、`src/agent/orchestrator_identity/`、`src/cli/commands/orchestrate/`：orchestratorの接続。チャットが出す依頼から、承認したチャットに許すことの、既定で拒否する表まで。
 - `src/server/notice_actions.rs`と`src/business/decisions/record/kind.rs`：知らせ（答えの要らない質問）と、それに答えたときの動作。

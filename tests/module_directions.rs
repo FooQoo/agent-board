@@ -54,7 +54,7 @@ const ALLOWED: &[(&str, &str, &str)] = &[
     (
         "business",
         "system::providers",
-        "the agent registry still lives in business::store and checks a tool against providers.json",
+        "the agent registry still lives in business::store and checks a tool against the provider registry",
     ),
     (
         "autostart",

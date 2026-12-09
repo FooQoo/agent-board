@@ -49,9 +49,16 @@ impl Fx {
     }
 
     fn state_files(&self) -> usize {
-        std::fs::read_dir(self.root.path().join("hook-sessions"))
-            .map(|entries| entries.count())
-            .unwrap_or(0)
+        let database = board_core::foundation::database::documents::database_in(self.root.path());
+        if !database.exists() {
+            return 0;
+        }
+        rusqlite::Connection::open(database)
+            .unwrap()
+            .query_row("SELECT count(*) FROM app_hook_sessions", [], |row| {
+                row.get::<_, i64>(0)
+            })
+            .unwrap() as usize
     }
 }
 

@@ -53,10 +53,7 @@ Agent Boardが保存するすべてのファイルを、項目と例とともに
   agboard.db.objects/
   agboard-logs/attempt-<attempt-id>.{jsonl,err,notes.jsonl}
   worktrees/<カードのworktree>/
-  bindings.json
-  providers.json
   agent-policy.json
-  hook-sessions/<セッションキー>.json
   serve.json
   cli-secret
   serve.log
@@ -70,13 +67,13 @@ Agent Boardが保存するすべてのファイルを、項目と例とともに
 - `workspace.json`は`{"format":"agboard-files","formatVersion":2}`です。バージョン2は、プロジェクトの行をデータベースに持つデータ領域を表します。バージョン1の`workspace.json`は`format_unsupported`になり、変換しません。タスクの記録は`formatVersion: 3`です（[エージェントと接続](#agents-and-connections)を参照）。バックログを使うエピックの記録は`formatVersion: 2`、ほかのエピックの記録は`formatVersion: 1`のままで、どちらも読めます。それ以外のバージョンは`format_unsupported`を報告し、変更せずに残します。以前のバージョンの`agboard`はバージョン2のファイルを読めません。古いAI下書きは一度だけ自動で変換します（[保存と復旧](../concepts/saving-and-recovery.md#形式のバージョンとdraftの値)を参照）。
 - `.`で始まる名前は正本ではありません。`README.md`はフォルダと編集の規則の案内で、製品が作成時に書きます。
 - 画像は所有者の`assets/`に置きます。本文からは`assets/<attachment-id>.<ext>`（または旧形式の`attachment:<id>`）で画像を参照します。画像はPNG・JPEG・WebP・GIFで、1件10 MiBまで、所有者ごとに20件・合計50 MiBまでです。
-- `<データフォルダ>/hook-sessions/<セッションキー>.json`は`{version, reminders, nextTaskSent}`で、エージェントのHookが1つのセッションに渡した内容（最後のカンバンの`version`、見せたリマインダーのキー、Stopフックが着手を促したタスク）です。長く使われないファイルは掃除されます。そのマシンだけで使うファイルです。
-- `bindings.json`と`serve.json`はそのマシンだけで使うファイルです。`serve.json`は、CLIに通知先を、質問の待機に接続先を教えます。トークンは含みません。`agboard stop`もこのファイルからサーバーを見つけます。
+- `agboard.db`の`app_hook_sessions`テーブルは、エージェントのHookが各セッションに渡した内容を持ちます。セッションキーごとに1行で、`doc`は`{version, reminders, nextTaskSent}`（最後のカンバンの`version`、見せたリマインダーのキー、Stopフックが着手を促したタスク）、`seen_at`は最後に書いたUnix時刻（秒）です。セッションの開始時に、7日間書かれていない行を消します。`agboard.db`がまだないデータ領域では、Hookは状態を持ちません。このテーブルはそのマシンだけで使います。
+- `serve.json`はそのマシンだけで使うファイルです。CLIに通知先を、質問の待機に接続先を教えます。トークンは含みません。`agboard stop`もこのファイルからサーバーを見つけます。
 - `cli-secret`は、動いているサーバーが`agboard`コマンドのために作る秘密値で、モードは0600です。サーバーが起動時に書き、止まるときに消します。`message send --plan`と`message answer`がこれを`X-Agboard-Cli`で送ります（[agboardコマンドからの書き込み](../concepts/security.md#writes-from-the-agboard-command)を参照）。そのマシンだけで使うファイルです。
 - `<データフォルダ>/agboard-logs/attempt-<attempt-id>.jsonl`と`.err`は、実行（カード、エピック、またはリクエストの計画の実行）のためにAgent Boardが起動したプロバイダーのプロセスの標準出力と標準エラー出力です。`attempt-<attempt-id>.notes.jsonl`は、人が実行に送ったノートを記録します。Agent Boardがその実行中のセッションに入力したノートと、次の実行を始めたノートです(後者は、その前の実行の最後に書きます)。子プロセスはパイプではなくこのファイルに書くので、サーバーより長く生き残れます（パイプはサーバーの終了で壊れ、Codexは次の書き込みで答えを失います）。サーバーは子プロセスの実行中に`.jsonl`を追いかけて、セッションID、レート制限の通知、拒否されたツールを読み取り、再起動後にも読み直します。ファイルはプロバイダーの出力そのままで、接続の秘密値は含みません（秘密値は子プロセスの環境にだけ渡ります）。このマシンだけのファイルで、自動では削除しません。カードのログはこれらを読み直すので、カードが完了したあとも読めます（[実行ログのイベント](./agent-output.md#実行ログのイベント)を参照）。
 - `<データフォルダ>/agboard.db`は、作業を実行するエンジンのデータベースです（[実行のデータベース](#runtime-database)を参照）。隣の`agboard.db.objects/`には、データベースがハッシュで参照する文書を置きます。
 - `<データフォルダ>/worktrees/`には、Agent Boardが作ったカードまたはエピックの実行ごとのgit worktreeを置きます。それを説明する行は`board_worktrees`にあり、この行が各worktreeとプロジェクトの紐付けにもなります（[フォルダの紐付け](#folder-bindings)を参照）。
-- `<データフォルダ>/providers.json`は、外部のACPプロバイダーの登録です（`id`・`label`・`command`・`args`・`env`と、任意の`resume`・`planning`・`cwdArg`を持つオブジェクトの配列）。`agboard provider`が編集し、リクエストのたびに読み直します。`GET /api/providers`は、コマンド・引数・変数を除いて一覧にします。エージェントでのプロバイダーのツール名は`external:<id>`です。`<データフォルダ>/agent-policy.json`は任意で、実行セッションが実行・書き込み・到達してよいものの組み込みの規則に重ねて適用します。項目は`deny`・`allow`・`allowWrite`・`allowedDomains`・`sandbox`・`allowScriptRunners`・`publish`・`codexPublish`・`codexSubagents`・`autoRecovery`（`false`で自動の復帰を止めます）です。この項目として読めないファイルは読み飛ばし、既定のままにします。
+- `agboard.db`の`app_documents`にある`providers`行は、外部のACPプロバイダーの登録です。`id`・`label`・`command`・`args`・`env`と、任意の`resume`・`planning`・`cwdArg`を持つオブジェクトのJSON配列を、書かれたとおりに保存します。編集には`agboard provider add`・`rm`・`ls`・`test`を使い、リクエストのたびに読み直します。JSON配列でない行は報告し、上書きしません。`GET /api/providers`は、コマンド・引数・変数を除いて一覧にします。エージェントでのプロバイダーのツール名は`external:<id>`です。`<データフォルダ>/agent-policy.json`は任意で、実行セッションが実行・書き込み・到達してよいものの組み込みの規則に重ねて適用します。項目は`deny`・`allow`・`allowWrite`・`allowedDomains`・`sandbox`・`allowScriptRunners`・`publish`・`codexPublish`・`codexSubagents`・`autoRecovery`（`false`で自動の復帰を止めます）です。この項目として読めないファイルは読み飛ばし、既定のままにします。
 - `agboard.db`の`app_documents`にある`modes`行は、プロジェクトごとのスリープモードとスケジュールを持ちます（[スリープモード](../concepts/agents.md#sleep-mode)を参照）。変更は、1つのトランザクションで行を読んで置き換えます。
 
   ```json
@@ -265,7 +262,7 @@ history:
 
 タスクの記録は`formatVersion: 3`です。上の項目に加えて、`agentId`（`null`、またはカードを持つエージェントの`A-<n>`。人のカードでは常に`null`）、`assignmentGeneration`（1から始まり、取得や割り当てのたびに増える整数）、`runConnectionId`（タスクを稼働中にした接続。そうでなければ`null`）を持ちます。ほかのバージョンは`format_unsupported`で、変換はしません。
 
-プロジェクトの`agents`文書は`{formatVersion: 1, nextAgentId, agents: [{id, name, roles: {planning, execution}, maxSessions, tool?, createdAt, archivedAt}]}`です。`tool`はエージェントのタスクを実行するAIツール（`codex`、`claude-code`、または`providers.json`のプロバイダーの`external:<id>`）で、設定したときだけ書かれます。`tool`のない文書は、同じ`formatVersion`のまま「ツールなし」として読み込まれます。`roles.planning`と`roles.execution`は真偽値で、両方`false`のエージェントは役割なしです。役割に応じたエージェントは、その役割を持つ有効なエージェントのうちID番号が最も小さいものです（[エージェントの選び方と書き込み保護](../concepts/agents.md#write-guard)を参照）。以前の`role`や`isDefault`など、この版が知らない項目が残った文書は、理由を付けて無効（`file_invalid`）として拒否します。ID（`A-1`、`A-2`…）は変わらず再利用もしないので、改名や役割の編集をしても、カードの`agentId`はそのまま残ります。有効な名前は重複できず、50文字までです。エージェントを削除すると`archivedAt`が入ります。
+プロジェクトの`agents`文書は`{formatVersion: 1, nextAgentId, agents: [{id, name, roles: {planning, execution}, maxSessions, tool?, createdAt, archivedAt}]}`です。`tool`はエージェントのタスクを実行するAIツール（`codex`、`claude-code`、または`providers`行のプロバイダーの`external:<id>`）で、設定したときだけ書かれます。`tool`のない文書は、同じ`formatVersion`のまま「ツールなし」として読み込まれます。`roles.planning`と`roles.execution`は真偽値で、両方`false`のエージェントは役割なしです。役割に応じたエージェントは、その役割を持つ有効なエージェントのうちID番号が最も小さいものです（[エージェントの選び方と書き込み保護](../concepts/agents.md#write-guard)を参照）。以前の`role`や`isDefault`など、この版が知らない項目が残った文書は、理由を付けて無効（`file_invalid`）として拒否します。ID（`A-1`、`A-2`…）は変わらず再利用もしないので、改名や役割の編集をしても、カードの`agentId`はそのまま残ります。有効な名前は重複できず、50文字までです。エージェントを削除すると`archivedAt`が入ります。
 
 `maxSessions` は 1 以上の整数で、省略時は 3 です。
 
@@ -377,8 +374,9 @@ createdAt: 2026-11-14T03:00:00Z
 | `board_messages` | メッセージごとに1行。`project_id`・`id`（`Q-<n>`）・`doc`（YAMLのfrontmatterを含むメッセージのテキスト、[メッセージの記録](#message-records)を参照）。主キーは（`project_id`、`id`）で、STRICTテーブル。 |
 | `board_project_docs` | プロジェクトの文書ごとに1行。`project_id`・`id`（`agents`・`connections`・`set_aside`）・`doc`（エージェントの登録、接続、一覧から外したメッセージのIDのJSONドキュメント、[プロジェクトの文書](#project-documents)を参照）。主キーは（`project_id`、`id`）で、STRICTテーブル。 |
 | `board_summaries` | 定期サマリーごとに1行。`project_id`・`id`（`s-<期間の終わり>`）・`doc`（サマリーのJSONオブジェクト、[定期サマリー](#定期サマリー)を参照）。主キーは（`project_id`、`id`）で、STRICTテーブル。 |
-| `app_documents` | アプリ全体の設定ごとに1行。`id`（`preferences`・`notification_settings`・`monitor_connection`・`modes`・`onboarding`・`remote_devices`・`push_subscriptions`・`push_ledger`・`vapid_key`のいずれか）と`doc`（その設定のJSON文書。[表示設定](#表示設定)・[通知設定](#通知設定)・[モニター接続の設定](#モニター接続の設定)・データ領域の一覧の`modes`の項目・[初回の案内](#初回の案内)を参照）。主キーは`id`で、STRICTテーブル。変更は、1つのトランザクションで行を読んで置き換えます。 |
+| `app_documents` | アプリ全体の設定ごとに1行。`id`（`preferences`・`notification_settings`・`monitor_connection`・`modes`・`onboarding`・`remote_devices`・`push_subscriptions`・`push_ledger`・`vapid_key`・`bindings`・`providers`のいずれか）と`doc`（その設定のJSON文書。[表示設定](#表示設定)・[通知設定](#通知設定)・[モニター接続の設定](#モニター接続の設定)・データ領域の一覧の`modes`と`providers`の項目・[初回の案内](#初回の案内)・[フォルダの紐付け](#folder-bindings)を参照）。主キーは`id`で、STRICTテーブル。変更は、1つのトランザクションで行を読んで置き換えます。 |
 | `board_epics` | エピックごとに1行。`project_id`・`id`（文字列のエピックID）・`doc`（エピックの状態を表す1つのJSONドキュメント、[エピックの記録](#epic-records)を参照）。主キーは（`project_id`、`id`）で、STRICTテーブル。 |
+| `app_hook_sessions` | Hookが扱ったエージェントのセッションごとに1行。`key`（セッションキー）、`doc`（`{version, reminders, nextTaskSent}`。最後のカンバンの`version`、見せたリマインダーのキー、Stopフックが着手を促したタスク）、`seen_at`（最後に書いたUnix時刻、秒）。主キーは`key`で、STRICTテーブル。セッションの開始時に、7日間書かれていない行を消します。 |
 | `board_revisions` | プロジェクトごとに1行。`project_id`と`revision`で、ボードを書くトランザクションのたびに1増えるカウンター。サマリーと一覧から外したIDには、`project_id`が`<project id>/notify`の別の行があり、フォロワーはそれをサマリーの変更として読みます。 |
 | `board_file_writes` | [保存と復旧](../concepts/saving-and-recovery.md#file-intents)のファイル書き込みの意図。トランザクションが置き換えまたは削除しようとする文書ごとに1行で、`project_id`、`path`（`shared/`からの相対パス、区切りは`/`、一意）、`old_digest`（書く前にディスクにあるはずのSHA-256の16進。ファイルがないはずなら`NULL`）、`new_digest`と`new_bytes`（削除ならどちらも`NULL`）、`created_at`を持ちます。行はコミットからファイルを置き換えるまで残ります。 |
 | `work_items`、`sessions`、`attempts` | エンジンが知るカードやエピックごとの行（`lane`、`phase`）、作業項目のプロバイダーのセッション（`native_id`はプロバイダー自身のセッションID）、セッションを実行する試行。 |
@@ -600,9 +598,9 @@ CLI・Web API・Hookは、camelCaseの同じタスクの表現を使います。
 
 ## フォルダの紐付け {#folder-bindings}
 
-フォルダの紐付けは、実フォルダとProjectIdを対応づけ、Hookと`agboard progress`が作業フォルダが属するプロジェクトを識別できるようにします。端末ローカルのデータ領域にだけ保存し、共有領域や追跡ファイルには保存しません。ProjectIdを保存するので、名前変更に追従し、同じ名前で作り直したプロジェクトへは移りません。最も近い紐付け済みの祖先フォルダを使います。存在しないフォルダ・壊れた紐付け・削除済みのProjectIdは、説明つきのエラーにします。
+フォルダの紐付けは、実フォルダとProjectIdを対応づけ、Hookと`agboard progress`が作業フォルダが属するプロジェクトを識別できるようにします。端末ローカルのデータ領域にだけ保存し、共有領域や追跡ファイルには保存しません。`agboard.db`の`app_documents`にある`bindings`行が`{formatVersion, bindings: [{projectId, folder}]}`を持ちます。この形式に従わない行は`file_invalid`で、空として扱うことはありません。紐付けの変更の順序は、データフォルダの`.bindings.lock`が守ります。ProjectIdを保存するので、名前変更に追従し、同じ名前で作り直したプロジェクトへは移りません。最も近い紐付け済みの祖先フォルダを使います。存在しないフォルダ・壊れた紐付け・削除済みのProjectIdは、説明つきのエラーにします。
 
-カードのgit worktreeもカードのプロジェクトに属し、Hookと`agboard`はworktreeの中からでもプロジェクトを見つけます。ただし`bindings.json`には書きません。worktreeの紐付けは`board_worktrees`の行から導きます。`worktree`モードで、状態が`removed`でも`failed`でもない行を、そのプロジェクトの紐付け済みフォルダとして扱います（`src/system/worktree/folders.rs`）。worktreeの削除が終われば、どの経路で終わったかにかかわらず、そのworktreeからはプロジェクトが見つからなくなります。worktreeをプロジェクト本来のフォルダと取り違えることはありません。`agboard.db`を読めないときは、`bindings.json`のフォルダだけで探します。
+カードのgit worktreeもカードのプロジェクトに属し、Hookと`agboard`はworktreeの中からでもプロジェクトを見つけます。ただし`bindings`行には書きません。worktreeの紐付けは`board_worktrees`の行から導きます。`worktree`モードで、状態が`removed`でも`failed`でもない行を、そのプロジェクトの紐付け済みフォルダとして扱います（`src/system/worktree/folders.rs`）。worktreeの削除が終われば、どの経路で終わったかにかかわらず、そのworktreeからはプロジェクトが見つからなくなります。worktreeをプロジェクト本来のフォルダと取り違えることはありません。
 
 ## プロジェクトのドキュメント
 

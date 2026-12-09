@@ -1,5 +1,5 @@
 //! External providers in the agent registry and on the wire: the tool `external:<id>` is
-//! accepted while the provider is registered, a broken `providers.json` never gets in the way
+//! accepted while the provider is registered, a broken registry never gets in the way
 //! of the built-in tools, and `GET /api/providers` lists what the tool picker needs.
 
 mod common;
@@ -15,7 +15,11 @@ fn board(home: &std::path::Path) -> (FileStore, board_core::domain::ProjectId) {
 }
 
 fn write_registry(home: &std::path::Path, text: &str) {
-    std::fs::write(home.join("providers.json"), text).unwrap();
+    board_core::foundation::database::documents::put_for_test(
+        &board_core::foundation::database::documents::database_in(home),
+        "providers",
+        text,
+    );
 }
 
 #[test]
