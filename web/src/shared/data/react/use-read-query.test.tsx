@@ -63,7 +63,7 @@ describe('useReadQuery', () => {
     await waitFor(() => expect(read).toHaveBeenCalledTimes(2));
   });
 
-  it('joins a read that is running instead of starting another', async () => {
+  it('does not start a second read while one runs, and reads once more after it for a change that came meanwhile', async () => {
     const { wrapper, emit } = fakeCore();
     let release: (value: string) => void = () => {};
     const read = vi.fn(() => new Promise<string>((resolve) => (release = resolve)));
@@ -75,8 +75,26 @@ describe('useReadQuery', () => {
     await emit(changed(P1));
     await emit(changed(P1));
     expect(read).toHaveBeenCalledTimes(1);
-    await act(async () => release('done'));
-    await waitFor(() => expect(result.current.data).toBe('done'));
+    // The running read may have been answered before the changes, so one more read follows it.
+    await act(async () => release('before the change'));
+    await waitFor(() => expect(read).toHaveBeenCalledTimes(2));
+    await act(async () => release('after the change'));
+    await waitFor(() => expect(result.current.data).toBe('after the change'));
+    expect(read).toHaveBeenCalledTimes(2);
+  });
+
+  it('reads only once for a change that comes when no read runs', async () => {
+    const { wrapper, emit } = fakeCore();
+    const read = vi.fn(async () => 'data');
+    const { result } = renderHook(
+      () => useReadQuery({ queryKey: ['a'], queryFn: read, changedBy: () => true }),
+      { wrapper },
+    );
+    await waitFor(() => expect(result.current.data).toBe('data'));
+    await emit(changed(P1));
+    await waitFor(() => expect(read).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(result.current.isFetching).toBe(false));
+    expect(read).toHaveBeenCalledTimes(2);
   });
 
   it('shows a failure at once, with no hidden retries, and reads again on request', async () => {

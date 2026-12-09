@@ -45,16 +45,21 @@ export function useReadQuery<T>(
   const hash = JSON.stringify(queryKey);
   const changedBy = useRef(options.changedBy);
   changedBy.current = options.changedBy;
+  // A change that came while a read was running: that read may have been answered before the
+  // change, so the query is read once more when it ends.
+  const changedDuringRead = useRef(false);
   // biome-ignore lint/correctness/useExhaustiveDependencies: the key is compared by its hash.
   useEffect(() => {
     if (!core) return undefined;
     return core.subscribeChanges((event) => {
-      // `null`: the stream can no longer be trusted. A read that is running is joined.
-      if (event === null || changedBy.current?.(event) === true)
-        void client.invalidateQueries({ queryKey, exact: true }, { cancelRefetch: false });
+      // `null`: the stream can no longer be trusted.
+      if (event !== null && changedBy.current?.(event) !== true) return;
+      const query = client.getQueryCache().find({ queryKey, exact: true });
+      if (query?.state.fetchStatus === 'fetching') changedDuringRead.current = true;
+      else void client.invalidateQueries({ queryKey, exact: true }, { cancelRefetch: false });
     });
   }, [core, client, hash]);
-  return useQuery<T, Error>(
+  const result = useQuery<T, Error>(
     {
       queryKey,
       queryFn: () => options.queryFn(),
@@ -65,4 +70,12 @@ export function useReadQuery<T>(
     },
     client,
   );
+  const { fetchStatus } = result;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the key is compared by its hash.
+  useEffect(() => {
+    if (fetchStatus === 'fetching' || !changedDuringRead.current) return;
+    changedDuringRead.current = false;
+    void client.invalidateQueries({ queryKey, exact: true }, { cancelRefetch: false });
+  }, [fetchStatus, client, hash]);
+  return result;
 }
