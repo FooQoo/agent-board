@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { KeyRoundIcon, RefreshCwIcon } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
+import { IconLabel } from '@/shared/ui/icon-label';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import { Header } from '../../../shared/ui/app-header/Header';
@@ -93,11 +94,10 @@ export function ConnectionStateView({
             <Button
               type="submit"
               className="connection-state__action"
+              busy={checking}
               disabled={disabled || !complete}
             >
-              {checking
-                ? t('monitorConnection.phone.checking')
-                : t('monitorConnection.phone.passcodeAction')}
+              <IconLabel busy={checking}>{t('monitorConnection.phone.passcodeAction')}</IconLabel>
             </Button>
           </form>
         )}

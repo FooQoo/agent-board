@@ -26,6 +26,10 @@ pub struct EpicFile {
     pub created_at: DateTime<Utc>,
     #[serde(with = "crate::clock::serde_utc")]
     pub updated_at: DateTime<Utc>,
+    /// The request (`Q-<n>`) whose planning session created the epic; `None` for an epic created
+    /// any other way. Set once at creation and never changed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub plan_request_id: Option<String>,
 }
 
 /// An epic as callers receive it: `epic.json` plus EPIC.md.
@@ -48,6 +52,9 @@ pub struct EpicView {
     pub created_at: DateTime<Utc>,
     #[serde(with = "crate::clock::serde_utc")]
     pub updated_at: DateTime<Utc>,
+    /// The request (`Q-<n>`) whose planning session created the epic; absent otherwise.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub plan_request_id: Option<String>,
 }
 
 /// The waves of `epic` in order; cards that no wave names follow, one each, in board order.

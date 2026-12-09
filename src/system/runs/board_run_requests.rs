@@ -28,9 +28,6 @@ pub struct RequestPlanRun {
     /// When the provider process exited; `None` while the run is going on.
     pub ended_at: Option<i64>,
     pub exit_code: Option<i64>,
-    /// What the board held when the run was linked, as the caller stored it.
-    #[serde(skip)]
-    pub baseline: String,
     /// The request asked to go on to implementation.
     pub implement: bool,
     /// What followed the planning run when it asked to go on; empty until the board decided.
@@ -82,8 +79,7 @@ impl RuntimeStore {
     }
 
     /// Links a work item to the request whose planning run it is, and keeps the first
-    /// instruction (`brief`) the session is started with and the `baseline` of what the board
-    /// held, which the caller reads back to tell what the run created. A request that already has a run is
+    /// instruction (`brief`) the session is started with. A request that already has a run is
     /// `Conflict`: it is started once.
     pub fn link_request_run(
         &self,
@@ -91,7 +87,6 @@ impl RuntimeStore {
         project_id: &str,
         request_id: &str,
         brief: &str,
-        baseline: &str,
     ) -> Result<(), RuntimeError> {
         self.write(|tx| {
             let taken: bool = tx.query_row(
@@ -105,18 +100,17 @@ impl RuntimeStore {
                 ));
             }
             tx.execute(
-                "INSERT INTO board_runs (work_id, project_id, request_id, brief, baseline)
-                 VALUES (?1, ?2, ?3, ?4, ?5)",
-                params![work_id.0, project_id, request_id, brief, baseline],
+                "INSERT INTO board_runs (work_id, project_id, request_id, brief)
+                 VALUES (?1, ?2, ?3, ?4)",
+                params![work_id.0, project_id, request_id, brief],
             )?;
             Ok(())
         })
     }
 
     /// Links a work item to the request whose planning it continues: a run that resumes the
-    /// planning session, or starts a new one with the earlier runs' log. It keeps what the board
-    /// held when the first run was linked, so what the plan made counts across the runs, and the
-    /// request's wish to go on to implementation. `brief` is the new run's first instruction.
+    /// planning session, or starts a new one with the earlier runs' log. It keeps the request's
+    /// wish to go on to implementation. `brief` is the new run's first instruction.
     pub fn link_request_rerun(
         &self,
         work_id: WorkId,
@@ -125,19 +119,19 @@ impl RuntimeStore {
         brief: &str,
     ) -> Result<(), RuntimeError> {
         self.write(|tx| {
-            let first: Option<(String, i64)> = tx
+            let first: Option<i64> = tx
                 .query_row(
-                    "SELECT baseline, implement FROM board_runs
+                    "SELECT implement FROM board_runs
                      WHERE project_id = ?1 AND request_id = ?2 ORDER BY work_id LIMIT 1",
                     params![project_id, request_id],
-                    |row| Ok((row.get(0)?, row.get(1)?)),
+                    |row| row.get(0),
                 )
                 .optional()?;
-            let (baseline, implement) = first.ok_or(RuntimeError::NotFound("planning run"))?;
+            let implement = first.ok_or(RuntimeError::NotFound("planning run"))?;
             tx.execute(
-                "INSERT INTO board_runs (work_id, project_id, request_id, brief, baseline, implement)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
-                params![work_id.0, project_id, request_id, brief, baseline, implement],
+                "INSERT INTO board_runs (work_id, project_id, request_id, brief, implement)
+                 VALUES (?1, ?2, ?3, ?4, ?5)",
+                params![work_id.0, project_id, request_id, brief, implement],
             )?;
             Ok(())
         })
@@ -193,7 +187,7 @@ impl RuntimeStore {
         self.read(|conn| {
             Ok(conn
                 .query_row(
-                    "SELECT work_id, linked_at, ended_at, exit_code, baseline, implement,
+                    "SELECT work_id, linked_at, ended_at, exit_code, implement,
                             follow_up, follow_up_task FROM board_runs
                      WHERE project_id = ?1 AND request_id = ?2
                      ORDER BY work_id DESC LIMIT 1",
@@ -204,10 +198,9 @@ impl RuntimeStore {
                             started_at: row.get(1)?,
                             ended_at: row.get(2)?,
                             exit_code: row.get(3)?,
-                            baseline: row.get(4)?,
-                            implement: row.get::<_, i64>(5)? != 0,
-                            follow_up: row.get(6)?,
-                            follow_up_task: row.get(7)?,
+                            implement: row.get::<_, i64>(4)? != 0,
+                            follow_up: row.get(5)?,
+                            follow_up_task: row.get(6)?,
                         })
                     },
                 )

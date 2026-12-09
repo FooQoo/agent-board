@@ -58,7 +58,6 @@ export const editJa = {
     close: '閉じる',
     saveFailed: '変更を保存できませんでした。',
     cancel: 'キャンセル',
-    saving: '保存中…',
   },
   editor: {
     savingStatus: '保存しています…',

@@ -95,7 +95,6 @@ export const monitorJa = {
       '任意です。空のままだと、接続を開始するたびにアドレスが変わり、スマホのブックマークやホーム画面のアイコンから開けなくなります。ngrokのダッシュボードにある無料の固定ドメインなど、ngrokアカウントが持つドメインを指定してください。',
     domainFromEnv: '環境変数 AGBOARD_NGROK_DOMAIN を使います。保存したドメインより優先されます。',
     save: '保存して接続',
-    connecting: '接続しています…',
     startingTitle: 'ngrokに接続しています…',
     startingBody: '公開先と合言葉を準備しています。',
     reconnectingTitle: 'ngrokに再接続しています…',
@@ -115,7 +114,6 @@ export const monitorJa = {
     protectNotice: 'URLと合言葉は他の人に教えないでください',
     resetToken: 'トークン再設定',
     stop: '接続を一時停止',
-    stopping: '一時停止しています…',
     devices: {
       open: '登録済みのスマホ（{{count}}）',
       title: '登録済みのスマホ',
@@ -136,7 +134,6 @@ export const monitorJa = {
       passcodeBody: 'PCに表示されている\n4桁の合言葉を入力してください。',
       passcodeLabel: '合言葉',
       passcodeAction: '接続する',
-      checking: '確認しています…',
       waitingTitle: '接続し直しています',
       waitingBody:
         'PCの起動とインターネット接続を\n確認してください。\n再接続中は回答を送信できません。',

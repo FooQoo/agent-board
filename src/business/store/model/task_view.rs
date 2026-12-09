@@ -92,6 +92,9 @@ pub struct TaskView {
     /// The `plannedVersion` of TASK.md, shown as written; absent when the task has no plan.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub planned_version: Option<String>,
+    /// The request (`Q-<n>`) whose planning session created the task; absent otherwise.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub plan_request_id: Option<String>,
     /// The agent (`A-<n>`) that owns the task; `None` when nobody does.
     pub agent_id: Option<String>,
     /// Counts up at every claim and assignment.

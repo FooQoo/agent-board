@@ -266,7 +266,12 @@ export const Starting: Story = {
     const view = within(document.body);
     await userEvent.type(await view.findByLabelText('ngrok auth token'), 'story-token');
     await userEvent.click(view.getByRole('button', { name: 'Save and connect' }));
-    await waitFor(() => expect(view.getByRole('button', { name: 'Connecting…' })).toBeDisabled());
+    await waitFor(() =>
+      expect(view.getByRole('button', { name: 'Save and connect' })).toHaveAttribute(
+        'aria-busy',
+        'true',
+      ),
+    );
     await expect(await view.findByRole('status')).toHaveTextContent('Connecting to ngrok…');
     await expect(view.queryByDisplayValue('story-token')).toBeNull();
   },

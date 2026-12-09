@@ -113,7 +113,7 @@ waves:
 
 エピックの状態は、`agboard.db`の`board_epics`テーブルの1行です。列は`project_id`・`id`（`BUG`のような文字列のエピックID）・`doc`で、`doc`は下のJSONドキュメント、主キーは（`project_id`、`id`）のSTRICTテーブルです。エピックは行があるときだけ存在し、行のない`epics/<id>/`フォルダーはエピックではありません。行を書くたびに、`board_revisions`のそのプロジェクトのカウンターが1増えます。エピックの文書を変える保存は、1回のトランザクションで行を書き、`EPIC.md`のファイル書き込みの意図を記録します（[保存と復旧](../concepts/saving-and-recovery.md#file-intents)を参照）。読み取りは`doc`をファイルと同じように検証し、未知のフィールド、未対応の`formatVersion`、不正な値は`problems`になります。その`file`には`projects/<project-id>/epics/<id>/epic.json`というラベルが入ります。ラベルは記録を指すもので、その名前のファイルはありません。フォルダー`epics/<id>/`に残るのは`EPIC.md`と`assets/`だけです。そのため、`shared/`だけのバックアップではすべてのエピックの状態が欠けます。`agboard stop`のあと、`agboard.db`も一緒にコピーしてください。
 
-エピックの記録は`formatVersion`・`id`・`name`・`color`・`draft`・`attachments`・`createdAt`・`updatedAt`を持ちます。
+エピックの記録は`formatVersion`・`id`・`name`・`color`・`draft`・`attachments`・`createdAt`・`updatedAt`を持ち、`planRequestId`を持つことがあります（[作成元の依頼](#plan-request-id)を参照）。
 
 ```json
 {
@@ -391,7 +391,7 @@ createdAt: 2026-11-14T03:00:00Z
 | `attempt_usage` | プロバイダーがACPで報告した、試行の使用量。`input_tokens`（キャッシュの読み書きを除く）、`output_tokens`、`cache_read_tokens`、`cache_write_tokens`、`thought_tokens`（出力のうち思考に使った分）、`cost_amount`と`cost_currency`（プロバイダーが金額を返したときだけ。推測はしない）、`updated_at`。カードの実行、再開、復帰はそれぞれ試行を始め、エピックの実行も同じなので、使用量は別々に残り、持ち主ごとに足し合わせられます（`src/system/runs/usage/store.rs`の`owner_usage`と`epic_run_usage`）。何も報告しなかった試行には行がありません。行は試行と一緒に消えます。 |
 | `scheduler_work` | 実行を待つもの。`work_id`、`provider`（`codex`、`claude_code`、または`external:<id>`）、`agent_id`（カードのない実行、つまりエピックの実行と依頼の計画のエージェントと、復帰のための引き継ぎのようにカードの担当とは別のエージェントで動くカードの実行のエージェント。カードの担当で動くカードの実行では`NULL`で、始まるときにカードから担当を読む）、`planning_authorized`、`waiting_reason`、`retry_at`、`retry_count`。 |
 | `scheduler_dispatches`、`scheduler_workspaces`、`scheduler_waiting`、`scheduler_provider_wait` | 子プロセスを起動する前のセッション枠とワークスペースの確保と、その実行が動くエージェント（`scheduler_dispatches.agent_id`。確保のときに決まり、エージェントごとのセッション上限はこれを数え、保存したセッションがどのエージェントのものかもこれでわかる）、プロセスIDとフィンガープリント、答えを待つセッション、レート制限のあとにプロバイダーを再び試せる時刻。セッションの全体の上限はなく、上限は各エージェントの`maxSessions`です。 |
-| `board_runs` | 作業項目と、Agent Boardがそれを何のために始めたかの結び付け、およびその終わり方。1行はカード（`task_id`）か、計画の実行ではリクエスト（`request_id`）のどちらか一方だけを指します。エピックの実行では`task_id`は負の数です（`epic_runs`のキー）。ほかに、`brief`（計画の実行の最初の指示）、`baseline`（実行を結び付けたときにAgent Boardが持っていたもの）、`linked_at`、`started_at`、`state_changed_at`、`ended_at`、`exit_code`、`denied_tools`、`stopped_at`、`resume_failed_at`、`resume_fallback`、`forced`（計画エピックのカードを、人の明示的な指示でエピックの実行とは別に単独で始めた実行と、それを引き継ぐ実行で1）、実装まで進めるリクエストの`implement`、`follow_up_at`、`follow_up`、`follow_up_task`を持ちます。1つのリクエストが、順に複数の実行を持つことがあります。 |
+| `board_runs` | 作業項目と、Agent Boardがそれを何のために始めたかの結び付け、およびその終わり方。1行はカード（`task_id`）か、計画の実行ではリクエスト（`request_id`）のどちらか一方だけを指します。エピックの実行では`task_id`は負の数です（`epic_runs`のキー）。ほかに、`brief`（計画の実行の最初の指示）、`baseline`（今は書きも読みもしません。計画が作った項目は、自分の記録に依頼を持ちます。[`planRequestId`](#plan-request-id)を参照）、`linked_at`、`started_at`、`state_changed_at`、`ended_at`、`exit_code`、`denied_tools`、`stopped_at`、`resume_failed_at`、`resume_fallback`、`forced`（計画エピックのカードを、人の明示的な指示でエピックの実行とは別に単独で始めた実行と、それを引き継ぐ実行で1）、実装まで進めるリクエストの`implement`、`follow_up_at`、`follow_up`、`follow_up_task`を持ちます。1つのリクエストが、順に複数の実行を持つことがあります。 |
 | `epic_runs` | エピックの実行。`project_id`、`epic_id`、`run_key`（一度だけ割り当て、再利用しない負の数）、`updated_at`。エージェントの列はありません。エージェントは各カードの項目です。行は、エピックの`board_recovery`の行と一緒に、エピックを削除したとき（画面からでもコマンドラインからでも。そうでなければ次の稼働状態の掃引で）と、エピックが完了したか実行の対象のカードがなくなり、キーを使うもの（開いた作業項目とworktree）がなくなったときに消えます。そのあとのエピックの実行は新しいキーを使います。 |
 | `board_recovery` | 自動の復帰の台帳。所有者（`card:<id>`か`request:<id>`）と止まり方ごとの`attempts`、`first_at`、`last_at`、`progress`、`left_agents`、復帰を諦めたときに起票した質問の`question_id`。 |
 | `board_worktrees`、`board_worktree_settings`、`board_worktree_projects` | カードやエピックの実行ごとのgit worktree（`mode`、`state`、`branch`、`base_sha`、セットアップコマンドの終了コードとログ）、worktreeの上限（`max_worktrees`。`NULL`は上限なし）、プロジェクトごとのセットアップコマンド・タイムアウト・シードするパス。 |
@@ -587,6 +587,7 @@ CLI・Web API・Hookは、camelCaseの同じタスクの表現を使います。
 
 - `shared/.internal/onboarding.json`: `{ "formatVersion": 2, "status": "unseen" | "completed" | "skipped" }`。ほかのバージョンは、ほかの共有ファイルと同じく対応していません。[保存と復旧](../concepts/saving-and-recovery.md)を参照してください。
 - タスクの記録のフィールド`onboardingSample`: `{ "runId": "<32桁の小文字の16進数>", "ordinal": 1 | 2 }`。以前のリリースが、案内のサンプルカードにだけ書いたものです。今は何も書きませんが、読み込みでは、そのまま保持します。
+- <a id="plan-request-id"></a>タスクとエピックの記録のフィールド`planRequestId`: そのカードやエピックを作った計画セッションの依頼（`Q-<n>`）。コマンドを実行したセッションの接続から読み、項目を作るときに一緒に書き、あとから変えません。ほかの方法で作ったカードやエピック（人の操作、画面、カードの実行、計画セッションの外のコマンド）は持ちません。依頼の詳細、計画の終了時に記録する成果、実装まで進める依頼が始めるカードは、どれもこの項目を読みます。番号や作成時刻で計画の成果に数えることはありません。
 - タスクの記録のフィールド`releaseNotesVersion`: バージョンの名前。そのバージョンを作ったときに、リリース作業のために発行するBacklogのカードにだけ書かれ、ほかのカードにはありません。同じバージョンをもう一度追加したときにこのカードを見つけ、2枚目を作らないためのキーです。このカードがDoneになったとき、リリースバージョンを次の版へ進める対象かどうかの判断にも使います。`releaseCompletedAt`（時刻）はカードの最初のDoneで書かれ、2回目以降の完了でリリースバージョンが動かないようにします。
 
 ## setupが書き込むファイル {#agent-settings}

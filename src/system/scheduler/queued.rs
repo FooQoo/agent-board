@@ -321,7 +321,7 @@ mod tests {
         fn linked_plan(&self, dir: usize, agent: &str, request: &str) -> WorkId {
             let work = self.agent_work(dir, true, None, Provider::ClaudeCode, agent);
             self.store
-                .link_request_run(work, self.project.as_str(), request, "plan", "{}")
+                .link_request_run(work, self.project.as_str(), request, "plan")
                 .unwrap();
             work
         }

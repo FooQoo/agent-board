@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import type { MessagePlan } from '@/shared/data/api/contracts';
 import { Button } from '@/shared/ui/button';
+import { IconLabel } from '@/shared/ui/icon-label';
 import { historyLinkQuery } from '../../../shared/lib/result-link/resultLink';
 import { PlanBadge } from './PlanBadge';
 import { isPlainPrimaryClick, openInPage } from './summaryResultLink';
@@ -129,8 +130,8 @@ export function PlanOutcome({
           </p>
           {onResend && (
             <div className="message-bar">
-              <Button type="button" variant="outline" disabled={busy} onClick={onResend}>
-                {busy ? t('messages.plan.resending') : t('messages.plan.resend')}
+              <Button type="button" variant="outline" busy={busy} onClick={onResend}>
+                <IconLabel busy={busy}>{t('messages.plan.resend')}</IconLabel>
               </Button>
             </div>
           )}
