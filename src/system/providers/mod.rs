@@ -30,7 +30,7 @@ use std::path::{Path, PathBuf};
 pub use self::derive::{identity, unique_id};
 pub use self::initialize::{INITIALIZE_WAIT, Initialized, initialize};
 pub use self::parse::{Loaded, load_from, parse_entries};
-pub use self::store::{ids_in, remove, upsert, write_atomic};
+pub use self::store::{ids_in, remove, upsert};
 pub use self::warnings::{
     AUTO_APPROVE_PATTERNS, auto_approve_args, auto_approve_message, auto_approve_message_in,
     warnings_in,

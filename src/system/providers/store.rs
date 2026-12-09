@@ -36,14 +36,19 @@ fn object_of(provider: &ExternalProvider) -> Value {
 
 /// The entries of the registry as they are; an empty list when there is none.
 fn read_array(path: &Path) -> Result<Vec<Value>, String> {
-    match super::registry_text(path) {
-        Ok(None) => Ok(Vec::new()),
-        Ok(Some(text)) if text.trim().is_empty() => Ok(Vec::new()),
-        Ok(Some(text)) => match serde_json::from_str(&text) {
+    let text = super::registry_text(path)
+        .map_err(|error| format!("the provider registry cannot be read: {error}"))?;
+    parse_array(text.as_deref())
+}
+
+fn parse_array(text: Option<&str>) -> Result<Vec<Value>, String> {
+    match text {
+        None => Ok(Vec::new()),
+        Some(text) if text.trim().is_empty() => Ok(Vec::new()),
+        Some(text) => match serde_json::from_str(text) {
             Ok(Value::Array(entries)) => Ok(entries),
             _ => Err("the provider registry is not a JSON array and is left as it is".to_string()),
         },
-        Err(error) => Err(format!("the provider registry cannot be read: {error}")),
     }
 }
 
@@ -57,36 +62,58 @@ pub fn upsert(path: &Path, provider: &ExternalProvider) -> Result<(), String> {
     let object = object_of(provider);
     entry_of(&object, 1)
         .map_err(|why| why.replace("provider registry entry 1 was skipped: ", ""))?;
-    let mut entries = read_array(path)?;
-    match entries.iter().position(|e| id_of(e) == Some(&provider.id)) {
-        Some(index) => entries[index] = object,
-        None => entries.push(object),
-    }
-    write_atomic(path, &entries)
+    change(path, |entries| {
+        match entries.iter().position(|e| id_of(e) == Some(&provider.id)) {
+            Some(index) => entries[index] = object,
+            None => entries.push(object),
+        }
+        true
+    })
 }
 
 /// Remove the entry with `id`; whether there was one.
 pub fn remove(path: &Path, id: &str) -> Result<bool, String> {
-    let mut entries = read_array(path)?;
-    let before = entries.len();
-    entries.retain(|e| id_of(e) != Some(id));
-    if entries.len() == before {
-        return Ok(false);
-    }
-    write_atomic(path, &entries)?;
-    Ok(true)
+    let mut removed = false;
+    change(path, |entries| {
+        let before = entries.len();
+        entries.retain(|e| id_of(e) != Some(id));
+        removed = entries.len() != before;
+        removed
+    })?;
+    Ok(removed)
 }
 
-/// Write `entries` as the whole registry, in one transaction, so a reader never sees half of a
-/// write. The database is private to the user: the registry may hold the variables a provider
-/// needs.
-pub fn write_atomic(path: &Path, entries: &[Value]) -> Result<(), String> {
-    let mut text = serde_json::to_string_pretty(entries).map_err(|e| e.to_string())?;
-    text.push('\n');
-    documents::update(&super::database_of(path), super::ROW, |_| {
-        Ok::<_, DatabaseError>((Some(text), ()))
+/// Why a change was not saved.
+enum Failure {
+    Database(DatabaseError),
+    Refused(String),
+}
+
+impl From<DatabaseError> for Failure {
+    fn from(error: DatabaseError) -> Self {
+        Self::Database(error)
+    }
+}
+
+/// Read the registry, let `edit` change its entries, and save them when `edit` returns
+/// `true`, all in one transaction, so two changes at once never drop each other's entry and a
+/// reader never sees half of a write. The database is private to the user: the registry may hold
+/// the variables a provider needs.
+fn change(path: &Path, edit: impl FnOnce(&mut Vec<Value>) -> bool) -> Result<(), String> {
+    documents::update(&super::database_of(path), super::ROW, |text| {
+        let mut entries = parse_array(text.as_deref()).map_err(Failure::Refused)?;
+        if !edit(&mut entries) {
+            return Ok((None, ()));
+        }
+        let mut text =
+            serde_json::to_string_pretty(&entries).map_err(|e| Failure::Refused(e.to_string()))?;
+        text.push('\n');
+        Ok((Some(text), ()))
     })
-    .map_err(|e| format!("the provider registry cannot be written: {e}"))
+    .map_err(|failure| match failure {
+        Failure::Refused(reason) => reason,
+        Failure::Database(error) => format!("the provider registry cannot be written: {error}"),
+    })
 }
 
 /// The ids written in the registry, whether or not this version can read the entries.

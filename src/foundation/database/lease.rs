@@ -10,9 +10,10 @@
 //!
 //! A lease is never held across a network call or while waiting for a user.
 
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
-use std::sync::OnceLock;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 use rusqlite::{OptionalExtension, params};
@@ -66,6 +67,16 @@ impl From<rusqlite::Error> for LeaseError {
 /// holder.
 pub fn acquire(database: &Path, key: &str, wait: Duration) -> Result<Lease, LeaseError> {
     let owner = new_owner();
+    // Known as held before the row exists, so no other thread of this process takes it over.
+    held().insert(owner.clone());
+    let taken = take(database, key, &owner, wait);
+    if taken.is_err() {
+        held().remove(&owner);
+    }
+    taken
+}
+
+fn take(database: &Path, key: &str, owner: &str, wait: Duration) -> Result<Lease, LeaseError> {
     let began = Instant::now();
     let mut checked = None::<Instant>;
     loop {
@@ -73,11 +84,11 @@ pub fn acquire(database: &Path, key: &str, wait: Duration) -> Result<Lease, Leas
         if check_holder {
             checked = Some(Instant::now());
         }
-        if try_take(database, key, &owner, check_holder)? {
+        if try_take(database, key, owner, check_holder)? {
             return Ok(Lease {
                 database: database.to_path_buf(),
                 key: key.to_string(),
-                owner,
+                owner: owner.to_string(),
             });
         }
         if began.elapsed() >= wait {
@@ -96,17 +107,19 @@ fn try_take(
 ) -> Result<bool, LeaseError> {
     let mut connection = super::ready(database)?;
     super::write_on(&mut connection, |tx| {
-        let holder: Option<(i64, String)> = tx
+        let holder: Option<(String, i64, String)> = tx
             .query_row(
-                "SELECT pid, fingerprint FROM app_write_leases WHERE key = ?1",
+                "SELECT owner, pid, fingerprint FROM app_write_leases WHERE key = ?1",
                 [key],
-                |row| Ok((row.get(0)?, row.get(1)?)),
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
             )
             .optional()
             .map_err(LeaseError::from)?;
         match holder {
             None => {}
-            Some((pid, fingerprint)) if check_holder && is_gone(pid, &fingerprint) => {
+            Some((holder, pid, fingerprint))
+                if check_holder && is_gone(&holder, pid, &fingerprint) =>
+            {
                 tx.execute("DELETE FROM app_write_leases WHERE key = ?1", [key])
                     .map_err(LeaseError::from)?;
             }
@@ -125,6 +138,7 @@ fn try_take(
 
 impl Drop for Lease {
     fn drop(&mut self) {
+        held().remove(&self.owner);
         let released = super::connect(&self.database).and_then(|connection| {
             connection
                 .execute(
@@ -134,7 +148,7 @@ impl Drop for Lease {
                 .map_err(DatabaseError::from)
         });
         if let Err(error) = released {
-            // The row stays until a writer finds this process gone.
+            // The row stays until the next writer finds that no lease of this process holds it.
             eprintln!(
                 "agboard: the write lease {} was not given back: {error}",
                 self.key
@@ -143,14 +157,19 @@ impl Drop for Lease {
     }
 }
 
-/// Whether the holder recorded as `pid` with `fingerprint` no longer runs. A holder whose
-/// process cannot be inspected counts as alive while a process with its id exists.
-fn is_gone(pid: i64, fingerprint: &str) -> bool {
+/// Whether the holder `owner`, recorded as `pid` with `fingerprint`, no longer holds the lease.
+/// A row of this process is gone when no lease of this process holds it (its release failed). A
+/// holder in another process whose process cannot be inspected counts as alive while a process
+/// with its id exists.
+fn is_gone(owner: &str, pid: i64, fingerprint: &str) -> bool {
     let Ok(pid) = u32::try_from(pid) else {
         return true;
     };
+    if pid == std::process::id() && fingerprint == me().1 {
+        return !held().contains(owner);
+    }
     if pid == std::process::id() {
-        return fingerprint != me().1;
+        return true;
     }
     if !process::exists(pid) {
         return true;
@@ -162,6 +181,14 @@ fn is_gone(pid: i64, fingerprint: &str) -> bool {
         Some(found) => found.zombie || found.fingerprint != fingerprint,
         None => false,
     }
+}
+
+/// The owners of the leases this process holds now.
+fn held() -> std::sync::MutexGuard<'static, HashSet<String>> {
+    static HELD: OnceLock<Mutex<HashSet<String>>> = OnceLock::new();
+    HELD.get_or_init(Mutex::default)
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
 }
 
 /// This process's id and fingerprint, read once.
