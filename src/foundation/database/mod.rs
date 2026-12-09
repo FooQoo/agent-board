@@ -163,7 +163,32 @@ pub fn open_with<E: From<DatabaseError>>(
     connection
         .pragma_update(None, "journal_mode", "WAL")
         .map_err(DatabaseError::from)?;
+    keep_open(path)?;
     Ok(connection)
+}
+
+/// One idle connection per database, held for the life of the process.
+///
+/// Every operation opens and closes its own connection. In WAL mode, when the last connection of
+/// a process to a file closes, SQLite checkpoints the log, unmaps and closes the shared-memory
+/// file, and deletes both side files, and it does part of that while holding its process-wide
+/// file lock, which every other open and close in the process waits for. Under load that took
+/// seconds in a server with many threads. Keeping one connection open means the last one never
+/// closes while the process runs. The connection holds no lock and no transaction.
+static KEEPERS: std::sync::Mutex<Vec<(std::path::PathBuf, Connection)>> =
+    std::sync::Mutex::new(Vec::new());
+
+fn keep_open(path: &Path) -> Result<(), DatabaseError> {
+    let key = path.canonicalize()?;
+    let mut keepers = KEEPERS.lock().unwrap_or_else(|e| e.into_inner());
+    if keepers.iter().any(|(kept, _)| *kept == key) {
+        return Ok(());
+    }
+    let connection = connect(path)?;
+    // The first read maps the shared memory, so it stays mapped from now on.
+    connection.query_row("SELECT count(*) FROM sqlite_schema", [], |_| Ok(()))?;
+    keepers.push((key, connection));
+    Ok(())
 }
 
 /// [`open_with`] with nothing more to do in the transaction.

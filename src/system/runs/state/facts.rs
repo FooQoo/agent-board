@@ -25,13 +25,20 @@ pub fn open_read_only_checked(database: &Path) -> Result<Option<Connection>, Cli
     if !database.is_file() {
         return Ok(None);
     }
+    // Not SQLITE_OPEN_READ_ONLY: in WAL mode a read-only connection cannot create the `-shm`
+    // file, so it fails whenever no other connection holds the database open. Without
+    // SQLITE_OPEN_CREATE nothing but the WAL's own files is ever created, and `query_only`
+    // refuses every write on this connection.
     let connection = Connection::open_with_flags(
         database,
-        OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
+        OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NO_MUTEX,
     )
     .map_err(database_error)?;
     connection
         .busy_timeout(std::time::Duration::from_secs(1))
+        .map_err(database_error)?;
+    connection
+        .pragma_update(None, "query_only", true)
         .map_err(database_error)?;
     let version: i64 = connection
         .pragma_query_value(None, "user_version", |row| row.get(0))
