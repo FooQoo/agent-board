@@ -143,6 +143,10 @@ fn a_plan_whose_session_is_gone_continues_in_a_new_session_once() {
     );
     assert_eq!(answered.status, 200, "{}", answered.body);
     wait_for("the new session", || starts(&out) == 3);
+    // The stand-in writes its arguments first and its message after reading it.
+    wait_for("the new session's message", || {
+        !read(&out, "stdin-3.txt").is_empty()
+    });
     assert!(
         read(&out, "args-2.txt").contains("--resume"),
         "the answer resumes first"
