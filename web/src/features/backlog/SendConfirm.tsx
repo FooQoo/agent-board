@@ -44,7 +44,6 @@ export function SendConfirm({
       confirmLabel={t(to === 'todo' ? 'backlog.sendConfirm' : 'backlog.move.confirm', { lane })}
       confirmVariant="default"
       confirmDisabled={!ack}
-      busyLabel={t('backlog.sending')}
       cancelLabel={t('backlog.cancel')}
       busy={busy}
       onConfirm={onConfirm}

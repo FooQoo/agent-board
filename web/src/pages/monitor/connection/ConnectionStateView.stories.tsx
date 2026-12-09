@@ -48,7 +48,9 @@ export const Checking: Story = {
   args: { checking: true },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByRole('button', { name: 'Checking…' })).toBeDisabled();
+    const action = canvas.getByRole('button', { name: 'Connect' });
+    await expect(action).toBeDisabled();
+    await expect(action).toHaveAttribute('aria-busy', 'true');
     await expect(canvas.getByLabelText('Passcode')).toBeDisabled();
   },
 };

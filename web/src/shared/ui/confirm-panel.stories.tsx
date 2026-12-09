@@ -67,7 +67,6 @@ export const Sheet: Story = {
     confirmLabel: 'Send',
     confirmVariant: 'default',
     confirmDisabled: true,
-    busyLabel: 'Sending…',
   },
   globals: { viewport: { value: 'mobile1' } },
   play: async ({ canvasElement }) => {

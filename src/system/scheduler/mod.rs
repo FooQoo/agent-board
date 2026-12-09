@@ -190,6 +190,18 @@ impl SchedulerStore {
         })
     }
 
+    /// Whether the work item was given to the scheduler (`configure_agent_work`). A work item
+    /// that waits to start without it is never dispatched: its start failed halfway.
+    pub(crate) fn is_configured(&self, work_id: WorkId) -> Result<bool, RuntimeError> {
+        self.store.read(|connection| {
+            Ok(connection.query_row(
+                "SELECT EXISTS(SELECT 1 FROM scheduler_work WHERE work_id = ?1)",
+                [work_id.0],
+                |row| row.get(0),
+            )?)
+        })
+    }
+
     /// Sets the provider and grants or withdraws permission to run a planning
     /// session. Execution has its own authorization in the current contract.
     pub fn configure_work(

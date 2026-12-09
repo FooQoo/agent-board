@@ -356,6 +356,8 @@ agboard --project "My project" edit 15 --unplanned
 
 `--planned-version VERSION` needs a listed version (`version add`, or a file in `docs/release/`), `--release-version` stores the release version's name as it is now, and `--unplanned` removes the plan. The three exclude each other. When the project has no release version, `--release-version` fails with `no_release_version` (exit code 1) and changes nothing. Each real change is recorded in the card's history; planning a card for the version it already has changes nothing. The planned version is the one field you can change on a Done or archived card, as an agent or a person; every other edit of a Done card stays refused for an agent, so an edit that combines `--planned-version` with a title or description change on a Done card is refused as a whole. An agent cannot change a person's draft.
 
+A card that enters Todo without a planned version gets the release version's name as it is at that moment: `add` without `--backlog` and without a version option, `mv ID todo` from any lane, and `epic send`. `add --unplanned` keeps the new card unplanned. A card that already has a version keeps it, and with no release version the card stays unplanned. The change is recorded in the card's history, and `ls` shows it as `[plan VERSION]`.
+
 Plan every card of an epic at once with `epic plan`:
 
 ```sh
