@@ -1,8 +1,9 @@
 import { CircleAlertIcon } from 'lucide-react';
-import { useRef, useState, type ReactNode } from 'react';
+import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/shared/ui/badge';
 import { Button, CloseButton } from '@/shared/ui/button';
+import { IconLabel } from '@/shared/ui/icon-label';
 import { DialogActions } from '@/shared/ui/dialog-actions';
 import { Dialog, DialogContent, DialogTitle } from '@/shared/ui/dialog';
 import { restoreBoardFocus } from '../../lib/modals/modalSwitch';
@@ -40,13 +41,21 @@ export interface EditorShellProps {
   status?: ReactNode;
   /** The box at the left of the footer, before the status (the draft box of a card or an epic). */
   footerStart?: ReactNode;
-  /** The buttons at the right of the footer, after Cancel. */
-  actions: ReactNode;
+  /** The buttons at the right of the footer, after Cancel (and before the submit button). */
+  actions?: ReactNode;
+  /**
+   * The name of the footer's submit button, for a dialog that saves. The footer is then a form:
+   * the button and Cmd+S or Ctrl+S both submit it, and the submit runs `onSave`. While `saving`
+   * the button keeps its name and shows the shared spinner.
+   */
+  submitLabel?: string;
+  /** The submit button waits for something more, such as a change or a valid title. */
+  submitDisabled?: boolean;
   /** A line between the status and the buttons (a count of what the buttons act on). */
   footerEnd?: ReactNode;
   /** False leaves Cancel out of the footer, for a dialog that closes only from its header. */
   footerClose?: boolean;
-  /** Cmd+S and Ctrl+S run this. It checks for itself whether a save can start. */
+  /** The footer form's submit and Cmd+S or Ctrl+S run this. It checks for itself whether a save can start. */
   onSave?: () => void;
   /** Extra class on the dialog, for a screen that restyles the shell (the docs dialog). */
   className?: string;
@@ -82,6 +91,8 @@ export function EditorShell({
   status,
   footerStart,
   actions,
+  submitLabel,
+  submitDisabled = false,
   footerEnd,
   footerClose = true,
   onSave,
@@ -96,9 +107,22 @@ export function EditorShell({
   const { t } = useTranslation();
   const [asking, setAsking] = useState(false);
   const afterClose = useRef<(() => void) | null>(null);
+  const footerForm = useRef<HTMLFormElement>(null);
   // Where the focus was when the dialog opened (the button that opened it).
   const [opener] = useState(() => document.activeElement);
-  useSaveShortcut(onSave);
+  const submits = submitLabel !== undefined && onSave !== undefined;
+  // A dialog that saves has a form for a footer. Without a submit it stays a plain row; the props
+  // only a form uses are then left undefined.
+  const Footer = (submits ? 'form' : 'div') as 'form';
+  // The shortcut submits the footer form, so it takes the same path as the button.
+  useSaveShortcut(
+    onSave &&
+      (() => {
+        const form = footerForm.current;
+        if (submits && form !== null) form.requestSubmit();
+        else onSave();
+      }),
+  );
 
   const preferredBoardFocus = (): HTMLElement | null => {
     if (opener instanceof HTMLElement && opener !== document.body && opener.isConnected) {
@@ -208,7 +232,20 @@ export function EditorShell({
                 <span className="editor__limit-count">{overLimit.count}</span>
               </div>
             )}
-            <div className="editor__footer" data-saving={saving ? 'true' : undefined}>
+            <Footer
+              ref={submits ? footerForm : undefined}
+              className="editor__footer"
+              data-saving={saving ? 'true' : undefined}
+              onSubmit={
+                submits
+                  ? (event: FormEvent) => {
+                      event.preventDefault();
+                      onSave?.();
+                    }
+                  : undefined
+              }
+              noValidate={submits || undefined}
+            >
               {footerStart}
               <span className="editor__status" role="status">
                 {saving ? (savingStatus ?? t('editor.savingStatus')) : status}
@@ -226,8 +263,13 @@ export function EditorShell({
                   </Button>
                 )}
                 {actions}
+                {submits && (
+                  <Button type="submit" busy={saving} disabled={submitDisabled}>
+                    <IconLabel busy={saving}>{submitLabel}</IconLabel>
+                  </Button>
+                )}
               </DialogActions>
-            </div>
+            </Footer>
           </DialogContent>
         </Dialog>
       )}

@@ -81,7 +81,6 @@ export const messagesEn = {
         empty: 'The planning session ended without making a card.',
       },
       resend: 'Send again',
-      resending: 'Sending...',
       openLog: "Open the agent's log",
       openQuestion: 'Open question {{id}}',
       stoppedBecause: {
@@ -131,7 +130,6 @@ export const messagesEn = {
       withdrawing: 'Withdrawing…',
       later: 'Later',
       send: 'Send answer',
-      sending: 'Sending…',
       loading: 'Loading the message…',
       loadFailed: 'The message could not be loaded.',
       reload: 'Try again',
