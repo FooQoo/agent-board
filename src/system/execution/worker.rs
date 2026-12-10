@@ -235,21 +235,7 @@ impl ProviderAdapter for CliProviderAdapter {
     }
 
     fn discard_stale_log(&self, claim: &Claim) {
-        let attempt = claim.attempt_id.0;
-        for path in [
-            output_path(&self.log_dir, attempt),
-            error_path(&self.log_dir, attempt),
-            crate::system::run_log::notes_path(&self.log_dir, attempt),
-        ] {
-            match std::fs::remove_file(&path) {
-                Ok(()) => {}
-                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-                Err(error) => eprintln!(
-                    "agboard: could not remove the stale log {}: {error}",
-                    path.display()
-                ),
-            }
-        }
+        super::output::discard_logs(&self.log_dir, claim.attempt_id.0);
     }
 
     fn probe_session(&self, claim: &Claim, process: Option<&ProcessIdentity>) -> ProbeState {
@@ -310,51 +296,5 @@ impl ProviderAdapter for CliProviderAdapter {
             }
             Err(_) => ProbeState::Unknown,
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::system::run_log::notes_path;
-    use crate::system::scheduler::Provider;
-    use crate::system::store::{AttemptId, SessionId, SessionPhase, WorkId};
-
-    #[test]
-    fn a_new_attempt_drops_the_log_an_earlier_attempt_with_its_id_left() {
-        let dir = tempfile::tempdir().unwrap();
-        let adapter = CliProviderAdapter::with_log_dir(dir.path());
-        let claim = Claim {
-            work_id: WorkId(1),
-            session_id: SessionId(1),
-            attempt_id: AttemptId(204),
-            epoch: 3,
-            phase: SessionPhase::Execution,
-            provider: Provider::ClaudeCode,
-            workspace: dir.path().to_path_buf(),
-            contract_id: None,
-            native_id: None,
-        };
-        // An old planning session wrote these under the same id.
-        let stale = [
-            output_path(dir.path(), 204),
-            error_path(dir.path(), 204),
-            notes_path(dir.path(), 204),
-        ];
-        for path in &stale {
-            std::fs::write(
-                path,
-                "{\"board\":\"notice\",\"text\":\"a planning session\"}\n",
-            )
-            .unwrap();
-        }
-        let other = output_path(dir.path(), 205);
-        std::fs::write(&other, "kept\n").unwrap();
-
-        adapter.discard_stale_log(&claim);
-        assert!(stale.iter().all(|path| !path.exists()));
-        assert!(other.exists(), "another attempt's log stays");
-        // Nothing to drop is not an error.
-        adapter.discard_stale_log(&claim);
     }
 }
