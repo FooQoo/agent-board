@@ -234,6 +234,10 @@ impl ProviderAdapter for CliProviderAdapter {
         }
     }
 
+    fn discard_stale_log(&self, claim: &Claim) {
+        super::output::discard_logs(&self.log_dir, claim.attempt_id.0);
+    }
+
     fn probe_session(&self, claim: &Claim, process: Option<&ProcessIdentity>) -> ProbeState {
         let mut live = self.live.lock().unwrap_or_else(|e| e.into_inner());
         let Some(entry) = live.get_mut(&claim.attempt_id.0) else {

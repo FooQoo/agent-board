@@ -29,6 +29,26 @@ pub fn error_path(log_dir: &Path, attempt_id: i64) -> PathBuf {
     log_dir.join(format!("attempt-{attempt_id}.err"))
 }
 
+/// Removes the output, error, and notes files of `attempt_id`, which an earlier attempt with the
+/// same id may have left (see `ProviderAdapter::discard_stale_log`). A file that is not there is
+/// fine; one that cannot be removed is reported in the server log.
+pub(super) fn discard_logs(log_dir: &Path, attempt_id: i64) {
+    for path in [
+        output_path(log_dir, attempt_id),
+        error_path(log_dir, attempt_id),
+        crate::system::run_log::notes_path(log_dir, attempt_id),
+    ] {
+        match std::fs::remove_file(&path) {
+            Ok(()) => {}
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(error) => eprintln!(
+                "agboard: could not remove the stale log {}: {error}",
+                path.display()
+            ),
+        }
+    }
+}
+
 /// What has been read from a run's output so far.
 #[derive(Clone, Default)]
 pub struct Observed {
@@ -309,6 +329,33 @@ mod tests {
             session_id_in(&dir.path().join("none"), Provider::Codex),
             None
         );
+    }
+
+    #[test]
+    fn a_new_attempt_drops_the_log_an_earlier_attempt_with_its_id_left() {
+        use crate::system::run_log::notes_path;
+        let dir = tempfile::tempdir().unwrap();
+        // An old planning session wrote these under the same id.
+        let stale = [
+            output_path(dir.path(), 204),
+            error_path(dir.path(), 204),
+            notes_path(dir.path(), 204),
+        ];
+        for path in &stale {
+            std::fs::write(
+                path,
+                "{\"board\":\"notice\",\"text\":\"a planning session\"}\n",
+            )
+            .unwrap();
+        }
+        let other = output_path(dir.path(), 205);
+        std::fs::write(&other, "kept\n").unwrap();
+
+        discard_logs(dir.path(), 204);
+        assert!(stale.iter().all(|path| !path.exists()));
+        assert!(other.exists(), "another attempt's log stays");
+        // Nothing to drop is not an error.
+        discard_logs(dir.path(), 204);
     }
 
     #[test]

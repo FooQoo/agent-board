@@ -237,4 +237,62 @@ mod tests {
         );
         assert_eq!((codex.table, codex.claude_args), (Table::Sandboxed, None));
     }
+
+    /// The launch of attempt `epoch` of a session in `phase`, resuming `native_id` when set.
+    fn launch(
+        provider: Provider,
+        phase: SessionPhase,
+        epoch: i64,
+        native_id: Option<&str>,
+    ) -> LaunchRequest {
+        use crate::system::scheduler::Claim;
+        use crate::system::store::{AttemptId, SessionId, WorkId};
+        LaunchRequest {
+            claim: Claim {
+                work_id: WorkId(1),
+                session_id: SessionId(1),
+                attempt_id: AttemptId(epoch),
+                epoch,
+                phase,
+                provider,
+                workspace: "/ws".into(),
+                contract_id: None,
+                native_id: native_id.map(str::to_owned),
+            },
+            contract_document: None,
+            is_direct_execution: false,
+            connection_secret: None,
+        }
+    }
+
+    #[test]
+    fn a_card_run_gets_the_execution_rules_on_its_first_start_its_retry_and_its_resume() {
+        use crate::foundation::lang::Lang;
+        for provider in [Provider::ClaudeCode, Provider::Codex] {
+            let exec = SessionPhase::Execution;
+            for request in [
+                launch(provider, exec, 1, None),
+                launch(provider, exec, 2, None),
+                launch(provider, exec, 3, Some("saved")),
+            ] {
+                let table = Permissions::of(&request, None).table;
+                assert_ne!(table, Table::Planning, "{:?}", request.claim);
+                for lang in [Lang::En, Lang::Ja] {
+                    let note = table.note(lang);
+                    assert!(
+                        !note.contains("planning session") && !note.contains("計画のセッション"),
+                        "{note}"
+                    );
+                }
+            }
+            // A request's planning run keeps the planning rules, first and resumed.
+            let plan = SessionPhase::Planning;
+            for request in [
+                launch(provider, plan, 1, None),
+                launch(provider, plan, 2, Some("saved")),
+            ] {
+                assert_eq!(Permissions::of(&request, None).table, Table::Planning);
+            }
+        }
+    }
 }

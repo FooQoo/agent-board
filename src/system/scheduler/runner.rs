@@ -72,6 +72,13 @@ pub trait ProviderAdapter {
     /// claim, if any. The runner calls it when the session could not be started; an adapter
     /// releases it itself when a started session ends.
     fn release_connection(&self, _claim: &Claim) {}
+
+    /// Remove any log a run with the same attempt id left before this claim. Attempt ids are
+    /// row ids, which the database can hand out again, and an attempt that fails before its
+    /// session starts writes no log of its own: without this, the run log would show another
+    /// run's output, such as the permission note of an old planning session, under this one.
+    /// The runner calls it first, before any step of the launch can fail.
+    fn discard_stale_log(&self, _claim: &Claim) {}
 }
 
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
@@ -129,6 +136,7 @@ impl<'a> RuntimeRunner<'a> {
     }
 
     fn launch_claimed(&self, claim: Claim, now: i64) -> Result<Option<Claim>, RuntimeError> {
+        self.adapter.discard_stale_log(&claim);
         let (contract_document, is_direct_execution) = match claim.phase {
             SessionPhase::Planning => (None, false),
             SessionPhase::Execution => {
@@ -308,6 +316,8 @@ mod tests {
         crash_after_spawn: Cell<bool>,
         /// The process each probe was given.
         probed: RefCell<Vec<Option<ProcessIdentity>>>,
+        /// The attempts whose stale log the runner discarded, in order.
+        discarded: RefCell<Vec<i64>>,
     }
 
     impl FakeAdapter {
@@ -325,6 +335,7 @@ mod tests {
                 released: RefCell::new(Vec::new()),
                 crash_after_spawn: Cell::new(false),
                 probed: RefCell::new(Vec::new()),
+                discarded: RefCell::new(Vec::new()),
             }
         }
     }
@@ -357,6 +368,10 @@ mod tests {
 
         fn release_connection(&self, claim: &Claim) {
             self.released.borrow_mut().push(claim.attempt_id.0);
+        }
+
+        fn discard_stale_log(&self, claim: &Claim) {
+            self.discarded.borrow_mut().push(claim.attempt_id.0);
         }
     }
 
@@ -567,6 +582,99 @@ mod tests {
             Some(&b"# Approved Plan"[..])
         );
         assert!(launches[1].is_direct_execution);
+    }
+
+    /// The answer a run waited for arrived: its wait is over.
+    fn answered(store: &RuntimeStore, work: WorkId) {
+        store
+            .write(|tx| {
+                tx.execute(
+                    "UPDATE scheduler_work SET waiting_reason = NULL, retry_at = NULL
+                     WHERE work_id = ?1",
+                    [work.0],
+                )?;
+                Ok(())
+            })
+            .unwrap();
+    }
+
+    #[test]
+    fn a_card_run_stays_an_execution_session_through_a_failed_start_its_retry_and_a_resume() {
+        let (_root, store, scheduler, work) = setup();
+        scheduler
+            .configure_work(work, Provider::ClaudeCode, false)
+            .unwrap();
+        store
+            .authorize_direct_execution(work, b"Release", "human", 10)
+            .unwrap();
+        let adapter = FakeAdapter::new();
+        let runner = RuntimeRunner::new(&store, &scheduler, &adapter);
+
+        // The first start fails before the session exists, as when the board is busy.
+        *adapter.next_start.borrow_mut() = Err(AdapterError::Failed("the board is busy".into()));
+        assert_eq!(
+            runner
+                .dispatch_work_now(work, 11, &[Provider::ClaudeCode])
+                .unwrap(),
+            None
+        );
+        assert_eq!(store.work(work).unwrap().phase, WorkPhase::Ready);
+
+        // The retry starts an execution session again.
+        *adapter.next_start.borrow_mut() = FakeAdapter::new().next_start.into_inner();
+        let retried = runner
+            .dispatch_work_now(work, 100, &[Provider::ClaudeCode])
+            .unwrap()
+            .unwrap();
+        assert_eq!(retried.phase, SessionPhase::Execution);
+
+        // It waits for an answer, and the answer resumes the saved session as an execution one.
+        scheduler
+            .confirm_stopped(&retried, StoppedOutcome::AwaitingInput)
+            .unwrap();
+        answered(&store, work);
+        let resumed = runner
+            .dispatch_work_now(work, 200, &[Provider::ClaudeCode])
+            .unwrap()
+            .unwrap();
+        assert_eq!(resumed.phase, SessionPhase::Execution);
+        assert_eq!(resumed.session_id, retried.session_id);
+        assert_eq!(resumed.native_id.as_deref(), Some("native-1"));
+
+        let launches = adapter.launches.borrow();
+        assert!(
+            launches
+                .iter()
+                .all(|launch| launch.claim.phase == SessionPhase::Execution)
+        );
+        // Every attempt, the one that failed to start too, began without another run's log.
+        let attempts: Vec<i64> = launches.iter().map(|l| l.claim.attempt_id.0).collect();
+        assert_eq!(*adapter.discarded.borrow(), attempts);
+    }
+
+    #[test]
+    fn a_requests_planning_run_stays_a_planning_session_when_its_answer_resumes_it() {
+        let (_root, store, scheduler, work) = setup();
+        scheduler
+            .configure_work(work, Provider::ClaudeCode, true)
+            .unwrap();
+        let adapter = FakeAdapter::new();
+        let runner = RuntimeRunner::new(&store, &scheduler, &adapter);
+        let first = runner
+            .dispatch_work_now(work, 10, &[Provider::ClaudeCode])
+            .unwrap()
+            .unwrap();
+        assert_eq!(first.phase, SessionPhase::Planning);
+        scheduler
+            .confirm_stopped(&first, StoppedOutcome::AwaitingInput)
+            .unwrap();
+        answered(&store, work);
+        let resumed = runner
+            .dispatch_work_now(work, 20, &[Provider::ClaudeCode])
+            .unwrap()
+            .unwrap();
+        assert_eq!(resumed.phase, SessionPhase::Planning);
+        assert_eq!(resumed.session_id, first.session_id);
     }
 
     #[test]
