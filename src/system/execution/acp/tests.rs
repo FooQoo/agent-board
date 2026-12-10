@@ -226,6 +226,39 @@ fn the_run_log_says_which_permission_rules_decide_and_why() {
 }
 
 #[test]
+fn a_card_run_gets_the_execution_rules_on_its_first_start_its_retry_and_its_resume() {
+    for provider in [Provider::ClaudeCode, Provider::Codex] {
+        let first = request(provider, SessionPhase::Execution);
+        let mut retry = first.clone();
+        retry.claim.attempt_id = AttemptId(2);
+        retry.claim.epoch = 2;
+        let mut resume = first.clone();
+        resume.claim.attempt_id = AttemptId(3);
+        resume.claim.epoch = 3;
+        resume.claim.native_id = Some("saved".to_owned());
+        for launch in [&first, &retry, &resume] {
+            let table = permissions(launch).table;
+            assert_ne!(table, Table::Planning, "{provider:?} {:?}", launch.claim);
+            for lang in [Lang::En, Lang::Ja] {
+                let note = table.note(lang);
+                assert!(
+                    !note.contains("planning session") && !note.contains("計画のセッション"),
+                    "{note}"
+                );
+            }
+        }
+        // A request's planning run keeps the planning rules, first and resumed.
+        let plan = request(provider, SessionPhase::Planning);
+        let mut answered = plan.clone();
+        answered.claim.epoch = 2;
+        answered.claim.native_id = Some("saved".to_owned());
+        for launch in [&plan, &answered] {
+            assert_eq!(permissions(launch).table, Table::Planning);
+        }
+    }
+}
+
+#[test]
 fn the_permission_note_follows_the_board_language() {
     assert!(
         Table::Sandboxed
