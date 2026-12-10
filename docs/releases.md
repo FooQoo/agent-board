@@ -2,6 +2,36 @@
 
 What changed in each published version of Agent Board, newest first. The product was called Agent Project in v2.0.0. Each version also has a [GitHub Release](https://github.com/FooQoo/agent-board/releases) with its downloads.
 
+## v3.4.0
+
+Agent Board v3.4.0 fixes a run log that could show the notes of an earlier, unrelated run.
+
+### Changes
+
+None.
+
+### Fixes
+
+- A card's run log no longer shows notes left by an earlier, unrelated run, such as the permission note of a planning session, when a start fails and the run waits for its retry. Each new attempt now starts with an empty log.
+
+### Breaking changes
+
+None.
+
+### Required update steps
+
+Upgrade with Homebrew and restart the board:
+
+```sh
+agboard stop
+brew upgrade fooqoo/tap/agboard
+agboard serve
+```
+
+On Windows and Linux, download the archive from the release, check its SHA-256, and put `agboard` on your `PATH`.
+
+`agboard update` is not needed for this release. The hook commands are unchanged, and the plugin updates itself at the next agent session.
+
 ## v3.3.0
 
 Agent Board v3.3.0 keeps the board's state in a database, brings Agent Board to Windows and Linux, lets an orchestrator chat start an epic's run, and gives an agent's plans and runs their own slots.
