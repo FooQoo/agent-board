@@ -330,8 +330,7 @@ test('the settings stay available while the board loads and when it cannot load'
   });
   await page.goto('/', { waitUntil: 'commit' });
   await expect(page.getByRole('status', { name: 'Loading board…' })).toBeVisible();
-  // While loading there is no board, so no Ask AI; the settings are there.
-  await expect(page.getByRole('button', { name: 'Ask AI' })).toHaveCount(0);
+  // While loading there is no board; the settings are there.
   await openSettings(page);
   const loadingTheme = await openThemeDialog(page);
   await loadingTheme.getByRole('radio', { name: 'Dark Teal' }).click();
@@ -342,7 +341,6 @@ test('the settings stay available while the board loads and when it cannot load'
   failing = true;
   release();
   await expect(page.getByRole('alert')).toContainText('Could not load this board.');
-  await expect(page.getByRole('button', { name: 'Ask AI' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Retry' })).toBeVisible();
   await expect(page.getByRole('contentinfo')).toContainText('Not synced');
   // The theme chosen while loading is still in effect, and can be changed on the error screen.
@@ -357,6 +355,5 @@ test('the settings stay available while the board loads and when it cannot load'
   failing = false;
   await page.getByRole('button', { name: 'Retry' }).click();
   await expect(task(page, 12)).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Ask AI' })).toBeVisible();
   await expectTheme(page, 'Light', 'Red');
 });

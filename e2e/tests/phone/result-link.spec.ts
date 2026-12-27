@@ -90,26 +90,3 @@ test('a history link opens the card on its History tab', async ({ page, alpha })
   await expect.poll(() => new URL(page.url()).searchParams.get('tab')).toBeNull();
   expect(new URL(page.url()).searchParams.get('task')).toBeNull();
 });
-
-test('a question link opens that question, and a question that is gone opens the card', async ({ page, ownServe, alpha }) => {
-  const asked = cliOk(
-    'Alpha',
-    ['message', 'ask', '--actor', 'ai', '--no-wait', '--kind', 'decision', '--task', '1', '--questions-json', JSON.stringify({ questions: [{ body: 'Which title should the notes use?' }] })],
-    ownServe.home,
-  );
-  const id = /Q-\d+/.exec(`${asked.stdout}${asked.stderr}`)?.[0];
-  expect(id).toBeTruthy();
-  // The board lists a new question once its index has caught up; a link opened before that shows the card instead.
-  await expect
-    .poll(async () => {
-      const response = await fetch(`${ownServe.url}api/projects/${alpha}/summary`);
-      const tasks = ((await response.json()) as { tasks: { id: number; openQuestionIds: string[] }[] }).tasks;
-      return tasks.find((task) => task.id === 1)?.openQuestionIds.includes(id as string);
-    })
-    .toBe(true);
-  await page.goto(`/?project=${alpha}&task=1&question=${id}`);
-  await expect(page.getByRole('dialog')).toContainText('Which title should the notes use?');
-
-  await page.goto(`/?project=${alpha}&task=1&question=Q-999`);
-  await expect(page.getByRole('dialog').getByRole('tab', { name: 'Results' })).toBeVisible();
-});

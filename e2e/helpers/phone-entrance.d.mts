@@ -5,7 +5,7 @@ export interface PhoneEntrance {
   readonly pcOrigin: string;
   /** The project of the built-in fixture; empty when the caller supplied the data area. */
   readonly projectId: string;
-  /** The loopback address, public host, passcode and origin the Edge stand-in forwards with. */
+  /** The loopback address, public host, passcode and origin the entrance stand-in forwards with. */
   readonly target: { addr: string; passcode: string; host: string; origin: string; local: string };
   /** The passcode of the run, as the PC shows it; it changes whenever the tunnel is replaced. */
   readonly passcode: string;
@@ -22,5 +22,5 @@ export interface PhoneEntrance {
 export function buildPhoneBackend(): string;
 export function startPhoneEntrance(
   home: string,
-  options?: { timeoutMs?: number; warning?: boolean; plainCookies?: boolean; env?: Record<string, string> },
+  options?: { timeoutMs?: number; plainCookies?: boolean; env?: Record<string, string> },
 ): Promise<PhoneEntrance>;

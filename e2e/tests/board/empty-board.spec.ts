@@ -15,6 +15,6 @@ test('an empty board shows the lanes with no cards and a hint', async ({ page, o
     await expect(column.getByText('0', { exact: true })).toBeVisible();
   }
   await expect(page.getByText('No tasks yet.')).toBeVisible();
-  await expect(page.getByText('Ask AI to get started.')).toBeVisible();
+  await expect(page.getByText('Tasks your agents add will appear here.')).toBeVisible();
   await expect(page.getByRole('contentinfo')).toContainText('0 tasks');
 });

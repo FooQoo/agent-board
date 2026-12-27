@@ -4,7 +4,6 @@ import {
   cli,
   cliCatalogOk,
   cliOk,
-  connectFixtureAgent,
   defaultAcceptanceBody,
   replaceFileAtomically,
   replaceTaskBodyPreservingFrontmatter,
@@ -50,7 +49,6 @@ const test = base.extend<{ project: Context }>({
     const addTask = (title: string, description = 'History body.') => {
       const body = description.startsWith('---') ? description : `${defaultAcceptanceBody}${description}`;
       const result = JSON.parse(run(['add', title, `--desc=${body}`, '--assignee', 'ai', '--actor', 'human', '--json'])) as { task: { id: number } };
-      connectFixtureAgent(home, PROJECT);
       return result.task.id;
     };
     const taskFile = (id: number) => path.join(workspace(PROJECT, home).folder, 'tasks', String(id), 'TASK.md');

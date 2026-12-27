@@ -1,35 +1,33 @@
-import { phoneBar } from '../../helpers/answer';
+import { phoneBar } from '../../helpers/board-ui';
 import { expect, laneTab, test } from '../../helpers/phone';
 import { settledBox } from '../../helpers/ui';
 
 // The phone screen's bottom bar and the sheets it opens. Each test has a data area and a serve of its own.
 test.use({ viewport: { width: 375, height: 812 }, hasTouch: true });
 
-test('the bottom bar has Board, Messages, Ask, Archive and Settings, and the entry points it took over are gone', async ({ page, phone }) => {
+test('the bottom bar has Board, Lamp, Archive and Settings, and the entry points it took over are gone', async ({ page, phone }) => {
   await phone.seed([{ title: 'Bar todo', lane: 'todo' }]);
   await phone.open(page);
   const bar = phoneBar(page);
   await expect(bar).toBeVisible();
-  await expect(bar.getByRole('button')).toHaveText(['Board', 'Messages', 'Ask', 'Archive', 'Settings']);
-  // No message waits, so no number shows on Messages; the strip, the header and the lanes keep no entry of their own.
-  await expect(bar.getByRole('button', { name: 'Messages', exact: true })).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Messages' })).toHaveCount(0);
+  await expect(bar.getByRole('button')).toHaveText(['Board', 'Lamp', 'Archive', 'Settings']);
+  await expect(bar.getByRole('button', { name: 'Board' })).toHaveAttribute('aria-current', 'page');
+  // The strip, the header and the lanes keep no entry of their own.
   await expect(page.getByRole('button', { name: 'Refresh' })).toHaveCount(0);
 });
 
-test('Messages opens the messages drawer without an Ask entry, and Ask opens the request form directly', async ({ page, phone }) => {
+test('Lamp shows the Lamp screen in place of the lanes, and Board brings the lanes back', async ({ page, phone }) => {
   await phone.seed([{ title: 'Bar todo', lane: 'todo' }]);
   await phone.open(page);
-  await phoneBar(page).getByRole('button', { name: 'Messages' }).tap();
-  const list = page.getByRole('dialog', { name: 'Messages' });
-  await expect(list).toBeVisible();
-  await expect(list.getByRole('tab')).toHaveCount(3);
-  await expect(list.getByRole('button', { name: /Ask/ })).toHaveCount(0);
-  await page.keyboard.press('Escape');
-  await expect(list).toBeHidden();
+  const bar = phoneBar(page);
+  await bar.getByRole('button', { name: 'Lamp' }).tap();
+  await expect(page.getByRole('region', { name: 'Lamp' })).toBeVisible();
+  await expect(page.getByRole('tablist', { name: 'Lanes' })).toHaveCount(0);
+  await expect(bar.getByRole('button', { name: 'Lamp' })).toHaveAttribute('aria-current', 'page');
 
-  await phoneBar(page).getByRole('button', { name: 'Ask AI' }).tap();
-  await expect(page.getByRole('dialog', { name: 'Ask AI' })).toBeVisible();
+  await bar.getByRole('button', { name: 'Board' }).tap();
+  await expect(page.getByRole('tablist', { name: 'Lanes' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Lamp' })).toHaveCount(0);
 });
 
 test('the bottom bar stays in front of an open sheet, and its items switch sheets', async ({ page, phone }) => {
@@ -39,10 +37,10 @@ test('the bottom bar stays in front of an open sheet, and its items switch sheet
   // class while a sheet is open.
   const bar = page.locator('.phone-nav');
   const item = (name: string) => bar.locator('button', { hasText: name });
-  await phoneBar(page).getByRole('button', { name: 'Messages' }).tap();
-  const messages = page.getByRole('dialog', { name: 'Messages' });
-  await expect(messages).toBeVisible();
-  await settledBox(messages);
+  await phoneBar(page).getByRole('button', { name: 'Archived tasks' }).tap();
+  const archived = page.getByRole('dialog', { name: 'Archived tasks' });
+  await expect(archived).toBeVisible();
+  await settledBox(archived);
 
   // What a finger lands on in the middle of the bar is the bar, not the sheet or its backdrop.
   const barBox = await settledBox(bar);

@@ -1,5 +1,5 @@
 import { notice } from '../../helpers/board-ui';
-import { phoneBar } from '../../helpers/answer';
+import { phoneBar } from '../../helpers/board-ui';
 import { expect, finger, holdAndSwipe, laneTab, swipeCard, swipeOver, test, tile, type PhoneBoard } from '../../helpers/phone';
 import { settledBox } from '../../helpers/ui';
 
@@ -10,28 +10,22 @@ test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
 const SEND_BAR = 'Send selected cards';
 
-/** Three plans in the Backlog; the second has an open question. */
+/** Three plans in the Backlog. */
 async function seedPlans(phone: PhoneBoard) {
-  const ids = await phone.seed([
+  return phone.seed([
     { title: 'Backlog plan 1', lane: 'backlog' },
     { title: 'Backlog plan 2', lane: 'backlog' },
     { title: 'Backlog plan 3', lane: 'backlog' },
   ]);
-  phone.cli([
-    'message', 'ask', '--actor', 'ai', '--no-wait', '--kind', 'decision', '--task', String(ids['Backlog plan 2']),
-    '--questions-json', JSON.stringify({ questions: [{ body: 'Which release name should the plan use?' }] }),
-  ]);
-  return ids;
 }
 
 for (const width of [767, 390]) {
-  test(`the phone screen sends the picked Backlog cards to Todo, after a warning for a card with a question, in a ${width}px window`, async ({ page, phone }) => {
+  test(`the phone screen sends the picked Backlog cards to Todo in a ${width}px window`, async ({ page, phone }) => {
     const ids = await seedPlans(phone);
     const [a, b, c] = [ids['Backlog plan 1'], ids['Backlog plan 2'], ids['Backlog plan 3']];
     await page.setViewportSize({ width, height: 800 });
     await phone.open(page, 'Backlog');
     await expect(laneTab(page, 'Backlog 3')).toBeVisible();
-    await expect(page.getByText('Open question')).toBeVisible();
     await page.getByRole('button', { name: 'Select cards' }).click();
     await page.getByRole('checkbox', { name: `Select #${a}` }).click();
     await page.getByRole('checkbox', { name: `Select #${b}` }).click();
@@ -46,12 +40,7 @@ for (const width of [767, 390]) {
         return (button?.y ?? 9999) + (button?.height ?? 0) <= (dock?.y ?? 0);
       })
       .toBe(true);
-    // #b has an open question: the sheet names it, and sending waits for the check.
     await send.click();
-    const sheet = page.getByRole('dialog', { name: 'Send to Todo' });
-    await expect(sheet.getByRole('alert')).toContainText(`#${b}`);
-    await sheet.getByRole('checkbox').check();
-    await sheet.getByRole('button', { name: 'Send to Todo' }).click();
     await expect.poll(() => [phone.show(a).taskStatus, phone.show(b).taskStatus, phone.show(c).taskStatus]).toEqual(['todo', 'todo', 'backlog']);
     await expect(laneTab(page, 'Backlog 1')).toBeVisible();
     await expect(bar).toHaveCount(0);
@@ -105,25 +94,6 @@ test('a held Backlog card swipes left to Todo, with no notice, and the cards bes
   await expect(laneTab(page, 'Todo 1')).toBeVisible();
   await expect(notice(page)).toHaveCount(0);
   expect(phone.show(ids['Plan bystander']).taskStatus).toBe('backlog');
-});
-
-test('a held Backlog card with an open question asks first, and nothing moves until it is confirmed', async ({ page, phone }) => {
-  const ids = await phone.seed([{ title: 'Plan asked', lane: 'backlog' }]);
-  phone.cli([
-    'message', 'ask', '--actor', 'ai', '--no-wait', '--kind', 'decision', '--task', String(ids['Plan asked']),
-    '--questions-json', JSON.stringify({ questions: [{ body: 'Which release name should the plan use?' }] }),
-  ]);
-  await phone.open(page, 'Backlog');
-  await expect(page.getByText('Open question')).toBeVisible();
-  await holdAndSwipe(page, swipeCard(page, 'Plan asked'), -1);
-  await tile(page, /^Move #\d+ to Todo$/).tap();
-  const sheet = page.getByRole('dialog', { name: 'Send to Todo' });
-  await expect(sheet.getByRole('alert')).toContainText(`#${ids['Plan asked']}`);
-  expect(phone.show(ids['Plan asked']).taskStatus).toBe('backlog');
-  await sheet.getByRole('checkbox').check();
-  await sheet.getByRole('button', { name: 'Send to Todo' }).tap();
-  await expect.poll(() => phone.show(ids['Plan asked']).taskStatus).toBe('todo');
-  await expect(notice(page)).toHaveCount(0);
 });
 
 // The Backlog lane has the Done lane's overscroll gesture, mirrored: a swipe to the right past its start is a shortcut

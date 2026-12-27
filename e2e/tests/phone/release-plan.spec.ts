@@ -1,4 +1,4 @@
-import { phoneBar } from '../../helpers/answer';
+import { phoneBar } from '../../helpers/board-ui';
 import { cliOk, mainProject, nextTaskId, resetBoard } from '../../helpers/cli';
 import { expect, test, type Page } from '../../helpers/fixtures';
 import { clearVersions, planTask, releaseVersion, seedVersions } from '../../helpers/versions';

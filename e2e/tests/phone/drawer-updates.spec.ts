@@ -1,6 +1,6 @@
 import { cliOk, listTasks, mainHome, mainOrigin, mainProject, projectId } from '../../helpers/cli';
 import { expect, test, type Page } from '../../helpers/fixtures';
-import { openFreshBoard } from '../../helpers/questions';
+import { openFreshBoard } from '../../helpers/board-ui';
 import { settledBox } from '../../helpers/ui';
 
 // The task drawer of the phone screen holds the board's automatic updates while it is open and for 3 seconds after it

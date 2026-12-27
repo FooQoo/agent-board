@@ -1,4 +1,3 @@
-import { answerButton, answerNote, laterButton, openAnswer } from '../../helpers/answer';
 import { mainProject, resetBoard } from '../../helpers/cli';
 import { expect, test, type Page } from '../../helpers/fixtures';
 import { waitForSync } from '../../helpers/ui';
@@ -38,25 +37,6 @@ test('selecting a task shows its state and its description with line breaks', as
   );
 });
 
-test('a card that awaits an answer is answered in its dialog, and Later closes it without sending', async ({ page }) => {
-  await task(page, 12).click();
-  await expect(details(page)).toContainText('Awaiting answer');
-  // The request is answered on the card, so the details do not repeat it.
-  await expect(details(page).getByRole('region', { name: 'The agent is waiting for your answer' })).toHaveCount(0);
-  // The card shows only the button; the answer is entered in its dialog, and Later closes it without sending.
-  await expect(page.getByRole('dialog')).toHaveCount(0);
-  await openAnswer(page);
-  await answerNote(page).fill('Typed in place');
-  await laterButton(page).click();
-  await expect(page.getByRole('dialog')).toHaveCount(0);
-  // Nothing was sent: the question is still open on the card, and the dialog opens with an empty note.
-  await expect(answerButton(page, 12)).toBeVisible();
-  await openAnswer(page);
-  await expect(answerNote(page)).toHaveValue('');
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('dialog')).toHaveCount(0);
-});
-
 test('the panel shows the run state of a Doing card, and a column and no run state for a Done card', async ({ page }) => {
   const panel = details(page);
   await task(page, 11).click();
@@ -69,7 +49,7 @@ test('the panel shows the run state of a Doing card, and a column and no run sta
   const toolbar = panel.getByRole('toolbar', { name: 'Task actions' });
   await expect(toolbar.getByRole('button', { name: 'Open full screen (task)' })).toBeVisible();
   await expect(toolbar.getByRole('button', { name: 'Archive task' })).toBeVisible();
-  await expect(panel.getByText(/^(Idle|Running|Paused|Awaiting answer)$/)).toHaveCount(0);
+  await expect(panel.getByText(/^(Idle|Running|Paused)$/)).toHaveCount(0);
 });
 
 test('History shows datetime and recorded reasons newest first', async ({ page }) => {

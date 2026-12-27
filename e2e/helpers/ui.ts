@@ -32,11 +32,6 @@ export async function editorValue(editor: Locator): Promise<string> {
   });
 }
 
-/** The request of a pending card, above the tabs of the details, where an answer is typed in place. */
-export function decisionRequest(details: Locator, name = 'The agent is waiting for your answer'): Locator {
-  return details.getByRole('region', { name });
-}
-
 /** Wait for the board to show it is in sync, so the page is ready to use. */
 export async function waitForSync(page: Page): Promise<void> {
   await page.getByRole('contentinfo').getByRole('status').filter({ hasText: /^(Synced|同期済み)/ }).waitFor();
@@ -217,6 +212,8 @@ const HEADER_ITEM_CLASS: Record<string, string> = {
   エピック: 'epics',
   Archive: 'archive',
   アーカイブ: 'archive',
+  Lamp: 'lamp',
+  ランプ: 'lamp',
   Settings: 'settings',
   設定: 'settings',
 };

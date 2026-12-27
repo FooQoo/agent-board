@@ -1,12 +1,9 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { answerButton, openAnswer, sendAnswer } from '../../helpers/answer';
-import { closeMessages } from '../../helpers/answer-flow';
-import { openAskAi } from '../../helpers/ask-ai';
 import { card, cards, dragCardToLane, lane, laneCount, notice } from '../../helpers/board-ui';
-import { askArgs, cliOk, decisionJson, mainProject, nextTaskId, resetBoard, taskBody, workspace } from '../../helpers/cli';
+import { cliOk, mainProject, nextTaskId, resetBoard, taskBody, workspace } from '../../helpers/cli';
 import { expect, test, type Page } from '../../helpers/fixtures';
-import { waitForSync } from '../../helpers/ui';
+import { openHeaderItem, waitForSync } from '../../helpers/ui';
 
 // The board follows the files without a reload: CLI changes, a drag and its refusal, the open details, and the
 // dialogs that hold an update back. The seed is the eight sample cards (fixtures/agent-board.json), put back first.
@@ -39,7 +36,7 @@ test('agboard add shows a new task without reloading', async ({ page }) => {
   await expect(page.getByRole('contentinfo')).toContainText('9 tasks');
   await expect(laneCount(page, 'Todo', 4)).toBeVisible();
   // New Todo cards go to the end.
-  await expect(cards(page, 'Todo').last()).toHaveText(new RegExp(`^#${fresh}(?!\\d)`));
+  await expect(cards(page, 'Todo').last().locator('.card__id')).toHaveText(`#${fresh}`);
   await notReloaded(page);
 });
 
@@ -52,7 +49,7 @@ test('agboard mv moves a task without reloading', async ({ page }) => {
 
   // A card finished just now goes to the top of Done.
   cliOk(mainProject, ['mv', '16', 'done']);
-  await expect(cards(page, 'Done').first()).toHaveText(/^#16(?!\d)/);
+  await expect(cards(page, 'Done').first().locator('.card__id')).toHaveText('#16');
   await expect(cards(page, 'Done')).toHaveCount(3);
   await notReloaded(page);
 });
@@ -74,20 +71,12 @@ test('a task for the user added from the CLI appears live', async ({ page }) => 
   await expect(details(page).getByRole('listitem').first()).toContainText('Moved task from Todo to Doing');
 });
 
-test('agboard state and the question it waits on update the run state without reloading', async ({ page }) => {
+test('agboard state updates the run state without reloading', async ({ page }) => {
   await openBoard(page);
   cliOk(mainProject, ['state', '13', 'running']);
   await expect(card(page, 'Doing', 13)).toHaveAccessibleName(/^#13 AI Running 0\/1 Check the board display /);
 
-  const asked = JSON.parse(cliOk(mainProject, ['--json', ...askArgs('13', decisionJson('Waiting for a review'))]).stdout.split('\n')[0]);
-  await expect(card(page, 'Doing', 13)).toHaveAccessibleName(/^#13 AI Awaiting answer 0\/1 Check the board display /);
-  // The card offers the button only; the question is read in the dialog.
-  await expect(lane(page, 'Doing').getByText('Waiting for a review')).toHaveCount(0);
-  await expect(await openAnswer(page, 13)).toContainText('Waiting for a review');
-  await page.keyboard.press('Escape');
-
-  // The wait comes from the open question, so it ends when the question is withdrawn.
-  cliOk(mainProject, ['message', 'withdraw', asked.questions[0].id, '--actor', 'ai']);
+  cliOk(mainProject, ['state', '13', 'paused']);
   await expect(card(page, 'Doing', 13)).toHaveAccessibleName(/^#13 AI Paused 0\/1 Check the board display /);
   await notReloaded(page);
 });
@@ -100,7 +89,7 @@ test('an open task follows its move to another lane while its details stay open'
 
   // The details panel does not hold the stream's updates back: the card moves and stays selected.
   cliOk(mainProject, ['mv', '11', 'done']);
-  await expect(cards(page, 'Done').first()).toHaveText(/^#11(?!\d)/);
+  await expect(cards(page, 'Done').first().locator('.card__id')).toHaveText('#11');
   await expect(card(page, 'Done', 11)).toHaveAttribute('aria-current', 'true');
   await expect(panel.getByRole('heading', { level: 2 })).toHaveText('Implement task moves');
   await expect(panel).toContainText('Done');
@@ -202,7 +191,7 @@ test('a move after an external lane change is refused, the card returns to its l
   await notReloaded(page);
 });
 
-test('the details panel does not hold updates, and an answer shows at once', async ({ page }) => {
+test('the details panel does not hold updates', async ({ page }) => {
   await openBoard(page);
   await card(page, 'Done', 8).click();
   await expect(details(page).getByRole('heading', { level: 2 })).toHaveText('Initialize the board');
@@ -212,17 +201,6 @@ test('the details panel does not hold updates, and an answer shows at once', asy
   await expect(card(page, 'Doing', 16)).toBeVisible();
   await expect(card(page, 'Todo', 16)).toHaveCount(0);
   await expect(details(page).getByRole('heading', { level: 2 })).toHaveText('Initialize the board');
-
-  // An answer shows at once: the request is gone and the card is idle.
-  await expect(answerButton(page)).toBeVisible();
-  await sendAnswer(page, 12, { choice: 'Keep compatibility (recommended)', text: 'Keep the current database name.\nDo not migrate or delete user data.' });
-  await closeMessages(page);
-  await expect(answerButton(page)).toHaveCount(0);
-  await expect(card(page, 'Doing', 12)).toHaveAccessibleName(/^#12 AI Paused /);
-  await card(page, 'Doing', 12).click();
-  await details(page).getByRole('tab', { name: /^History/ }).click();
-  await expect(details(page).getByRole('listitem').first()).toContainText('Do not migrate or delete user data.');
-  await expect(details(page).getByRole('region', { name: 'The agent is waiting for your answer' })).toHaveCount(0);
 });
 
 test('a dialog holds an update back while it is open and for 3 seconds after it closes', async ({ page, context }) => {
@@ -234,13 +212,15 @@ test('a dialog holds an update back while it is open and for 3 seconds after it 
   await waitForSync(watcher);
   await expect(card(watcher, 'Doing', 15)).toHaveCount(0);
   await page.bringToFront();
-  // The Ask AI dialog closes without sending, so nothing reads the board at once.
-  const create = await openAskAi(page);
+  // The settings dialog closes without saving, so nothing reads the board at once.
+  await openHeaderItem(page, 'Settings');
+  const create = page.getByRole('dialog', { name: 'Settings' });
+  await expect(create).toBeVisible();
   cliOk(mainProject, ['mv', '15', 'doing']);
   await expect(card(watcher, 'Doing', 15)).toBeVisible();
   await watcher.close();
   await expect(lane(page, 'Doing').getByRole('button', { name: /^#15 /, includeHidden: true })).toHaveCount(0);
-  await create.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.keyboard.press('Escape');
   await expect(create).toHaveCount(0);
   // After the wait it is shown, with no reload.
   await expect(card(page, 'Doing', 15)).toBeVisible({ timeout: 15_000 });

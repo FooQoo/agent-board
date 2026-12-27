@@ -25,9 +25,9 @@ export const test = base.extend<{ ownServe: OwnServe; guide: 'skipped' | 'unseen
   // The first-run guide of the area: skipped by default, so the board is seen without the guide on top. The guide's
   // own specs set `test.use({ guide: 'unseen' })`.
   guide: ['skipped', { option: true }],
-  ownServe: async ({ fakeAgents, guide }, use, testInfo) => {
+  ownServe: async ({ guide }, use, testInfo) => {
     const home = makeHome(`own-${testInfo.workerIndex}`, guide);
-    let serve: Serve | undefined = await startServe(home, 0, { env: fakeAgents.env });
+    let serve: Serve | undefined = await startServe(home);
     const port = serve.port;
     const url = serve.url;
     await use({
@@ -40,7 +40,7 @@ export const test = base.extend<{ ownServe: OwnServe; guide: 'skipped' | 'unseen
       },
       restart: async () => {
         await stopServe(serve);
-        serve = await startServe(home, port, { env: fakeAgents.env });
+        serve = await startServe(home, port);
       },
     });
     await stopServe(serve);

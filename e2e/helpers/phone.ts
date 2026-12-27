@@ -1,7 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import {
   cliOk,
-  connectFixtureAgent,
   createEmptyProject,
   defaultAcceptanceBody,
   projectId,
@@ -77,7 +76,6 @@ export const test = base.extend<{ phone: PhoneBoard }>({
               ...(epic ? ['--epic', epic] : []),
             ]),
           ) as { task: { id: number } };
-          connectFixtureAgent(home, project);
           ids[title] = added.task.id;
           if (lane === 'doing' || lane === 'done') run(['mv', String(added.task.id), 'doing', '--actor', 'ai', '--reason', 'Start']);
           if (lane === 'done') run(['mv', String(added.task.id), 'done', '--actor', 'human', '--reason', 'Finish']);

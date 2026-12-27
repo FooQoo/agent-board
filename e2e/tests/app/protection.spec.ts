@@ -139,7 +139,7 @@ test('with the guard, a draft switch and an edit follow the task rules; a bad bo
   await page.goto('/');
   const base = `/api/projects/${projectId(mainProject)}/tasks`;
 
-  // A running card is refused; a Pending card can be drafted without answering it.
+  // A running card is refused; a paused card can be drafted.
   for (const running of [11]) {
     const refused = await fromPage(page, 'PUT', `${base}/${running}/draft`, { draft: 'human' });
     expect(refused.status, `#${running}`).toBe(409);
@@ -148,7 +148,7 @@ test('with the guard, a draft switch and an edit follow the task rules; a bad bo
   }
   const pendingBefore = shown(12);
   expect((await fromPage(page, 'PUT', `${base}/12/draft`, { draft: 'human' })).status).toBe(200);
-  expect(shown(12)).toMatchObject({ draft: 'human', awaitingAnswer: true, pendingRequestId: pendingBefore.pendingRequestId, pendingReason: pendingBefore.pendingReason });
+  expect(shown(12)).toMatchObject({ draft: 'human', agentStatus: pendingBefore.agentStatus });
   // An edit of a card that is not a draft is refused.
   const notDraft = await fromPage(page, 'PATCH', `${base}/13`, { description: 'Not allowed' });
   expect(notDraft.status).toBe(409);

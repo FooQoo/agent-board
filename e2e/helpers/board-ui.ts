@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import { listTasks, mainProject } from './cli';
-import { settledBox, waitForDrop } from './ui';
+import { listTasks, mainProject, resetBoard } from './cli';
+import { readBoardAfterReset, settledBox, waitForDrop, waitForSync } from './ui';
 
 export type LaneName = 'Backlog' | 'Todo' | 'Doing' | 'Done';
 
@@ -16,7 +16,8 @@ export const card = (page: Page, name: LaneName, which: number | RegExp): Locato
 
 /** The IDs of the cards a lane shows, from the top. */
 export async function cardIds(page: Page, name: LaneName): Promise<number[]> {
-  const texts = await cards(page, name).evaluateAll((nodes) => nodes.map((node) => node.textContent ?? ''));
+  // The ID has an element of its own: the text that follows it (such as the acceptance count) starts with a digit too.
+  const texts = await cards(page, name).evaluateAll((nodes) => nodes.map((node) => node.querySelector('.card__id')?.textContent ?? ''));
   return texts.map((text) => Number(/^#(\d+)/.exec(text.trim())?.[1]));
 }
 
@@ -81,4 +82,23 @@ export async function holdRequests(page: Page, url: RegExp): Promise<{ release: 
 /** Wait until the board shows the given card in the lane. */
 export async function expectInLane(page: Page, name: LaneName, which: number | RegExp): Promise<void> {
   await expect(card(page, name, which)).toBeVisible();
+}
+
+/** The phone screen's bottom bar: Board, Lamp, Archive, and Settings. */
+export const phoneBar = (page: Page): Locator =>
+  page.getByRole('navigation', { name: /^(Main navigation|主なナビゲーション)$/ });
+
+/**
+ * Put the main project back to the board fixture and open it, so no test sees the board of the test before.
+ * On a phone-width window the screen has no status footer to wait on, so the wait is on the bottom bar.
+ */
+export async function openFreshBoard(page: Page): Promise<void> {
+  resetBoard(mainProject);
+  await page.goto('/');
+  if ((page.viewportSize()?.width ?? 1280) < 768) {
+    await phoneBar(page).waitFor();
+    return;
+  }
+  await waitForSync(page);
+  await readBoardAfterReset(page);
 }

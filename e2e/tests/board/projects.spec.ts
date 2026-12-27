@@ -1,20 +1,15 @@
 import { spawnSync } from 'node:child_process';
-import { answerButton, fillAnswer, openAnswer, send } from '../../helpers/answer';
-import { closeMessages } from '../../helpers/answer-flow';
-import { fillRequest, openAskAi, requestField, sendRequest } from '../../helpers/ask-ai';
 import { card, dragCardToLane, lane } from '../../helpers/board-ui';
 import {
   cliBinary,
   cliCatalogOk,
-  cliEnv,
   cliOk,
   listTasks,
   nextTaskId,
   projectId,
   resetAlphaBeta,
 } from '../../helpers/cli';
-import { expectHistoryNote } from '../../helpers/history';
-import { expect, test as base, type Page, type Route } from '../../helpers/own-serve';
+import { expect, test as base, type Page } from '../../helpers/own-serve';
 import { afterRender, waitForSync } from '../../helpers/ui';
 
 // Several projects in one data area, shown by one serve. The CLI, the shared files, the HTTP server and the browser
@@ -47,11 +42,6 @@ async function open(page: Page, id: string): Promise<void> {
   await waitForSync(page);
 }
 
-/** The text of every request the project holds, as one string. */
-function requestsOf(project: string, home: string): string {
-  return cliOk(project, ['message', 'ls', '--type', 'request', '--status', 'all', '--json'], home).stdout;
-}
-
 /** The project's snapshot from the CLI, without the time it was fetched. */
 function snapshotOf(project: string, home: string): unknown {
   const result = spawnSync(cliBinary(), ['--project', project, 'snapshot', '--json'], {
@@ -64,16 +54,6 @@ function snapshotOf(project: string, home: string): unknown {
   return parsed;
 }
 
-/** Answers the question of a card from its dialog (the first option when it has options), and closes the list the dialog returns to. */
-async function answerCard(page: Page, id: number, text: string): Promise<void> {
-  const dialog = await openAnswer(page, id);
-  const options = dialog.getByRole('radio');
-  await fillAnswer(dialog, { text });
-  if ((await options.count()) > 0) await options.first().check();
-  await send(page);
-  await closeMessages(page);
-}
-
 test('a new data area opens with no projects, and projects created by the CLI appear without a reload', async ({ page, ownServe }) => {
   await page.goto('/');
   await expect(page.getByText('No projects yet')).toBeVisible();
@@ -81,7 +61,6 @@ test('a new data area opens with no projects, and projects created by the CLI ap
   await expect(page.getByRole('contentinfo')).toContainText('No projects');
   await expect(switcher(page)).toHaveText('No projects');
   await expect(switcher(page)).toBeDisabled();
-  await expect(page.getByRole('button', { name: 'Ask AI' })).toHaveCount(0);
   await expect(page).toHaveTitle('Agent Board');
   await expect.poll(() => projectParam(page)).toBeNull();
 
@@ -94,7 +73,6 @@ test('a new data area opens with no projects, and projects created by the CLI ap
   await expect(switcher(page)).toHaveText('Alpha');
   await expect(page).toHaveTitle('Alpha - Agent Board');
   await expect(page.getByText('No tasks yet.')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Ask AI' })).toBeEnabled();
   await expect.poll(() => projectParam(page)).toBe(projectId('Alpha', ownServe.home));
   expect(await page.evaluate(() => (window as unknown as { __opened?: boolean }).__opened)).toBe(true);
 
@@ -127,24 +105,12 @@ test('task #1 and #2 of each project show their own content, and acting in one n
   await expect(page).toHaveTitle('Alpha - Agent Board');
   await expect(task(page, 1)).toHaveText(/Alpha: draft the release notes/);
   await expect(task(page, 2)).toHaveText(/Alpha: choose the license/);
-  // The card offers the button; the question is read in the dialog.
-  await expect(await openAnswer(page, 2)).toContainText('Which license should Alpha use?');
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('contentinfo')).toContainText('3 tasks');
   await task(page, 2).click();
   await expect(details(page).getByRole('heading', { level: 2 })).toHaveText('Alpha: choose the license');
 
   const betaBefore = snapshotOf('Beta', home);
   const fresh = nextTaskId('Alpha', home);
-
-  // Answer the pending request in Alpha with the board's own dialog.
-  await answerCard(page, 2, 'Use the MIT license.');
-  await expect(answerButton(page, 2)).toHaveCount(0);
-  await expect(task(page, 2)).toContainText('Paused');
-  await details(page).getByRole('tab', { name: /^History/ }).click();
-  await expect(details(page).getByRole('listitem').first()).toContainText('Use the MIT license.');
-  expect(snapshotOf('Beta', home)).toEqual(betaBefore);
 
   // Create a card in Alpha from the CLI; it gets the next Alpha number and appears on the open board.
   cliOk('Alpha', ['add', 'Alpha: made on the page', '--assignee', 'ai', '--actor', 'human'], home);
@@ -166,21 +132,16 @@ test('task #1 and #2 of each project show their own content, and acting in one n
   await choose(page, 'Beta');
   await expect(switcher(page)).toHaveText('Beta');
   await expect(task(page, 1)).toHaveText(/Beta: benchmark the importer/);
-  await expect(await openAnswer(page, 2)).toContainText('Which database should Beta use?');
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(task(page, 2)).toHaveText(/Beta: pick the database/);
   await expect(task(page, 3)).toContainText('Beta: refactor the parser');
   await expect(page.getByRole('contentinfo')).toContainText('3 tasks');
   await expect(page.getByText('Alpha:')).toHaveCount(0);
-  await expect(page.getByText('Use the MIT license.')).toHaveCount(0);
 
   // And acting in Beta leaves Alpha as it was.
   const alphaBefore = snapshotOf('Alpha', home);
-  await answerCard(page, 2, 'Use plain files.');
-  await expect(answerButton(page, 2)).toHaveCount(0);
-  await expect(task(page, 2)).toContainText('Paused');
+  await dragCardToLane(page, task(page, 1), lane(page, 'Doing'));
+  await expect.poll(() => listTasks('Beta', home).find(({ id }) => id === 1)?.taskStatus).toBe('doing');
   expect(snapshotOf('Alpha', home)).toEqual(alphaBefore);
-  expect(listTasks('Beta', home).find(({ id }) => id === 2)?.agentStatus).toBe('paused');
 });
 
 test('changes made to another project do not change what is shown or selected', async ({ page, projects }) => {
@@ -264,33 +225,20 @@ test('the menu switches projects: the selection clears, and the keyboard works',
   await expect(task(page, 1)).toHaveText(/Alpha: draft the release notes/);
 });
 
-for (const kind of ['ask', 'delete'] as const) {
-  test(`while a ${kind} form is open the menu is disabled, and it works again when the form is done`, async ({ page, projects }) => {
-    const { alpha, beta } = projects;
-    await open(page, alpha);
-    let close: () => Promise<void>;
-    if (kind === 'ask') {
-      const dialog = await openAskAi(page);
-      close = async () => {
-        await dialog.getByRole('button', { name: 'Close', exact: true }).click();
-      };
-    } else {
-      await task(page, 3).click();
-      await details(page).getByRole('button', { name: 'Archive task' }).click();
-      const confirm = details(page).getByRole('group', { name: /^Archive #3 / });
-      await expect(confirm).toBeVisible();
-      close = async () => {
-        await confirm.getByRole('button', { name: 'Cancel' }).click();
-      };
-    }
-    await expect(switcher(page)).toBeDisabled();
-    await close();
-    await expect(switcher(page)).toBeEnabled();
-    await choose(page, 'Beta');
-    await expect(switcher(page)).toHaveText('Beta');
-    await expect.poll(() => projectParam(page)).toBe(beta);
-  });
-}
+test('while an archive confirmation is open the menu is disabled, and it works again when it is done', async ({ page, projects }) => {
+  const { alpha, beta } = projects;
+  await open(page, alpha);
+  await task(page, 3).click();
+  await details(page).getByRole('button', { name: 'Archive task' }).click();
+  const confirm = details(page).getByRole('group', { name: /^Archive #3 / });
+  await expect(confirm).toBeVisible();
+  await expect(switcher(page)).toBeDisabled();
+  await confirm.getByRole('button', { name: 'Cancel' }).click();
+  await expect(switcher(page)).toBeEnabled();
+  await choose(page, 'Beta');
+  await expect(switcher(page)).toHaveText('Beta');
+  await expect.poll(() => projectParam(page)).toBe(beta);
+});
 
 test('back and forward during a form are applied after it is done, and the form writes to the project it started in', async ({ page, projects }) => {
   const { home, alpha, beta } = projects;
@@ -298,13 +246,11 @@ test('back and forward during a form are applied after it is done, and the form 
   await choose(page, 'Beta');
   await expect(task(page, 1)).toHaveText(/Beta: benchmark the importer/);
   const alphaBefore = snapshotOf('Alpha', home);
-  const posts: string[] = [];
-  page.on('request', (request) => {
-    if (request.method() === 'POST') posts.push(new URL(request.url()).pathname);
-  });
 
-  const create = await openAskAi(page);
-  await fillRequest(create, 'Typed in Beta');
+  await task(page, 1).click();
+  await details(page).getByRole('button', { name: 'Archive task' }).click();
+  const confirm = details(page).getByRole('group', { name: /^Archive #1 / });
+  await expect(confirm).toBeVisible();
   // The browser walks the history back and forth several times while the form is open.
   await page.goBack();
   await expect.poll(() => projectParam(page)).toBe(alpha);
@@ -312,23 +258,21 @@ test('back and forward during a form are applied after it is done, and the form 
   await expect.poll(() => projectParam(page)).toBe(beta);
   await page.goBack();
   await expect.poll(() => projectParam(page)).toBe(alpha);
-  // The form stays, with what was typed, on the project it was opened in.
-  await expect(create).toBeVisible();
-  await expect(requestField(create)).toHaveValue('Typed in Beta');
+  // The form stays on the project it was opened in.
+  await expect(confirm).toBeVisible();
   await expect(switcher(page)).toHaveText('Beta');
   await expect(switcher(page)).toBeDisabled();
 
-  await sendRequest(create);
+  await confirm.getByRole('button', { name: 'Archive', exact: true }).click();
   // Done: the latest URL (Alpha) is shown now.
   await expect(switcher(page)).toHaveText('Alpha');
   await expect(page).toHaveTitle('Alpha - Agent Board');
   await expect(task(page, 1)).toHaveText(/Alpha: draft the release notes/);
-  expect(posts).toEqual([`/api/projects/${beta}/messages/requests`]);
-  expect(requestsOf('Beta', home)).toContain('Typed in Beta');
+  await expect.poll(() => listTasks('Beta', home).map(({ id }) => id).sort()).toEqual([2, 3]);
   expect(snapshotOf('Alpha', home)).toEqual(alphaBefore);
 });
 
-test('a move and an answer made after the URL changed write to the project they started in', async ({ page, projects }) => {
+test('a move made after the URL changed writes to the project it started in', async ({ page, projects }) => {
   const { home, alpha } = projects;
   await open(page, alpha);
   await choose(page, 'Beta');
@@ -343,68 +287,6 @@ test('a move and an answer made after the URL changed write to the project they 
   await expect(switcher(page)).toHaveText('Alpha');
   expect(listTasks('Alpha', home).find(({ id }) => id === 1)?.taskStatus).toBe('todo');
   expect(snapshotOf('Alpha', home)).toEqual(alphaBefore);
-
-  // An answer sent in Beta goes to Beta's request, never to Alpha's card #2.
-  await page.goForward();
-  await expect(switcher(page)).toHaveText('Beta');
-  const dialog = await openAnswer(page, 2);
-  const options = dialog.getByRole('radio');
-  if ((await options.count()) > 0) await options.first().check();
-  await fillAnswer(dialog, { text: 'Beta answer.' });
-  const answerResponse = page.waitForResponse((response) => response.url().includes(`/api/projects/${projects.beta}/messages/answers`));
-  await send(page);
-  expect((await answerResponse).status()).toBe(200);
-  await closeMessages(page);
-  expect(listTasks('Beta', home).find(({ id }) => id === 2)?.agentStatus).toBe('paused');
-  expect(listTasks('Alpha', home).find(({ id }) => id === 2)?.awaitingAnswer).toBe(true);
-  expect(snapshotOf('Alpha', home)).toEqual(alphaBefore);
-});
-
-test('a failed send keeps the input and the project; while sending the menu stays disabled', async ({ page, projects }) => {
-  const { home, alpha } = projects;
-  await open(page, alpha);
-  await choose(page, 'Beta');
-  await expect(task(page, 1)).toHaveText(/Beta: benchmark the importer/);
-  let mode: 'fail' | 'hold' | 'pass' = 'fail';
-  let release: () => void = () => {};
-  const held = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  await page.route('**/api/projects/*/messages/requests', async (route: Route) => {
-    if (route.request().method() !== 'POST') return route.fallback();
-    if (mode === 'fail') {
-      return route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: { reason: 'The storage is busy.' } }) });
-    }
-    if (mode === 'hold') await held;
-    return route.fallback();
-  });
-
-  const create = await openAskAi(page);
-  await fillRequest(create, 'Kept request');
-  const sendButton = create.getByRole('button', { name: 'Send request' });
-  await sendButton.click();
-  await expect(create.getByRole('alert')).toBeVisible();
-  // Failure: the input is kept, the form stays on Beta, and the menu stays disabled.
-  await expect(requestField(create)).toHaveValue('Kept request');
-  await expect(switcher(page)).toHaveText('Beta');
-  await expect(switcher(page)).toBeDisabled();
-  expect(requestsOf('Beta', home)).not.toContain('Kept request');
-
-  // Sending: the answer is slow; during it the URL changes and the form cannot be left.
-  mode = 'hold';
-  await sendButton.click();
-  await expect(sendButton).toBeDisabled();
-  await expect(switcher(page)).toBeDisabled();
-  await page.goBack();
-  await expect.poll(() => projectParam(page)).toBe(alpha);
-  await expect(switcher(page)).toHaveText('Beta');
-  release();
-  await expect(create).toHaveCount(0);
-  // The request went to Beta; the screen then follows the URL to Alpha, which did not get it.
-  await expect(switcher(page)).toHaveText('Alpha');
-  expect(requestsOf('Beta', home)).toContain('Kept request');
-  expect(requestsOf('Alpha', home)).not.toContain('Kept request');
-  mode = 'pass';
 });
 
 test('a slow answer for a project that is no longer wanted never replaces the board that is shown', async ({ page, projects }) => {
@@ -442,53 +324,6 @@ test('a slow answer for a project that is no longer wanted never replaces the bo
   await expect(task(page, 1)).toHaveText(/Alpha: draft the release notes/);
   await expect(page.getByText('Beta: benchmark the importer')).toHaveCount(0);
   await expect.poll(() => projectParam(page)).toBe(alpha);
-});
-
-test('a person answers on the page; the answer reaches the hook of that project only', async ({ page, projects }) => {
-  const { home, alpha } = projects;
-  const env = cliEnv(home, 'Alpha');
-
-  // Another project changes: nothing of it reaches Alpha.
-  cliOk('Beta', ['edit', '1', '--title', 'Beta: edited while Alpha is open'], home);
-
-  // The person answers the request of Alpha's card #2 on the page.
-  await open(page, alpha);
-  await task(page, 2).click();
-  await answerCard(page, 2, 'Use the MIT license, please.');
-  await expect(answerButton(page, 2)).toHaveCount(0);
-
-  const received = JSON.parse(spawnSync(cliBinary(), ['--project', 'Alpha', 'snapshot', '--json'], { env, encoding: 'utf8' }).stdout) as {
-    project: { id: string; name: string };
-    tasks: { id: number; agentStatus: string; history: { at: string; reason: string }[] }[];
-  };
-  expect(received.project).toMatchObject({ id: alpha, name: 'Alpha' });
-  const answered = received.tasks.find(({ id }) => id === 2)!;
-  expect(answered.agentStatus).toBe('paused');
-  expectHistoryNote(answered.history.at(-1), ['Which license should Alpha use?', 'Use the MIT license, please.']);
-  expect(JSON.stringify(received)).not.toContain('Beta');
-
-  // The agent resumes; the hook hands over active progress for Alpha only. The hook carries the answer until the agent accepts it.
-  cliOk('Alpha', ['state', '2', 'running', '--actor', 'ai', '--reason', 'Resuming with the MIT license.'], home);
-  const hookContext = () => {
-    const hook = spawnSync(cliBinary(), ['--project', 'Alpha', 'hook', '--agent', 'claude'], {
-      env,
-      encoding: 'utf8',
-      input: JSON.stringify({ hook_event_name: 'PostToolUse' }),
-    });
-    expect(hook.status).toBe(0);
-    return (JSON.parse(hook.stdout) as { hookSpecificOutput: { additionalContext: string } }).hookSpecificOutput.additionalContext;
-  };
-  const context = hookContext();
-  expect(context.startsWith('AGBOARD_PROGRESS\n')).toBe(true);
-  expect(context).toContain('Alpha: choose the license');
-  expect(context).not.toContain('Beta');
-  const progress = JSON.parse(context.slice('AGBOARD_PROGRESS\n'.length).split('\n\n')[0]) as {
-    answers?: { id: string; tasks: number[]; text: string | null }[];
-  };
-  const answer = progress.answers?.find(({ tasks }) => tasks.includes(2));
-  expect(answer?.text).toBe('Use the MIT license, please.');
-  cliOk('Alpha', ['message', 'accept', answer!.id, '--actor', 'ai'], home);
-  expect(hookContext()).not.toContain('Use the MIT license, please.');
 });
 
 test('the URL names the project: reload, back and forward reproduce it, tabs are independent, a rename keeps it', async ({ page, context, projects }) => {
@@ -566,7 +401,6 @@ test('a board that cannot be loaded, a list that cannot be loaded and a bad URL 
   await expect(page.getByText('Try again, or switch to another project.')).toBeVisible();
   await expect(switcher(page)).toHaveText('Beta');
   await expect(page.getByRole('contentinfo')).toContainText('Not synced');
-  await expect(page.getByRole('button', { name: 'Ask AI' })).toHaveCount(0);
   // Retry while it still fails shows the same state; after it works, Retry loads the board.
   await page.getByRole('button', { name: 'Retry' }).click();
   await expect(page.getByText('Could not load this board.')).toBeVisible();
@@ -592,7 +426,6 @@ test('a board that cannot be loaded, a list that cannot be loaded and a bad URL 
   });
   await page.goto(`/?project=${alpha}`);
   await expect(page.getByText('Could not load the board.')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Ask AI' })).toHaveCount(0);
   listFails = false;
   await page.getByRole('button', { name: 'Retry' }).click();
   await expect(task(page, 1)).toHaveText(/Alpha: draft the release notes/);
@@ -606,8 +439,7 @@ test('a board that cannot be loaded, a list that cannot be loaded and a bad URL 
     await expect(switcher(page)).toHaveText('Choose a project');
     await expect.poll(() => projectParam(page)).toBe(bad);
     await expect(task(page, 1)).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Ask AI' })).toHaveCount(0);
-    await choose(page, 'Alpha');
+      await choose(page, 'Alpha');
     await expect(task(page, 1)).toHaveText(/Alpha: draft the release notes/);
   }
 });

@@ -5,7 +5,7 @@ import { openHeaderItem, readBoardAfterReset, waitForSync } from '../../helpers/
 
 // The language of the screen: a Japanese browser still starts in English, the choice in Settings applies at once and
 // is saved on the server, and what people entered on the board is never translated. The reset board's cards are
-// #11 (running), #12 (waiting on a question), and #13 (idle), all in Doing.
+// #11 (running), #12 (paused), and #13 (idle), all in Doing.
 test.use({ locale: 'ja-JP' });
 
 test.beforeEach(async ({ page }) => {
@@ -46,7 +46,7 @@ test('switching to Japanese applies at once, is saved, and survives a reload; sw
   await expect(lane(page, '進行中').getByRole('heading', { level: 2 })).toHaveText('進行中');
   await expect(lane(page, '完了').getByRole('heading', { level: 2 })).toHaveText('完了');
   await expect(task(page, 11)).toContainText('稼働中');
-  await expect(task(page, 12)).toContainText('回答待');
+  await expect(task(page, 12)).toContainText('稼働待');
   await expect(task(page, 13)).toContainText('未稼働');
   await expect(page.getByRole('contentinfo')).toContainText('8件');
   await expect(page.getByRole('contentinfo').getByRole('status')).toHaveText(/^同期済み \d{2}:\d{2}$/);
@@ -58,7 +58,7 @@ test('switching to Japanese applies at once, is saved, and survives a reload; sw
   await expect(page.getByRole('contentinfo').getByRole('status')).toHaveText(/^同期済み/);
   await expect(page.locator('html')).toHaveAttribute('lang', 'ja');
   await expect(lane(page, '未着手')).toBeVisible();
-  await expect(task(page, 12)).toContainText('回答待');
+  await expect(task(page, 12)).toContainText('稼働待');
 
   await openHeaderItem(page, '設定');
   await page.getByRole('radio', { name: 'English' }).click();
@@ -67,7 +67,7 @@ test('switching to Japanese applies at once, is saved, and survives a reload; sw
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(lane(page, 'Todo')).toBeVisible();
-  await expect(task(page, 12)).toContainText('Awaiting answer');
+  await expect(task(page, 12)).toContainText('Paused');
   await expect.poll(async () => (await getPreferences()).locale).toBe('en');
 });
 
@@ -78,14 +78,11 @@ test('the board data is not translated, and switching the language changes no ca
   await page.keyboard.press('Escape');
   await expect(page.locator('html')).toHaveAttribute('lang', 'ja');
 
-  await expect(task(page, 12).locator('..').getByRole('button', { name: '質問に回答する' })).toBeVisible();
-  // The question the agent asked is the agent's own text, so the card does not translate it.
-  await expect(task(page, 12).locator('..')).not.toContainText('Waiting for confirmation on how to replace a board.');
   await task(page, 12).click();
   const panel = page.getByRole('complementary', { name: 'タスクの詳細' });
   await expect(panel.getByRole('heading', { level: 2 })).toHaveText('Restore a board from JSON');
   // A task in progress shows the agent's state only, not its lane. The meta line has no name of its own.
-  await expect(panel.locator('.detail__meta')).toContainText('回答待');
+  await expect(panel.locator('.detail__meta')).toContainText('稼働待');
   await expect(panel.locator('.detail__meta')).not.toContainText('進行中');
   await expect(panel.getByRole('tab', { name: '本文' })).toHaveAttribute('aria-selected', 'true');
   // The count is known once the log is read, so the tab is pressed by its plain name first.

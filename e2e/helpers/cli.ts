@@ -7,10 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect } from '@playwright/test';
 import { skipGuideRow } from './app-documents.mjs';
-import { connectFixtureAgent, fixtureEnv, forgetFixtureConnections } from './fixture-agent.mjs';
 import { readProjectRow, replaceTaskRecords, updateProjectRow } from './project-row';
-
-export { connectFixtureAgent };
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -82,22 +79,19 @@ export function skipGuide(home: string): void {
 }
 
 export function removeHome(home: string): void {
-  forgetFixtureConnections(home);
   rmSync(home, { recursive: true, force: true });
 }
 
-export function cliEnv(home: string, project?: string): NodeJS.ProcessEnv {
-  return fixtureEnv(home, project);
+export function cliEnv(home: string): NodeJS.ProcessEnv {
+  return { ...process.env, AGBOARD_HOME: home, TZ: 'UTC' };
 }
 
 /**
  * The environment of an `agboard serve` the tests start. `AGBOARD_WATCH=poll` makes the serve poll the shared
  * folder instead of registering a macOS FSEvents watch, which can take tens of seconds per start.
- * `AGBOARD_RECOVERY_DELAY_SECS` keeps the board from resuming the stopped runs of earlier tests by
- * itself while a later test runs; the Rust tests cover automatic recovery.
  */
 export function serveEnv(home: string): NodeJS.ProcessEnv {
-  return { ...cliEnv(home), AGBOARD_WATCH: 'poll', AGBOARD_RECOVERY_DELAY_SECS: '86400' };
+  return { ...cliEnv(home), AGBOARD_WATCH: 'poll' };
 }
 
 export interface CliResult {
@@ -111,7 +105,7 @@ export interface CliResult {
  * without a terminal. The project is always named by the caller.
  */
 export function cli(project: string, args: string[], home: string = mainHome()): CliResult {
-  return run(['--project', project, ...withTestDefaults(args)], home, project);
+  return run(['--project', project, ...withTestDefaults(args)], home);
 }
 
 /** Run a whole-catalog command such as `project create NAME` or `project ls`, which takes no `--project`. */
@@ -131,9 +125,9 @@ function withOwnFolder(args: string[], home: string): string[] {
   return [...args.slice(0, at + 3), '--folder', folder, ...args.slice(at + 3)];
 }
 
-function run(args: string[], home: string, project?: string): CliResult {
+function run(args: string[], home: string): CliResult {
   const result = spawnSync(cliBinary(), args, {
-    env: cliEnv(home, project),
+    env: cliEnv(home),
     cwd: home,
     encoding: 'utf8',
     input: '',
@@ -199,7 +193,6 @@ export interface TaskJson {
   awaitingAnswer: boolean;
   pendingReason: string | null;
   pendingRequestId: string | null;
-  pendingChoices?: { id: string; label: string }[];
 }
 
 /** The cards of `project` from `agboard ls --json`. */
@@ -272,10 +265,9 @@ function historyFrontmatter(events: Record<string, unknown>[]): string {
   return lines.join('\n');
 }
 
-function taskMarkdown(description: string, events: Record<string, unknown>[], questions: string[] = []): string {
+function taskMarkdown(description: string, events: Record<string, unknown>[]): string {
   const text = taskBody(description);
-  const questionLines = questions.length ? `questions:\n${questions.map((id) => `  - ${id}`).join('\n')}\n` : '';
-  const frontmatter = questionLines + historyFrontmatter(events);
+  const frontmatter = historyFrontmatter(events);
   const match = text.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
   if (!match) return `---\n${frontmatter}\n---\n\n${text}`;
   const yaml = match[1].trimEnd();
@@ -294,11 +286,8 @@ interface FixtureTask {
   taskStatus: 'backlog' | 'todo' | 'doing' | 'done';
   taskStatusChangedAt: string;
   agentStatus: 'idle' | 'running' | 'paused';
-  /** The card refers to an open question; the seed writes one for it. */
-  awaitingAnswer?: boolean;
   pendingReason: string | null;
   pendingRequestId: string | null;
-  pendingChoices?: { id: string; label: string }[];
   createdAt: string;
   updatedAt: string;
   agentStatusChangedAt: string;
@@ -321,8 +310,8 @@ function runStartedAt(item: FixtureTask): string {
   return running ? new Date().toISOString().replace(/\.\d+Z$/, 'Z') : item.agentStatusChangedAt;
 }
 
-/** The stored task state and TASK.md of one fixture card, in the current file format. A card that awaits an answer refers to `question`. */
-function taskFilesFor(item: FixtureTask, question?: string): { task: Record<string, unknown>; markdown: string } {
+/** The stored task state and TASK.md of one fixture card, in the current file format. */
+function taskFilesFor(item: FixtureTask): { task: Record<string, unknown>; markdown: string } {
   const history = item.history.map(({ at, reason }) => ({ at, reason }));
   const taskJson = {
     formatVersion: 3,
@@ -332,7 +321,6 @@ function taskFilesFor(item: FixtureTask, question?: string): { task: Record<stri
     epicId: null,
     taskStatus: item.taskStatus,
     taskStatusChangedAt: item.taskStatusChangedAt,
-    // Waiting is derived from the open question the card refers to and never stored.
     agentStatus: item.agentStatus,
     position: item.position,
     draft: null,
@@ -350,22 +338,11 @@ function taskFilesFor(item: FixtureTask, question?: string): { task: Record<stri
   const description = needsCondition && !item.description.trimStart().startsWith('---')
     ? `${defaultAcceptanceBody}${item.description}`
     : item.description;
-  const markdown = taskMarkdown(description, history, question ? [question] : []);
+  const markdown = taskMarkdown(description, history);
   // The board writes the digest of TASK.md into the task state on every save; a state without one is a task the
   // board never registered, which is loaded only with a valid acceptance condition. The fixture stands for saved cards.
   const contentDigest = createHash('sha256').update(markdown, 'utf8').digest('hex');
   return { task: { ...taskJson, contentDigest }, markdown };
-}
-
-/** The stored text of a message (once `qa/Q-<n>/QA.md`) with one open question for a fixture card that awaits an answer: frontmatter, then the Markdown body. */
-function questionMarkdownFor(item: FixtureTask): string {
-  const choices = item.pendingChoices?.length ? item.pendingChoices : [{ id: 'a', label: 'Plan A' }, { id: 'b', label: 'Plan B' }];
-  const lines = ['---', 'from: ai', 'to: human', `tasks: [${item.id}]`, 'choices:'];
-  for (const choice of choices) {
-    lines.push(`- id: ${yamlScalar(choice.id)}`, `  label: ${yamlScalar(choice.label)}`);
-  }
-  lines.push('reply: null', 'withdrawnAt: null', `createdAt: ${item.agentStatusChangedAt}`, '---', '', item.pendingReason ?? 'Waiting for a decision.', '');
-  return lines.join('\n');
 }
 
 /**
@@ -376,18 +353,6 @@ function questionMarkdownFor(item: FixtureTask): string {
 export function seedProject(project: string, file: string, home: string = mainHome()): void {
   const folder = workspace(project, home).folder;
   const fixture = JSON.parse(readFileSync(file, 'utf8')) as Fixture;
-  if (fixture.tasks.some((task) => task.assignee === 'ai') && !fixtureEnv(home, project).AGBOARD_CONNECTION_SECRET) {
-    // This older data fixture writes tasks directly. Let the CLI register its first agent
-    // before the fixture replaces the generated card and sets the fixture's task counter.
-    const agents = JSON.parse(cliOk(project, ['agent', 'ls', '--json'], home).stdout).agents as {
-      roles: { execution: boolean };
-      archivedAt: string | null;
-    }[];
-    if (!agents.some((agent) => agent.roles.execution && agent.archivedAt === null)) {
-      cliOk(project, ['add', 'Fixture agent setup'], home);
-    }
-    connectFixtureAgent(home, project);
-  }
   rmSync(path.join(folder, 'tasks'), { recursive: true, force: true });
   rmSync(path.join(folder, 'epics'), { recursive: true, force: true });
   rmSync(path.join(folder, 'qa'), { recursive: true, force: true });
@@ -397,18 +362,11 @@ export function seedProject(project: string, file: string, home: string = mainHo
   if (existsSync(release)) {
     for (const name of readdirSync(release)) if (/\.md$/.test(name) && name !== 'TEMPLATE.md') rmSync(path.join(release, name), { force: true });
   }
-  let nextQuestionId = 1;
   const records: { id: number; doc: unknown }[] = [];
-  const messages: { id: string; doc: string }[] = [];
   for (const item of fixture.tasks) {
     const dir = path.join(folder, 'tasks', String(item.id));
     mkdirSync(dir, { recursive: true });
-    let question: string | undefined;
-    if (item.awaitingAnswer) {
-      question = `Q-${nextQuestionId++}`;
-      messages.push({ id: question, doc: questionMarkdownFor(item) });
-    }
-    const { task, markdown } = taskFilesFor(item, question);
+    const { task, markdown } = taskFilesFor(item);
     // The screen shows the newer of the task's updatedAt and TASK.md's modification time, so TASK.md
     // carries the fixture's time and the seeded cards keep the times the specs expect. The file has that
     // time when it appears: the version a serve compares ignores modification times, so a serve that read
@@ -417,12 +375,12 @@ export function seedProject(project: string, file: string, home: string = mainHo
     records.push({ id: item.id, doc: task });
     replaceFileAtomically(path.join(dir, 'TASK.md'), markdown, at);
   }
-  // The task states and the messages live in the database, and replace those of the cards removed above.
-  replaceTaskRecords(folder, records, messages);
+  // The task states live in the database, and replace those of the cards removed above.
+  replaceTaskRecords(folder, records);
   // The release version a release test set belongs to that test, so the board starts without it. The
   // row is written last and bumps the project's revision: a serve reloads the project then, after every
   // file of the fixture is in place, even when a poll finds the rewritten files unchanged.
-  updateProjectRow(folder, { nextTaskId: fixture.board.nextTaskId, nextQuestionId, releaseVersion: null });
+  updateProjectRow(folder, { nextTaskId: fixture.board.nextTaskId, nextQuestionId: 1, releaseVersion: null });
 }
 
 /** Create `project` if it does not exist yet. */
@@ -490,7 +448,6 @@ function waitForServeToShow(url: string, project: string, file: string, id: stri
 export function removeProject(project: string, home: string = mainHome()): void {
   const result = cliOnTerminal(project, 'y', ['project', 'rm'], home);
   if (result.code !== 0) throw new Error(`deleting ${project} failed: ${result.stdout}${result.stderr}`);
-  forgetFixtureConnections(home, project);
 }
 
 /** Leave exactly `Alpha` and `Beta` in `home`, each restored from its backup and shown by the serve at `serveUrl`. */
@@ -662,27 +619,4 @@ export async function stopServe(serve: Serve | undefined): Promise<void> {
   const forceKill = setTimeout(() => child.kill('SIGKILL'), 5_000);
   await exited;
   clearTimeout(forceKill);
-}
-
-/** A request for `message ask --questions-json`: one question and two choices. */
-export function decisionJson(question: string): string {
-  return JSON.stringify({
-    questions: [{
-      body: question,
-      choices: [
-        { id: 'a', label: 'Plan A' },
-        { id: 'b', label: 'Plan B' },
-      ],
-    }],
-  });
-}
-
-/** A request with one question, in the shape `message ask --questions-json` reads. */
-export function questionJson(question: string, choices: { id: string; label: string }[]): string {
-  return JSON.stringify({ questions: [{ body: question, choices }] });
-}
-
-/** `message ask` arguments that make task `id` wait on one question without waiting for its answer. */
-export function askArgs(id: number | string, request: string): string[] {
-  return ['message', 'ask', '--actor', 'ai', '--task', String(id), '--no-wait', '--kind', 'decision', '--questions-json', request];
 }

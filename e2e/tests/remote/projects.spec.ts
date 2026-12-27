@@ -56,6 +56,6 @@ test('a tablet-wide page through the entrance shows the PC board without the rem
   await openHeaderItem(page, 'Settings');
   const settings = page.getByRole('dialog', { name: 'Settings' });
   await expect(settings).toBeVisible();
-  await expect(settings.getByRole('button', { name: 'Try it' })).toBeVisible();
+  await expect(settings.getByRole('button', { name: 'Notification settings' })).toBeVisible();
   await expect(settings.getByText('Remote connection', { exact: true })).toHaveCount(0);
 });

@@ -163,16 +163,11 @@ export async function freePort(preferred = 0) {
 }
 
 /**
- * The shared fake `claude`, `codex` and provider commands (see e2e/helpers/agents) in `dir/agent-bin`, for the board's
- * server to find on PATH: give `fake.env` to the server. Sending a request that names no card starts a planning
- * session of the tool of the first agent with the planning role, and a machine that only records (a CI runner) has
- * neither agent. The `quiet` script starts and ends the session cleanly without doing anything, so the capture
- * puts the plan on the board itself; pass another script name to let the fake do the work.
+ * The shared fake `claude` and `codex` commands (see e2e/helpers/agents) in `dir/agent-bin`, for the board's server
+ * to find on PATH: give `fake.env` to the server, so a capture never reaches a real agent.
  */
-export function fakeAgents(dir, script = 'quiet') {
-  const fake = installFakeAgents(path.join(dir, 'agent-bin'), { binary });
-  fake.useScript(script);
-  return fake;
+export function fakeAgents(dir) {
+  return installFakeAgents(path.join(dir, 'agent-bin'));
 }
 
 /**
@@ -236,13 +231,12 @@ export async function settle(page) {
 
 /**
  * Starts the board for the scripts: the PC board on loopback (`origin`) and the phone screen behind
- * the ngrok entrance stand-in (`remote`), both over `home`. No connection to ngrok is made. The server runs with the
- * shared fake `claude`, `codex` and provider commands first on its PATH (see `fakeAgents`), so a capture never
- * reaches a real agent and a runner without one records the same. `fake` is their handle.
+ * the Tailscale entrance stand-in (`remote`), both over `home`. No connection to Tailscale is made. The server runs
+ * with the shared fake `claude` and `codex` commands first on its PATH (see `fakeAgents`). `fake` is their handle.
  */
-export async function startServer(home, script = 'quiet') {
+export async function startServer(home) {
   const agentsDir = mkdtempSync(path.join(os.tmpdir(), 'agboard-capture-agents-'));
-  const fake = fakeAgents(agentsDir, script);
+  const fake = fakeAgents(agentsDir);
   const entrance = await startPhoneEntrance(home, { env: fake.env });
   const stopEntrance = entrance.stop;
   entrance.stop = async () => {
