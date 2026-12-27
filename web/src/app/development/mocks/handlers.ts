@@ -56,7 +56,19 @@ export function mockHandlers(
       });
       request.signal.addEventListener('abort', unsubscribe, { once: true });
     }),
+    ...lampMockHandlers(),
     http.all('/api/*', answer),
     http.all('/__mock/*', answer),
+  ];
+}
+
+/** Lamp's routes over sample data with no agents' chats: an empty board, and a feed that stays open. */
+export function lampMockHandlers(): RequestHandler[] {
+  const empty = () => ({ now: Date.now(), sessions: [] });
+  return [
+    http.get('/api/lamp/sessions', () => HttpResponse.json(empty())),
+    sse('/api/lamp/stream', ({ client }) => {
+      client.send({ data: empty() });
+    }),
   ];
 }

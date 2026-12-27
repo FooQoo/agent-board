@@ -10,8 +10,13 @@ import type {
 } from '../../src/pages/monitor/contracts';
 import { PROJECT_A, makeTask } from '../fixtures';
 import { renderWithData as render } from './support';
+import { lampMockHandlers } from '../../src/app/development/mocks/handlers';
+import { mswServer } from '../support/msw';
 
-beforeEach(() => selectLocale('en'));
+beforeEach(() => {
+  selectLocale('en');
+  mswServer.use(...lampMockHandlers());
+});
 
 const freshness: MonitorFreshness = {
   state: 'fresh',

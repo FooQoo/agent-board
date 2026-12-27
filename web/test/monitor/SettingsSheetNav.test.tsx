@@ -9,6 +9,8 @@ import { selectLocale } from '../../src/shared/i18n';
 import type { HeaderSettings } from '../../src/shared/ui/app-header/Header';
 import { PROJECT_A } from '../fixtures';
 import { renderWithData as render } from './support';
+import { lampMockHandlers } from '../../src/app/development/mocks/handlers';
+import { mswServer } from '../support/msw';
 
 // The sheet reads the saved choices when it opens; here they never arrive, which it shows as loading.
 vi.mock('../../src/features/notifications/settings/api', () => ({
@@ -17,6 +19,7 @@ vi.mock('../../src/features/notifications/settings/api', () => ({
 }));
 
 beforeEach(() => {
+  mswServer.use(...lampMockHandlers());
   selectLocale('en');
   // A phone: the notification dialog is then a bottom sheet, which the bar sits in front of.
   vi.stubGlobal('matchMedia', (media: string) => ({
