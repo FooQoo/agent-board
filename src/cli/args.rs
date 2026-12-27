@@ -10,6 +10,7 @@ mod enums;
 mod epic;
 mod help;
 mod history;
+mod lamp;
 mod project;
 mod release;
 mod result;
@@ -25,6 +26,7 @@ pub use self::decision::*;
 pub use self::enums::*;
 pub use self::epic::*;
 pub use self::history::*;
+pub use self::lamp::*;
 pub use self::project::*;
 pub use self::release::*;
 pub use self::result::*;
@@ -95,6 +97,8 @@ pub enum Command {
     Snapshot(SnapshotArgs),
     /// Add the current progress table to an agent hook
     Hook(HookArgs),
+    /// Send an agent's hook events to the Lamp board (run by the plugin)
+    Lamp(LampArgs),
     /// Print the instructions of the agboard Skill
     Skills(SkillsArgs),
     /// Show the board in your browser
@@ -126,7 +130,7 @@ pub enum Command {
     Spec(SpecArgs),
 }
 
-pub const SUBCOMMAND_NAMES: [&str; 27] = [
+pub const SUBCOMMAND_NAMES: [&str; 28] = [
     "project",
     "init",
     "add",
@@ -146,6 +150,7 @@ pub const SUBCOMMAND_NAMES: [&str; 27] = [
     "open",
     "stop",
     "hook",
+    "lamp",
     "workspace",
     "progress",
     "version",

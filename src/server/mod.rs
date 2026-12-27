@@ -15,6 +15,7 @@ mod events;
 pub mod guard;
 pub mod idle;
 pub(crate) mod instance;
+pub(crate) mod lamp;
 mod launch;
 pub(crate) mod notification_settings;
 pub(crate) mod preferences;
@@ -85,6 +86,8 @@ pub(crate) struct AppState {
     pub docs_changed: broadcast::Sender<Option<ProjectId>>,
     /// When the server was last used; an automatic server stops after its idle time.
     pub activity: Arc<idle::Activity>,
+    /// Lamp: the status board of the agents' chats, in memory (`server::lamp`).
+    pub lamp: lamp::LampBoard,
 }
 
 pub fn is_serving(info: &crate::paths::ServeInfo) -> bool {

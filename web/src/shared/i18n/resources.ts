@@ -7,6 +7,7 @@ import { dataLayerPcEn } from './locales/en/data-layer-pc';
 import { detailEn } from './locales/en/detail';
 import { docsEntryEn } from './locales/en/docs-entry';
 import { editEn } from './locales/en/edit';
+import { lampEn } from './locales/en/lamp';
 import { monitorEn } from './locales/en/monitor';
 import { pushEn } from './locales/en/push';
 import { notificationsEn } from './locales/en/notifications';
@@ -20,6 +21,7 @@ import { dataLayerPcJa } from './locales/ja/data-layer-pc';
 import { detailJa } from './locales/ja/detail';
 import { docsEntryJa } from './locales/ja/docs-entry';
 import { editJa } from './locales/ja/edit';
+import { lampJa } from './locales/ja/lamp';
 import { monitorJa } from './locales/ja/monitor';
 import { pushJa } from './locales/ja/push';
 import { notificationsJa } from './locales/ja/notifications';
@@ -34,6 +36,7 @@ export const resources = {
       ...detailEn,
       ...docsEntryEn,
       ...editEn,
+      ...lampEn,
       ...monitorEn,
       ...pushEn,
       ...notificationsEn,
@@ -52,6 +55,7 @@ export const resources = {
       ...detailJa,
       ...docsEntryJa,
       ...editJa,
+      ...lampJa,
       ...monitorJa,
       ...pushJa,
       ...notificationsJa,

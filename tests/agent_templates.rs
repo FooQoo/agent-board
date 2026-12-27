@@ -37,15 +37,29 @@ fn command(hook: &Value) -> &str {
     hook["command"].as_str().unwrap()
 }
 
+/// Whether a handler runs the Lamp hook rather than the board's own hook.
+fn is_lamp(hook: &Value) -> bool {
+    command(hook).starts_with("agboard lamp ")
+}
+
+/// The board's own handlers, the Lamp ones left out.
+fn board_handlers(template: &Value) -> Vec<(String, Value)> {
+    handlers(template)
+        .into_iter()
+        .filter(|(_, hook)| !is_lamp(hook))
+        .collect()
+}
+
 #[test]
 fn templates_cover_the_documented_events() {
-    let mut claude_events: Vec<String> = handlers(&claude()).into_iter().map(|h| h.0).collect();
+    let mut claude_events: Vec<String> =
+        board_handlers(&claude()).into_iter().map(|h| h.0).collect();
     claude_events.sort();
     assert_eq!(
         claude_events,
         ["PostToolUse", "PostToolUseFailure", "SessionStart"]
     );
-    let mut codex_events: Vec<String> = handlers(&codex()).into_iter().map(|h| h.0).collect();
+    let mut codex_events: Vec<String> = board_handlers(&codex()).into_iter().map(|h| h.0).collect();
     codex_events.sort();
     assert_eq!(codex_events, ["PostToolUse", "SessionStart"]);
 }
@@ -53,7 +67,7 @@ fn templates_cover_the_documented_events() {
 #[test]
 fn every_template_command_uses_cwd_resolution_and_is_fixed() {
     for (agent, template) in [("claude", claude()), ("codex", codex())] {
-        for (event, hook) in handlers(&template) {
+        for (event, hook) in board_handlers(&template) {
             assert_eq!(
                 command(&hook),
                 format!("agboard hook --agent {agent}"),
@@ -86,6 +100,74 @@ fn every_template_command_uses_cwd_resolution_and_is_fixed() {
                     !command(&hook).contains(forbidden),
                     "{agent} {event} contains {forbidden:?}"
                 );
+            }
+        }
+    }
+}
+
+/// The Lamp hook runs on every event that changes what a chat shows, in the background, so it
+/// never holds the agent up. Codex ends a session or an interrupt right away, so those two run
+/// in the foreground with a short limit, and the hook never starts a server on them.
+#[test]
+fn the_lamp_hook_runs_in_the_background_on_every_chat_event() {
+    for (agent, template, expected) in [
+        (
+            "claude",
+            claude(),
+            &[
+                "Elicitation",
+                "Interrupt",
+                "Notification",
+                "PermissionDenied",
+                "PermissionRequest",
+                "PostToolUse",
+                "PostToolUseFailure",
+                "PreToolUse",
+                "SessionEnd",
+                "Stop",
+                "StopFailure",
+                "SubagentStart",
+                "SubagentStop",
+                "UserPromptSubmit",
+            ][..],
+        ),
+        (
+            "codex",
+            codex(),
+            &[
+                "Interrupt",
+                "PermissionRequest",
+                "PostToolUse",
+                "PreToolUse",
+                "SessionEnd",
+                "Stop",
+                "SubagentStart",
+                "SubagentStop",
+                "UserPromptSubmit",
+            ][..],
+        ),
+    ] {
+        let lamp: Vec<_> = handlers(&template)
+            .into_iter()
+            .filter(|(_, hook)| is_lamp(hook))
+            .collect();
+        let mut events: Vec<&str> = lamp.iter().map(|(event, _)| event.as_str()).collect();
+        events.sort();
+        assert_eq!(events, expected, "{agent}");
+        for (event, hook) in &lamp {
+            assert_eq!(
+                command(hook),
+                format!("agboard lamp hook --agent {agent}"),
+                "{agent} {event}"
+            );
+            let foreground =
+                agent == "codex" && matches!(event.as_str(), "Interrupt" | "SessionEnd");
+            if foreground {
+                assert!(hook.get("async").is_none(), "{agent} {event}");
+                assert_eq!(hook["timeout"], 3, "{agent} {event}");
+            } else {
+                assert_eq!(hook["async"], true, "{agent} {event}");
+                assert_eq!(hook["timeout"], 10, "{agent} {event}");
             }
         }
     }

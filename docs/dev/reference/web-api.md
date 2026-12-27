@@ -251,6 +251,16 @@ A malformed JSON body is 400. An empty body, an unknown field, or a missing fiel
 
 A summary the server just recorded, a dismissal, and a hand edit of the files each send `changed` for the project's `messages` resource with the `summary` facet.
 
+### Lamp
+
+Lamp is the status board of the agents' chats (Claude Code and Codex). The server keeps it in memory; when the server stops it is saved to `lamp-board.json` in the data area (owner-only) and read back by the next server if it was saved within ten minutes.
+
+- `POST /api/lamp/events` takes one event or a list of them from `agboard lamp hook` on this PC and answers 204, or 400 when an event is not usable. It is a local route, open like `POST /api/notify`: the listener is on 127.0.0.1, the Host guard runs, and the body must be declared as JSON (`Content-Type: application/json`, otherwise 415), at most 16 KiB. The remote entrance does not serve it. An event carries `source`, `session`, `project` (the folder's name), `title` (the chat's name), `state` (`working`, `waiting`, `done`, `ended`), `reason`, `detail` (a tool name), `subagent`, `agent`, and `at`; never prompts, commands, or answers.
+- `GET /api/lamp/sessions` answers `{"now": <ms>, "sessions": [...]}`: each card's `source`, `session`, `project`, `title`, `state`, `reason`, `detail`, `agent`, `since`, `startedAt`, and `subagents` (`type`, `since`). Subagent IDs stay on the server.
+- `GET /api/lamp/stream` sends the same JSON as server-sent events, once on connecting and again after each change. An open stream keeps an automatic server running.
+
+Both reads are on the board router, so the remote entrance serves them behind its session, and bounds the stream like `/api/events`.
+
 ### Project docs
 
 These routes read the files in the project's `docs/` folder (`shared/projects/<projectId>/docs/`); none of them writes it, and a `PUT` to the file route is 405. They are on the board router, which the ngrok entrance serves behind its session, except `POST .../docs/open`, which only the local listener serves. A change to the docs on disk is announced by the SSE `docs` event, never by `changed` (see [Change notifications](../concepts/notifications.md#the-docs)). Paths are relative to `docs/`, use `/`, and are checked as described in [Security model](../concepts/security.md#project-docs). A project ID that is not 32 lowercase hexadecimal digits is 422 `invalid_value`.

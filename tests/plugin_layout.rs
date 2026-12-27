@@ -59,7 +59,12 @@ fn every_plugin_version_is_the_crate_version() {
             "{path}: set the version to {VERSION} when the crate version changes"
         );
     }
-    let expected = |agent: &str| format!("agboard hook --agent {agent}");
+    let expected = |agent: &str| {
+        [
+            format!("agboard hook --agent {agent}"),
+            format!("agboard lamp hook --agent {agent}"),
+        ]
+    };
     for (path, agent) in [
         ("plugins/agboard/hooks/claude.json", "claude"),
         ("plugins/agboard/hooks/codex.json", "codex"),
@@ -75,7 +80,7 @@ fn every_plugin_version_is_the_crate_version() {
         }
         assert!(!commands.is_empty(), "{path}");
         for command in commands {
-            assert_eq!(command, expected(agent), "{path}");
+            assert!(expected(agent).contains(&command), "{path}: {command}");
         }
     }
 }

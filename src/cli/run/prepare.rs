@@ -73,6 +73,7 @@ fn access(command: &Command) -> Access {
         | Command::Setup(_)
         | Command::Update(_)
         | Command::Hook(_)
+        | Command::Lamp(_)
         | Command::Skills(_) => Access::Catalog,
     }
 }
@@ -150,6 +151,7 @@ fn dispatch(ctx: &mut Context, command: &Command) -> Result<Outcome, CliError> {
         Command::Spec(args) => commands::spec::run(ctx, args),
         Command::Open(args) => commands::open::run(ctx, args),
         Command::Hook(_)
+        | Command::Lamp(_)
         | Command::Skills(_)
         | Command::Serve(_)
         | Command::Stop(_)

@@ -77,6 +77,7 @@ impl Cli {
                 | Command::Setup(_)
                 | Command::Update(_)
                 | Command::Hook(_)
+                | Command::Lamp(_)
                 | Command::Skills(_)
                 | Command::Progress(_)
                 | Command::Open(_),

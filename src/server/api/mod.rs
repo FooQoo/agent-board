@@ -89,6 +89,7 @@ fn routes(index_page: axum::routing::MethodRouter<Arc<AppState>>) -> Router<Arc<
         .route("/home-icon-192.png", get(home_icon_192_png))
         .route("/home-icon-512.png", get(home_icon_512_png))
         .route("/api/events", get(events::events))
+        .merge(crate::server::lamp::read_routes())
         .route("/api/projects", get(projects))
         .route("/api/projects/{project_id}/archive", get(archive))
         .route("/api/projects/{project_id}/summary", get(summary))

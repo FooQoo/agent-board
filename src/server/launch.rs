@@ -143,6 +143,7 @@ pub(crate) fn run<F: Future<Output = ()>>(
             preferences_changed: broadcast::channel(16).0,
             docs_changed,
             activity: activity.clone(),
+            lamp: super::lamp::LampBoard::load(&data_dir),
         });
         state.monitor.attach(&state);
         super::push_delivery::start(&state, &data_dir, monitor.push_transport.clone());
@@ -165,6 +166,7 @@ pub(crate) fn run<F: Future<Output = ()>>(
             switch_to_manual_on_signal(auto.clone(), serve_path.clone(), pid);
             count_changes_as_use(&state);
         }
+        super::lamp::spawn_prune(&state);
         paths::write_serve_info_in(
             &data_dir,
             &ServeInfo {
@@ -195,6 +197,7 @@ pub(crate) fn run<F: Future<Output = ()>>(
         };
         state.monitor.shutdown();
         instance::remove_serve_info_of(&serve_path, pid);
+        state.lamp.save(&data_dir);
         result
     });
     runtime.shutdown_timeout(Duration::from_secs(3));

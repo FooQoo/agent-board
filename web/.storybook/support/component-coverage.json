@@ -22,6 +22,10 @@
         "reason": "Connects the series control to the series routes through its hook; the control is covered by the Epic/Series Stories and the whole path by the E2E suite."
       },
       {
+        "file": "features/lamp/ui/LampScreen.tsx",
+        "reason": "Connects the Lamp board to the sessions route and its live feed; the board is covered by the Lamp/LampBoard Stories and the connection by the LampScreen unit test."
+      },
+      {
         "file": "features/versions/ui/EpicPlan.tsx",
         "reason": "Wires the epic editor's field to the project Summary and the dry-run route; the field is covered by the Versions/Fields Stories and the whole path by the E2E suite."
       }

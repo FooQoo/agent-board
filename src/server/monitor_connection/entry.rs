@@ -120,7 +120,8 @@ async fn entry(State(gate): State<Gate>, mut request: Request, next: Next) -> Re
     }
     request.headers_mut().remove(header::COOKIE);
     let response = next.run(request).await;
-    if path == EVENTS_PATH && response.status() == StatusCode::OK {
+    let stream = path == EVENTS_PATH || path == crate::server::lamp::STREAM_PATH;
+    if stream && response.status() == StatusCode::OK {
         return bound_events(
             response,
             &policy,

@@ -7,6 +7,9 @@ use std::io;
 /// stream is not taken for a board page in a browser.
 pub(crate) const WAITING_COMMAND_HEADER: &str = crate::header_name!("wait");
 
+/// The route `agboard lamp hook` posts the Lamp events of an agent's chat to.
+pub(crate) const LAMP_EVENTS_PATH: &str = "/api/lamp/events";
+
 /// The kind of a failure to listen.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum BindFailure {
