@@ -26,7 +26,7 @@ cargo run -- --project demo add "List as JSON" --assignee ai --actor ai --desc-f
 cargo run -- --project demo mv 1 done --actor ai
 ```
 
-The last command fails with `acceptance_unmet` and names the unmet condition. The rule restrains agents: a person can still move the card to Done from the board. Writes from Doing onward also need the connection the board gives a session it starts, which is why this tutorial stays at the first refusal; the tests run with a connected session (see [Agents and connections](../concepts/agents.md#agents-and-connections)).
+The last command fails with `acceptance_unmet` and names the unmet condition. Run it again with `--actor human` and it succeeds: the rule restrains agents, not people.
 
 ## 2. Find the command
 
@@ -61,7 +61,7 @@ Suppose a person also had to confirm Done when conditions are unmet. A real chan
 1. Write a failing test in `tests/acceptance_cli.rs` (copy the test for a person moving a task and change its expectation).
 2. Change the condition in `move_work_task`. Because the web server calls the same function, one change covers both entry points.
 3. Run `cargo test --test acceptance_cli`, then the whole suite.
-4. Update the page that describes the rule. This one is in [History and decisions](../concepts/history-and-decisions.md#acceptance-conditions-and-automatic-done), and its Japanese translation in `docs/ja/dev/`.
+4. Update the page that describes the rule. This one is in [History and acceptance conditions](../concepts/history-and-decisions.md#acceptance-conditions-and-automatic-done), and its Japanese translation in `docs/ja/dev/`.
 
 You do not need to make this change; the point is the path: **command → shared rule in `business` → error code → test → documentation.** Almost every change in Agent Board follows it.
 

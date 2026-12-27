@@ -6,20 +6,21 @@ title: CLI reference
 
 Use the browser to review and edit work, and `agboard` for agent updates and project management. Most commands take an explicit `--project NAME`; the examples use `My project`, so replace it with your project's name and use the task IDs the CLI returns. Run `agboard --help` or `agboard <command> --help` for every option.
 
+The board never starts, stops, or supervises an agent. Agents read their tasks with these commands and report on them themselves, and the board keeps what they report.
+
 ## Commands at a glance
 
 | I want to… | Command |
 | --- | --- |
 | Add a task | `add` |
+| Add many planned tasks in one call | `add --batch` |
 | Read a task or the board | `show`, `ls`, `snapshot` |
 | Move a task or report what an agent is doing | `mv`, `state` |
-| List the agents and which are connected | `agent ls` |
+| Take stock of many tasks in one call | `inventory` |
 | Record a decision that matters later | `history add` |
 | Mark an acceptance condition as verified | `acceptance check` |
-| Switch between sparring and sleep mode | `mode` |
-| Record a decision a subagent made in sleep mode | `decision add` |
 | Change a task's text | `edit` |
-| Plan tasks for a release | `version`, `edit --planned-version`, `epic plan` |
+| Plan tasks for a release | `version`, `edit --planned-version`, `epic plan`, `release doc` |
 | Attach images | `attachment` |
 | Deliver a result to the requester | `result add`, `result return`, `result ls` |
 | Group and order tasks | `epic`, `progress` |
@@ -27,25 +28,12 @@ Use the browser to review and edit work, and `agboard` for agent updates and pro
 | See what a current spec would cover before any code is read, read files at the commit, check a draft's evidence, save the reviewed spec, and compare a saved spec with the code now | `spec scope`, `spec read`, `spec check`, `spec save`, `spec diff` |
 | Open the board in the browser | `open` |
 | Get the phone address and passcode, or see the remote access settings | `show remote` |
-| Save the remote access settings (ngrok or Tailscale, domain, token) | `setup remote` |
-| Run the server and the hook | `serve`, `stop`, `hook` |
+| Turn remote access through Tailscale on or off | `setup remote` |
+| Run the server | `serve`, `stop` |
+| Give an agent the progress table, or send its chat events to Lamp (run by the plugin) | `hook`, `lamp hook` |
 | Install and update the Agent Board plugin | `setup`, `update` |
-| Give an epic's open cards to another agent (people only) | `epic assign` |
-| Manage the board from a chat you approved | `orchestrate` |
-| Register an agent tool that speaks ACP | `provider` |
+| Print the instructions of the `agboard` skill | `skills` |
 | Delete things (people only) | `rm`, `project rm`, `epic rm`, `init` |
-
-## How a session connects to an agent {#how-a-session-connects}
-
-The board starts every run and connects the session itself; you never connect one by hand. When it runs a task, it opens a connection for the task's agent and gives the session its secret in `AGBOARD_CONNECTION_SECRET`; the board keeps only the secret's digest. A session the board did not start has no connection and cannot write to cards in Doing or later, unless you approve its chat as an orchestrator (see [Manage the board from a chat](#orchestrate)). `agboard agent ls` shows each agent, its roles, its tool (`codex`, `claude-code`, `external:<id>` for a registered provider, or `no tool`), and whether it is connected. The roles read `planning, execution`, `planning`, `execution`, or `no role`. With `--json`, each agent has `roles`:
-
-```bash
-agboard --project "My project" agent ls
-```
-
-A new AI task, regardless of its epic, is given the first agent with the execution role; when the project has no agent, a first agent is created for it. If agents exist but none has the execution role, the task has no agent until one runs it, and the run fails with `no_agent_for_role` while none has the role. A person's task has no agent. Todo plans remain co-editable, subject to the existing draft and archive rules. Starting an AI task and changing it from Doing onward require a connection for its assigned agent. A missing or ended connection returns `not_connected`, and a different agent `not_assignee`. A session cannot use `--actor human` to bypass these checks. A person can reassign a task; a former assignee's later writes are refused.
-
-When the board's run ends or is stopped, the board revokes the connection and puts the running tasks back to waiting (paused). A session that is killed sends no notice, so a running task whose connection shows no activity for 30 minutes is put back to waiting by the board. The board also puts a running AI task in Doing back to waiting when its history has not been updated for 60 minutes (counted from the later of its start time and its last history entry); the history records the reason once. A task waiting for an answer, handed to another agent, or Done is left alone. The 30-minute reminder to the agent comes first.
 
 ## Add and inspect tasks
 
@@ -60,11 +48,46 @@ agboard --project "My project" snapshot --json
 
 `--assignee` names the owner. `--actor` names who makes the change and controls permissions: use `human` for a person and `ai` for an agent. `snapshot` returns the complete board and history, including epics and any file problems.
 
-`ls --json` gives every task a `usage` field: the tokens and the provider-reported cost of all its runs, or `null` when no run recorded any. `show` prints a **Usage** section for a card that has run, with the total and one line per run (`not recorded` for a run that reported nothing), and `show --json` adds `usage` and `usageByRun` (`[{run, workId, startedAt, endedAt, usage}]`, in the order of the run log). A cost appears only when the provider reported one; the board never estimates it, and a run that reported nothing is not counted as zero. When the board's database cannot be read, the usage is `null` and the commands still succeed. See [Web API](../../dev/reference/web-api.md) for the usage object.
-
 `add` and `edit` can set the epic (`--epic`) and the planned version (`--planned-version`) together with the title and the text. The change is saved at once or not at all: a wrong epic or version leaves the board as it was. The commands that change a task (`add`, `edit`, `rm`, `state`, `epic send`) follow the same rules as the same operation on the board.
 
-## Report work
+### Add planned tasks in one call {#add-batch}
+
+When the plan is settled, an agent creates all of its tasks with one `add --batch` instead of one `add` per task. The file (`-` for standard input) holds `{"tasks": [...]}` or a bare array:
+
+```sh
+agboard --project "My project" add --batch tasks.json --actor ai
+```
+
+```json
+{
+  "tasks": [
+    {
+      "title": "Write the setup guide",
+      "description": "Steps for macOS and Linux.",
+      "acceptance": ["The guide covers macOS", "The guide covers Linux"],
+      "epic": "LAUNCH",
+      "plannedVersion": "v1.9.0"
+    },
+    { "title": "Plan the launch post", "backlog": true }
+  ]
+}
+```
+
+Each task has a `title` and may have:
+
+| Field | Meaning |
+| --- | --- |
+| `description` | The body of the task, in Markdown. |
+| `acceptance` | The acceptance conditions, as a list of texts. |
+| `assignee` | `ai` or `human`. The default is `ai`. |
+| `epic` | The EPIC-ID of the epic to put the task in. |
+| `backlog` | `true` creates the task in the Backlog instead of Todo. |
+| `plannedVersion` | A listed version to plan the task for. |
+| `releaseVersion` | `true` plans the task for the project's release version. |
+
+The tasks are created in order. The whole JSON is checked before anything is written. When the board refuses one task, the command stops there and reports the tasks it created before it. See [Planned tasks and inventory](../delegate/inventory) for how agents use it.
+
+## Report work {#report-work}
 
 Report the start of work:
 
@@ -73,7 +96,11 @@ agboard --project "My project" mv 1 doing --actor ai --reason "Start implementat
 agboard --project "My project" state 1 running --actor ai --reason "Writing and checking the guide"
 ```
 
-While the board runs a card (its run, or its epic's run, waits to start or is in a session), the run decides the state: `state` succeeds, changes nothing, and answers `managedByBoardRun: true`. Once the run is over, `state` changes the card again and the board shows the reported state. When the board's database cannot be read, `state` fails with `database_error` or `database_busy` instead of guessing. Moves and state changes accept an optional `--reason` of up to 10,000 Unicode characters. A missing or blank reason is generated from the current state. These operations add history by themselves; do not add a second entry for the same change. A question can be up to 5,000 characters, and an answer note up to 2,000 characters.
+`state` takes `idle`, `running`, or `paused`. The board stores the state the agent reports as it is; it never runs the task or works out the state by itself. An agent uses `paused` only when the stalled-task reminder flags a task it is not working on, and only from `running`. Moving a task to Todo or Done resets it to `idle`.
+
+Moves and state changes accept an optional `--reason` of up to 10,000 Unicode characters. A missing or blank reason is generated from the current state. These operations add history by themselves; do not add a second entry for the same change.
+
+The board takes no questions. An agent that needs the user's answer asks in its own chat.
 
 Record a decision that does not change the column or state but matters later, such as keeping a card in Todo:
 
@@ -84,7 +111,7 @@ agboard --project "My project" history add 1 --reason-file progress.txt
 
 The command assigns the timestamp and applies AI write permissions; it needs no actor, event ID, kind, or time. Write the grounds, the decision, and when known the condition for reconsidering. Reading the list needs no entry, and `result add` records itself. A missing or blank reason produces a default that matches the state. An AI cannot append history to a person's drafts, archived tasks, or Done tasks.
 
-An option that takes text takes the next word as its value only if that word does not start with `-`. A missing value, as in `--reason --json`, is an `invalid_argument` error instead of recording the next flag as the text. To pass text that starts with `-`, such as a Markdown list item, join it to the option with `=` (`--reason="- Checked the links"`) or give it in a file (`--reason-file`, `--text-file`, `--desc-file`, `--document-file`) or on standard input (`--desc -`, `--questions-json -`). A lone `-` is still read as standard input where the option allows it. A whole `TASK.md` or `EPIC.md` starts with `---`, so give it with `--desc-file` or `--document-file`, or on standard input. The options affected are `--reason`, `--text`, `--desc`, `--document`, `--questions-json`, `--title`, `--summary`, and `--link`.
+An option that takes text takes the next word as its value only if that word does not start with `-`. A missing value, as in `--reason --json`, is an `invalid_argument` error instead of recording the next flag as the text. To pass text that starts with `-`, such as a Markdown list item, join it to the option with `=` (`--reason="- Checked the links"`) or give it in a file (`--reason-file`, `--desc-file`, `--document-file`) or on standard input (`--desc -`, `--document -`). A lone `-` is still read as standard input where the option allows it. A whole `TASK.md` or `EPIC.md` starts with `---`, so give it with `--desc-file` or `--document-file`, or on standard input.
 
 ### Deliver a result {#deliver-a-result}
 
@@ -118,126 +145,49 @@ agboard --project "My project" result return 42 --summary "Fixed the date format
 agboard --project "My project" result return 42 --summary "Fixed the date format" --checked "Unit tests pass" --link https://github.com/example/app/pull/7 --final
 ```
 
-A return is a report by default: a progress result tied to no planned result, which changes no condition, plan, question, or run state. With `--final` it becomes the task's final result only when the task is ready for it, and the board checks that again under its lock when it saves:
+A return is a report by default: a progress result tied to no planned result, which changes no condition, plan, or run state. With `--final` it becomes the task's final result only when the task is ready for it, and the board checks that again under its lock when it saves:
 
 - `--checked` says what was checked.
 - The task is an AI task in Todo or Doing, and its file has no direct edit waiting for review.
-- No run of the task is in progress, and it waits for no answer.
+- The task's run state is `idle`: it is neither `running` nor `paused`.
 - Every acceptance condition is met, every other planned result is delivered, and the task has no final result yet.
 
-The final result then goes through the ordinary final-result path and automatic Done. Otherwise the return is still saved, as a report, and the answer says why in `reportOnly`: `not_requested`, `no_evidence`, `not_completable`, `running`, `waiting`, `acceptance_unmet`, `plans_pending`, or `final_recorded`. The JSON answer is `{taskId, title, outcome, result, created, reportOnly, done, taskStatus}`, where `outcome` is `final` or `report` and `done` is `true` only when the task was read again after the return and is Done.
+The final result then goes through the ordinary final-result path and automatic Done. Otherwise the return is still saved, as a report, and the answer says why in `reportOnly`: `not_requested`, `no_evidence`, `not_completable`, `running`, `waiting` (the task is paused), `acceptance_unmet`, `plans_pending`, or `final_recorded`. The JSON answer is `{taskId, title, outcome, result, created, reportOnly, done, taskStatus}`, where `outcome` is `final` or `report` and `done` is `true` only when the task was read again after the return and is Done.
 
 Sending the same return again is safe. Without `--key` it is recognized by its content (summary, checked text, link, and `--final`), and the answer is the result that was recorded, with `created: false`, even when the task has completed since. The same `--key` with a different content fails with `invalid_value`. A task that is Done (`task_is_done`), a draft (`task_is_draft`), or archived (`task_archived`) takes no new return. The task number is looked up in the project of `--project`, so the same number in another project is another task.
 
-#### A protected task {#return-approval}
-
-An AI task in Doing or Done belongs to its agent, and a chat you opened yourself may not write it. A return from such a chat still works, with your approval of that one report:
-
-1. The command finds that the chat may not write the task. A task the chat may write takes the return at once, without asking.
-2. It puts an approval request in **AI's questions** on the board, with **Approve** and **Deny** (see [Approval requests](../delegate/decisions#approval-requests)). The request names the task, says whether the report would be the final result, shows the whole report, and has a match code that the chat shows too.
-3. It waits for your answer. Nothing is written before you approve it.
-4. When you approve, it writes the report and prints the same answer as an ordinary return, with `approval` (the request's ID) added.
-
-The approval is for that report on that task, from that chat. It cannot write another task or other words, and it cannot run, stop, or reassign a task. The board checks the task again right before it writes: a task that became Done, a draft, or archived takes nothing, and a report you approved as a report never becomes the final result, even if the task is ready by then. A request expires after 10 minutes, and an approval must be used within 10 minutes of the answer.
-
-```sh
-agboard --project "My project" result return 42 --summary "Fixed the date format" --checked "Unit tests pass" --link https://github.com/example/app/pull/7
-```
-
-The command prints one event per line (JSON Lines with `--json`): `approval_requested` with the request's `id`, `taskId`, `phrase`, and `expiresInSeconds`, then `waiting` lines, then the answer of the return. It ends with exit code 7 when you deny the request, 6 when it is withdrawn, and 5 when it expires or the wait times out; in each case nothing is written. `--timeout <seconds>` (1 to 600) and `--heartbeat <seconds>` work as for `message wait`, and `--no-wait` asks and returns at once. Running the same command again from the same chat waits for the same request, or writes the report once it is approved.
-
-The approval is refused with `return_refused` when the command does not run inside a Claude Code or Codex chat (`no_session`), when it runs in a session the board started (`board_session`, which writes only its own task), or when three requests already wait (`too_many_requests`).
-
 ### Finish a task
 
-To finish, save verification in the task body with `edit`, run `agboard --project "My project" acceptance check 1 AC-1` for each verified condition, then record the final result with `agboard --project "My project" result add 1 --final --summary "What was made, in one to three lines"`. A `--final` without `--plan` delivers the task's final plan; the answer lists the planned results still undelivered as `remainingPlans`, and the task completes when none is left. With a condition still unmet, the board holds the final result and asks the person: the command fails with `final_result_held` and names the question to wait for. Do not edit `TASK.md` directly from Doing onward. The server moves eligible AI tasks to Done automatically (the hook and waiting commands start it when needed), once the final result is recorded and every planned result is delivered, so do not run `mv ... done --actor ai`. See the [Markdown file format](./file-format) for the rules. A Done task is read-only for agents; a user can reopen it when more work is needed.
+To finish, save verification in the task body with `edit`, run `agboard --project "My project" acceptance check 1 AC-1` for each verified condition, then record the final result with `agboard --project "My project" result add 1 --final --summary "What was made, in one to three lines" --actor ai`. A `--final` without `--plan` delivers the task's final plan; the answer lists the planned results still undelivered as `remainingPlans`, and the task completes when none is left. With a condition still unmet, the command fails with `acceptance_unmet` and records nothing: meet the condition, or ask the user in the chat whether it should change. Do not edit `TASK.md` directly from Doing onward.
 
-### Ask a question
+A running server moves eligible AI tasks to Done automatically once the final result is recorded and every planned result is delivered, so an agent does not move a task to Done by hand. The agent hook starts the server in the background when none runs. See the [Markdown file format](./file-format) for the rules. A Done task is read-only for agents; a user can reopen it when more work is needed.
 
-Use `message ask` to ask the user up to 20 questions. Each question is its own message, such as `Q-12`, and belongs to the project; `--task <id>` makes a task refer to them, and the task shows Awaiting answer until they are answered. If the task is an AI task in Doing and Running, `--task` (and `message link`) pauses it in the same save and adds the history entry "Waiting for the answers to Q-1." ("Q-1 の回答を待ちます。" in a Japanese project). When the agent takes in the answers (`message accept`, or the answered result of `message ask` or `message wait`), the task goes back to Running and the history records "Resumed after the answers to Q-1." This happens only when every question the task refers to is answered and the task is an AI task in Doing and Paused; accepting one answer does not resume it while another question it refers to is still open. The command prints one event per line (JSON Lines with `--json`) and waits until none is open, 600 seconds by default:
+`progress` also lists up to three recommended tasks as `nextTasks` (see [Epics and progress](../watch/epics#read-the-progress-table)). For epics and the progress table, see [Epics and progress](../watch/epics).
 
-```sh
-agboard --project "My project" message ask --actor ai --task 1 --questions-json - --json < questions.json
-```
+## Take stock of many tasks {#inventory}
 
-It ends with `answered` (exit 0), `timeout` (exit 5, the questions stay open), or `withdrawn` (exit 6). Wait again with `message wait Q-12 Q-13`. Waiting needs the server: the command starts it in the background when none is running, before it saves the questions. `--no-wait` registers the questions and returns at once without one; a plain `--no-wait` posts a notice (a question that needs no answer, shown apart from decisions), and `--no-wait --kind decision` registers a decision to wait for later. `--kind decision|notice` states the kind; a notice needs `--no-wait`. `message answer`, `message ls`, `message show`, `message withdraw`, `message link`, and `message unlink` record an answer (through the board's own answer route, so it needs the server and starts one when none is running; without one, and with autostart off, it fails with `board_unavailable` and records nothing), read messages, withdraw a question, and change which tasks refer to a question. `message send` and `message accept` handle requests from a person to the agents: `message send --plan` starts a planning session for a request (`--agent A-n` picks the agent), and `message send --task <id>` sends one as a note to the card's inbox. `message ack` acknowledges a note on your card; only the agent the card is assigned to can. A question can carry pictures with `images`, a list of image file paths that the command saves with the question (see [Decisions](../delegate/decisions)). See [Decisions](../delegate/decisions) for the question format and every command. `progress` also lists up to three recommended tasks as `nextTasks` (see [Epics and progress](../watch/epics#read-the-progress-table)). For epics and the progress table, see [Epics and progress](../watch/epics).
-
-## Sleep mode {#sleep-mode}
-
-`mode` shows or switches the project's mode. Sparring is the default: the agent handles your requests and asks you on the board. In sleep mode questions are held until sleep ends.
+`inventory` sends the updates of many tasks in one call: lanes, run states, text, planned versions, and work notes. An agent uses it when the hook's `AGBOARD_INVENTORY` reminder asks it to take stock of the tasks in Doing, at its next natural pause and without stopping its work:
 
 ```sh
-agboard --project "My project" mode            # show the current mode
-agboard --project "My project" mode sleep      # stop questions to you
-agboard --project "My project" mode sparring   # back to the default
+agboard --project "My project" ls --column doing --json
+agboard --project "My project" inventory --file updates.json --actor ai
+echo '{"items":[{"id":12,"lane":"done","history":"Merged."}]}' | agboard --project "My project" inventory --file - --actor ai --json
 ```
 
-A daily window puts the project to sleep by itself. Times are `HH:MM` on this computer's clock; an end earlier than the start crosses midnight.
+The file (`-` for standard input) holds `{"items": [...]}` or a bare array. Each item names a task by `id` and may set:
 
-```sh
-agboard --project "My project" mode schedule --start 23:00 --end 08:00   # set and turn on the window
-agboard --project "My project" mode schedule --off                        # turn it off (the times are kept)
-agboard --project "My project" mode auto                                  # forget the manual mode; the window decides
-```
+| Field | Meaning |
+| --- | --- |
+| `lane` | `backlog`, `todo`, `doing`, or `done`. |
+| `state` | `idle`, `running`, or `paused`. |
+| `title` | The new title. |
+| `description` | The whole `TASK.md` text. |
+| `plannedVersion` | A version name, or `null` to remove the plan. |
+| `history` | A work note to append. |
 
-A manual mode wins while it is set. One set during a window holds until that window ends, and then the schedule takes over again; one set outside a window holds until the next window starts (with no window, until you change it). `mode` shows the mode in effect, where it comes from (`manual` or `schedule`, with `until` when the mode ends: the window's end, or for a manual mode the end of its hold), and the window. `message ask` and `agboard progress` use the same resolution; the progress table adds `modeSource` and `modeUntil` next to `mode`.
+The items are applied in order. Within an item the text, the plan, and the work note come first, then the lane, then the run state. A move to Done comes last and takes no run state, since a task that moves to Done is idle. The JSON and the task IDs are checked before anything is written; when the board refuses one item, the command stops there and reports what it applied before it. `--actor` defaults to `ai`, and each change follows the same rules as the single command (`edit`, `mv`, `state`, `history add`).
 
-
-In sleep mode `message ask` is not refused: it stores the questions as held and prints `Held 2 questions: Q-5, Q-6.` (`{"type": "held", "questions": [{"id": "Q-5"}, {"id": "Q-6"}]}` with `--json`) at once, even without `--no-wait`. A held question does not reach the board, the notifications, or the chat, and its tasks keep working. `agboard message withdraw <id> --actor ai` withdraws one, and `agboard message wait` on a held question returns at once. When sleep ends, by `agboard mode sparring` or the end of the daily window, `agboard mode` prints `Released 2 held questions: Q-5, Q-6.` and they behave like ordinary open questions. The agent has a subagent decide what it can, continues with the conclusion, and records it on the task:
-
-When a question must reach you even in sleep mode, the agent adds `--urgent --reason "<why it cannot wait>"`. The two options need each other, and the reason is 1 to 500 characters. An urgent question is not held: it opens at once as an ordinary question, reaches the board and the notifications, and its tasks wait for your answer. The board shows an **Urgent** mark and the reason above the question, and the task history records "Asked an urgent question" with the reason. Outside sleep mode `--urgent` changes nothing except the stored mark and reason. Agents use it only before an irreversible action, before an action with external effects, or when work is truly blocked.
-
-```sh
-agboard --project "My project" decision add 1 \
-  --question "Delete or keep the old rows?" --choice "Keep and migrate" \
-  --reason "Deleting cannot be undone." --decided-by subagent:reviewer \
-  --basis "src/business/tasks/mod.rs" --basis "Q-12"
-```
-
-`--decided-by` must look like `subagent:NAME`, and `--basis` is required: give each code path, document, or past question (`Q-<n>`) the decision rests on. The command adds one history entry, `Decided in sleep mode by subagent:reviewer. Question: ... Choice: ... Reason: ... Basis: ...`, so the card's history shows what was decided, by whom, why, and on what grounds. The mode is saved per project and appears as `mode` in `agboard progress --json`.
-
-
-## Manage the board from a chat {#orchestrate}
-
-A chat you opened yourself in Claude Code or Codex can manage the board once you approve it. Normally the chat runs the `orchestrate` skill (`/orchestrate` in Claude Code, `$orchestrate` in Codex), which uses these commands; see [Manage the board from a chat](../delegate/agents#orchestrator) for what you see and approve.
-
-```sh
-agboard --project "My project" orchestrate request
-agboard --project "My project" orchestrate status
-agboard --project "My project" orchestrate run 12
-agboard --project "My project" orchestrate run 12 --agent A-2
-agboard --project "My project" orchestrate run 12 --force
-agboard --project "My project" orchestrate run-epic LAUNCH
-agboard --project "My project" orchestrate stop 12
-agboard --project "My project" orchestrate assign 12 A-2
-agboard --project "My project" orchestrate assign 12 --none
-agboard --project "My project" orchestrate send --epic LAUNCH
-agboard --project "My project" orchestrate end
-```
-
-`orchestrate request` asks you for approval and waits: the request reaches **Messages** as an urgent question that only you can approve or deny, and it lasts 10 minutes. It ends with `approved` (exit 0), `timeout` or `expired` (exit 5), `withdrawn` (exit 6), or `denied` (exit 7); `--no-wait` files the request and returns at once. A session the board started is refused with `orchestrator_refused`. `orchestrate status` shows which chat this is and where its request stands, and `orchestrate end` withdraws the request and ends the connection.
-
-Once approved, `run` (the Run button; with `--agent`, another agent takes the card over), `run-epic` (the **Run epic** button), `stop`, `rm`, `assign`, and `send` work with the same checks as the board. Settings, notifications, remote access, sleep mode, agent registration, and answers are never available to an orchestrator.
-
-The cards of a planned epic run together in the epic's run, so `orchestrate run` does not start one of them alone. It is refused with `epic_run_required`, names the epic, and nothing is queued; start the epic's run instead with `orchestrate run-epic <EPIC>`. The epics `BUG` and `ENHANCEMENT` only sort cards, so their cards, and cards outside an epic, run as before.
-
-`orchestrate run-epic <EPIC>` starts the epic's run as **Run epic** on the board does, or continues a stopped run in its saved session; with `--agent`, that agent takes the remaining cards over. The board decides it with the same checks as the button: a run of the epic that is already going, a run that waits for an earlier version, an epic with no card left to run, or cards with no agent that can run them are refused with the reason, and nothing changes. Stop the epic's run on the board.
-
-`orchestrate run <id> --force` is the exception: it runs that one card alone. The `orchestrate` skill uses it only when you have explicitly asked for that card to run alone, not on a general approval or a general instruction to get on with the work. The card's history records the exception. A run started this way can be resumed later with `orchestrate run <id>` alone, or with **Resume** in the card's log on the board, and a note, an answer, and the automatic recovery continue it too. Once the epic's run takes the card over, the exception ends, and starting the card alone again needs `--force` again (see [Start from a card](../watch/epics#start-from-a-card)). The other checks still apply: a card already running, or a card whose epic is running, is refused either way.
-
-## Register an external agent tool {#provider}
-
-Claude Code and Codex are built in. Any other command-line tool that speaks the Agent Client Protocol (ACP) over standard input and output can run cards too, once you register it. The registry is kept in the data folder's `agboard.db`, and you change it only with `agboard provider`. An agent uses a registered provider when its tool is `external:<id>`. The board ships and names no provider: which one you register, and its terms, are yours to settle.
-
-```sh
-agboard provider ls
-agboard provider add -- example-agent acp
-agboard provider add --id example --label "Example Agent" --env EXAMPLE_HOME=/path -- example-agent acp
-agboard provider test example
-agboard provider rm example
-```
-
-`provider add` starts the command once to read what it says about itself (no session is opened and nobody is signed in), then saves the entry. The id and label come from that answer, or from the command's file name, and a taken id gets a number (`-2`, `-3`). `--resume resume|load|none` sets how a session is reopened (by default what the provider advertises), `--no-planning` keeps it out of planning, and `--cwd-arg` passes an extra argument with `{workspace}` and `{writable_roots}` filled in. `provider test` starts a provider and prints what it says about itself.
+An `inventory` call restarts the project's 30-minute reminder. See [Planned tasks and inventory](../delegate/inventory) for the reminder and how agents use it.
 
 ## Edit long text from a file
 
@@ -249,7 +199,7 @@ agboard --project "My project" edit 1 --desc-file task.md
 
 Descriptions allow up to 50,000 characters and epic details (`EPIC.md`) up to 100,000, and the file must follow the [Markdown file format](./file-format). Use `--desc -` to read a description from standard input.
 
-`edit --desc-file` replaces the body, the acceptance conditions, and the result plans (`resultPlans`: what the task will deliver and the condition for delivering it; see [Result plans](../../dev/reference/files.md#result-plans)), and keeps the latest history and the question references (`questions`) from `TASK.md`; `history` and `questions` in the input file are ignored, so a task that refers to an open question stays Awaiting answer. Use `message link` and `message unlink` to change the references. Moves, state changes, and other operations from the CLI or the UI append history to `TASK.md`, and `show`, `snapshot`, and the browser read that same history.
+`edit --desc-file` replaces the body, the acceptance conditions, and the result plans (`resultPlans`: what the task will deliver and the condition for delivering it; see [Result plans](../../dev/reference/files.md#result-plans)), and keeps the latest history from `TASK.md`; `history` in the input file is ignored. Moves, state changes, and other operations from the CLI or the UI append history to `TASK.md`, and `show`, `snapshot`, and the browser read that same history.
 
 ## Edit epic details
 
@@ -268,24 +218,19 @@ agboard --project "My project" epic edit LAUNCH --waves 3 1,2
 An agent's `add` creates an ordinary Todo task. For a request for the plan only, it adds `--backlog` to put the card in the Backlog instead. `epic add` has no lane: an agent's epic is an ordinary epic, and a plan-only epic is one whose cards are created with `--backlog --epic <ID>`:
 
 ```sh
-agboard --project "My project" add --title "Plan the launch" --assignee ai --actor ai --backlog --epic LAUNCH
+agboard --project "My project" add "Plan the launch" --assignee ai --actor ai --backlog --epic LAUNCH
 ```
 
-The Backlog holds settled plans that must not be started yet. An agent never starts them, and its `mv` and `state` on a Backlog card fail with `task_in_backlog` (exit code 1). A person sends a card to Todo, at the end of the lane; an agent does so only when the user told it to, and says so in `--reason`. From the command line, send one card by moving it to `todo`; there is no separate `send` command:
+The Backlog holds settled plans that must not be started yet. An agent never starts them, and its `mv` and `state` on a Backlog card fail with `task_in_backlog` (exit code 1). A person sends a card to Todo, at the end of the lane; an agent does so only when the user told it to, and says so in `--reason`. From the command line, send one card by moving it to `todo`, or the cards of an epic with `epic send`:
 
 ```sh
 agboard --project "My project" mv 12 todo --actor human
 agboard --project "My project" epic send LAUNCH --actor human
 agboard --project "My project" epic send LAUNCH --actor human --tasks 1,2
+agboard --project "My project" epic send LAUNCH --actor ai --reason "The user said to start the plan"
 ```
 
-`mv <id> todo` sends one card; moving a card that is in the Backlog to Doing or Done is a person's move; an agent gets `task_in_backlog`. `epic send` sends the whole epic, or only the cards given with `--tasks`, in one save that either moves all of them or none. An agent may run either one only when the user told it to; it cannot confirm a send with `--force` (`human_only`). An agent that moves a task from Doing back to Todo (`mv <id> todo` on a Doing task) gets `human_only` too; only a person does that. An agent may pause its own Running task with `state <id> paused --actor ai --reason "<why>"`, which it does only when the stalled-task reminder flags the task and it is not working on it. An agent does not move a task to Done; eligible tasks move there automatically (see Finish a task). A card that is already out of the Backlog is moved like any other card, and a card a person is editing in the browser (`draft: human`) cannot be sent (`task_is_draft`). The history records "A person sent the task to Todo." or "An agent sent the task to Todo." followed by the `--reason` the agent gave.
-
-If the plan has open questions, the send is refused with `send_with_open_questions` (exit code 1) and the message lists the question IDs. Add `--force` to `mv` (or `epic send`) to send anyway; the questions stay open and the card is Awaiting answer until they are answered:
-
-```sh
-agboard --project "My project" mv 12 todo --actor human --force
-```
+`mv <id> todo` sends one card; moving a card that is in the Backlog to Doing or Done is a person's move; an agent gets `task_in_backlog`. `epic send` sends the whole epic, or only the cards given with `--tasks`, in one save that either moves all of them or none. An agent may run either one only when the user told it to. An agent that moves a task from Doing back to Todo (`mv <id> todo` on a Doing task) gets `human_only`; only a person does that. An agent may pause its own Running task with `state <id> paused --actor ai --reason "<why>"`, which it does only when the stalled-task reminder flags the task and it is not working on it. An agent does not move a task to Done; eligible tasks move there automatically (see Finish a task). A card that is already out of the Backlog is moved like any other card, and a card a person is editing in the browser (`draft: human`) cannot be sent (`task_is_draft`). The history records "A person sent the task to Todo." or "An agent sent the task to Todo." followed by the `--reason` the agent gave.
 
 A person can take an unstarted Todo card (Idle, no results) back to the Backlog; an agent gets `human_only`:
 
@@ -300,11 +245,21 @@ While a person has an epic in draft in the browser, `epic edit` fails with `epic
 ```sh
 agboard --project "My project" ls --column doing --json
 agboard --project "My project" ls --column backlog --json
-agboard --project "My project" ls --awaiting-answer --json
+agboard --project "My project" ls --state running --json
+agboard --project "My project" ls --epic LAUNCH
 agboard ls --all-projects --json
 ```
 
-`--state` takes `idle`, `running`, or `paused`; `--awaiting-answer` lists only the tasks that wait for an answer to an open question. `ls --all-projects` reads every project in name order, with complete task descriptions and history. Its `--column` and `--state` filters apply to every project; do not combine it with `--project`.
+| Option | Lists only |
+| --- | --- |
+| `--column backlog\|todo\|doing\|done` | The tasks in that lane. |
+| `--state idle\|running\|paused` | The tasks with that run state. |
+| `--epic EPIC-ID` | The tasks of that epic. |
+| `--version VERSION` | The tasks planned for that version. |
+| `--release-version` | The tasks planned for the project's release version. |
+| `--unplanned` | The tasks with no planned version. |
+
+`ls --all-projects` reads every project in name order, with complete task descriptions and history. Its filters apply to every project, except `--release-version`, which it does not take because each project has its own; do not combine it with `--project`.
 
 ## Plan tasks for a version {#plan-tasks-for-a-version}
 
@@ -343,6 +298,8 @@ The document is safe to edit by hand. The generated part sits between the lines 
 
 Generating never publishes anything. It writes one file inside the project's shared folder, and sends nothing to GitHub or any other service.
 
+### Plan cards
+
 A card's planned version is the `plannedVersion` key in the frontmatter of its `TASK.md`, so you can also set or remove it by hand.
 
 Plan a card when you add it, or later:
@@ -368,22 +325,6 @@ agboard --project "My project" epic plan LAUNCH --unplanned
 
 Each card is saved on its own, so a failure part way leaves the earlier cards changed and running the command again finishes the rest. The result counts the cards that were `changed`, `unchanged` (already had the version), and `skipped`, and names them. Archived cards, Done cards (they shipped), and cards a person is drafting are always skipped. With `--only-unplanned`, cards that already have a planned version are skipped too; `--unplanned` and `--only-unplanned` cannot be combined.
 
-### Give an epic's cards to another agent {#epic-assign}
-
-A person hands every open card of an epic to one agent with `epic assign`. Changing one card's agent on the board already changes every open card of its epic, but refuses while a card runs; `epic assign` goes card by card instead and lists each one. Each card stays in its lane and gets one history entry that names the old and the new agent. A card the board runs and shows Running keeps its agent and is skipped; a card that an agent you started yourself reported Running goes back to waiting.
-
-```sh
-agboard --project "My project" epic assign LAUNCH --agent Reviewer --dry-run
-agboard --project "My project" epic assign LAUNCH --agent Reviewer
-agboard --project "My project" epic assign LAUNCH --agent A-2 --json
-```
-
-`--agent` takes an agent ID (see `agboard agent ls`) or the exact name of an agent that is not deleted. `--dry-run` prints the list and saves nothing. Without it, the command prints the list, asks you to confirm at the terminal, and then saves each card on its own. Cards that are Done or archived, and cards that are yours rather than an agent's, are skipped.
-
-The result lists every card of the epic with its lane, its old and new agent, and one of three outcomes: `reassigned`, `already` (the card was on that agent), or `skipped` with a `code` and a `reason`. A card that changed while the command ran, for example one that was finished a moment before its turn, is skipped with `task_status_changed`, and a card the board is running is skipped with `card_running`, in the dry run too; a failure on one card never stops or undoes the others, and running the command again finishes what is left. `--json` returns the same list as `tasks`, with `epic`, `agent`, and `dryRun`.
-
-This command is for people only. It needs a terminal, so an agent, or an answer piped in, is refused with `confirmation_required` and nothing changes, even in a session connected to one of the agents. An agent that is asked to move an epic to another agent tells you to run the command yourself.
-
 Narrow `ls` and `progress` to one version:
 
 ```sh
@@ -395,7 +336,7 @@ agboard --project "My project" progress --version v1.8.0 --json
 
 `--version VERSION`, `--release-version`, and `--unplanned` exclude each other, and combine with the other filters. `--release-version` with no release version fails with `no_release_version`; `ls --all-projects` takes `--version` and `--unplanned` but not `--release-version`, because each project has its own. Every task in the JSON carries its `plannedVersion` (left out when the task has none), and the text shows `[plan VERSION]`. The root `agboard --version` still prints the version of the program.
 
-A version filter only hides tasks. In `progress`, which tasks are ready for an agent is decided on the whole board first, so a task whose earlier-wave tasks are hidden by the filter is still not ready, and `nextTasks` holds the first three ready tasks that the filter keeps. Requests, answers, and epics to close are not narrowed.
+A version filter only hides tasks. In `progress`, which tasks are ready for an agent is decided on the whole board first, so a task whose earlier-wave tasks are hidden by the filter is still not ready, and `nextTasks` holds the first three ready tasks that the filter keeps. Epics to close are not narrowed.
 
 ## Preview what a current spec would cover {#spec-scope}
 
@@ -594,7 +535,7 @@ The text output gives the two commits, the counts of statements by result, the m
 
 Failures use these codes: `spec_feature_invalid`, `spec_draft_invalid` for a spec whose front matter is never closed, `invalid_value` for a `--write-draft` file that exists or is inside the Docs, `spec_commit_not_found`, `spec_not_a_repository`, `spec_folder_not_bound`, and `spec_git_failed`. See [Errors](../../dev/reference/errors).
 
-## Projects
+## Projects {#projects}
 
 ```sh
 agboard project create "My project"
@@ -605,19 +546,33 @@ agboard project bind "My project" --folder ./docs
 
 Renaming keeps the project's ID, folder registrations, and tasks. Folder registrations and project deletion are described in [Data and backups](../operations/data#projects-and-folders).
 
+## Hooks {#hooks}
+
+The Agent Board plugin registers two hook commands in Claude Code and Codex. You do not run them yourself; `setup` and `update` install them.
+
+```sh
+agboard hook --agent claude
+agboard --project "My project" hook --agent codex
+agboard lamp hook --agent claude
+```
+
+`agboard hook --agent claude|codex` runs when a session starts (`startup`, `resume`, `clear`, `compact`) and after each tool use. It adds the progress table of the project bound to the current folder (or the one `--project` names) to the agent's context, and never blocks the agent. When the project has tasks in Doing, the hook after a tool use also adds an `AGBOARD_INVENTORY` reminder about every 30 minutes, which asks the agent to take stock with [`inventory`](#inventory); see [Planned tasks and inventory](../delegate/inventory). The agent hook starts the server in the background when none runs, so that automatic Done and live updates follow the agent's work.
+
+`agboard lamp hook --agent claude|codex` runs in the background on the chat's events and sends the chat's state to the [Lamp](../watch/lamp) board: the chat's name or folder, the state, a tool name, and the kinds of running subagents. It never sends prompts, answers, commands, file contents, or tool input and output. It prints nothing, always exits `0`, never blocks the chat, and gives up quickly when the server does not answer. It may start the server, but never at the end of a session or on an interrupt.
+
 ## Run the server
 
-You rarely need to start the server yourself. A question that waits for its answer, `open`, and the agent hook start it in the background when none is running. A command that starts it prints one line on standard error:
+You rarely need to start the server yourself. `open`, the agent hook, and the Lamp hook start it in the background when none is running. A command that starts it prints one line on standard error:
 
 ```text
 Started the Agent Board server at http://127.0.0.1:7420/ in the background. It stops by itself after 30 minutes without use.
 ```
 
-A server started this way keeps running while the board is open in a browser, while a question waits for its answer, or while the phone is connected. It stops after 30 minutes without any of these; set `AGBOARD_IDLE_TIMEOUT` (60 to 86,400 seconds) to change that. If port 7420 is taken, it uses a free port and says so. Set `AGBOARD_AUTOSTART=0` to turn automatic starts off; commands that need the server then fail with `board_unavailable`, as when no server runs. Other commands, such as `add`, `mv`, and `ls`, never start the server.
+A server started this way keeps running while the board is open in a browser or while the phone is connected. It stops after 30 minutes without use; set `AGBOARD_IDLE_TIMEOUT` (60 to 86,400 seconds) to change that. If port 7420 is taken, it uses a free port and says so. Set `AGBOARD_AUTOSTART=0` to turn automatic starts off; `open` then fails with `board_unavailable` when no server runs. Other commands, such as `add`, `mv`, and `ls`, work on the files alone and never start the server.
 
-### Open the board in the browser
+### Open the board in the browser {#open-the-board-in-the-browser}
 
-A server that starts in the background opens the board of the project it started for, once, in your default browser. Before it opens the page, it waits about three seconds: if a board tab that was already open connects again, for example after the computer woke from sleep, it opens nothing. A question that arrives while the server runs does not open the browser, and neither does `agboard serve` or `agboard serve -d`.
+A server that starts in the background opens the board of the project it started for, once, in your default browser. Before it opens the page, it waits about three seconds: if a board tab that was already open connects again, for example after the computer woke from sleep, it opens nothing. `agboard serve` and `agboard serve -d` do not open the browser.
 
 The browser is not opened when:
 
@@ -643,30 +598,36 @@ Agent Board uses `open` on macOS and `xdg-open` on Linux. To use another program
 
 Start it yourself to keep it running, to choose the port, or to connect a phone when it starts.
 
-`agboard serve` starts the board on `127.0.0.1`. `--port` chooses the port (default 7420). To also connect a phone through ngrok when the server starts, add `--monitor ngrok`:
+`agboard serve` starts the board on `127.0.0.1`. `--port` chooses the port (default 7420). To also connect a phone through Tailscale when the server starts, add `--monitor tailscale`:
 
 | Option | Meaning |
 | --- | --- |
-| `--monitor ngrok` | Starts the remote access connection. `ngrok` is the only mode. Needs `NGROK_AUTHTOKEN` in the environment; the token is never passed as an argument. To keep the same address at every start, enter a domain your ngrok account owns in the dialog, or set `AGBOARD_NGROK_DOMAIN`, or save it from the command line with [`agboard setup remote`](#save-the-remote-access-settings); see [Keep the same address](../watch/remote-access#keep-the-same-address). |
+| `--monitor tailscale` | Starts the remote access connection through Tailscale Serve. `tailscale` is the only mode. Tailscale must be installed and signed in on this computer, with MagicDNS and HTTPS certificates turned on; see the [remote access guide](../watch/remote-access). |
 
-The phone is guarded by a 4-digit passcode that is made for each start; there is no sign-in option. An invalid `--monitor` value, a missing `NGROK_AUTHTOKEN`, or an unknown option exits with code 2. If the connection cannot start, `serve` exits with code 1 and does not start.
+The phone is guarded by a 4-digit passcode that is made for each start; there is no sign-in option. An invalid `--monitor` value or an unknown option exits with code 2. If the connection cannot start, `serve` exits with code 1 and does not start.
 
-When the connection is ready, the startup line shows the phone address and the passcode: `Serving at http://127.0.0.1:7420/; remote access at https://… with passcode 4821`. With `--json`, the startup line has the `url` of the board and `monitor` with `mode: "ngrok"`, and the phone `url` and `passcode` in `ngrok`. The passcode is printed only here and in the board's connection dialog; tokens and policies are never printed. You can also set up the connection from the board's **Settings**; see the [remote access guide](../watch/remote-access).
+When the connection is ready, the startup line shows the phone address and the passcode: `Serving at http://127.0.0.1:7420/; remote access at https://… with passcode 4821`. With `--json`, the startup line has the `url` of the board and `monitor` with `mode: "tailscale"`, and the phone `url`, `status`, and `passcode` in `tailscale`. The passcode is printed only here and in the board's connection dialog. You can also set up the connection from the board's **Settings**; see the [remote access guide](../watch/remote-access).
 
 ### Run in the background
 
-`agboard serve -d` (or `--daemon`) starts the server in the background and returns once it is ready, so the terminal is free and closing it does not stop the server. It prints the same address (and, with `--monitor ngrok`, the phone address and passcode) plus the process ID and the log file. `--port` and `--monitor` work as usual; with `--json`, the startup object also has `pid` and `log`.
+`agboard serve -d` (or `--daemon`) starts the server in the background and returns once it is ready, so the terminal is free and closing it does not stop the server. It prints the same address (and, with `--monitor tailscale`, the phone address and passcode) plus the process ID and the log file. `--port` and `--monitor` work as usual; with `--json`, the startup object also has `pid` and `log`.
 
 ```sh
 agboard serve -d
 agboard stop
 ```
 
-`agboard stop` shuts down the running server and returns when it has exited. It stops a server started with `serve`, with `serve -d`, or by a command. After `stop`, the hook does not start the server again until a command that waits, `serve`, or `serve -d` starts one. If no server is running, it says so and exits with code 0. `stop` takes no `--project`.
+`agboard stop` shuts down the running server and returns when it has exited. It stops a server started with `serve`, with `serve -d`, or by a command. After `stop`, the hooks do not start the server again until `open`, `serve`, or `serve -d` starts one. If no server is running, it says so and exits with code 0. `stop` takes no `--project`.
 
-### Give the phone address and passcode
+The background server writes its output to `serve.log` in the data folder. The file is readable only by you, because it holds the phone passcode, and it is replaced at every `serve -d`. If the background server cannot start (for example the port is in use), `serve -d` exits with code 1 and shows the reason. The server does not restart by itself after a reboot.
 
-While the ngrok connection is up, `agboard show remote` with `--project` prints its state, the public address, and the 4-digit passcode, so that an agent can hand you a link without you opening the connection dialog:
+If a command started the running server, `serve -d` keeps that server running instead of starting a new one: it no longer stops by itself, and nothing it serves is interrupted. This needs no `--port` or `--monitor` that differs from the running server. A foreground `agboard serve` exits with `already_serving` and points to `serve -d`.
+
+If a server you started is already running, or the options differ, `serve -d` asks in the terminal whether to stop it and start a new one. Answer `y` to replace it; the new server uses the `--port` and `--monitor` of this command, not those of the old server, and with `--monitor tailscale` it gets a new passcode. Any other answer leaves the running server as it is and exits with code 0. With `--json`, or when the command does not run in a terminal, nothing is asked and `serve -d` exits with code 1 (`already_serving`).
+
+### Give the phone address and passcode {#give-the-phone-address-and-passcode}
+
+While the Tailscale connection is up, `agboard show remote` with `--project` prints its state, the public address, and the 4-digit passcode, so that an agent can hand you a link without you opening the connection dialog:
 
 ```sh
 agboard --project "My project" show remote
@@ -674,18 +635,15 @@ agboard --project "My project" show remote --json
 ```
 
 ```text
-ngrok: ready
-URL: https://….ngrok-free.app/?project=<id>
+Remote: ready
+URL: https://….ts.net/?project=<id>
 Passcode: 4821
 Project: My project
-Enabled: yes
-Domain: example.ngrok-free.dev
-Token: saved in the keychain
 ```
 
-The address opens that project. With `--json` it prints `{"status":"ready","url":"…","entrance":"…","passcode":"…","project":{"id":"…","name":"…"},"enabled":true,"domain":"…","tokenSaved":true,"keychainAvailable":true}`; `entrance` is the address without a project. The last four fields are the saved settings below.
+The address opens that project. With `--json` it prints `{"status":"ready","url":"…","entrance":"…","passcode":"…","project":{"id":"…","name":"…"}}`; `entrance` is the address without a project.
 
-The plugin ships the skill `remote` (`/agboard:remote` in Claude Code) for this: ask your agent for the remote access URL or the phone link, and it runs `agboard --project "<name>" show remote --json` for the project of the folder and replies with the address and passcode. It never starts the server or ngrok.
+The plugin ships the skill `remote` (`/agboard:remote` in Claude Code) for this: ask your agent for the remote access URL or the phone link, and it runs `agboard --project "<name>" show remote --json` for the project of the folder and replies with the address and passcode. It never starts the server or the connection.
 
 With `--project`, `show remote` starts nothing. When no server is running, or the connection is not ready, it prints no address and no passcode, says why, and exits with code 1 as `remote_unavailable`. A project that does not exist exits with code 4.
 
@@ -698,52 +656,33 @@ agboard show remote --json
 
 ```text
 Enabled: yes
-Domain: example.ngrok-free.dev
-Token: saved in the keychain
-Connection: ready at https://….ngrok-free.dev
+Provider: tailscale
+Connection: ready at https://….ts.net
 ```
 
-It shows whether remote access is turned on, the saved fixed domain (or that ngrok chooses an address at each start), whether a token is saved in the keychain, and whether the keychain is available. The token itself is never shown, and no passcode is printed without `--project`. With `--json` it prints `enabled`, `domain`, `tokenSaved`, `keychainAvailable`, `status` (`no_server` when no server is running, otherwise the state of the connection such as `ready`, `disabled`, or `failed`), and `entrance` (the address while the connection is ready, else `null`). `show <id>` still shows a task; `remote` is the only word that is not a task ID.
+It shows whether remote access is turned on and the state of the connection. No passcode is printed without `--project`. With `--json` it prints `enabled`, `provider` (always `tailscale`), `status` (`no_server` when no server is running, otherwise the state of the connection such as `ready`, `disabled`, or `failed`), and `entrance` (the address while the connection is ready, else `null`). `show <id>` still shows a task; `remote` is the only word that is not a task ID.
+
+The server gives the passcode only to the local address of your PC, so it is printed to the person running the command. If an agent pastes it into a chat, everyone who can read that chat can open the board for as long as the connection is up. Stop the connection when you are done; see the [remote access guide](../watch/remote-access).
 
 ### Save the remote access settings {#save-the-remote-access-settings}
 
-`agboard setup remote` saves the remote access settings that the board's connection dialog also keeps: whether the connection is on, whether the phone connects through ngrok or Tailscale, and for ngrok the fixed domain and the token. It needs no project, because the settings belong to the whole data folder, and it works whether or not a server is running. A running board shows the change without a reload.
+`agboard setup remote` saves whether the remote access connection through Tailscale is turned on, the setting the board's connection dialog also keeps, and checks Tailscale on this computer. It needs no project, because the setting belongs to the whole data folder, and it works whether or not a server is running. A running board shows the change without a reload.
 
 ```sh
 agboard setup remote
-agboard setup remote --provider tailscale --enabled true
-agboard setup remote --domain example.ngrok-free.dev --enabled true
-agboard setup remote --clear-domain
-printf '%s' "$NGROK_AUTHTOKEN" | agboard setup remote --token-stdin
+agboard setup remote --enabled true
+agboard setup remote --enabled false
 ```
 
-On a terminal, `agboard setup remote` with no option shows what is saved (the provider, the domain, and whether a token is saved, never the token) and asks which way the phone connects, ngrok or Tailscale. It then asks only the settings of that way: for ngrok the domain and the token, and for Tailscale nothing more, because Tailscale needs neither. The token is typed hidden and is never printed. Each question can be skipped by leaving it empty, and a value that is already saved is changed only when you say so. Without a terminal, or with `--json`, it asks nothing and exits with `2`, so a script never waits for input.
+On a terminal, `agboard setup remote` with no option shows the saved settings, checks Tailscale, and asks whether the connection should be on. Without a terminal it asks nothing; add `--enabled true` or `--enabled false`. To only look at the settings, use `agboard show remote`.
 
-When it saves Tailscale (by choosing it or with `--provider tailscale`), it also checks Tailscale on this computer and says what to do next: install it (the Mac app, or the Homebrew command-line tool, which cannot be used together), sign in, turn on MagicDNS and HTTPS certificates, or, when everything is ready, the `ts.net` address the phone will open. The check is advice only. It never blocks the save, and the command still exits with `0`. With `--json` the result is a `tailscale` object with a `status` (`ready`, `not_installed`, `not_logged_in`, or `https_disabled`) and the `domain` when ready.
+Each time, the command checks Tailscale on this computer and says what to do next: install it (the Mac app, or the Homebrew command-line tool, which cannot be used together), sign in, turn on MagicDNS and HTTPS certificates, or, when everything is ready, the `ts.net` address the phone will open. The check is advice only. It never blocks the save, and the command still exits with `0`. With `--json` the result has `enabled`, `provider`, `saved`, `note`, and a `tailscale` object with a `status` (`ready`, `not_installed`, `not_logged_in`, or `https_disabled`) and the `domain` when ready.
 
-The options save without any question:
-
-| Option | Meaning |
-| --- | --- |
-| `--provider ngrok\|tailscale` | Saves how the phone connects. `ngrok` is the default. With `tailscale` the domain and the token are not used, and `setup remote` shows neither. Any other name exits with code 2. See [Choose ngrok or Tailscale](../watch/remote-access#choose-a-way). |
-| `--domain <host>` | Saves a fixed ngrok domain your account owns. It must be a bare host name; it is lower-cased, and a value with `https://`, a path, or a port exits with code 2 as `invalid_domain`. |
-| `--clear-domain` | Removes the saved domain, so ngrok chooses an address at each start. Cannot be combined with `--domain`. |
-| `--enabled true\|false` | Saves whether the connection is turned on. |
-| `--token-stdin` | Reads the ngrok token from standard input and saves it in the operating system's keychain, the same place the board's **Save the token on this PC** uses. The token is never accepted as an argument. Without a usable keychain nothing is saved and the command exits with code 1 as `keychain_unavailable`. |
-
-Saving does not start, stop, or replace a connection. A connection that is already up keeps running as it is, and the saved settings apply the next time the connection starts; the command says so. The settings are saved in the same file as the board's own, so the board and the command always show the same values. `setup remote` accepts `--json` and takes no `--project`; it cannot be combined with the options of `setup`.
-
-The server gives the passcode only to the local address of your PC, so it is printed to the person running the command and never travels through ngrok. If an agent pastes it into a chat, everyone who can read that chat can open the board for as long as the connection is up. Stop the connection when you are done; see the [remote access guide](../watch/remote-access).
-
-The background server writes its output to `serve.log` in the data folder. The file is readable only by you, because it holds the phone passcode, and it is replaced at every `serve -d`. If the background server cannot start (for example the port is in use), `serve -d` exits with code 1 and shows the reason. The server does not restart by itself after a reboot.
-
-If a command started the running server, `serve -d` keeps that server running instead of starting a new one: it no longer stops by itself, and nothing it serves is interrupted. This needs no `--port` or `--monitor` that differs from the running server. A foreground `agboard serve` exits with `already_serving` and points to `serve -d`.
-
-If a server you started is already running, or the options differ, `serve -d` asks in the terminal whether to stop it and start a new one. Answer `y` to replace it; the new server uses the `--port` and `--monitor` of this command, not those of the old server, and with `--monitor ngrok` it gets a new passcode. Any other answer leaves the running server as it is and exits with code 0. With `--json`, or when the command does not run in a terminal, nothing is asked and `serve -d` exits with code 1 (`already_serving`).
+Saving does not start, stop, or replace a connection. A connection that is already up keeps running as it is, and the saved setting applies the next time the connection starts; the command says so. The setting is saved in the same file as the board's own, so the board and the command always show the same value. `setup remote` accepts `--json` and takes no `--project`; it cannot be combined with the options of `setup`.
 
 ## Setup and update {#setup-and-update}
 
-`setup` creates the data folder and installs the Agent Board plugin (the Skill and the Hook) for Codex, Claude Code, or both. `update` moves an installed plugin to the version of the command. What they ask and change is in [Working with agents](../delegate/agents#set-up-your-agents).
+`setup` creates the data folder and installs the Agent Board plugin (the Skill and the Hooks) for Codex, Claude Code, or both. `update` moves an installed plugin to the version of the command. What they ask and change is in [Working with agents](../delegate/agents#set-up-your-agents).
 
 ```sh
 agboard setup
@@ -756,7 +695,7 @@ agboard update --yes
 | Command | What it does | Exit codes |
 | --- | --- | --- |
 | `agboard setup` | Creates the data folder, asks which agents to set up, shows the plan, and after you answer `y` installs the plugin, lets the agents use the shared folder, and trusts the Agent Board hooks in Codex. Needs no project. | `0` success, nothing to change, or a cancel. `1` an agent failed, or no agent could be set up. `2` bad command line, or missing options without a terminal. |
-| `agboard setup remote` | Saves the remote access settings: the ngrok domain, whether it is on, and the token. Needs no project. See [Save the remote access settings](#save-the-remote-access-settings). | `0` success. `1` the keychain or the settings file cannot be used. `2` bad command line, an invalid domain, or no option without a terminal. |
+| `agboard setup remote` | Saves whether remote access through Tailscale is on, and checks Tailscale. Needs no project. See [Save the remote access settings](#save-the-remote-access-settings). | `0` success. `1` the settings file cannot be used. `2` bad command line, or no option without a terminal. |
 | `agboard update` | Moves the plugin of every agent that has it to this version and trusts the new Codex hooks. Shows the plan and asks first. Needed after an upgrade only when the automatic update cannot do it (Codex hook trust) or to repair the plugin; see [Update the plugin](../delegate/agents#update-the-plugin). | `0` success, nothing to update, or a cancel. `1` an agent failed. `2` bad command line, or missing options without a terminal. |
 
 `setup` installs the plugin again only when it is missing or its files differ from the ones your `agboard` ships; `update` always reinstalls it.
@@ -768,15 +707,15 @@ Both commands take these options:
 - `--dry-run` shows the plan and installs, creates, and changes nothing.
 - `--json` prints machine-readable output.
 
-On a terminal, plain `agboard setup` also offers to set up remote access after the plugin is installed: it asks whether to do so (the default is no), and then asks the same questions as `agboard setup remote`. Skip it and nothing is asked again. It is not offered without a terminal, with `--json`, with `--yes`, or with `--dry-run`.
+On a terminal, plain `agboard setup` also offers to set up the Tailscale connection for the phone after the plugin is installed: it asks whether to do so (the default is no), and then asks the same questions as `agboard setup remote`. Skip it and nothing is asked again. It is not offered without a terminal, with `--json`, with `--yes`, or with `--dry-run`.
 
 Neither command waits on a pipe. Without a terminal, or with `--json`, `setup` needs `--agent`, and both need `--yes` or `--dry-run`; otherwise they exit with `2`. An agent whose command is not on `PATH` is skipped with the reason. Failure reasons go to the error output. See [Data and backups](../operations/data#set-up-the-shared-folder) for the settings files they change and how they back them up.
 
 ## Skill text {#skill-text}
 
-`agboard skills` prints the instructions of the `agboard` skill, and `agboard skills <topic>` prints one reference or template: `project`, `language`, `files`, `requests`, `work-loop`, `questions`, `file-format`, `planning`, `fixed-epic-bodies`, `drafts`, `phone`, `task-template`, `epic-template`, `bug-epic-template`, or `enhancement-epic-template`. The plugin's `SKILL.md` runs `agboard skills`, so the agent always gets the instructions of the `agboard` you have installed. The command prints Markdown, writes nothing, starts no server, and always exits `0`; a name that is no topic prints the list of topics.
+`agboard skills` prints the instructions of the `agboard` skill, and `agboard skills <topic>` prints one reference or template: `project`, `language`, `files`, `work-loop`, `file-format`, `planning`, `fixed-epic-bodies`, `drafts`, `phone`, `results`, `return`, `reverse-spec`, `release-report`, `task-template`, `epic-template`, `bug-epic-template`, or `enhancement-epic-template`. The plugin's `SKILL.md` runs `agboard skills`, so the agent always gets the instructions of the `agboard` you have installed. The command prints Markdown, writes nothing, starts no server, and always exits `0`; a name that is no topic prints the list of topics.
 
-## Output and confirmation
+## Output and confirmation {#output-and-confirmation}
 
 Add `--json` for machine-readable output. The help text, errors, and JSON values are always in English, whatever language the browser uses.
 
@@ -785,4 +724,5 @@ Deleting a task, epic, or project, and emptying a project with `init`, needs a p
 ## Next
 
 - [Working with agents](../delegate/agents): where these commands fit in the work loop.
+- [Planned tasks and inventory](../delegate/inventory): batch planning and the inventory reminder.
 - [Troubleshooting](../operations/troubleshooting): what an error code means.

@@ -7,20 +7,19 @@ Read the page for the area you are about to change. Start with [docs/dev/index.m
 | The overall design and how a change travels through the system | [docs/dev/concepts/overview.md](docs/dev/concepts/overview.md) |
 | What the work model guarantees and where the code enforces it | [docs/dev/concepts/work-model.md](docs/dev/concepts/work-model.md) |
 | Projects, tasks, lanes, run states, epics, drafts, and archive | [docs/dev/concepts/tasks-and-states.md](docs/dev/concepts/tasks-and-states.md) |
-| History, decision requests, acceptance conditions, and automatic Done | [docs/dev/concepts/history-and-decisions.md](docs/dev/concepts/history-and-decisions.md) |
+| History, acceptance conditions, and automatic Done | [docs/dev/concepts/history-and-decisions.md](docs/dev/concepts/history-and-decisions.md) |
 | Locks, atomic saves, recovery, and invalid files | [docs/dev/concepts/saving-and-recovery.md](docs/dev/concepts/saving-and-recovery.md) |
 | Versions, file watching, and live updates | [docs/dev/concepts/notifications.md](docs/dev/concepts/notifications.md) |
 | Request handling, the web UI, and its failure behavior | [docs/dev/concepts/server-and-ui.md](docs/dev/concepts/server-and-ui.md) |
-| The skill, the hook, the question wait, and `setup` | [docs/dev/concepts/agents.md](docs/dev/concepts/agents.md) |
+| The skills, the hooks (progress table, inventory reminder, Lamp), and `setup` | [docs/dev/concepts/agents.md](docs/dev/concepts/agents.md) |
 | Remote access | [docs/dev/concepts/remote-access.md](docs/dev/concepts/remote-access.md) |
 | The browser demo and its suite | [docs/dev/concepts/demo.md](docs/dev/concepts/demo.md) |
-| The fake `claude`, `codex`, and provider CLIs, and how to write a replay script for E2E specs and captures | [docs/dev/concepts/fake-agents.md](docs/dev/concepts/fake-agents.md) |
 | What is protected and what is not | [docs/dev/concepts/security.md](docs/dev/concepts/security.md) |
 | Every stored file and its fields | [docs/dev/reference/files.md](docs/dev/reference/files.md) |
 | Endpoints, error codes, and the JSON agents receive | [web-api](docs/dev/reference/web-api.md), [errors](docs/dev/reference/errors.md), [agent-output](docs/dev/reference/agent-output.md) |
 | Entrance routes and the code map | [entrance routes](docs/dev/reference/remote-routes.md), [code-map](docs/dev/reference/code-map.md) |
 | A failure you cannot explain | [docs/dev/troubleshooting.md](docs/dev/troubleshooting.md) |
-| Board, cards, and decisions as users see them | [board](docs/guide/watch/board.md), [decisions](docs/guide/delegate/decisions.md), [editing](docs/guide/watch/editing.md), [epics](docs/guide/watch/epics.md) |
+| Board, cards, Lamp, and inventory as users see them | [board](docs/guide/watch/board.md), [lamp](docs/guide/watch/lamp.md), [inventory](docs/guide/delegate/inventory.md), [editing](docs/guide/watch/editing.md), [epics](docs/guide/watch/epics.md) |
 | CLI commands, data area, and remote access for users | [cli](docs/guide/reference/cli.md), [data](docs/guide/operations/data.md), [remote-access](docs/guide/watch/remote-access.md) |
 | Build, run, and install | [Set up and run](docs/dev/getting-started/setup.md) |
 | Language, paths, privacy, doc updates, and UI checks | [Conventions](docs/dev/getting-started/pull-request.md#conventions) |
