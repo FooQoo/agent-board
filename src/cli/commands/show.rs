@@ -22,12 +22,11 @@ pub fn run(ctx: &mut Context, args: &ShowArgs) -> Result<Outcome, CliError> {
             command: Some("show".to_string()),
         });
     };
-    let task = crate::system::runs::state::view::task(&ctx.files, ctx.project_id()?, id)?;
-    let usage = super::usage::card(&ctx.files, ctx.project_id()?, id);
-    let human = crate::cli::output::show_text(&task) + &super::usage::text(&usage);
+    let task = ctx.files.task(ctx.project_id()?, id)?;
+    let human = crate::cli::output::show_text(&task);
     Ok(Outcome {
         changed: false,
         human,
-        json: json!({"task": task, "usage": usage["usage"], "usageByRun": usage["runs"]}),
+        json: json!({"task": task}),
     })
 }

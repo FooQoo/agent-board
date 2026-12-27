@@ -72,17 +72,6 @@ fn a_board_saved_in_japanese_shows_the_reason_in_japanese() {
         "タスク ID が正しくありません。"
     );
 
-    // A request that carries the `agboard` command's header keeps English.
-    let mut headers = server.page_headers(&server.token());
-    headers.push(("X-Agboard-Cli".into(), "x".into()));
-    let program = server.request(
-        "POST",
-        &format!("/api/projects/{project}/tasks/abc/reorder"),
-        Some(&json!({"beforeId": null}).to_string()),
-        &headers,
-        Some("application/json"),
-    );
-    assert_eq!(program.json()["error"]["reason"], "Task ID is invalid.");
     server.stop();
 }
 

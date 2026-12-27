@@ -1,6 +1,6 @@
 //! One task of the progress table.
 
-use super::{ProgressResultPlan, ProgressTask, count, is_waiting, text};
+use super::{ProgressResultPlan, ProgressTask, count, text};
 use crate::business::store::layout;
 use crate::business::store::model::TaskView;
 use crate::domain::{Assignee, Column, ResultKind, RunState};
@@ -40,11 +40,6 @@ pub(super) fn task_of(task: &TaskView, project_dir: &std::path::Path) -> Progres
         has_final_result: task.assignee == Assignee::Ai
             && task.task_status == Column::Doing
             && task.results.iter().any(|r| r.kind == ResultKind::Final),
-        question: if is_waiting(task) {
-            task.pending_reason.as_deref().map(text::short_question)
-        } else {
-            None
-        },
     }
 }
 

@@ -2,18 +2,15 @@
 //!
 //! Sending is the only operation that takes a card out of the Backlog. A person
 //! sends from the board; an agent sends only when the user told it to, and
-//! records that in the reason. Saving, answering and checking conditions never do. An
-//! open question is a warning the person confirms (`ack`). An epic is sent in
+//! records that in the reason. Saving and checking conditions never do. An epic is sent in
 //! one batch: if any card cannot be sent, none is.
 
 use std::path::Path;
 
 use chrono::{DateTime, Utc};
 
-use crate::business::decisions::record::{QaIndex, question_number};
 use crate::business::store::FileStore;
 use crate::business::store::history_language::HistoryLanguage;
-use crate::business::store::layout;
 use crate::business::store::model::{EpicView, HistoryRecord, TaskFile, TaskView};
 use crate::business::store::ops::save::save_changes;
 use crate::business::store::reader;
@@ -36,23 +33,6 @@ use crate::business::store::ops::{
 pub struct EpicSent {
     pub epic: EpicView,
     pub sent: Vec<i64>,
-}
-
-/// The numbers of the open questions about any of `tasks`, lowest first.
-pub(super) fn open_questions(
-    shared: &Path,
-    project: &ProjectId,
-    tasks: &[i64],
-) -> Result<Vec<String>, CliError> {
-    let project_dir = layout::project_dir(shared, project);
-    let index = QaIndex::load(shared, &project_dir)?;
-    let mut open: Vec<_> = index
-        .questions()
-        .filter(|q| q.is_open_decision() && q.tasks.iter().any(|t| tasks.contains(t)))
-        .map(|q| q.id.clone())
-        .collect();
-    open.sort_by_key(|id| question_number(id).unwrap_or(i64::MAX));
-    Ok(open)
 }
 
 /// The note on a card that went to Todo with the other cards of its epic.
@@ -154,7 +134,7 @@ impl FileStore {
                 changed: false,
             });
         }
-        check_sender(actor, ack, open_questions(shared, project, &[id])?)?;
+        check_sender(actor, ack, Vec::new())?;
         let language = self.history_language(project, &task)?;
         let position = lane_end(shared, project, Column::Todo)?;
         let release = current_release(shared, project)?;
@@ -235,7 +215,7 @@ impl FileStore {
                 changed: false,
             });
         }
-        check_sender(actor, ack, open_questions(shared, project, &sent)?)?;
+        check_sender(actor, ack, Vec::new())?;
 
         let at = stamp(now);
         let first = lane_end(shared, project, Column::Todo)?;

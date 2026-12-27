@@ -12,7 +12,6 @@ impl CliError {
             CliError::TaskNotFound { .. } => "task_not_found",
             CliError::ResultPlanNotFound { .. } => "result_plan_not_found",
             CliError::ResultPlanDelivered { .. } => "result_plan_delivered",
-            CliError::FinalResultHeld { .. } => "final_result_held",
             CliError::TaskArchived { .. } => "task_archived",
             CliError::TaskNotArchived { .. } => "task_not_archived",
             CliError::NoReleaseVersion => "no_release_version",
@@ -33,36 +32,13 @@ impl CliError {
             CliError::TaskInBacklog { .. } => "task_in_backlog",
             CliError::EpicIsDraft { .. } => "epic_is_draft",
             CliError::SendWithOpenQuestions { .. } => "send_with_open_questions",
-            CliError::NotConnected => "not_connected",
-            CliError::NotAssignee { .. } => "not_assignee",
-            CliError::CardRunning { .. } => "card_running",
-            CliError::EpicCardRunning { .. } => "epic_card_running",
-            CliError::AgentInUse { .. } => "agent_in_use",
-            CliError::AgentNotFound { .. } => "agent_not_found",
-            CliError::AgentNameTaken { .. } => "agent_name_taken",
-            CliError::NoAgentForRole { .. } => "no_agent_for_role",
             CliError::HumanOnly { .. } => "human_only",
-            CliError::AiOnly { .. } => "ai_only",
-            CliError::OrchestratorRefused { .. } => "orchestrator_refused",
-            CliError::ReturnRefused { .. } => "return_refused",
-            CliError::NoteTargetClosed { .. } => "note_target_closed",
             CliError::TaskIsDone { .. } => "task_is_done",
             CliError::AcceptanceUnmet { .. } => "acceptance_unmet",
             CliError::AcceptanceRequired { .. } => "acceptance_required",
             CliError::TaskNotDraft { .. } => "task_not_draft",
             CliError::InvalidStateForDraft { .. } => "invalid_state_for_draft",
-            CliError::QuestionsUnanswered { .. } => "questions_unanswered",
-            CliError::QuestionAnswered { .. } => "question_answered",
-            CliError::QuestionWithdrawn { .. } => "question_withdrawn",
-            CliError::StartBlockedByQuestions { .. } => "start_blocked_by_questions",
             CliError::MessageNotFound { .. } => "message_not_found",
-            CliError::MessageClosed { .. } => "message_closed",
-            CliError::MessageStillOpen { .. } => "message_still_open",
-            CliError::MessageTypeMismatch { .. } => "message_type_mismatch",
-            CliError::RequestAccepted { .. } => "request_accepted",
-            CliError::AnswerAccepted { .. } => "answer_accepted",
-            CliError::QuestionOpen { .. } => "question_open",
-            CliError::RequestWithdrawn { .. } => "request_withdrawn",
             CliError::TaskStatusChanged { .. } => "task_status_changed",
             CliError::PlannedVersionChanged { .. } => "planned_version_changed",
             CliError::ConfirmationRequired { .. } => "confirmation_required",
@@ -70,7 +46,6 @@ impl CliError {
             CliError::FileInvalid { .. } => "file_invalid",
             CliError::FileUnreadable { .. } => "file_unreadable",
             CliError::FormatUnsupported { .. } => "format_unsupported",
-            CliError::ChoiceUnknown { .. } => "choice_unknown",
             CliError::ContentLanguageMismatch { .. } => "content_language_mismatch",
             CliError::DatabaseBusy => "database_busy",
             CliError::DatabaseError { .. } => "database_error",
@@ -105,10 +80,7 @@ impl CliError {
             CliError::SpecDraftInvalid { .. } => "spec_draft_invalid",
             CliError::SpecDraftUnchecked { .. } => "spec_draft_unchecked",
             CliError::SpecSaveConflict { .. } => "spec_save_conflict",
-            CliError::RequestInvalid { .. } => "invalid_request",
-            CliError::RecordNotFound { .. } => "not_found",
             CliError::Refused { .. } => "conflict",
-            CliError::ServerFailed { .. } => "internal_error",
         }
     }
 
@@ -122,17 +94,15 @@ impl CliError {
             CliError::TaskNotFound { .. }
             | CliError::MessageNotFound { .. }
             | CliError::ResultPlanNotFound { .. } => 3,
-            CliError::ResultPlanDelivered { .. } | CliError::FinalResultHeld { .. } => 1,
+            CliError::ResultPlanDelivered { .. } => 1,
             CliError::InvalidArgument { .. }
             | CliError::InvalidValue { .. }
             | CliError::ContentLanguageMismatch { .. }
             | CliError::SpecFeatureInvalid { .. }
             | CliError::SpecEntryRequired { .. }
             | CliError::SpecDraftInvalid { .. } => 2,
-            CliError::NoteTargetClosed { .. } => 2,
             CliError::InvalidStateForAssignee => 2,
             CliError::InvalidStateChange { .. } => 2,
-            CliError::ChoiceUnknown { .. } | CliError::MessageTypeMismatch { .. } => 2,
             CliError::AcceptanceUnmet { .. } => 2,
             _ => 1,
         }

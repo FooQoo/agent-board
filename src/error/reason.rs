@@ -29,9 +29,6 @@ impl CliError {
                 "Pick a plan whose deliveredResultVersion is null, or record the result without --plan."
                     .into()
             }
-            CliError::FinalResultHeld { question_id, .. } => format!(
-                "Nothing was recorded. Wait for the answer with \"agboard message wait {question_id}\", or meet the conditions and record the final result again. Do not retry in a loop."
-            ),
             CliError::TaskArchived { .. } => "Restore the task before editing it.".into(),
             CliError::TaskNotArchived { .. } => "Only an archived task can be deleted here.".into(),
             CliError::NoReleaseVersion => {
@@ -72,45 +69,8 @@ impl CliError {
                 "Check the questions, then send again with --force (the API takes ack: true)."
                     .into()
             }
-            CliError::NotConnected => {
-                "Only a session the board started can write. Ask the user to start the work from the board, or stop writing from this session."
-                    .into()
-            }
-            CliError::NotAssignee { .. } => {
-                "Pick a task of your own agent or an unassigned one.".into()
-            }
-            CliError::AgentInUse { .. } => {
-                "Hand its Doing tasks to another agent, then stop its run.".into()
-            }
-            CliError::AgentNotFound { .. } => "List the agents with agboard agent ls.".into(),
-            CliError::AgentNameTaken { .. } => "Choose another name.".into(),
-            CliError::NoAgentForRole { role } => {
-                format!("Give an agent the {role} role in settings.")
-            }
-            CliError::HumanOnly { action } if action.contains("approval request") => {
-                "Only the user can approve or deny it, on the board. Wait for the answer.".into()
-            }
             CliError::HumanOnly { .. } => {
                 "Ask the user to do this in the web UI or run it with --actor human.".into()
-            }
-            CliError::OrchestratorRefused { reason } => match reason.as_str() {
-                "board_session" => "A session the board started works as its card's agent and cannot become an orchestrator. Open your own chat and run it there.".into(),
-                "no_session" => "Run it inside a Claude Code or Codex session you opened yourself.".into(),
-                _ => "Wait until the user answers an open request or it expires after 10 minutes, then ask again.".into(),
-            },
-            CliError::ReturnRefused { reason } => match reason.as_str() {
-                "board_session" => "A session the board started writes only its own card. Return the report from a chat you opened yourself.".into(),
-                "no_session" => "Run it inside a Claude Code or Codex session you opened yourself, so the user can approve this one report.".into(),
-                "too_many_requests" => "Wait until the user answers an open request or it expires after 10 minutes, then run the same command again.".into(),
-                "changed" => "The approval was for another report or card. Nothing was written; run the command again to ask for this report.".into(),
-                "expired" => "The approval ran out before the report was written. Nothing was written; run the same command again to ask again.".into(),
-                _ => "The user has not approved this report. Nothing was written; run the same command again to ask.".into(),
-            },
-            CliError::AiOnly { .. } => {
-                "An agent does this with --actor ai; a person has no way to do it.".into()
-            }
-            CliError::NoteTargetClosed { .. } => {
-                "Send the note to a card that is not Done, or send it without a card.".into()
             }
             CliError::TaskIsDone { .. } => {
                 "A person must move the task out of Done before you can change it.".into()
@@ -127,52 +87,11 @@ impl CliError {
             CliError::InvalidStateForDraft { id, .. } => format!(
                 "Only tasks whose agent status is idle can become drafts. #{id} is not idle."
             ),
-            CliError::QuestionsUnanswered { .. } => {
-                "Wait for the answers with \"agboard message wait\", or see the questions with \"agboard message ls --task ID\".".into()
-            }
-            CliError::QuestionAnswered { .. } => {
-                "The first recorded answer is kept. Compare it with the answer you have, and ask again if they differ.".into()
-            }
-            CliError::QuestionWithdrawn { .. } => {
-                "A withdrawn question takes no answer. Ask a new question if one is still needed.".into()
-            }
-            CliError::StartBlockedByQuestions { .. } => {
-                "Answer the questions (the board, or \"agboard message answer\"), then send again.".into()
-            }
             CliError::MessageNotFound { .. } => {
                 "Run \"agboard message ls --status all\" to see the messages of the project.".into()
             }
-            CliError::MessageClosed { .. } => {
-                "The message already has its reply; there is nothing to withdraw.".into()
-            }
-            CliError::MessageStillOpen { .. } => {
-                "Answer the question or withdraw the request first, then set it aside.".into()
-            }
-            CliError::MessageTypeMismatch { expected, .. } => {
-                format!("Name a {expected} for this command.")
-            }
-            CliError::RequestAccepted { .. } => {
-                "Another agent accepted this request first. Leave it to that agent.".into()
-            }
-            CliError::AnswerAccepted { .. } => {
-                "An agent took this answer in before. Read it with \"agboard message show ID\".".into()
-            }
-            CliError::QuestionOpen { .. } => {
-                "Only an answered question can be accepted. Wait for the answer with \"agboard message wait\"."
-                    .into()
-            }
-            CliError::RequestWithdrawn { .. } => {
-                "The person withdrew this request. Nothing is written to a withdrawn request.".into()
-            }
             CliError::TaskStatusChanged { .. } => {
                 "Another change moved the task first. Check its current status and move it again."
-                    .into()
-            }
-            CliError::CardRunning { .. } => {
-                "The board is running this card. Stop the run, then change the agent again.".into()
-            }
-            CliError::EpicCardRunning { .. } => {
-                "The cards of an epic share one agent. Stop the running card, then change the agent again."
                     .into()
             }
             CliError::PlannedVersionChanged { .. } => {
@@ -197,20 +116,13 @@ impl CliError {
             } => format!(
                 "Only formatVersion {expected} is supported, found {version}. The file is not converted."
             ),
-            CliError::ChoiceUnknown { .. } => {
-                "Choose one of the choices of the question.".into()
-            }
             CliError::ContentLanguageMismatch { language, line } => format!(
                 "The board's saved language is {}, and this line of the new text is not in it: \"{line}\". Nothing was saved. Rewrite the new text in {}, keeping quotes, names, code, and identifiers as they are, and run the command again.",
                 language_name(language),
                 language_name(language)
             ),
             CliError::DatabaseBusy => "Another agboard command is writing. Try again.".to_string(),
-            CliError::DatabaseError { reason }
-            | CliError::RequestInvalid { reason }
-            | CliError::RecordNotFound { reason }
-            | CliError::Refused { reason }
-            | CliError::ServerFailed { reason } => reason.clone(),
+            CliError::DatabaseError { reason } | CliError::Refused { reason } => reason.clone(),
             CliError::AlreadyServing { port, auto: false } => {
                 format!("Open http://127.0.0.1:{port}/ or stop the other \"agboard serve\".")
             }
@@ -286,31 +198,5 @@ fn port_in_use_reason(port: u16, holder: PortHolder) -> String {
             format!("Port {port} is used by another program. Choose another port with --port.")
         }
         PortHolder::Unknown => "Choose another port with --port.".to_string(),
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use crate::error::CliError;
-
-    #[test]
-    fn an_approval_request_is_never_answered_with_actor_human() {
-        let approval = CliError::HumanOnly {
-            action: "answering the approval request Q-1".into(),
-        };
-        assert!(!approval.reason().contains("--actor human"));
-        assert!(approval.reason().contains("on the board"));
-        let other = CliError::HumanOnly {
-            action: "start".into(),
-        };
-        assert!(other.reason().contains("--actor human"));
-    }
-
-    #[test]
-    fn a_refusal_without_a_chat_says_to_open_one() {
-        let e = CliError::OrchestratorRefused {
-            reason: "no_session".into(),
-        };
-        assert!(e.reason().contains("Claude Code or Codex"));
     }
 }

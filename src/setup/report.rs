@@ -62,9 +62,6 @@ pub struct SetupReport {
     pub shared_dir: PathBuf,
     pub dry_run: bool,
     pub agents: Vec<AgentReport>,
-    /// What is wrong with the registered external providers, such as an argument that approves
-    /// everything. The board only reports it; the choice is the user's.
-    pub provider_warnings: Vec<String>,
 }
 
 impl SetupReport {
@@ -119,19 +116,13 @@ impl SetupReport {
                 })
             })
             .collect();
-        let mut report = json!({
+        json!({
             "dataDir": env::display(&self.data_dir),
             "sharedDir": env::display(&self.shared_dir),
             "dryRun": self.dry_run,
             "agents": agents,
             "restartRequired": self.restart_required(),
-        });
-        // Only when there is something to say, so the report of a board with no external
-        // provider keeps its keys.
-        if !self.provider_warnings.is_empty() {
-            report["providerWarnings"] = json!(self.provider_warnings);
-        }
-        report
+        })
     }
 
     pub fn to_human(&self) -> String {
@@ -178,9 +169,6 @@ impl SetupReport {
             for step in &report.manual {
                 text.push_str(&format!("  manual step: {step}\n"));
             }
-        }
-        for warning in &self.provider_warnings {
-            text.push_str(&format!("warning: {warning}\n"));
         }
         if self.restart_required() {
             text.push_str(

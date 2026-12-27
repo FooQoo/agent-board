@@ -48,16 +48,13 @@ pub(crate) async fn events(
     // A lagged notice may have named any project, so it asks for every project's Docs.
     let docs = BroadcastStream::new(state.docs_changed.subscribe())
         .map(|project| Ok(docs_event(project.unwrap_or(None).as_ref())));
-    // The CLI changes a mode in another process, so the stream compares the saved modes now and
-    // then and tells the board of each difference.
-    let modes = mode_events(crate::system::mode::data_dir_of(&state.shared));
     // The stream is use for as long as it is open, so an automatic server keeps running.
     let board = !headers.contains_key(WAITING_COMMAND_HEADER);
     let held = state.activity.open_stream(board);
     let stream = tokio_stream::once(Ok(Event::default()
         .event("ready")
         .data(format!(r#"{{"build":"{APP_BUILD_ID}"}}"#))))
-    .chain(changes.merge(preferences).merge(docs).merge(modes))
+    .chain(changes.merge(preferences).merge(docs))
     .map(move |event| {
         let _ = &held;
         event
@@ -101,72 +98,6 @@ fn change_payload(
         ),
         Err(BroadcastStreamRecvError::Lagged(_)) => ("resync", resync_data(feed)),
     }
-}
-
-/// How often an open stream compares the saved modes with what it last told the board.
-const MODE_POLL: Duration = Duration::from_secs(1);
-
-/// `mode` carries the projects whose mode changed since the last look:
-/// `{"projects": {"<id>": {"mode": "sleep", "modeSource": "schedule", ...}}}`, the same JSON as
-/// `GET /api/projects/{id}/mode`. A project whose entry is gone is sparring. The look includes the
-/// clock, so the start and end of a daily window are announced although no file changed. Nothing is
-/// sent for the state at connection time: the board reads it with `GET`.
-fn mode_events(data_dir: std::path::PathBuf) -> impl Stream<Item = Result<Event, Infallible>> {
-    let shared = data_dir.join("shared");
-    let mut known = crate::system::mode::api_json_all(&data_dir, &chrono::Local::now());
-    // Projects not asleep that may still hold questions: all of them when the stream starts.
-    let mut pending: std::collections::BTreeSet<String> = known.keys().cloned().collect();
-    tokio_stream::wrappers::IntervalStream::new(tokio::time::interval(MODE_POLL)).filter_map(
-        move |_| {
-            let mut now = crate::system::mode::api_json_all(&data_dir, &chrono::Local::now());
-            // A project that left sleep (the daily window ended, or the entry is gone) gets its
-            // held questions delivered. A project is checked until its release succeeds, so a
-            // transition missed while the board was away, or a failed release, is retried.
-            for (id, before) in &known {
-                if before["mode"] == "sleep" {
-                    pending.insert(id.clone());
-                }
-            }
-            for id in now.keys() {
-                if now[id]["mode"] == "sleep" {
-                    pending.remove(id);
-                }
-            }
-            pending.retain(|id| {
-                if now.get(id).is_some_and(|state| state["mode"] == "sleep") {
-                    return false;
-                }
-                let Ok(project) = id.parse() else {
-                    return false;
-                };
-                crate::system::mode::release_held(&shared, &project).is_err()
-            });
-            for (id, state) in now.iter_mut() {
-                if state["mode"] == "sleep" {
-                    state["heldCount"] =
-                        serde_json::json!(crate::system::mode::held_count(&shared, id));
-                }
-            }
-            let mut changed = serde_json::Map::new();
-            for (id, state) in &now {
-                if known.get(id) != Some(state) {
-                    changed.insert(id.clone(), state.clone());
-                }
-            }
-            for id in known.keys().filter(|id| !now.contains_key(*id)) {
-                changed.insert(
-                    id.clone(),
-                    crate::system::mode::State::default().api_json(chrono::Local::now()),
-                );
-            }
-            known = now;
-            if changed.is_empty() {
-                return None;
-            }
-            let data = serde_json::json!({ "projects": changed }).to_string();
-            Some(Ok(Event::default().event("mode").data(data)))
-        },
-    )
 }
 
 #[cfg(test)]

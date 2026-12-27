@@ -53,7 +53,6 @@ pub(super) fn all_errors() -> Vec<CliError> {
         CliError::HumanOnly {
             action: "start".into(),
         },
-        CliError::NoteTargetClosed { id: 5 },
         CliError::TaskIsDone { id: 5 },
         CliError::AcceptanceUnmet {
             id: 5,
@@ -65,42 +64,11 @@ pub(super) fn all_errors() -> Vec<CliError> {
             id: 6,
             state: "running",
         },
-        CliError::QuestionsUnanswered { id: 5 },
-        CliError::QuestionAnswered {
-            ids: vec!["Q-1".into()],
-        },
-        CliError::QuestionWithdrawn {
-            ids: vec!["Q-2".into()],
-        },
-        CliError::StartBlockedByQuestions {
-            ids: vec!["Q-2".into()],
-        },
         CliError::MessageNotFound { id: "Q-3".into() },
-        CliError::MessageClosed { id: "Q-3".into() },
-        CliError::MessageStillOpen { id: "Q-3".into() },
-        CliError::MessageTypeMismatch {
-            id: "Q-3".into(),
-            expected: "request".into(),
-        },
-        CliError::RequestAccepted { id: "Q-4".into() },
-        CliError::AnswerAccepted { id: "Q-4".into() },
-        CliError::QuestionOpen { id: "Q-4".into() },
-        CliError::RequestWithdrawn { id: "Q-4".into() },
-        CliError::AiOnly {
-            action: "withdrawing a question".into(),
-        },
-        CliError::OrchestratorRefused {
-            reason: "board_session".into(),
-        },
-        CliError::ReturnRefused {
-            reason: "not_approved".into(),
-        },
         CliError::TaskStatusChanged {
             id: 5,
             current: "done",
         },
-        CliError::CardRunning { id: 5 },
-        CliError::EpicCardRunning { id: 5 },
         CliError::PlannedVersionChanged {
             id: 5,
             current: Some("v1".into()),
@@ -126,10 +94,6 @@ pub(super) fn all_errors() -> Vec<CliError> {
             file: "workspace.json".into(),
             version: "2".into(),
             expected: 1,
-        },
-        CliError::ChoiceUnknown {
-            question_id: "Q-1".into(),
-            choice_id: "b".into(),
         },
         CliError::DatabaseBusy,
         CliError::DatabaseError {

@@ -4,8 +4,8 @@
 //! The return is recorded as an ordinary result, with the same history line and the same retry
 //! key. It is a report that changes nothing else (a progress result bound to no plan) unless the
 //! caller asks to finish and the card is ready for its final result: every acceptance condition
-//! met, every other planned result delivered, no final result yet, no run in progress and no
-//! question waiting. Only then is it the final result, handed to the ordinary final-result path,
+//! met, every other planned result delivered, no final result yet, and no run in progress or
+//! paused. Only then is it the final result, handed to the ordinary final-result path,
 //! and the card goes through the ordinary automatic Done. Every check is made again under the
 //! project lock, against the files as they are.
 //!
@@ -13,16 +13,13 @@
 //! whatever the card's state is now, so a lost answer can be asked again, even after the card is
 //! Done. The same key with a different content is refused.
 
-use super::result_return_grant::{ReturnGrant, check_grant, clean};
-use super::result_return_rules::{ReportOnly, report_only_reasons};
+use super::result_return_rules::{Cleaned, ReportOnly, clean, report_only_reasons};
 use chrono::{DateTime, Utc};
 
 use super::result::ResultInput;
-use super::result_record::Source;
 use super::result_text::{clean_text, invalid};
-use crate::business::decisions::record::QaIndex;
 use crate::business::store::model::TaskView;
-use crate::business::store::ops::{PutRunState, lock_project};
+use crate::business::store::ops::lock_project;
 use crate::business::store::{FileStore, reader};
 use crate::domain::{Column, ProjectId, ResultKind, TaskResult};
 use crate::error::CliError;
@@ -65,20 +62,12 @@ struct Receipt {
 impl FileStore {
     /// Return the outcome of work done off the board to card `id` of `project`. A card that is
     /// Done, a draft, or archived takes no new return; a retry of one already recorded is
-    /// answered with the recorded result. `put_run_state` puts the run state the board shows on
-    /// the card, so a card the board runs counts as running.
-    ///
-    /// `grant` is a person's approval of this one report, for a card the calling session may
-    /// not write. It is checked here, under the lock, and lets this write and the automatic Done
-    /// that follows it through the write guard; a report approved as a report never becomes the
-    /// final result.
+    /// answered with the recorded result.
     pub fn return_result(
         &self,
         project: &ProjectId,
         id: i64,
         input: ReturnInput,
-        grant: Option<&ReturnGrant>,
-        put_run_state: PutRunState<'_>,
         now: DateTime<Utc>,
     ) -> Result<ReturnedResult, CliError> {
         let shared = self.shared_dir();
@@ -95,21 +84,13 @@ impl FileStore {
                 return Err(invalid("key", "This key was used for a different result."));
             }
             let result = existing.clone();
-            // Asking for the receipt needs no write permission; completing the card does, as for
-            // the first send, so a session that may not write the card only reads the answer.
-            let may_complete = crate::business::store::ops::assignment::ensure_session_may_write(
-                shared,
-                &project_dir,
-                &task,
-            )
-            .is_ok();
             drop(lock);
             let receipt = Receipt {
                 result,
                 created: false,
                 report_only: Vec::new(),
             };
-            return self.answer(project, id, receipt, may_complete, now);
+            return self.answer(project, id, receipt, now);
         }
 
         if task.archived_at.is_some() {
@@ -122,21 +103,8 @@ impl FileStore {
             return Err(CliError::TaskIsDone { id });
         }
 
-        let mut view = reader::read_task_locked(shared, project, id)?;
-        put_run_state(shared, project, std::slice::from_mut(&mut view));
-        let index = QaIndex::load(shared, &project_dir)?;
-        let mut report_only = report_only_reasons(&view, &index, &input, cleaned.checked.is_some());
-        let approved_final = grant
-            .map(|grant| check_grant(&index, grant, id, &cleaned, input.finish, now))
-            .transpose()?;
-        if approved_final == Some(false) && report_only.is_empty() {
-            report_only.push(ReportOnly::ApprovedAsReport);
-        }
-        // The approval lets this one write, and the automatic Done of this card, through the
-        // write guard; it is dropped before anything else runs.
-        let _exempt = approved_final
-            .is_some()
-            .then(crate::business::store::ops::assignment::exempt);
+        let view = reader::read_task_locked(shared, project, id)?;
+        let report_only = report_only_reasons(&view, &input, cleaned.checked.is_some());
         let kind = if report_only.is_empty() {
             ResultKind::Final
         } else {
@@ -157,7 +125,6 @@ impl FileStore {
                 plan: None,
             },
             now,
-            Source::Agent,
         )?;
         drop(lock);
         let receipt = Receipt {
@@ -165,7 +132,7 @@ impl FileStore {
             created: recorded.created,
             report_only,
         };
-        self.answer(project, id, receipt, true, now)
+        self.answer(project, id, receipt, now)
     }
 
     /// The text of the result: the summary, and what was checked under its label in the
@@ -174,7 +141,7 @@ impl FileStore {
         &self,
         project: &ProjectId,
         task: &crate::business::store::model::TaskFile,
-        cleaned: &super::result_return_grant::Cleaned,
+        cleaned: &Cleaned,
     ) -> Result<String, CliError> {
         let language = self.history_language(project, task)?;
         let text = match &cleaned.checked {
@@ -188,14 +155,12 @@ impl FileStore {
         clean_text("summary", &text)
     }
 
-    /// Run the automatic Done of the card after a final result, when the session may write the
-    /// card, then read it again.
+    /// Run the automatic Done of the card after a final result, then read it again.
     fn answer(
         &self,
         project: &ProjectId,
         id: i64,
         receipt: Receipt,
-        may_complete: bool,
         now: DateTime<Utc>,
     ) -> Result<ReturnedResult, CliError> {
         let Receipt {
@@ -203,7 +168,7 @@ impl FileStore {
             created,
             report_only,
         } = receipt;
-        if result.kind == ResultKind::Final && may_complete {
+        if result.kind == ResultKind::Final {
             // The result is saved whatever happens here: a card that cannot be completed now is
             // left to the serve, and the answer says it is not Done.
             let _ = self.auto_complete_task(project, id, now);

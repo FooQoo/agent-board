@@ -1,20 +1,18 @@
 //! The progress table: the tasks an agent can pick up, grouped by epic in wave order.
 //! `agboard progress` and the agent hook print this same table.
 //!
-//! A task is listed when it is in Todo or Doing and it does not wait for an answer. Done and
-//! archived tasks are never listed; human-assigned tasks and drafts are, so the agent skips them.
+//! A task is listed when it is in Todo or Doing. Done and archived tasks are never listed;
+//! human-assigned tasks and drafts are, so the agent skips them.
 //!
-//! Open requests, unaccepted answers, and tasks lacking a final result are always listed. With
-//! [`Include`] the caller also asks for tasks waiting for a decision and recently completed ones.
+//! Tasks lacking a final result are always listed. With [`Include`] the caller also asks for
+//! recently completed ones.
 
-pub(crate) mod answers;
 mod count;
 mod epic_close;
 mod final_result;
 mod narrow;
 mod next;
 pub mod nudge;
-mod requests;
 mod task_entry;
 mod text;
 mod types;
@@ -44,17 +42,10 @@ pub struct Progress {
     /// saved. The callers fill it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub locale: Option<String>,
-    /// `mode`, `modeSource`, `modeUntil`, and `modeTarget`; all left out for sparring.
-    #[serde(flatten)]
-    pub mode: crate::domain::ProgressMode,
     /// Epics in ID order. An epic with no listed task is left out.
     pub epics: Vec<ProgressEpic>,
     pub unassigned: Vec<ProgressTask>,
     pub next_tasks: Vec<NextTask>,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub requests: Vec<ProgressRequest>,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub answers: Vec<ProgressAnswer>,
     /// AI tasks with all conditions met and no final result; left out when none.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub final_result_missing: Vec<FinalResultMissing>,
@@ -66,9 +57,6 @@ pub struct Progress {
     /// [`nudge`]); left out when none.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub reminders: Vec<Reminder>,
-    /// Tasks waiting for a decision, in ID order. Only when asked for.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub awaiting_answer: Option<Vec<ProgressTask>>,
     /// The most recently completed tasks of epics that still have Todo or
     /// Doing work, newest first. Only when asked for.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -79,11 +67,9 @@ pub struct Progress {
     pub last_lane_move_at: Option<DateTime<Utc>>,
 }
 
-pub use answers::{ProgressAnswer, scoped_answers, unaccepted_answers};
 pub use count::Count;
 pub use final_result::{FinalResultMissing, final_result_missing};
 pub use next::{MAX_NEXT_TASKS, NextReason, NextTask, STALE_RUNNING_MINUTES};
-pub use requests::{ProgressRequest, open_requests};
 use task_entry::task_of;
 pub use types::{EpicToClose, Include, ProgressEpic, ProgressResultPlan, ProgressTask};
 
@@ -104,23 +90,19 @@ pub fn build_with(
     fetched_at: DateTime<Utc>,
     include: Include,
 ) -> Progress {
-    build_scoped(snapshot, shared, fetched_at, include, None, None)
+    build_filtered(snapshot, shared, fetched_at, include, None)
 }
 
 /// [`build_with`] narrowed to the tasks `filter` keeps. The filter only hides: which tasks are
 /// ready is decided on the whole board first, so a task whose blockers are hidden does not become
 /// ready, and `nextTasks` holds the first ready tasks that the filter keeps. An epic left with no
-/// task is dropped. Requests, answers, epics to close, and reminders are not narrowed.
-/// With a `scope`, `nextTasks` and the unaccepted answers hold only what belongs to the session's
-/// agent; `None` is the view of a person. A scope that names cards (a board run) narrows the whole
-/// table to them (see `narrow::scope_cards`).
-pub fn build_scoped(
+/// task is dropped. Epics to close and reminders are not narrowed.
+pub fn build_filtered(
     snapshot: &ProjectSnapshot,
     shared: &std::path::Path,
     fetched_at: DateTime<Utc>,
     include: Include,
     filter: Option<&crate::domain::VersionFilter>,
-    scope: Option<&crate::business::store::AgentScope>,
 ) -> Progress {
     let project_dir = layout::project_dir(shared, &snapshot.project.id);
     let listed = ordered_tasks(snapshot);
@@ -161,8 +143,7 @@ pub fn build_scoped(
         })
         .collect();
 
-    // Done tasks are shown only for epics that still have Todo or Doing work
-    // (a task waiting for a decision counts as open).
+    // Done tasks are shown only for epics that still have Todo or Doing work.
     let open_epics: std::collections::HashSet<&str> = snapshot
         .tasks
         .iter()
@@ -176,39 +157,22 @@ pub fn build_scoped(
         version: snapshot.version.clone(),
         cursor: snapshot.cursor.clone(),
         locale: None,
-        mode: Default::default(),
         epics: groups,
         next_tasks: next::next_tasks(&listed, snapshot, &project_dir, fetched_at, &|task| {
             filter.is_none_or(|filter| filter.keeps(task.planned_version.as_deref()))
-                && scope.is_none_or(|scope| scope.takes(task))
         }),
         unassigned: unassigned
             .into_iter()
             .map(|task| task_of(task, &project_dir))
             .collect(),
-        requests: open_requests(snapshot),
-        answers: answers::scoped_answers(snapshot, shared, scope),
         final_result_missing: final_result_missing(snapshot, &project_dir, fetched_at),
         epics_to_close: epic_close::epics_to_close(snapshot, &project_dir),
         reminders: Vec::new(),
-        awaiting_answer: include.awaiting_answer.then(|| {
-            let mut tasks: Vec<&TaskView> = snapshot
-                .tasks
-                .iter()
-                .filter(|task| is_waiting(task))
-                .collect();
-            tasks.sort_by_key(|task| task.id);
-            tasks
-                .into_iter()
-                .map(|task| task_of(task, &project_dir))
-                .collect()
-        }),
         done: (include.done > 0).then(|| {
             let mut tasks: Vec<&TaskView> = snapshot
                 .tasks
                 .iter()
                 .filter(|task| task.task_status == Column::Done && !is_sample(task))
-                .filter(|task| scope.is_none_or(|s| !s.excludes(task.id, task.epic_id.as_deref())))
                 .filter(|task| {
                     task.epic_id
                         .as_deref()
@@ -231,8 +195,10 @@ pub fn build_scoped(
     };
     // The reminders are written in the project's language.
     table.locale = crate::foundation::lang::saved_language(shared);
-    table.reminders = nudge::state_reminders(&table, fetched_at, nudge::in_board_session());
-    narrow::apply(&mut table, snapshot, scope, filter);
+    table.reminders = nudge::state_reminders(&table, fetched_at);
+    if let Some(filter) = filter {
+        narrow::narrow(&mut table, snapshot, filter);
+    }
     table
 }
 
@@ -279,15 +245,7 @@ fn is_sample(task: &TaskView) -> bool {
 }
 
 fn is_listed(task: &TaskView) -> bool {
-    matches!(task.task_status, Column::Todo | Column::Doing)
-        && !task.awaiting_answer
-        && !is_sample(task)
-}
-
-fn is_waiting(task: &TaskView) -> bool {
-    matches!(task.task_status, Column::Todo | Column::Doing)
-        && task.awaiting_answer
-        && !is_sample(task)
+    matches!(task.task_status, Column::Todo | Column::Doing) && !is_sample(task)
 }
 
 /// Position in the flattened waves; a task that is not listed comes after all

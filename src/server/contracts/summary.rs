@@ -17,23 +17,6 @@ pub struct Summary {
     pub tasks: Vec<SummaryTask>,
     pub epics: Vec<SummaryEpic>,
     pub problems: Vec<SummaryProblem>,
-    /// The open questions of the project, in ID order.
-    pub questions: Vec<SummaryQuestion>,
-    /// Open questions and requests in one shape, oldest first.
-    pub messages: Vec<crate::business::decisions::message::Message>,
-}
-
-/// An open question: enough to list it; the full text is read with `GET …/messages/{id}`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
-pub struct SummaryQuestion {
-    pub id: String,
-    /// The first line of the question, up to 200 characters.
-    pub title: String,
-    pub recommended_choice_id: Option<String>,
-    /// The unarchived tasks that wait on the question.
-    pub referenced_by: Vec<i64>,
-    pub created_at: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

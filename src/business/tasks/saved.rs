@@ -2,7 +2,6 @@
 
 use std::path::Path;
 
-use crate::business::decisions::record::{self, QaIndex};
 use crate::business::store::model::{TaskFile, TaskView};
 use crate::business::store::reader;
 use crate::domain::{Changed, ProjectId};
@@ -36,14 +35,11 @@ impl SavedDraft {
     }
 
     /// The view of the saved state, with no read that can fail the edit: the
-    /// save is already committed, so epic and question details are added only
+    /// save is already committed, so epic details are added only
     /// when they can be read, and are left out otherwise.
     pub fn into_changed(self, shared: &Path, project_dir: &Path) -> Changed<TaskView> {
         let mut view = reader::task_view(self.task, self.description, None);
         reader::attach_epic(&mut view, &reader::read_epics(shared, project_dir).0);
-        if let Ok(index) = QaIndex::load(shared, project_dir) {
-            record::apply(&mut view, &index);
-        }
         Changed {
             value: view,
             changed: self.changed,

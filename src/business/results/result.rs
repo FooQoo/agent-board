@@ -13,9 +13,9 @@ use std::path::Path;
 
 use chrono::{DateTime, Utc};
 
-use super::final_gate::{self, Candidate};
+use super::final_gate;
 use super::result_record::{
-    Source, bind_plan, history_text, published_summary, remove_files, store_images,
+    bind_plan, history_text, published_summary, remove_files, store_images,
 };
 use super::result_text::{
     clean_key, clean_link, clean_text, clean_title, content_key, invalid, same_images,
@@ -84,9 +84,8 @@ impl FileStore {
     /// that a retry of a result that was already recorded succeeds quietly and
     /// the first final result and a publication record may be added to a Done task.
     ///
-    /// A final result of an AI card that still has unmet acceptance conditions is held, not
-    /// recorded: the board files a question for the person and this returns
-    /// `FinalResultHeld` (see `final_gate`).
+    /// A final result of an AI card that still has unmet acceptance conditions is refused with
+    /// `AcceptanceUnmet` (see `final_gate`).
     pub fn add_result(
         &self,
         project: &ProjectId,
@@ -95,27 +94,8 @@ impl FileStore {
         now: DateTime<Utc>,
     ) -> Result<RecordedResult, CliError> {
         let shared = self.shared_dir();
-        let (project_dir, lock) = lock_project(shared, project)?;
-        let stale = (input.kind == ResultKind::Final)
-            .then(|| final_gate::stale_question(shared, project, &project_dir, id))
-            .flatten();
-        match self.add_result_locked(project, &project_dir, id, input, now, Source::Agent) {
-            Err(CliError::FinalResultHeld {
-                id, question_id, ..
-            }) if question_id.is_empty() => {
-                drop(lock);
-                Err(self.held_after_filing(project, id, now))
-            }
-            Ok(recorded) => {
-                drop(lock);
-                if let Some(question) = stale {
-                    // The conditions were met after the question was filed: it is moot.
-                    let _ = self.withdraw_message(project, &question, Actor::Ai, now);
-                }
-                Ok(recorded)
-            }
-            other => other,
-        }
+        let (project_dir, _lock) = lock_project(shared, project)?;
+        self.add_result_locked(project, &project_dir, id, input, now)
     }
 
     /// [`add_result`](Self::add_result) for a caller that holds the project lock.
@@ -126,19 +106,9 @@ impl FileStore {
         id: i64,
         input: ResultInput,
         now: DateTime<Utc>,
-        source: Source<'_>,
     ) -> Result<RecordedResult, CliError> {
         let shared = self.shared_dir();
         let mut task = reader::read_task_strict(shared, project, id)?;
-        let _exempt =
-            matches!(source, Source::Held(_)).then(crate::business::store::ops::assignment::exempt);
-        if matches!(source, Source::Agent) {
-            crate::business::store::ops::assignment::ensure_session_may_write(
-                shared,
-                project_dir,
-                &task,
-            )?;
-        }
         let (plan, kind) = bind_plan(shared, project, id, &task.results, &input)?;
         let plan_id = plan.as_ref().map(|p| p.id.clone());
 
@@ -178,13 +148,12 @@ impl FileStore {
 
         if let Some(existing) = task.results.iter().find(|r| r.key == key) {
             let same_image = same_images(&task, project_dir, id, existing, &input.images);
-            let held_replay = matches!(source, Source::Held(_));
             if existing.kind != kind
                 || (input.plan.is_some() && existing.plan_id != plan_id)
                 || existing.summary != summary
                 || existing.link != link
                 || existing.title != title
-                || (!same_image && !held_replay)
+                || !same_image
             {
                 return Err(invalid("key", "This key was used for a different result."));
             }
@@ -236,28 +205,12 @@ impl FileStore {
         }
 
         let at = stamp(now);
-        if kind == ResultKind::Final && !published && matches!(source, Source::Agent) {
-            let held = Candidate {
-                title: &title,
-                summary: &summary,
-                link: link.as_deref(),
-                key: &key,
-                plan: plan_id.as_deref(),
-            };
-            final_gate::hold_if_unmet(shared, project_dir, &mut task, held, &input.images, at)?;
+        if kind == ResultKind::Final && !published {
+            final_gate::refuse_if_unmet(shared, project_dir, &task)?;
         }
         let language = self.history_language(project, &task)?;
-        let (attachments, written) = match source {
-            Source::Held(ids) => {
-                let kept = ids
-                    .iter()
-                    .filter_map(|a| task.attachments.iter().find(|x| x.id == *a))
-                    .cloned()
-                    .collect();
-                (kept, Vec::new())
-            }
-            Source::Agent => store_images(shared, project_dir, &mut task, &input.images, at)?,
-        };
+        let (attachments, written) =
+            store_images(shared, project_dir, &mut task, &input.images, at)?;
 
         let version = task.results.iter().map(|r| r.version).max().unwrap_or(0) + 1;
         let result = TaskResult {
@@ -278,7 +231,7 @@ impl FileStore {
         task.history.push(HistoryRecord {
             at,
             reason,
-            by: crate::business::store::writer::by(),
+            by: None,
         });
         task.updated_at = at;
         if let Err(error) = save_task(shared, project_dir, &task) {

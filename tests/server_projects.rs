@@ -7,8 +7,6 @@
 
 #[path = "support/detail_lines.rs"]
 mod detail_lines;
-#[path = "support/qa.rs"]
-mod qa;
 #[path = "support/server_thread.rs"]
 mod server_thread;
 
@@ -418,7 +416,7 @@ fn serve_reconciles_existing_completed_tasks_and_rechecks_external_task_edits() 
     };
     let existing = create("Already complete");
     let edited = create("Edited while serving");
-    let pending_task = create("Answered while serving");
+    let pending_task = create("Revised while serving");
     store
         .move_work_task(&project, pending_task.id, Column::Doing, ctx("Start"), t(2))
         .unwrap();
@@ -432,14 +430,6 @@ fn serve_reconciles_existing_completed_tasks_and_rechecks_external_task_edits() 
             .set_acceptance_done(&project, id, "AC-1", false, t(2))
             .unwrap();
     }
-    let request = qa::ask_choices(
-        &store,
-        &project,
-        pending_task.id,
-        "Choose",
-        qa::choices(&[("a", "A"), ("b", "B")]),
-    )
-    .id;
     let task_path = |id: i64| {
         home.path()
             .join("shared")
@@ -498,19 +488,13 @@ fn serve_reconciles_existing_completed_tasks_and_rechecks_external_task_edits() 
             .replace("done: false", "done: true"),
     )
     .unwrap();
-    let answer = server.write(
-        "POST",
-        &format!("/api/projects/{project}/messages/answers"),
-        Some(&json!({"answers": [{"questionId": request, "choiceId": "a"}]}).to_string()),
-    );
-    assert_eq!(answer.status, 200, "{}", answer.body);
+    let notified = server.request("POST", "/api/notify", None, &[], None);
+    assert_eq!(notified.status, 204, "{}", notified.body);
     let board = read_until(&server, &board_path, |board| {
         board["tasks"].as_array().is_some_and(|tasks| {
-            tasks.iter().any(|task| {
-                task["id"] == pending_task.id
-                    && task["externalEdit"] == true
-                    && task["awaitingAnswer"] == false
-            })
+            tasks
+                .iter()
+                .any(|task| task["id"] == pending_task.id && task["externalEdit"] == true)
         })
     });
     let pending_json = board["tasks"]
@@ -807,44 +791,6 @@ fn a_move_from_a_status_the_task_has_left_is_refused_and_changes_nothing() {
     );
     assert_eq!(current.status, 200, "{}", current.body);
     assert_eq!(current.json()["task"]["taskStatus"], "done");
-}
-
-fn pending_request(home: &Path, id: &ProjectId) -> String {
-    let s = store(home);
-    s.move_work_task(id, 2, Column::Doing, ctx("Start"), t(4))
-        .unwrap();
-    qa::ask_choices(&s, id, 2, "Need direction", two_choices()).id
-}
-
-#[test]
-fn answering_uses_the_questions_of_that_project_and_a_missing_question_changes_nothing() {
-    let (home, a, b) = two_projects();
-    let question_a = pending_request(home.path(), &a);
-    let before_a = snapshot_json(home.path(), &a);
-    let before_b = snapshot_json(home.path(), &b);
-    let server = Running::start(home.path());
-
-    // beta has no questions: alpha's question ID does not answer anything there.
-    let body =
-        json!({"answers": [{"questionId": question_a, "choiceId": "a", "text": "Go"}]}).to_string();
-    let reply = server.write(
-        "POST",
-        &format!("/api/projects/{b}/messages/answers"),
-        Some(&body),
-    );
-    assert_eq!(reply.status, 404, "{}", reply.body);
-    assert_eq!(reply.code(), "message_not_found");
-    assert_eq!(snapshot_json(home.path(), &a), before_a);
-    assert_eq!(snapshot_json(home.path(), &b), before_b);
-
-    let reply = server.write(
-        "POST",
-        &format!("/api/projects/{a}/messages/answers"),
-        Some(&body),
-    );
-    assert_eq!(reply.status, 200, "{}", reply.body);
-    assert_eq!(reply.json()["questions"][0]["status"], "answered");
-    assert_eq!(snapshot_json(home.path(), &b), before_b);
 }
 
 #[test]
@@ -1603,7 +1549,7 @@ fn put_draft_discard_records_a_discard_and_refuses_it_with_the_draft_flag_on() {
 }
 
 #[test]
-fn put_draft_refuses_running_but_allows_pending_tasks() {
+fn put_draft_refuses_running_but_allows_paused_tasks() {
     let (home, a, _) = two_projects();
     let s = store(home.path());
     s.move_work_task(&a, 2, Column::Doing, ctx("Start"), t(3))
@@ -1617,7 +1563,8 @@ fn put_draft_refuses_running_but_allows_pending_tasks() {
     assert_eq!(reply.status, 409, "{}", reply.body);
     assert_eq!(reply.code(), "invalid_state_for_draft");
 
-    qa::ask_choices(&s, &a, 2, "Ask", two_choices());
+    s.set_agent_status(&a, 2, RunState::Paused, ctx("Hold"), Utc::now())
+        .unwrap();
     let before_pending = snapshot_json(home.path(), &a);
     let reply = server.write("PUT", &path, Some(r#"{"draft":"human"}"#));
     assert_eq!(reply.status, 200, "{}", reply.body);
@@ -1722,19 +1669,6 @@ fn the_page_carries_a_content_security_policy_and_no_referrer() {
             "{path}"
         );
     }
-}
-
-fn two_choices() -> Vec<board_core::business::store::model::Choice> {
-    vec![
-        board_core::business::store::model::Choice {
-            id: "a".into(),
-            label: "Plan A".into(),
-        },
-        board_core::business::store::model::Choice {
-            id: "b".into(),
-            label: "Plan B".into(),
-        },
-    ]
 }
 
 // ------------------------------------------------------------------- docs

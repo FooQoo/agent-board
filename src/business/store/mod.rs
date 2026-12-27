@@ -26,27 +26,17 @@ pub(crate) mod project_rows;
 pub mod projection;
 pub mod reader;
 pub(crate) mod records;
-pub mod session_secret;
 pub mod transaction;
 pub mod validate;
 mod versions;
 pub mod watch;
 pub mod write_lease;
-pub mod writer;
 
 use std::path::{Path, PathBuf};
 
 use crate::domain::{Draft, ProjectId, ProjectMeta};
 use crate::error::CliError;
 use model::TaskView;
-pub use ops::{
-    AgentRef, AgentRole, AgentRoles, AgentScope, AgentView, AgentsFile, ApprovedRequest,
-    ApprovedVia, Connected, ConnectionRole, ConnectionView, EpicAssignReport, EpicAssignRow,
-    EpicAssignState, IDLE_RUN_MINUTES, NewOrchestrator, ORCHESTRATOR_IDLE_HOURS,
-    OrchestratorConnected, OrchestratorView, PlanningAgent, PutRunState, RunCards, RunScope,
-    RunsBoardWork, STALE_RUN_SECONDS, SessionWrites, Verified, enter_session_writes,
-};
-pub use ops::{Reporter, RunReport};
 use reader::ProjectSnapshot;
 
 /// Optional TASK.md fields applied together to the latest stored Markdown.

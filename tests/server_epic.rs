@@ -7,7 +7,7 @@ mod common;
 use std::path::Path;
 
 use common::{Running, demo_project, json_ok, run_cli};
-use serde_json::{Value, json};
+use serde_json::Value;
 
 /// The ID of the project named "Demo".
 fn project_id(home: &Path) -> String {
@@ -225,78 +225,6 @@ fn a_task_takes_and_leaves_an_epic_over_http_and_a_person_may_change_an_archived
     let person = server.write("PUT", &path, Some(r#"{"epicId":"FILE-SHARE"}"#));
     assert_eq!(person.status, 200, "{}", person.body);
     assert_eq!(person.json()["task"]["epicId"], "FILE-SHARE");
-    server.stop();
-}
-
-#[test]
-fn an_answer_names_a_choice_or_a_note_and_an_unknown_choice_is_422() {
-    let home = tempfile::tempdir().unwrap();
-    demo_project(home.path());
-    let request_file = home.path().join("request.json");
-    std::fs::write(
-        &request_file,
-        json!({"questions": [{"body": "Which plan?", "choices": [{"id": "proceed", "label": "Proceed"}, {"id": "revise", "label": "Revise"}]}]})
-            .to_string(),
-    )
-    .unwrap();
-    let (code, _, err) = common::run_cli_with_connection(
-        home.path(),
-        &common::connect_default_agent(home.path(), "Demo"),
-        &[
-            "--project",
-            "Demo",
-            "message",
-            "ask",
-            "--actor",
-            "ai",
-            "--task",
-            "1",
-            "--questions-json",
-            &std::fs::read_to_string(request_file).unwrap(),
-            "--no-wait",
-            "--kind",
-            "decision",
-        ],
-    );
-    assert_eq!(code, 0, "{err}");
-    let pid = project_id(home.path());
-    let server = Running::start(home.path());
-    let path = format!("/api/projects/{pid}/messages/answers");
-    let answer =
-        |body: Value| server.write("POST", &path, Some(&json!({"answers": [body]}).to_string()));
-
-    let unknown = answer(json!({"questionId": "Q-1", "choiceId": "nope"}));
-    assert_eq!(unknown.status, 422);
-    assert_eq!(unknown.code(), "choice_unknown");
-
-    let empty = answer(json!({"questionId": "Q-1"}));
-    assert_eq!(empty.status, 422, "{}", empty.body);
-
-    let missing = answer(json!({"questionId": "Q-9", "choiceId": "proceed"}));
-    assert_eq!(missing.status, 404);
-    assert_eq!(missing.code(), "message_not_found");
-
-    let answered = answer(json!({"questionId": "Q-1", "choiceId": "proceed", "text": "Go."}));
-    assert_eq!(answered.status, 200, "{}", answered.body);
-    assert_eq!(
-        answered.json()["questions"][0]["reply"]["choiceLabel"],
-        "Proceed"
-    );
-    let shown = json_ok(home.path(), &["--project", "Demo", "show", "1", "--json"]);
-    assert_eq!(shown["task"]["agentStatus"], "idle");
-    let last = shown["task"]["history"]
-        .as_array()
-        .unwrap()
-        .last()
-        .unwrap()
-        .clone();
-    assert!(last["reason"].as_str().unwrap().contains("Go."));
-    assert_eq!(last.as_object().unwrap().len(), 2);
-
-    let again = answer(json!({"questionId": "Q-1", "choiceId": "revise"}));
-    assert_eq!(again.status, 409, "{}", again.body);
-    assert_eq!(again.code(), "question_answered");
-    assert_eq!(again.json()["questions"][0]["reply"]["choiceId"], "proceed");
     server.stop();
 }
 

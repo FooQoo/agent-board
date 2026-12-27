@@ -112,18 +112,6 @@ pub struct EpicProjection {
     pub document_version: String,
 }
 
-/// An open question as the Summary lists it.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct QuestionSummary {
-    pub id: String,
-    /// The first line of the question, up to 200 characters.
-    pub title: String,
-    pub recommended_choice_id: Option<String>,
-    pub referenced_by: Vec<i64>,
-    pub created_at: String,
-}
-
 /// What the index keeps of one project's Summary.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Projection {
@@ -137,11 +125,6 @@ pub struct Projection {
     pub tasks: Vec<TaskProjection>,
     pub epics: Vec<EpicProjection>,
     pub problems: Vec<Problem>,
-    /// The open questions, in ID order, and a hash of every question's state.
-    pub questions: Vec<QuestionSummary>,
-    pub qa_hash: String,
-    /// The open questions and requests in the common shape.
-    pub messages: Vec<crate::business::decisions::message::Message>,
     /// Tasks and epics that could not be read at all, with a digest of their raw files.
     broken_tasks: BTreeMap<i64, String>,
     broken_epics: BTreeMap<String, String>,

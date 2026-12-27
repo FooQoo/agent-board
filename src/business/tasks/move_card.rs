@@ -7,8 +7,6 @@
 
 use chrono::{DateTime, Utc};
 
-use super::send::open_questions;
-use crate::business::decisions::task_waits;
 use crate::business::results::acceptance_check::ensure_acceptance_met;
 use crate::business::store::FileStore;
 use crate::business::store::model::TaskView;
@@ -19,8 +17,8 @@ use crate::business::store::ops::{
 use crate::business::store::reader;
 use crate::business::versions::names::{current_release, plan_release_in};
 use crate::domain::{
-    Actor, ChangeContext, Changed, Column, MoveMode, MovePlan, ProjectId, RunState,
-    check_move_target, check_sender, plan_move,
+    ChangeContext, Changed, Column, MoveMode, MovePlan, ProjectId, RunState, check_move_target,
+    plan_move,
 };
 use crate::error::CliError;
 
@@ -113,29 +111,14 @@ impl FileStore {
         let (project_dir, _lock) = lock_project(shared, project)?;
         let mut task = reader::read_task_strict(shared, project, id)?;
         check_move_target(&task.snapshot(), from, ctx.actor)?;
-        crate::business::store::ops::assignment::ensure_session_may_write(
-            shared,
-            &project_dir,
-            &task,
-        )?;
         let checks = match plan_move(&task.snapshot(), to, ctx.actor, mode)? {
             MovePlan::Send { confirmed } => {
                 return self.send_task_locked(project, &project_dir, task, &ctx, confirmed, now);
             }
             MovePlan::Move(checks) => checks,
         };
-        if checks.open_questions {
-            check_sender(
-                Actor::Human,
-                checks.confirmed,
-                open_questions(shared, project, &[id])?,
-            )?;
-        }
         if checks.ai_done {
             ensure_acceptance_met(shared, project, id)?;
-            if task_waits(shared, project, id)? {
-                return Err(CliError::QuestionsUnanswered { id });
-            }
         }
         // An AI card needs a condition before it is in Todo or Doing; checked before the agent's
         // connection, so the refusal names what the card lacks.
@@ -145,15 +128,6 @@ impl FileStore {
         } else {
             None
         };
-        if checks.agent_live
-            && let Some(agent_id) = task.agent_id.as_deref()
-        {
-            crate::business::store::ops::assignment::ensure_agent_live_locked(
-                shared,
-                &project_dir,
-                agent_id,
-            )?;
-        }
         if !checks.changes_lane {
             return Ok(Changed {
                 value: reader::read_task_locked(shared, project, id)?,

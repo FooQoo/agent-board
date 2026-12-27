@@ -16,8 +16,6 @@ use std::time::{Duration, Instant};
 
 use serde_json::Value;
 
-const QUESTION: &str = r#"{"questions":[{"body":"Which?","choices":[{"id":"a","label":"A"},{"id":"b","label":"B"}]}]}"#;
-
 struct Board {
     home: tempfile::TempDir,
     folder: PathBuf,
@@ -257,42 +255,6 @@ fn a_board_page_that_connects_first_keeps_the_browser_closed() {
     std::thread::sleep(Duration::from_secs(5));
     assert!(board.opened().is_empty(), "{:?}", board.opened());
     assert!(!board.log().contains("in the browser"), "{}", board.log());
-}
-
-#[test]
-fn a_manual_server_and_a_question_open_nothing() {
-    let board = Board::opening("200");
-    let started = board.run(&["serve", "-d", "--port", "0"]);
-    assert!(started.status.success(), "{started:?}");
-    let added = board.run(&[
-        "--project",
-        "Auto",
-        "add",
-        "Ask",
-        "--assignee",
-        "ai",
-        "--actor",
-        "human",
-        "--desc=---\nacceptance:\n  - id: AC-1\n    text: Works\n    done: false\n---\n\nAsk.\n",
-    ]);
-    assert!(added.status.success(), "{added:?}");
-    let asked = board.run(&[
-        "--project",
-        "Auto",
-        "message",
-        "ask",
-        "--actor",
-        "ai",
-        "--task",
-        "1",
-        "--timeout",
-        "1",
-        "--questions-json",
-        QUESTION,
-    ]);
-    assert_eq!(asked.status.code(), Some(5), "{asked:?}");
-    std::thread::sleep(Duration::from_secs(1));
-    assert!(board.opened().is_empty(), "{:?}", board.opened());
 }
 
 #[test]

@@ -30,11 +30,10 @@ fn run_cli(home: &Path, project: &str, args: &[&str]) -> Output {
 }
 
 fn run_cli_as_default_agent(home: &Path, project: &str, args: &[&str]) -> Output {
-    let secret = common::connect_default_agent(home, project);
+    common::connect_default_agent(home, project);
     bin()
         .env("AGBOARD_WATCH", "poll")
         .env("AGBOARD_HOME", home)
-        .env("AGBOARD_CONNECTION_SECRET", secret)
         .env("TZ", "UTC")
         .args(["--project", project])
         .args(args)
@@ -220,23 +219,6 @@ fn the_hook_passes_only_the_named_projects_progress_table() {
                 &format!("{project} started"),
             ],
         ));
-        ok(&run_cli_as_default_agent(
-            home.path(),
-            project,
-            &[
-                "message",
-                "ask",
-                "--actor",
-                "ai",
-                "--task",
-                "1",
-                "--questions-json",
-                &common::decision_json(&format!("{project} needs a decision")),
-                "--no-wait",
-                "--kind",
-                "decision",
-            ],
-        ));
     }
     let before = tree_of(&home.path().join("shared"));
     for (project, other, agent) in [("Alpha", "Beta", "claude"), ("Beta", "Alpha", "codex")] {
@@ -246,9 +228,10 @@ fn the_hook_passes_only_the_named_projects_progress_table() {
         let body = context.strip_prefix("AGBOARD_PROGRESS\n").unwrap();
         let passed: Value = serde_json::from_str(body).unwrap();
         assert_eq!(passed["project"]["name"], project);
-        assert!(passed["unassigned"].as_array().unwrap().is_empty());
+        let unassigned = passed["unassigned"].as_array().unwrap();
+        assert_eq!(unassigned.len(), 1);
+        assert_eq!(unassigned[0]["title"], format!("{project} secret"));
         assert!(passed.get("tasks").is_none());
-        assert!(!context.contains("needs a decision"));
         assert!(!context.contains("started"));
         assert!(!context.contains(other), "{other} leaked into {project}");
     }

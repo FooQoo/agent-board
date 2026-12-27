@@ -8,8 +8,6 @@
 //! and is exercised here end to end. A passing test shows the backend's
 //! refusals, not that a real Edge forwards anything.
 
-#[path = "support/qa.rs"]
-mod qa;
 #[path = "support/mobile_monitor.rs"]
 mod support;
 
@@ -38,13 +36,6 @@ fn fixture() -> tempfile::TempDir {
     let home = home();
     let store = FileStore::open(&home.path().join("shared"));
     let project = store.project_by_name("monitor").unwrap().id;
-    qa::ask(
-        &store,
-        &project,
-        &[1],
-        "Choose the first path",
-        &[("keep", "Keep"), ("reset", "Reset")],
-    );
     store
         .create_task(
             &project,
@@ -674,7 +665,7 @@ fn every_board_route_needs_a_session_and_unknown_routes_are_not_found() {
         assert_eq!(t.call("GET", r, &[], "").status, 401, "{r}");
     }
     assert_eq!(
-        t.call("POST", &format!("{base}/messages/answers"), &[], "{}")
+        t.call("POST", &format!("{base}/tasks/1/move"), &[], "{}")
             .status,
         401
     );
@@ -691,7 +682,7 @@ fn every_board_route_needs_a_session_and_unknown_routes_are_not_found() {
     let board = t.call("GET", &format!("{base}/summary"), &with, "");
     assert_eq!(board.status, 200);
     assert_eq!(board.header("cache-control").as_deref(), Some("no-store"));
-    assert!(board.body.contains("Choose the first path") && board.body.contains("openQuestionIds"));
+    assert!(board.body.contains("Sample") && board.body.contains("openQuestionIds"));
     // An attachment that is not the task's is not found, not served.
     assert_eq!(
         t.call(
@@ -715,7 +706,7 @@ fn every_board_route_needs_a_session_and_unknown_routes_are_not_found() {
     for (m, p) in [
         ("POST", "/api/projects".to_string()),
         ("DELETE", format!("{base}/summary")),
-        ("PUT", format!("{base}/messages/answers")),
+        ("PUT", format!("{base}/tasks/1/move")),
         ("PATCH", "/api/events".to_string()),
         ("POST", "/".to_string()),
     ] {
@@ -726,31 +717,32 @@ fn every_board_route_needs_a_session_and_unknown_routes_are_not_found() {
 // ------------------------------------------------------------------ answer
 
 #[test]
-fn an_answer_needs_the_session_origin_fetch_metadata_csrf_and_json() {
+fn a_write_needs_the_session_origin_fetch_metadata_csrf_and_json() {
     let t = Tunnel::up();
     let base = format!("/api/projects/{}", t.project());
     let (value, csrf) = t.session();
     let cookie = cookie_header(&value);
-    let board: Value = t
-        .call(
-            "GET",
-            &format!("{base}/summary"),
-            &[("Cookie", &cookie)],
-            "",
-        )
-        .json();
-    let request_id = board["tasks"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|task| task["id"] == 1)
-        .unwrap()["openQuestionIds"][0]
-        .as_str()
-        .unwrap()
-        .to_string();
-    let path = format!("{base}/messages/answers");
-    let body = json!({"answers": [{"questionId": request_id, "choiceId": "keep", "text": "ok"}]})
-        .to_string();
+    let lane = |t: &Tunnel| -> Value {
+        let board: Value = t
+            .call(
+                "GET",
+                &format!("{base}/summary"),
+                &[("Cookie", &cookie)],
+                "",
+            )
+            .json();
+        board["tasks"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|task| task["id"] == 1)
+            .unwrap()["taskStatus"]
+            .clone()
+    };
+    assert_eq!(lane(&t), "todo");
+    // A person moves the first card back to the Backlog from the phone.
+    let path = format!("{base}/tasks/1/move");
+    let body = json!({"taskStatus": "backlog"}).to_string();
     let good = write_headers(&cookie, &csrf);
     let without = |name: &str| -> Vec<(&str, &str)> {
         good.iter()
@@ -835,23 +827,7 @@ fn an_answer_needs_the_session_origin_fetch_metadata_csrf_and_json() {
     }
     let _ = other_cookie;
     // Nothing was written by the refusals.
-    let after: Value = t
-        .call(
-            "GET",
-            &format!("{base}/summary"),
-            &[("Cookie", &cookie)],
-            "",
-        )
-        .json();
-    assert_eq!(
-        after["tasks"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .find(|x| x["id"] == 1)
-            .unwrap()["openQuestionIds"][0],
-        request_id.as_str()
-    );
+    assert_eq!(lane(&t), "todo");
 
     // A client-written token and forwarding headers change nothing: the entrance
     // replaces or removes them.
@@ -860,28 +836,8 @@ fn an_answer_needs_the_session_origin_fetch_metadata_csrf_and_json() {
     ok.push(("X-Forwarded-Host", "evil.example"));
     let r = t.call("POST", &path, &ok, &body);
     assert_eq!(r.status, 200, "{}", r.body);
-    assert_eq!(r.json()["questions"][0]["status"], "answered");
-    let done: Value = t
-        .call(
-            "GET",
-            &format!("{base}/summary"),
-            &[("Cookie", &cookie)],
-            "",
-        )
-        .json();
-    let task = done["tasks"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|x| x["id"] == 1)
-        .unwrap()
-        .clone();
-    assert_eq!(task["openQuestionIds"], json!([]), "{task}");
-    // The saved answer is in the shared files, through the usual path.
-    let text = all_files_text(&t.home.path().join("shared"));
-    assert!(text.contains("ok"));
-    // The same question cannot be answered twice.
-    assert_ne!(t.call("POST", &path, &good, &body).status, 200);
+    assert_eq!(r.json()["task"]["taskStatus"], "backlog");
+    assert_eq!(lane(&t), "backlog");
 }
 
 #[test]

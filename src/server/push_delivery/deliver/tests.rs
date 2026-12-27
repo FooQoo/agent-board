@@ -277,5 +277,4 @@ async fn a_device_without_a_valid_key_gets_a_refusal_not_a_crash() {
     assert_eq!(rig.dispatcher.ledger.entries()[0].state, State::Dropped);
 }
 
-mod approval;
 mod replaced;

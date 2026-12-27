@@ -134,7 +134,6 @@ pub fn execute(args: &[OsString], env: &mut Env) -> i32 {
             &env.shared_dir,
             cli.project(),
             crate::business::progress::Include {
-                awaiting_answer: args.progress.include_awaiting_answer,
                 done: args.progress.include_done,
             },
         );
@@ -170,16 +169,6 @@ pub fn execute(args: &[OsString], env: &mut Env) -> i32 {
             Err(error) => fail(env, &error, cli.json),
         };
     }
-    // `provider` works on the registry file of the data area, with no project and no store.
-    if let Command::Provider(args) = &cli.command {
-        return match commands::provider::run(cli.json, args) {
-            Ok((text, code)) => {
-                write_text(env.stdout, &text);
-                code
-            }
-            Err(error) => fail(env, &error, cli.json),
-        };
-    }
     if let Command::Stop(_) = &cli.command {
         return match commands::stop::run(cli.json) {
             Ok(text) => {
@@ -189,21 +178,12 @@ pub fn execute(args: &[OsString], env: &mut Env) -> i32 {
             Err(error) => fail(env, &error, cli.json),
         };
     }
-    // `message` prints its own lines: a wait streams events and ends with its own exit code.
-    if let Command::Message(args) = &cli.command {
-        return commands::message::execute(&cli, env, args);
-    }
-    // `result return` to a protected card asks for an approval, waits, and ends with its own
-    // exit code.
+    // `result return` prints its own answer and tells a running server when the board changed.
     if let Command::Result(crate::cli::args::ResultArgs {
         command: crate::cli::args::ResultCommand::Return(args),
     }) = &cli.command
     {
         return commands::result_return::execute(&cli, env, args);
-    }
-    // `orchestrate request` streams events and ends with its own exit code.
-    if let Command::Orchestrate(args) = &cli.command {
-        return commands::orchestrate::execute(&cli, env, args);
     }
     match prepare_and_run(&cli, env) {
         Ok((ctx, outcome)) => {
@@ -229,14 +209,7 @@ pub fn execute(args: &[OsString], env: &mut Env) -> i32 {
     }
 }
 
-/// The data directory: the parent of the shared folder.
-fn data_dir_of(shared: &std::path::Path) -> std::path::PathBuf {
-    shared
-        .parent()
-        .filter(|dir| !dir.as_os_str().is_empty())
-        .unwrap_or_else(|| std::path::Path::new("."))
-        .to_path_buf()
-}
+use crate::paths::data_dir_of;
 
 pub(crate) fn fail(env: &mut Env, error: &CliError, json: bool) -> i32 {
     let text = if json {

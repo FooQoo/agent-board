@@ -9,18 +9,6 @@ use super::{Area, Facts, Finding, Kind, Lang, Rule};
 pub const RULES: &[Rule] = &[
     entry("final-result", Area::Record, Kind::Definite, final_result),
     entry(
-        "answer",
-        Area::Question,
-        Kind::Definite,
-        state_rules::answer,
-    ),
-    entry(
-        "request",
-        Area::Question,
-        Kind::Definite,
-        state_rules::request,
-    ),
-    entry(
         "conditions",
         Area::Acceptance,
         Kind::Check,

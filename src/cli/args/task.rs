@@ -93,7 +93,7 @@ pub struct MvArgs {
 
 #[derive(Args, Debug)]
 #[command(
-    after_help = "A draft task (draft: human or ai) is read-only for agents here: state fails with task_is_draft (exit code 1). Wait for the user to finalize or start it.\n\nRun states:\n  idle     not working on it\n  running  you are working on it now\n  paused   you stopped working on it (use only when the stalled-task reminder flags the task and you are not working on it; running to paused only)\n\nA card the board runs follows its run: state succeeds, changes nothing, and answers managedByBoardRun true.\n\nTo ask the user, use message ask. While a task waits for answers, state running by an agent fails with questions_unanswered (exit code 1).\n\nExamples:\n  agboard --project demo state 12 running --actor ai --reason \"Working\"\n  agboard --project demo state 12 paused --actor ai --reason \"Not working on it\""
+    after_help = "A draft task (draft: human or ai) is read-only for agents here: state fails with task_is_draft (exit code 1). Wait for the user to finalize or start it.\n\nRun states:\n  idle     not working on it\n  running  you are working on it now\n  paused   you stopped working on it (use only when the stalled-task reminder flags the task and you are not working on it; running to paused only)\n\nThe board stores the state you report as it is; it does not run the task or derive the state.\n\nExamples:\n  agboard --project demo state 12 running --actor ai --reason \"Working\"\n  agboard --project demo state 12 paused --actor ai --reason \"Not working on it\""
 )]
 pub struct StateArgs {
     /// ID of the task
@@ -120,7 +120,7 @@ pub struct RmArgs {
 
 #[derive(Args, Debug)]
 #[command(
-    after_help = "Examples:\n  agboard --project demo ls\n  agboard --project demo ls --column doing\n  agboard --project demo ls --awaiting-answer --json\n  agboard --project demo ls --release-version\n  agboard --project demo ls --version v1.8.0 --epic FILE-SHARE --json\n  agboard --project demo ls --unplanned\n  agboard ls --all-projects\n  agboard ls --all-projects --awaiting-answer --json"
+    after_help = "Examples:\n  agboard --project demo ls\n  agboard --project demo ls --column doing\n  agboard --project demo ls --release-version\n  agboard --project demo ls --version v1.8.0 --epic FILE-SHARE --json\n  agboard --project demo ls --unplanned\n  agboard ls --all-projects"
 )]
 pub struct LsArgs {
     /// List the tasks of every project, read-only; do not give --project
@@ -132,9 +132,6 @@ pub struct LsArgs {
     /// Only list tasks with this run state
     #[arg(long, value_name = "STATE")]
     pub state: Option<RunStateArg>,
-    /// Only list tasks that refer to an open question (awaiting an answer)
-    #[arg(long)]
-    pub awaiting_answer: bool,
     /// Only list tasks in this epic (its EPIC-ID)
     #[arg(long, value_name = "EPIC-ID")]
     pub epic: Option<String>,

@@ -8,7 +8,6 @@ use axum::response::Response;
 use serde::Deserialize;
 
 use super::parse_task_id;
-use crate::business::store::Reporter;
 use crate::business::store::model::TaskView;
 use crate::domain::{Actor, ChangeContext, Changed, Column, RunState};
 use crate::error::CliError;
@@ -159,11 +158,9 @@ pub(super) async fn set_agent_status(
         Ok(id) => id,
         Err(response) => return *response,
     };
-    // The same function as the command line's `state`: a card the board runs is left as it is
-    // and the report succeeds with `managedByBoardRun`.
+    // The same function as the command line's `state`.
     match with_request_files(&state, &headers, move |store| {
-        crate::system::runs::state::report(
-            &store,
+        store.set_agent_status(
             &project_id,
             id,
             input.agent_status,
@@ -171,7 +168,6 @@ pub(super) async fn set_agent_status(
                 actor: Actor::Human,
                 reason: input.reason,
             },
-            Reporter::Person,
             crate::clock::now(),
         )
     })
@@ -181,11 +177,10 @@ pub(super) async fn set_agent_status(
             if result.changed {
                 refresh_index(&state);
             }
-            let mut body = serde_json::json!({"task": result.value, "changed": result.changed});
-            if result.managed_by_board_run {
-                body["managedByBoardRun"] = serde_json::json!(true);
-            }
-            json_response(StatusCode::OK, &body)
+            json_response(
+                StatusCode::OK,
+                &serde_json::json!({"task": result.value, "changed": result.changed}),
+            )
         }
         Err(error) => runtime_error_response(&error),
     }

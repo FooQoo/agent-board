@@ -80,7 +80,7 @@ impl FileStore {
         self.task(project, id)
     }
 
-    /// Record a decision of sleep mode in the task history: who decided, the question, the
+    /// Record a decision an agent made on its own in the task history: who decided, the question, the
     /// choice, why, and what it rests on.
     pub fn add_decision(
         &self,
@@ -108,10 +108,10 @@ impl FileStore {
             .collect::<Vec<_>>()
             .join("、");
         let english = format!(
-            "Decided in sleep mode by {by}. Question: {question} Choice: {choice} Reason: {why} Basis: {basis_en}."
+            "Decided by {by}. Question: {question} Choice: {choice} Reason: {why} Basis: {basis_en}."
         );
         let japanese = format!(
-            "スリープモード中に{by}が判断しました。質問: {question} 選んだ案: {choice} 理由: {why} 根拠: {basis_ja}。"
+            "{by}が判断しました。質問: {question} 選んだ案: {choice} 理由: {why} 根拠: {basis_ja}。"
         );
         let reason = language.text(&english, &japanese).to_owned();
         self.add_history(project, id, Some(&reason), now)
@@ -216,7 +216,7 @@ impl FileStore {
         task.history.push(HistoryRecord {
             at,
             reason,
-            by: crate::business::store::writer::by(),
+            by: None,
         });
         task.updated_at = at;
         save_task(shared, &project_dir, &task)?;

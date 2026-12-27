@@ -3,7 +3,6 @@
 
 use chrono::{DateTime, Utc};
 
-use crate::business::decisions::record::QaIndex;
 use crate::business::store::FileStore;
 use crate::business::store::frontmatter;
 use crate::business::store::ops::HistoryKind;
@@ -37,11 +36,8 @@ impl FileStore {
         let shared = self.shared_dir();
         let (project_dir, _lock) = lock_project(shared, project)?;
         let mut changed = false;
-        // A task that waits for answers is not completed. The index is read once under the lock.
-        let index = QaIndex::load(shared, &project_dir)?;
-
         for id in reader::task_ids(&project_dir)? {
-            changed |= self.auto_complete_locked(project, &project_dir, &index, id, now)?;
+            changed |= self.auto_complete_locked(project, &project_dir, id, now)?;
         }
         Ok(changed)
     }
@@ -49,9 +45,6 @@ impl FileStore {
     /// [`auto_complete_project`](Self::auto_complete_project) for one task: the run that follows a
     /// final result the command line recorded, so the card is Done when the command answers,
     /// without waiting for the serve. Other cards are left to the serve.
-    ///
-    /// Moving the card to Done is the board's rule applied to a result already accepted, not a
-    /// change the calling session makes, so the session write guard does not apply to it.
     pub(crate) fn auto_complete_task(
         &self,
         project: &ProjectId,
@@ -60,9 +53,7 @@ impl FileStore {
     ) -> Result<bool, CliError> {
         let shared = self.shared_dir();
         let (project_dir, _lock) = lock_project(shared, project)?;
-        let index = QaIndex::load(shared, &project_dir)?;
-        let _exempt = crate::business::store::ops::assignment::exempt();
-        self.auto_complete_locked(project, &project_dir, &index, id, now)
+        self.auto_complete_locked(project, &project_dir, id, now)
     }
 
     /// Reconcile one task's direct edits and complete it when it is eligible. The caller holds
@@ -71,7 +62,6 @@ impl FileStore {
         &self,
         project: &ProjectId,
         project_dir: &std::path::Path,
-        index: &QaIndex,
         id: i64,
         now: DateTime<Utc>,
     ) -> Result<bool, CliError> {
@@ -136,7 +126,6 @@ impl FileStore {
                 || view.draft.is_some()
                 || view.archived_at.is_some()
                 || !matches!(view.task_status, Column::Todo | Column::Doing)
-                || index.is_waiting(&view.question_ids, view.questions_error)
                 || view.acceptance_error
                 || view.result_plans_error
                 || view.acceptance.iter().any(|item| !item.done)

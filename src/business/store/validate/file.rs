@@ -161,11 +161,7 @@ pub fn check_history(events: &[HistoryRecord]) -> Vec<Defect> {
         .iter()
         .enumerate()
         .filter_map(|(index, event)| {
-            if event
-                .by
-                .as_deref()
-                .is_some_and(|by| by != crate::business::store::writer::ORCHESTRATOR)
-            {
+            if event.by.as_deref().is_some_and(|by| by != "orchestrator") {
                 return Some(defect(
                     format!("history[{index}].by"),
                     "by is orchestrator when it is set.".to_string(),

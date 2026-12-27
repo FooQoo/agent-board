@@ -1,6 +1,4 @@
 mod common;
-#[path = "support/qa.rs"]
-mod qa;
 
 use board_core::business::store::{FileStore, history_language::HistoryLanguage};
 use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, RunState};
@@ -68,33 +66,14 @@ fn japanese_body_localizes_generated_operations_and_preserves_authored_reasons()
             .reason
             .contains("進捗を記録しました")
     );
+    store
+        .set_agent_status(&project, id, RunState::Paused, ctx(), Utc::now())
+        .unwrap();
     let explicit = "Keep this exact wording.";
     let note = store
         .add_history(&project, id, Some(explicit), Utc::now())
         .unwrap();
     assert_eq!(note.history.last().unwrap().reason, explicit);
-    qa::ask(
-        &store,
-        &project,
-        &[id],
-        "進めますか？",
-        &[("yes", "進める"), ("no", "止める")],
-    );
-    let pending = store.task(&project, id).unwrap();
-    let reasons: Vec<&str> = pending.history.iter().map(|r| r.reason.as_str()).collect();
-    assert!(
-        reasons.iter().any(|r| r.starts_with("質問しました（Q-1）")),
-        "{reasons:?}"
-    );
-    assert!(
-        reasons.last().unwrap().contains("回答を待ちます"),
-        "{reasons:?}"
-    );
-    qa::answer(&store, &project, "Q-1", Some("yes"), Some("お願いします"));
-    let answered = store.task(&project, id).unwrap();
-    let last = &answered.history.last().unwrap().reason;
-    assert!(last.starts_with("質問に回答しました（Q-1）"), "{last}");
-    assert!(last.contains("選択: 進める"), "{last}");
     let draft = store
         .set_draft(
             &project,

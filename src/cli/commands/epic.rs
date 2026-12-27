@@ -23,7 +23,6 @@ pub fn run(ctx: &mut Context, args: &EpicArgs) -> Result<Outcome, CliError> {
         EpicCommand::Edit(args) => edit(ctx, args),
         EpicCommand::Send(args) => send(ctx, args),
         EpicCommand::Plan(args) => super::epic_plan::run(ctx, args),
-        EpicCommand::Assign(args) => super::epic_assign::run(ctx, args),
         EpicCommand::Rm(args) => {
             ctx.interactive |= confirm::is_interactive(ctx.json);
             rm_with_io(
@@ -213,15 +212,6 @@ pub fn rm_with_io(
         });
     }
     ctx.files.delete_epic(project, &id)?;
-    // The epic's run goes with it, as when the screen deletes it. The epic is gone already, so
-    // a failure here does not fail the command: the run-state sweep lets go of the run too.
-    if let Err(error) = crate::system::runs::release_deleted_epic_run(
-        ctx.files.shared_dir(),
-        project.as_str(),
-        id.as_str(),
-    ) {
-        eprintln!("The run of epic {id} is let go of later: {error}");
-    }
     Ok(Outcome {
         changed: true,
         human: format!("Deleted epic {id}.\n"),

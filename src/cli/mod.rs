@@ -91,11 +91,6 @@ pub struct Env<'a> {
 /// Entry point of the command line interface. Returns the process exit code.
 pub fn run() -> i32 {
     let args: Vec<OsString> = std::env::args_os().collect();
-    // `agboard acp <provider>` is the board's own ACP agent, started as a child of the board. It is
-    // not a command of the CLI (it is not in the help) and it never opens the data area.
-    if let Some(code) = crate::system::providers::acp_agent::run_from_args(&args) {
-        return code;
-    }
     // Only the real command line may start a server in the background.
     crate::autostart::allow_in_this_process();
     // Unlocked handles: a long-running `serve` writes diagnostics to stderr from

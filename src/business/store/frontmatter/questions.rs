@@ -3,8 +3,16 @@
 use serde_yaml_ng::{Mapping, Value};
 
 use super::split::{Split, assemble, defect, read_yaml, split};
-use crate::business::decisions::record::question_number;
 use crate::business::store::validate::Defect;
+
+/// The number of a question ID `Q-<n>`, `n` a positive integer without leading zeros.
+fn question_number(id: &str) -> Option<i64> {
+    let digits = id.strip_prefix("Q-")?;
+    if digits.is_empty() || digits.starts_with('0') || !digits.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    digits.parse::<i64>().ok().filter(|n| *n > 0)
+}
 
 fn questions_defect(reason: &str) -> Defect {
     defect("questions", reason)

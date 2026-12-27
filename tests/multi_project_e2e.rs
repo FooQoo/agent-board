@@ -129,28 +129,22 @@ fn import_fixture(home: &Path, project: &str, file: &str) {
             ));
         }
         let state = task["agentStatus"].as_str().unwrap();
+        // A task that waited for an answer in the fixture is a paused task now.
         let waiting = task["awaitingAnswer"].as_bool() == Some(true);
+        let reason = task["pendingReason"].as_str().unwrap_or("fixture");
         if state == "running" || waiting {
-            let reason = task["pendingReason"].as_str().unwrap_or("fixture");
-            let request = common::decision_json(reason);
-            let args: Vec<&str> = if waiting {
-                vec![
-                    "message",
-                    "ask",
-                    "--actor",
-                    "ai",
-                    "--task",
-                    &id,
-                    "--questions-json",
-                    &request,
-                    "--no-wait",
-                    "--kind",
-                    "decision",
-                ]
-            } else {
-                vec!["state", &id, state, "--actor", "ai", "--reason", reason]
-            };
-            ok(&run_cli(home, project, &args));
+            ok(&run_cli(
+                home,
+                project,
+                &["state", &id, "running", "--actor", "ai", "--reason", reason],
+            ));
+        }
+        if waiting {
+            ok(&run_cli(
+                home,
+                project,
+                &["state", &id, "paused", "--actor", "ai", "--reason", reason],
+            ));
         }
     }
 }
@@ -167,19 +161,6 @@ fn valid_body(text: &str) -> String {
 fn two_projects(home: &Path) {
     import_fixture(home, "Alpha", "multi-project-a.json");
     import_fixture(home, "Beta", "multi-project-b.json");
-}
-
-/// The request ID that task `id` of `project` is waiting on, as the board names it.
-fn pending_request(home: &Path, project: &str, id: i64) -> String {
-    snapshot(home, project)["tasks"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|task| task["id"] == id)
-        .unwrap()["openQuestionIds"][0]
-        .as_str()
-        .unwrap()
-        .to_string()
 }
 
 fn snapshot(home: &Path, project: &str) -> Value {
@@ -419,31 +400,6 @@ impl EventStream {
     }
 }
 
-fn hook(home: &Path, project: &str, agent: &str) -> String {
-    let mut child = bin()
-        .env("AGBOARD_WATCH", "poll")
-        .env("AGBOARD_HOME", home)
-        .args(["--project", project, "hook", "--agent", agent])
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .unwrap();
-    child
-        .stdin
-        .take()
-        .unwrap()
-        .write_all(br#"{"hook_event_name":"SessionStart"}"#)
-        .unwrap();
-    let output = child.wait_with_output().unwrap();
-    ok(&output);
-    let parsed: Value = serde_json::from_slice(&output.stdout).unwrap();
-    parsed["hookSpecificOutput"]["additionalContext"]
-        .as_str()
-        .unwrap()
-        .to_string()
-}
-
 /// What a person would see across the whole data area: the catalog and every project's snapshot.
 fn world(home: &Path) -> Value {
     let catalog = stdout_json(&run(home, None, &["project", "ls", "--json"]));
@@ -653,7 +609,7 @@ fn the_server_writes_only_where_the_url_points_and_tells_browsers_what_changed()
     );
     let detail = server.get(&format!("/api/projects/{alpha_id}/tasks/2/detail"));
     assert_eq!(detail.status, 200, "{}", detail.body);
-    assert_eq!(detail_lines::history(&detail.body).len(), 3);
+    assert_eq!(detail_lines::history(&detail.body).len(), 4);
 
     // The browser's connection hears about changes by the CLI, in either project.
     let mut events = server.events();
@@ -771,105 +727,6 @@ fn the_server_writes_only_where_the_url_points_and_tells_browsers_what_changed()
         assert_eq!(fresh["tasks"], json!([]));
         assert_eq!(content(snapshot(home.path(), "Beta")), beta);
     }
-}
-
-#[test]
-fn the_hook_follows_one_project_from_a_web_answer_to_the_resumed_agent() {
-    let home = tempdir().unwrap();
-    two_projects(home.path());
-    let server = serve(home.path());
-    let alpha_id = project_id(home.path(), "Alpha");
-
-    // The hook hands over only Alpha's active progress metadata, for both agents.
-    for agent in ["claude", "codex"] {
-        let context = hook(home.path(), "Alpha", agent);
-        assert!(context.starts_with("AGBOARD_PROGRESS\n"), "{agent}");
-        assert!(
-            context.contains("Alpha: draft the release notes"),
-            "{agent}"
-        );
-        assert!(!context.contains("Alpha: choose the license"), "{agent}");
-        assert!(!context.contains("Alpha: set up the repository"), "{agent}");
-        assert!(
-            !context.contains("Which license should Alpha use?"),
-            "{agent}"
-        );
-        assert!(!context.contains("Beta"), "{agent}: {context}");
-        let progress: Value = serde_json::from_str(context.split_once('\n').unwrap().1).unwrap();
-        assert_eq!(progress["project"]["id"], alpha_id.as_str());
-        assert_eq!(progress["unassigned"].as_array().unwrap().len(), 1);
-        assert!(progress.get("tasks").is_none());
-    }
-    assert!(!hook(home.path(), "Beta", "claude").contains("Alpha"));
-
-    // A change to Beta does not touch Alpha; the person's answer in the web does.
-    ok(&run_cli(
-        home.path(),
-        "Beta",
-        &["edit", "1", "--title", "Beta changes meanwhile"],
-    ));
-    ok(&run_cli(
-        home.path(),
-        "Beta",
-        &[
-            "message",
-            "ask",
-            "--actor",
-            "ai",
-            "--task",
-            "3",
-            "--questions-json",
-            &common::decision_json("Beta asks as well"),
-            "--no-wait",
-            "--kind",
-            "decision",
-        ],
-    ));
-    let reply = server.write(
-        "POST",
-        &format!("/api/projects/{alpha_id}/messages/answers"),
-        Some(&json!({ "answers": [{ "questionId": pending_request(home.path(), "Alpha", 2), "choiceId": "a", "text": "Use the MIT license." }] })),
-    );
-    assert_eq!(reply.status, 200, "{}", reply.body);
-    let received = snapshot(home.path(), "Alpha");
-    assert_eq!(received["project"]["id"], alpha_id.as_str());
-    assert_eq!(received["project"]["name"], "Alpha");
-    assert_eq!(task(&received, 2)["agentStatus"], "idle");
-    let history = task(&received, 2)["history"].as_array().unwrap().clone();
-    assert!(
-        history.last().unwrap()["reason"]
-            .as_str()
-            .unwrap()
-            .contains("Use the MIT license.")
-    );
-    assert!(!received.to_string().contains("Beta"));
-
-    // The agent resumes from the answer it was given, and the next hook shows active metadata only.
-    ok(&run_cli(
-        home.path(),
-        "Alpha",
-        &[
-            "state",
-            "2",
-            "running",
-            "--actor",
-            "ai",
-            "--reason",
-            "Resuming with the MIT license.",
-        ],
-    ));
-    let context = hook(home.path(), "Alpha", "claude");
-    assert!(context.starts_with("AGBOARD_PROGRESS\n"));
-    let progress: Value = serde_json::from_str(context.split_once('\n').unwrap().1).unwrap();
-    let resumed = progress["unassigned"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|task| task["id"] == 2)
-        .unwrap();
-    assert_eq!(resumed["agentStatus"], "running");
-    assert!(resumed.get("description").is_none());
-    assert!(!context.contains("Beta"));
 }
 
 /// `project create` binds the folder it runs in, and one folder belongs to one

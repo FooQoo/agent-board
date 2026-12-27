@@ -231,20 +231,8 @@ impl FileStore {
         } else {
             body
         };
-        let agent_id = if new.assignee == crate::domain::Assignee::Ai {
-            crate::business::store::ops::assignment::new_task_agent_id_locked(
-                shared,
-                project_dir,
-                language,
-                now,
-            )?
-        } else {
-            None
-        };
-        // A task the planning session of a request creates is that request's, read from the
-        // session's connection under the lock and saved with the task itself.
-        let plan_request_id =
-            crate::business::store::ops::assignment::session_request_locked(shared, project_dir);
+        let agent_id = None;
+        let plan_request_id = None;
         let mut task = TaskFile {
             draft: new.draft,
             planned_version: release_notes_version.clone(),

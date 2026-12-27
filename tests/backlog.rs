@@ -3,9 +3,6 @@
 
 mod common;
 
-#[path = "support/qa.rs"]
-mod qa;
-
 use std::path::PathBuf;
 
 use board_core::business::store::model::{AttachmentOwner, NewEpic};
@@ -173,10 +170,9 @@ fn a_plan_only_request_is_created_in_the_backlog_and_an_execute_request_in_todo(
 }
 
 #[test]
-fn saving_and_answering_never_move_a_plan_and_it_is_all_there_after_a_restart() {
+fn saving_never_moves_a_plan_and_it_is_all_there_after_a_restart() {
     let f = fx();
     let id = f.plan("Plan");
-    let question = qa::ask(&f.store, &f.project, &[id], "Which way?", &[]);
 
     // A person edits (the lock), saves, and finalizes: the card stays in the Backlog.
     f.store
@@ -195,8 +191,6 @@ fn saving_and_answering_never_move_a_plan_and_it_is_all_there_after_a_restart() 
         .unwrap();
     assert_eq!(saved.value.task_status, Column::Backlog);
     assert_eq!(saved.value.draft, None);
-    qa::answer(&f.store, &f.project, &question.id, None, Some("Plan A."));
-    assert_eq!(f.lane(id), Column::Backlog, "an answer is not a start");
 
     // A restart reads everything again from the files.
     let reopened = FileStore::open(&f.shared);
@@ -205,7 +199,6 @@ fn saving_and_answering_never_move_a_plan_and_it_is_all_there_after_a_restart() 
     assert_eq!(task.title, "Better plan");
     assert!(task.description.contains("Read this."));
     assert!(!task.history.is_empty());
-    assert_eq!(task.question_ids, vec![question.id.clone()]);
 }
 
 #[test]
@@ -253,26 +246,6 @@ fn an_agent_can_send_a_plan_but_cannot_confirm_a_warning() {
 }
 
 #[test]
-fn an_open_question_is_a_warning_a_person_confirms() {
-    let f = fx();
-    let id = f.plan("Plan");
-    let q = qa::ask(&f.store, &f.project, &[id], "Which way?", &[]);
-
-    let warned = f.send(id, Actor::Human, false).unwrap_err();
-    assert_eq!(warned.code(), "send_with_open_questions");
-    assert_eq!(f.lane(id), Column::Backlog);
-
-    // The person confirms. The question stays, so the agent cannot run it yet.
-    f.send(id, Actor::Human, true).unwrap();
-    assert_eq!(f.lane(id), Column::Todo);
-    let view = f.store.task(&f.project, id).unwrap();
-    assert_eq!(view.open_question_ids, vec![q.id.clone()]);
-    // It waits for the answer in Todo, so no agent can run it.
-    assert!(view.awaiting_answer);
-    assert_eq!(view.agent_status, board_core::domain::RunState::Idle);
-}
-
-#[test]
 fn a_card_a_person_is_editing_is_not_sent_and_the_edit_is_kept() {
     let f = fx();
     let id = f.plan("Plan");
@@ -312,24 +285,6 @@ fn mv_from_the_backlog_to_todo_follows_the_rules_of_a_send() {
         .unwrap();
     assert!(moved.changed);
     assert_eq!(f.lane(plan), Column::Todo);
-
-    // An open question is refused until the person confirms with --force.
-    let asked = f.plan("Asked");
-    let q = qa::ask(&f.store, &f.project, &[asked], "Which way?", &[]);
-    let warned = f
-        .store
-        .move_work_task(&f.project, asked, Column::Todo, ctx(Actor::Human), now())
-        .unwrap_err();
-    assert_eq!(warned.code(), "send_with_open_questions");
-    assert_eq!(f.lane(asked), Column::Backlog);
-    f.store
-        .move_work_task_confirmed(&f.project, asked, Column::Todo, ctx(Actor::Human), now())
-        .unwrap();
-    assert_eq!(f.lane(asked), Column::Todo);
-    assert_eq!(
-        f.store.task(&f.project, asked).unwrap().open_question_ids,
-        vec![q.id.clone()]
-    );
 
     // A card a person is editing is refused, even for a person.
     let editing = f.plan("Editing");
@@ -562,24 +517,13 @@ fn a_persons_move_to_doing_or_done_follows_the_rules_of_a_send() {
         reason: "drag".into(),
     };
     let id = f.plan("Plan");
-    let q = qa::ask(&f.store, &f.project, &[id], "Which way?", &[]);
     let from = Column::Backlog;
 
-    // An open question is confirmed first, as for a send; nothing moved.
-    let warned = f
-        .store
-        .move_work_task_for_user_from(&f.project, id, from, Column::Doing, ctx(), now())
-        .unwrap_err();
-    assert_eq!(warned.code(), "send_with_open_questions");
-    assert_eq!(f.lane(id), Column::Backlog);
-
-    // The confirmed move goes through and the question stays.
+    // The move goes through.
     f.store
-        .move_work_task_for_user_confirmed(&f.project, id, from, Column::Doing, ctx(), now())
+        .move_work_task_for_user_from(&f.project, id, from, Column::Doing, ctx(), now())
         .unwrap();
-    let view = f.store.task(&f.project, id).unwrap();
-    assert_eq!(view.task_status, Column::Doing);
-    assert_eq!(view.open_question_ids, vec![q.id]);
+    assert_eq!(f.lane(id), Column::Doing);
 
     // A card a person is editing is not moved.
     let editing = f.plan("Editing");

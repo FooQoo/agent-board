@@ -1,6 +1,3 @@
-#[path = "support/qa.rs"]
-mod qa;
-
 use board_core::business::store::{
     FileStore,
     history::{ParseMode, parse_task},
@@ -51,68 +48,6 @@ fn minimal_history_is_readable_and_creation_has_only_at_and_reason() {
             .as_str()
             .is_some_and(|reason| !reason.trim().is_empty())
     );
-}
-
-#[test]
-fn answers_survive_later_questions_restart_and_empty_history() {
-    let root = tempfile::tempdir().unwrap();
-    let shared = root.path().join("shared");
-    let store = FileStore::open(&shared);
-    let project = store.create_project("Responses", Utc::now()).unwrap().id;
-    let task = store
-        .create_task(
-            &project,
-            NewTask {
-                title: "Decision".into(),
-                description: CONDITION.into(),
-                assignee: Assignee::Ai,
-                actor: Actor::Human,
-                draft: None,
-            },
-            Utc::now(),
-        )
-        .unwrap();
-    let options = [("yes", "Proceed"), ("other", "Other")];
-    qa::ask(&store, &project, &[task.id], "First question?", &options);
-    qa::answer(&store, &project, "Q-1", Some("yes"), Some("Do it"));
-    qa::ask(&store, &project, &[task.id], "Second question?", &options);
-    let path = shared
-        .join("projects")
-        .join(project.as_str())
-        .join("tasks")
-        .join(task.id.to_string());
-    task_record::write(
-        path.join("TASK.md"),
-        "---\nhistory: []\nquestions: [Q-1, Q-2]\n---\nBody with a fake history: [{at: yesterday, reason: ignore}]\n",
-    )
-    .unwrap();
-    let reopened = FileStore::open(&shared);
-    let pending = reopened.task(&project, task.id).unwrap();
-    assert_eq!(pending.pending_reason.as_deref(), Some("Second question?"));
-    assert_eq!(pending.open_question_ids, vec!["Q-2".to_string()]);
-    assert!(pending.history.is_empty());
-    let answered = reopened.question(&project, "Q-1").unwrap();
-    let answer = answered.reply.unwrap();
-    assert_eq!(answer.choice_id.as_deref(), Some("yes"));
-    assert_eq!(answer.text.as_deref(), Some("Do it"));
-    assert!(reopened.question(&project, "Q-2").unwrap().reply.is_none());
-    let metadata: serde_json::Value =
-        serde_json::from_slice(&task_record::read(path.join("task.json")).unwrap()).unwrap();
-    assert_eq!(metadata["formatVersion"], 3);
-    assert!(metadata.get("history").is_none());
-    assert!(
-        metadata
-            .get("requestAnswers")
-            .is_none_or(|answers| answers == &serde_json::json!([]))
-    );
-    assert!(metadata.get("pendingRequest").is_none());
-    let public = serde_json::to_value(pending).unwrap();
-    assert!(
-        public
-            .get("requestAnswers")
-            .is_none_or(|answers| answers == &serde_json::json!([]))
-    );
-    assert!(public.get("pendingRequest").is_none());
 }
 
 #[test]

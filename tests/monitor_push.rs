@@ -3,8 +3,6 @@
 //! goes away with the device, and a session without a registered device cannot subscribe. A mock
 //! connector stands in for the tunnel; nothing here reaches Tailscale or a push service.
 
-#[path = "support/qa.rs"]
-mod qa;
 #[path = "support/mobile_monitor.rs"]
 mod support;
 
@@ -12,7 +10,6 @@ use std::path::Path;
 
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD as B64;
-use board_core::business::store::FileStore;
 use serde_json::{Value, json};
 use support::home;
 
@@ -38,17 +35,7 @@ fn up(home: &Path) -> Server {
 }
 
 fn fixture() -> tempfile::TempDir {
-    let home = home();
-    let store = FileStore::open(&home.path().join("shared"));
-    let project = store.project_by_name("monitor").unwrap().id;
-    qa::ask(
-        &store,
-        &project,
-        &[1],
-        "Pick one",
-        &[("a", "A"), ("b", "B")],
-    );
-    home
+    home()
 }
 
 fn backend(s: &Server) -> std::net::SocketAddr {

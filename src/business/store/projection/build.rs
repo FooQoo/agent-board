@@ -8,10 +8,9 @@ use serde::Serialize;
 use sha2::{Digest, Sha256};
 
 use super::{
-    AssignedAgent, EpicProgress, EpicProjection, EpicSummaryFields, Projection, QuestionSummary,
-    TaskProjection, TaskSummaryFields,
+    AssignedAgent, EpicProgress, EpicProjection, EpicSummaryFields, Projection, TaskProjection,
+    TaskSummaryFields,
 };
-use crate::business::decisions::record::{QuestionStatus, QuestionView};
 use crate::business::store::index::hex_prefix;
 use crate::business::store::layout;
 use crate::business::store::model::{EpicView, TaskView};
@@ -142,16 +141,6 @@ fn raw_digest(files: &[std::path::PathBuf]) -> String {
     digest(&parts)
 }
 
-fn question_summary(question: &QuestionView) -> QuestionSummary {
-    QuestionSummary {
-        id: question.id.clone(),
-        title: crate::business::decisions::message::title_of(&question.body),
-        recommended_choice_id: question.recommended_choice_id.clone(),
-        referenced_by: question.referenced_by.clone(),
-        created_at: crate::clock::format_utc(question.created_at),
-    }
-}
-
 /// Build the projection of a snapshot. `shared` is read only for the files of a task or an epic
 /// that the snapshot could not read at all.
 pub fn project(shared: &Path, snapshot: &ProjectSnapshot) -> Projection {
@@ -169,11 +158,8 @@ pub fn project(shared: &Path, snapshot: &ProjectSnapshot) -> Projection {
         }
     }
 
-    let agents = snapshot
-        .agents
-        .iter()
-        .map(|agent| (agent.id.as_str(), agent.name.as_str()))
-        .collect();
+    // No agent registry is kept: a card shows the agent ID it names.
+    let agents = BTreeMap::new();
     let tasks: Vec<TaskProjection> = snapshot
         .tasks
         .iter()
@@ -216,16 +202,7 @@ pub fn project(shared: &Path, snapshot: &ProjectSnapshot) -> Projection {
         .collect();
 
     let problems = snapshot.problems.clone();
-    let questions: Vec<QuestionSummary> = snapshot
-        .questions
-        .iter()
-        .filter(|q| q.status == QuestionStatus::Open && !q.notice)
-        .map(question_summary)
-        .collect();
-    // Every message counts, so a reply or a withdrawal is a change of the QA.
-    let qa_hash = digest(&(&snapshot.questions, &snapshot.requests));
     let version = digest(&(
-        &qa_hash,
         &project_id,
         &snapshot.project.name,
         (&snapshot.versions, &snapshot.release_version),
@@ -266,9 +243,6 @@ pub fn project(shared: &Path, snapshot: &ProjectSnapshot) -> Projection {
         tasks,
         epics,
         problems,
-        questions,
-        qa_hash,
-        messages: crate::business::decisions::message::messages(snapshot),
         broken_tasks,
         broken_epics,
     }

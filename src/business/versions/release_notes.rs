@@ -116,11 +116,6 @@ impl FileStore {
         now: DateTime<Utc>,
         expected_markdown: Option<&[u8]>,
     ) -> Result<(), CliError> {
-        crate::business::store::ops::assignment::ensure_session_may_write(
-            self.shared_dir(),
-            project_dir,
-            task,
-        )?;
         let previous = self.advance_release_for_done(project, project_dir, task, now)?;
         if let Err(error) = crate::business::store::ops::save::save_task_expected(
             self.shared_dir(),
@@ -201,7 +196,7 @@ impl FileStore {
         task.history.push(HistoryRecord {
             at: stamp(now),
             reason,
-            by: crate::business::store::writer::by(),
+            by: None,
         });
         Ok(previous)
     }

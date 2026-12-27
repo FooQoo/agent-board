@@ -108,15 +108,7 @@ fn check_summary(body: &str, project: &ProjectId) -> Summary {
     let value: Value = serde_json::from_str(body).unwrap();
     assert_eq!(
         keys(&value),
-        set(&[
-            "project",
-            "version",
-            "tasks",
-            "epics",
-            "problems",
-            "questions",
-            "messages"
-        ])
+        set(&["project", "version", "tasks", "epics", "problems"])
     );
     assert_eq!(
         keys(&value["project"]),
@@ -152,12 +144,10 @@ fn check_summary(body: &str, project: &ProjectId) -> Summary {
         if task.get("waitingFor").is_some() {
             expected.insert("waitingFor".to_string());
         }
-        if task["assignee"] == "ai" {
+        // Only a card stored with an agent from an older board names one.
+        if let Some(agent) = task.get("assignedAgent") {
             expected.insert("assignedAgent".to_string());
-            let agent = &task["assignedAgent"];
             assert_eq!(keys(agent), set(&["id", "name"]));
-            assert_eq!(agent["id"], "A-1");
-            assert!(agent["name"].as_str().is_some_and(|name| !name.is_empty()));
         }
         assert_eq!(keys(task), expected);
         assert_eq!(keys(&task["detailVersions"]), set(&["document", "history"]));

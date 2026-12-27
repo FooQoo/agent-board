@@ -4,8 +4,7 @@
 //! - the foundation uses nothing else;
 //! - `domain` uses the foundation;
 //! - the business layer (`business`, `content_language`) uses `domain` and
-//!   the foundation, never the system layer or an entrance;
-//! - the system layer (`system`) may also read and call the business layer;
+//!   the foundation, never an entrance;
 //! - the entrances (`server`, `cli`, `agent`) and their helpers (`setup`, `autostart`, `interact`,
 //!   `skills`) may use every layer below them, but not one another, apart from the exceptions
 //!   in [`ALLOWED`].
@@ -21,7 +20,6 @@ enum Layer {
     Foundation,
     Domain,
     Business,
-    System,
     Entrance,
 }
 
@@ -31,7 +29,6 @@ fn layer_of(module: &str) -> Option<Layer> {
         | "plugin_hash" => Layer::Foundation,
         "domain" => Layer::Domain,
         "business" | "content_language" => Layer::Business,
-        m if m == "system" || m.starts_with("system::") => Layer::System,
         "server" | "cli" | "agent" | "setup" | "autostart" | "interact" | "skills" => {
             Layer::Entrance
         }
@@ -46,16 +43,7 @@ const ALLOWED: &[(&str, &str, &str)] = &[
         "server",
         "the command line starts the server (`serve`) and calls its client helpers",
     ),
-    (
-        "cli",
-        "agent",
-        "the command line runs the hook and the question wait",
-    ),
-    (
-        "business",
-        "system::providers",
-        "the agent registry still lives in business::store and checks a tool against the provider registry",
-    ),
+    ("cli", "agent", "the command line runs the hook"),
     (
         "autostart",
         "server",
@@ -73,10 +61,7 @@ fn allowed(from: &str, to: &str) -> bool {
     match a {
         Layer::Foundation => b == Layer::Foundation,
         Layer::Domain => b <= Layer::Domain,
-        // The business layer never reads the system layer: a card's run state is put on it by
-        // the card view (`system::runs::state::view`), above both.
         Layer::Business => b <= Layer::Business,
-        Layer::System => b <= Layer::System,
         // An entrance uses every layer below it, and the entrance helpers, but no other
         // entrance.
         Layer::Entrance => b < Layer::Entrance || !matches!(to, "server" | "cli" | "agent"),
@@ -110,19 +95,6 @@ fn used_modules(text: &str) -> BTreeSet<String> {
                 .chars()
                 .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')
                 .collect();
-            if name == "system" {
-                // The system layer is one module; an exception names the part it allows.
-                let part: String = rest["system".len()..]
-                    .strip_prefix("::")
-                    .unwrap_or("")
-                    .chars()
-                    .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')
-                    .collect();
-                if !part.is_empty() {
-                    used.insert(format!("system::{part}"));
-                    continue;
-                }
-            }
             if !name.is_empty() {
                 used.insert(name);
             }

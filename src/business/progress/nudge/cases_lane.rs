@@ -57,12 +57,6 @@ pub fn all() -> Vec<Case> {
         ),
         case(
             "lane-review",
-            "an idle Doing card and no move for an hour, in a session the board launched",
-            false,
-            doing_after(60, false, false).in_board_session(),
-        ),
-        case(
-            "lane-review",
             "a move within 30 minutes",
             false,
             doing_after(5, false, false),
@@ -133,7 +127,6 @@ fn the_lane_review_reminder_lists_the_cards_and_the_choices() {
     let text = &findings[0].text;
     assert!(text.contains(&format!("#{id}")), "{text}");
     assert!(text.contains("Resume"), "{text}");
-    assert!(text.contains("message ask"), "{text}");
     assert!(text.contains("Todo"), "{text}");
     assert!(text.contains("confirm"), "{text}");
 }

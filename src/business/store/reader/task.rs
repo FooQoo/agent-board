@@ -9,7 +9,6 @@ use std::{fs, path::Path};
 
 use chrono::{DateTime, Utc};
 
-use crate::business::decisions::record::{self, QaIndex};
 use crate::business::store::frontmatter;
 use crate::business::store::history::{ParseMode, parse_task};
 use crate::business::store::io;
@@ -292,9 +291,6 @@ pub(crate) fn read_task_locked(
     let project_dir = layout::project_dir(shared, project_id);
     let md_path = layout::task_md(&layout::task_dir(&project_dir, task_id));
     let mut view = task_view(task, body, file_time(&md_path));
-    let agents = crate::business::store::ops::registered_agents(shared, &project_dir);
-    super::snapshot::fill_card_agent(&mut view, &agents);
     attach_epic(&mut view, &read_epics(shared, &project_dir).0);
-    record::apply(&mut view, &QaIndex::load(shared, &project_dir)?);
     Ok(view)
 }

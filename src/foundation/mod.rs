@@ -6,5 +6,4 @@ pub mod local_server;
 pub mod lock;
 pub mod preferences;
 pub mod process;
-pub mod storage;
 pub mod text;

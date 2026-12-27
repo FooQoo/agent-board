@@ -160,7 +160,7 @@ fn a_final_return_without_evidence_is_a_report() {
 }
 
 #[test]
-fn an_unmet_condition_keeps_the_return_a_report_and_files_no_question() {
+fn an_unmet_condition_keeps_the_return_a_report() {
     let home = ConnectedDemo::new();
     set_conditions(
         &home,
@@ -172,7 +172,6 @@ fn an_unmet_condition_keeps_the_return_a_report_and_files_no_question() {
     assert_eq!(out["reportOnly"], serde_json::json!(["acceptance_unmet"]));
     let after = show(&home, "Demo");
     assert_eq!(after["acceptance"], before["acceptance"]);
-    assert_eq!(after["questionIds"], before["questionIds"]);
     assert_eq!(after["taskStatus"], "doing");
 }
 
@@ -207,37 +206,6 @@ fn a_running_card_takes_a_report_and_keeps_running() {
     let after = show(&home, "Demo");
     assert_eq!(after["agentStatus"], "running");
     assert_eq!(after["taskStatus"], "doing");
-}
-
-#[test]
-fn a_card_waiting_for_an_answer_takes_a_report_and_keeps_waiting() {
-    let home = ConnectedDemo::new();
-    let asked = home.json_ok(&[
-        "--project",
-        "Demo",
-        "message",
-        "ask",
-        "--actor",
-        "ai",
-        "--task",
-        "1",
-        "--questions-json",
-        r##"{"questions":[{"body":"# Which colour?\nFor the header.","choices":[{"id":"blue","label":"Blue"},{"id":"red","label":"Red"}]}]}"##,
-        "--no-wait",
-        "--kind",
-        "decision",
-        "--json",
-    ]);
-    let question = asked["questions"][0]["id"].as_str().unwrap().to_owned();
-    let before = show(&home, "Demo");
-    let out = finished(&home);
-    let reasons = out["reportOnly"].as_array().unwrap();
-    assert!(reasons.contains(&Value::from("waiting")), "{out}");
-    let after = show(&home, "Demo");
-    assert_eq!(after["agentStatus"], before["agentStatus"]);
-    assert_eq!(after["questionIds"], before["questionIds"]);
-    let message = home.json_ok(&["--project", "Demo", "message", "show", &question, "--json"]);
-    assert!(message.to_string().contains("\"open\""), "{message}");
 }
 
 #[test]

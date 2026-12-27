@@ -2,8 +2,6 @@
 
 #[path = "support/detail_lines.rs"]
 mod detail_lines;
-#[path = "support/qa.rs"]
-mod qa;
 #[path = "support/serve_process.rs"]
 mod serve_process;
 #[path = "support/server_thread.rs"]
@@ -217,7 +215,24 @@ fn board_home() -> tempfile::TempDir {
             Utc::now(),
         )
         .unwrap();
-    qa::ask_choices(&store, &main, third.id, "Waiting for review", two_choices());
+    store
+        .set_agent_status(
+            &main,
+            third.id,
+            RunState::Running,
+            context("Review"),
+            Utc::now(),
+        )
+        .unwrap();
+    store
+        .set_agent_status(
+            &main,
+            third.id,
+            RunState::Paused,
+            context("Waiting for review"),
+            Utc::now(),
+        )
+        .unwrap();
     home
 }
 
@@ -571,7 +586,7 @@ fn summary_matches_the_stores_snapshot() {
         assert_eq!(task["id"], stored.id);
         assert_eq!(task["title"], stored.title);
     }
-    assert_eq!(tasks[2]["pendingReason"], "Waiting for review");
+    assert_eq!(tasks[2]["agentStatus"], "paused");
     let epics = actual["epics"].as_array().unwrap();
     let ids: Vec<&str> = epics.iter().map(|e| e["id"].as_str().unwrap()).collect();
     assert_eq!(ids, ["BUG", "ENHANCEMENT"]);
@@ -615,7 +630,7 @@ fn summary_reflects_changes_made_after_the_server_started() {
 }
 
 #[test]
-fn protected_api_creates_moves_and_answers_questions_with_full_history() {
+fn protected_api_creates_and_moves_with_full_history() {
     let home = board_home();
     let server = Running::start(home.path(), 0).unwrap();
     let mut events = server.events();
@@ -655,61 +670,11 @@ fn protected_api_creates_moves_and_answers_questions_with_full_history() {
         Some(&token),
     );
     assert_eq!(choices.status, 422, "{}", choices.body);
-    let store = store_in(home.path());
-    qa::ask_choices(
-        &store,
-        &main_id(home.path()),
-        4,
-        "Need direction",
-        qa::choices(&[("a", "Plan A"), ("b", "Plan B")]),
-    );
-    let body = r#"{"answers":[{"questionId":"Q-2","choiceId":"a","text":"Proceed with A"}]}"#;
-    let answered = server.send_json("POST", &server.api("/messages/answers"), body, Some(&token));
-    assert_eq!(answered.status, 200, "{}", answered.body);
-    let board: serde_json::Value =
-        serde_json::from_str(&server.get(&server.api("/summary")).body).unwrap();
-    assert_eq!(board["tasks"][3]["agentStatus"], "idle");
-
-    // Reads and withdrawal of project questions.
-    let listed = server.get(&server.api("/messages?status=closed"));
-    assert_eq!(listed.status, 200, "{}", listed.body);
-    let listed: serde_json::Value = serde_json::from_str(&listed.body).unwrap();
-    assert!(
-        listed["messages"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .any(|q| q["id"] == "Q-2")
-    );
-    let one = server.get(&server.api("/messages/Q-2"));
-    assert_eq!(one.status, 200, "{}", one.body);
-    assert!(one.body.contains("Proceed with A"), "{}", one.body);
-    assert_eq!(server.get(&server.api("/messages/Q-99")).status, 404);
-    let open = qa::ask_choices(
-        &store,
-        &main_id(home.path()),
-        4,
-        "Ship now?",
-        qa::choices(&[("a", "Yes"), ("b", "No")]),
-    );
-    // A person withdraws a request, not a question.
-    let path = format!("/messages/{}/withdraw", open.id);
-    let refused = server.send_json("POST", &server.api(&path), "", Some(&token));
-    assert_eq!(refused.status, 403, "{}", refused.body);
-    assert!(refused.body.contains("ai_only"), "{}", refused.body);
-    store
-        .withdraw_message(
-            &main_id(home.path()),
-            &open.id,
-            board_core::domain::Actor::Ai,
-            chrono::Utc::now(),
-        )
+    // Created and started.
+    let task = store_in(home.path())
+        .task(&main_id(home.path()), 4)
         .unwrap();
-    let detail = server.get(&server.api(&format!("/messages/{}", open.id)));
-    assert!(detail.body.contains("\"withdrawn\""), "{}", detail.body);
-    // Created, started, asked and answered Q-2, asked and withdrew Q-3.
-    let task = store.task(&main_id(home.path()), 4).unwrap();
-    assert_eq!(task.history.len(), 6, "{:?}", task.history);
+    assert_eq!(task.history.len(), 2, "{:?}", task.history);
     assert!(events.try_wait_for("event: changed", Duration::from_secs(1)));
 }
 
@@ -2005,19 +1970,6 @@ fn archive_done_refuses_empty_and_repeated_lists_and_changed_targets_and_resends
     let body: serde_json::Value = serde_json::from_str(&again.body).unwrap();
     assert_eq!(body["archivedCount"], 0);
     assert!(body["tasks"][0]["archivedAt"].is_string());
-}
-
-fn two_choices() -> Vec<board_core::business::store::model::Choice> {
-    vec![
-        board_core::business::store::model::Choice {
-            id: "a".into(),
-            label: "Plan A".into(),
-        },
-        board_core::business::store::model::Choice {
-            id: "b".into(),
-            label: "Plan B".into(),
-        },
-    ]
 }
 
 #[test]

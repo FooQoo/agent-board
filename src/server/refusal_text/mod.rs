@@ -11,11 +11,10 @@ use crate::foundation::lang::Lang;
 
 mod error_patterns;
 mod errors;
-mod runs;
 
 /// The tables, looked through in order: an exact sentence before a pattern that could also
 /// match it.
-const TABLES: &[&[(&str, &str)]] = &[errors::ENTRIES, error_patterns::ENTRIES, runs::ENTRIES];
+const TABLES: &[&[(&str, &str)]] = &[errors::ENTRIES, error_patterns::ENTRIES];
 
 /// Words that fill a part of a sentence, such as a field or a role name.
 const WORDS: &[(&str, &str)] = &[

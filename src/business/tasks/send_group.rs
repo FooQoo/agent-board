@@ -20,7 +20,7 @@ use crate::business::versions::names::{current_release, plan_release_in};
 use crate::domain::{Actor, Changed, Column, Draft, ProjectId, check_send, check_sender};
 use crate::error::CliError;
 
-use super::send::{move_to_todo, open_questions, series_note};
+use super::send::{move_to_todo, series_note};
 use crate::business::epics::read_epic_file;
 use crate::business::store::ops::save::task_pair_changes;
 use crate::business::store::ops::{lane_end, lock_project, stamp};
@@ -106,7 +106,7 @@ impl FileStore {
                 changed: false,
             });
         }
-        check_sender(Actor::Human, ack, open_questions(shared, project, &sent)?)?;
+        check_sender(Actor::Human, ack, Vec::new())?;
 
         let at = stamp(now);
         let first = lane_end(shared, project, Column::Todo)?;

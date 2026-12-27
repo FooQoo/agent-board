@@ -64,11 +64,6 @@ impl FileStore {
                 return Err(CliError::TaskIsDraft { id });
             }
             crate::domain::ensure_ai_task_not_done(task.id, task.task_status, Actor::Ai)?;
-            crate::business::store::ops::assignment::ensure_session_may_write(
-                shared,
-                &project_dir,
-                &task,
-            )?;
         }
         if task.archived_at.is_some() {
             return Err(CliError::TaskArchived { id });

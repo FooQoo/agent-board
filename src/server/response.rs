@@ -27,37 +27,11 @@ pub(crate) fn status_of(error: &CliError) -> StatusCode {
         | CliError::ProjectNotFound { .. }
         | CliError::AttachmentNotFound { .. }
         | CliError::EpicNotFound { .. }
-        | CliError::MessageNotFound { .. }
-        | CliError::RecordNotFound { .. } => StatusCode::NOT_FOUND,
-        CliError::HumanOnly { .. }
-        | CliError::AiOnly { .. }
-        | CliError::OrchestratorRefused { .. }
-        | CliError::ReturnRefused { .. }
-        | CliError::NotConnected
-        | CliError::NotAssignee { .. } => StatusCode::FORBIDDEN,
-        CliError::AgentInUse { .. }
-        | CliError::AgentNameTaken { .. }
-        | CliError::NoAgentForRole { .. } => StatusCode::CONFLICT,
-        CliError::AgentNotFound { .. } => StatusCode::NOT_FOUND,
-        CliError::NoteTargetClosed { .. } | CliError::RequestInvalid { .. } => {
-            StatusCode::BAD_REQUEST
-        }
-        CliError::QuestionsUnanswered { .. }
-        | CliError::QuestionAnswered { .. }
-        | CliError::QuestionWithdrawn { .. }
-        | CliError::StartBlockedByQuestions { .. }
-        | CliError::MessageClosed { .. }
-        | CliError::MessageStillOpen { .. }
-        | CliError::RequestAccepted { .. }
-        | CliError::AnswerAccepted { .. }
-        | CliError::QuestionOpen { .. }
-        | CliError::RequestWithdrawn { .. }
-        | CliError::TaskStatusChanged { .. }
-        | CliError::CardRunning { .. }
-        | CliError::EpicCardRunning { .. }
+        | CliError::MessageNotFound { .. } => StatusCode::NOT_FOUND,
+        CliError::HumanOnly { .. } => StatusCode::FORBIDDEN,
+        CliError::TaskStatusChanged { .. }
         | CliError::PlannedVersionChanged { .. }
         | CliError::ResultPlanDelivered { .. }
-        | CliError::FinalResultHeld { .. }
         | CliError::TaskIsDraft { .. }
         | CliError::TaskInBacklog { .. }
         | CliError::EpicIsDraft { .. }
@@ -83,9 +57,7 @@ pub(crate) fn status_of(error: &CliError) -> StatusCode {
         | CliError::InvalidStateForColumn { .. }
         | CliError::InvalidStateForAssignee
         | CliError::InvalidStateChange { .. }
-        | CliError::ChoiceUnknown { .. }
         | CliError::ContentLanguageMismatch { .. }
-        | CliError::MessageTypeMismatch { .. }
         | CliError::AttachmentLimitExceeded => StatusCode::UNPROCESSABLE_ENTITY,
         CliError::DatabaseBusy => StatusCode::SERVICE_UNAVAILABLE,
         CliError::DocsPathInvalid { .. } => StatusCode::BAD_REQUEST,
@@ -120,34 +92,6 @@ fn with_extra(mut body: Value, extra: Value) -> Value {
         }
     }
     body
-}
-
-/// A 409 refusal whose reason says why, such as a run start the board refuses.
-pub(crate) fn refused(reason: impl Into<String>) -> Response {
-    runtime_error_response(&CliError::Refused {
-        reason: reason.into(),
-    })
-}
-
-/// A 409 refusal under a code of its own, so a caller can tell it from other refusals.
-pub(crate) fn refused_as(code: &str, reason: impl Into<String>, extra: Value) -> Response {
-    let error = CliError::Refused {
-        reason: reason.into(),
-    };
-    let body = error_body(code, &error.message(), &error.reason());
-    json_response(StatusCode::CONFLICT, &with_extra(body, extra))
-}
-
-/// A 500 for a failure inside the server, such as a blocking task that did not finish.
-pub(crate) fn server_failed(error: impl std::fmt::Display) -> Response {
-    runtime_error_response(&CliError::ServerFailed {
-        reason: error.to_string(),
-    })
-}
-
-/// A failure of the run store, converted by the one `From<RuntimeError> for CliError`.
-pub(crate) fn runtime_error(error: crate::system::store::RuntimeError) -> Response {
-    runtime_error_response(&CliError::from(error))
 }
 
 /// A `sections` query that is not `document`, `history` or `document,history`.
@@ -211,25 +155,6 @@ pub(crate) fn file_response(content_type: &str, bytes: Vec<u8>) -> Response {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::system::store::RuntimeError;
-
-    #[test]
-    fn a_run_store_failure_keeps_its_status() {
-        let status = |error: RuntimeError| status_of(&CliError::from(error));
-        assert_eq!(
-            status(RuntimeError::NotFound("work")),
-            StatusCode::NOT_FOUND
-        );
-        assert_eq!(
-            status(RuntimeError::InvalidInput("bad")),
-            StatusCode::BAD_REQUEST
-        );
-        assert_eq!(status(RuntimeError::Conflict("run")), StatusCode::CONFLICT);
-        assert_eq!(
-            status(RuntimeError::ForeignDatabase),
-            StatusCode::INTERNAL_SERVER_ERROR
-        );
-    }
 
     #[test]
     fn extra_fields_sit_next_to_the_error_and_never_replace_it() {

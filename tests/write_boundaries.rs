@@ -77,13 +77,12 @@ fn only_the_save_entry_reaches_the_journals() {
 
 #[test]
 fn operations_write_files_only_where_the_table_allows() {
-    // The task pair, task folders, agents.json, and connections.json have their own entries;
+    // The task pair and task folders have their own entries;
     // these files write only the files named beside them.
     let found: Vec<_> = [
         "business/store/ops",
         "business/tasks",
         "business/epics",
-        "business/decisions",
         "business/results",
         "business/completion",
         "business/versions",
@@ -100,21 +99,13 @@ fn operations_write_files_only_where_the_table_allows() {
                 "remove_dir_all(",
             ],
             &[
-                // the message files themselves, read and written by their own store
-                "business/decisions/record/",
                 "business/store/ops/save/",
                 // project.json
                 "business/store/ops/mod.rs",
-                // agents.json and connections.json
-                "business/store/ops/assignment/store.rs",
                 // EPIC.md, epic.json, and epic folders
                 "business/epics/",
                 // task images
                 "business/store/ops/attachment.rs",
-                // message folders and their images
-                "business/decisions/send.rs",
-                "business/decisions/ask.rs",
-                "business/decisions/answer_images.rs",
                 // the release notes document
                 "business/versions/release_doc.rs",
             ],
@@ -125,15 +116,14 @@ fn operations_write_files_only_where_the_table_allows() {
 }
 
 #[test]
-fn only_the_system_layer_and_the_board_save_write_the_database() {
+fn only_the_board_save_writes_the_database() {
     let found: Vec<_> = code_below("")
         .into_iter()
         .filter(|(path, code)| {
             // The database opening lives in the foundation, and the board state is written by the
             // business layer's file intents, its project rows, its records, and its summaries (with the test
             // helper that edits records as a test damages a file).
-            !path.starts_with("system/")
-                && !path.starts_with("foundation/database/")
+            !path.starts_with("foundation/database/")
                 && path != "business/store/file_intents.rs"
                 && path != "business/store/project_rows.rs"
                 && path != "business/store/records.rs"
@@ -146,6 +136,6 @@ fn only_the_system_layer_and_the_board_save_write_the_database() {
         .collect();
     assert!(
         found.is_empty(),
-        "write agboard.db through the system layer: {found:?}"
+        "write agboard.db through the board save: {found:?}"
     );
 }

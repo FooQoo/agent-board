@@ -122,7 +122,6 @@ fn types(events: &[DetailEvent]) -> Vec<&'static str> {
             DetailEvent::Start { .. } => "start",
             DetailEvent::SectionStart { .. } => "section-start",
             DetailEvent::Attachments { .. } => "attachments",
-            DetailEvent::Run { .. } => "run",
             DetailEvent::Block { .. } => "block",
             DetailEvent::Acceptance { .. } => "acceptance",
             DetailEvent::HistoryItem { .. } => "history-item",

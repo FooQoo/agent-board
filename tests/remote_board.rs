@@ -105,7 +105,6 @@ fn the_board_works_through_the_entrance_with_a_session_and_the_csrf_token() {
         format!("{base}/tasks/1/detail"),
         format!("{base}/archive"),
         format!("{base}/epics"),
-        format!("{base}/messages"),
         format!("{base}/docs/tree"),
         "/api/preferences".to_string(),
         "/api/onboarding".to_string(),

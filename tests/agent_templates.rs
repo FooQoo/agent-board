@@ -137,11 +137,7 @@ fn the_skill_sends_an_unbound_folder_to_the_users_own_setup_run() {
 #[test]
 fn the_skill_plans_first_and_sends_only_when_the_user_says_so() {
     let skill = &full_skill();
-    // A request is accepted first, then becomes a plan on the board before any question.
-    assert!(
-        skill.contains("## Accept a request") && skill.contains("message accept"),
-        "the Skill must teach accepting a request"
-    );
+    // A plan-only request becomes a plan on the board before any question.
     assert!(
         skill.contains("put the plan in the Backlog") && skill.contains("--backlog"),
         "the Skill must register a plan-only request in the Backlog"
@@ -170,7 +166,7 @@ fn the_skill_asks_before_planning_when_plan_or_execution_is_unclear() {
     let skill = &full_skill();
     assert!(
         skill.contains(
-            "it is unclear which of the two the request asks for, ask with `message ask`"
+            "decide whether it asks for the plan only (Backlog) or for the work to be carried out (Todo), and when that is unclear ask in the chat"
         ),
         "the Skill must ask when it is unclear whether a request asks for a plan or for the work"
     );
@@ -189,52 +185,25 @@ fn the_skill_asks_before_planning_when_plan_or_execution_is_unclear() {
 }
 
 #[test]
-fn the_skill_asks_on_the_board_and_in_the_chat() {
+fn the_skill_asks_in_the_chat_and_not_on_the_board() {
     let skill = &full_skill();
     assert!(
-        skill.contains("Every question goes on the board with `message ask`, never only in chat"),
-        "every question must go to the board"
+        skill.contains("The board takes no questions: ask in this chat"),
+        "questions must go to the chat"
     );
     assert!(
-        skill.contains("Outside an orchestrator chat, do not use your agent's question tool"),
-        "the Skill must keep the agent's question tool out of a conversation"
+        skill.contains("AskUserQuestion"),
+        "the Skill must name the chat's choice question"
     );
     assert!(
-        skill.contains("## An orchestrator chat asks in the chat")
-            && skill.contains("Ask with AskUserQuestion, the chat's choice question"),
-        "an orchestrator chat must ask its own questions with the chat's choice question"
-    );
-    assert!(
-        skill.contains("It does not cover the questions of the agents of the cards"),
-        "the questions of the cards' agents must stay on the board"
-    );
-    assert!(
-        skill.contains("show the question in the chat as plain text"),
-        "the question must be shown in the chat as plain text"
-    );
-    assert!(
-        skill.contains("never ask the same question again in the other place"),
-        "an answered question must not be asked again in the other channel"
+        skill.contains("may I...?"),
+        "permission questions must be named"
     );
     assert!(
         skill.contains("in the language the user speaks with you"),
         "chat replies must follow the user's language"
     );
-    assert!(
-        skill.contains("message answer <Q-id> --actor human --via chat"),
-        "a chat answer must be written back to the board"
-    );
-    assert!(
-        skill.contains("may I...?") && skill.contains("re-read your reply"),
-        "permission questions and the end-of-turn check must be named"
-    );
-    assert!(skill.contains("question_answered"));
-    assert!(
-        skill.contains("message wait <Q-id>"),
-        "the Skill must wait again after a timeout"
-    );
-    assert!(
-        skill.contains("Never ask the same questions a second time"),
-        "a re-wait must not ask again"
-    );
+    for removed in ["message ask", "message wait", "message answer"] {
+        assert!(!skill.contains(removed), "the Skill names {removed}");
+    }
 }

@@ -24,14 +24,6 @@ impl CliError {
                     "result plan {plan} of task #{id} is already delivered by result v{version}."
                 )
             }
-            CliError::FinalResultHeld {
-                id,
-                question_id,
-                unmet,
-            } => format!(
-                "the final result of task #{id} was held because acceptance conditions are not met ({}); question {question_id} asks the person what to do.",
-                unmet.join(", ")
-            ),
             CliError::TaskArchived { id } => format!("task #{id} is archived."),
             CliError::TaskNotArchived { id } => format!("task #{id} is not archived."),
             CliError::NoReleaseVersion => "the project has no release version.".into(),
@@ -64,29 +56,7 @@ impl CliError {
             CliError::SendWithOpenQuestions { ids } => {
                 format!("the plan has open questions: {}.", ids.join(", "))
             }
-            CliError::NotConnected => "This session is not connected to an agent.".to_string(),
-            CliError::NotAssignee { id } => {
-                format!("Task #{id} is not assigned to this session's agent.")
-            }
-            CliError::AgentInUse { agent } => {
-                format!("Agent {agent} still has a Doing task or an active connection.")
-            }
-            CliError::AgentNotFound { agent } => format!("There is no agent {agent}."),
-            CliError::AgentNameTaken { name } => {
-                format!("Another agent is already named {name}.")
-            }
-            CliError::NoAgentForRole { role } => format!("No agent has the {role} role."),
             CliError::HumanOnly { action } => format!("{action} is for a person only."),
-            CliError::AiOnly { action } => format!("{action} is for an agent only."),
-            CliError::OrchestratorRefused { reason } => {
-                format!("the request to become an orchestrator was refused ({reason}).")
-            }
-            CliError::ReturnRefused { reason } => {
-                format!("the report was not written ({reason}).")
-            }
-            CliError::NoteTargetClosed { id } => {
-                format!("task #{id} is done or archived and takes no note.")
-            }
             CliError::TaskIsDone { id } => {
                 format!("task #{id} is done and read-only for agents.")
             }
@@ -101,39 +71,10 @@ impl CliError {
             CliError::InvalidStateForDraft { id, state } => {
                 format!("cannot make #{id} a draft while it is {state}.")
             }
-            CliError::QuestionsUnanswered { id } => {
-                format!("task #{id} waits for answers to its questions.")
-            }
-            CliError::QuestionAnswered { ids } => {
-                format!("{} already answered.", ids.join(", "))
-            }
-            CliError::QuestionWithdrawn { ids } => {
-                format!("{} withdrawn.", ids.join(", "))
-            }
-            CliError::StartBlockedByQuestions { ids } => {
-                format!("cannot send while {} has no answer.", ids.join(", "))
-            }
             CliError::MessageNotFound { id } => format!("message {id} not found."),
-            CliError::MessageClosed { id } => {
-                format!("message {id} already has its reply.")
-            }
-            CliError::MessageStillOpen { id } => {
-                format!("message {id} still waits for an answer or an agent.")
-            }
-            CliError::MessageTypeMismatch { id, expected } => {
-                format!("{id} is not a {expected}.")
-            }
-            CliError::RequestAccepted { id } => format!("request {id} was already accepted."),
-            CliError::AnswerAccepted { id } => {
-                format!("the answer of {id} was already accepted.")
-            }
-            CliError::QuestionOpen { id } => format!("question {id} has no answer yet."),
-            CliError::RequestWithdrawn { id } => format!("request {id} was withdrawn."),
             CliError::TaskStatusChanged { id, current } => {
                 format!("task #{id} is now {current}.")
             }
-            CliError::CardRunning { id } => format!("Card #{id} is running on the board."),
-            CliError::EpicCardRunning { id } => format!("Card #{id} is running."),
             CliError::PlannedVersionChanged { id, .. } => {
                 format!("the planned version of task #{id} changed.")
             }
@@ -149,17 +90,13 @@ impl CliError {
             CliError::FormatUnsupported { file, .. } => {
                 format!("{file} has an unsupported format version.")
             }
-            CliError::ChoiceUnknown { .. } => "the choice is not part of this question.".into(),
             CliError::ContentLanguageMismatch { language, .. } => format!(
                 "the text is not in the board's language ({}).",
                 language_name(language)
             ),
             CliError::DatabaseBusy => "the board is busy.".to_string(),
             CliError::DatabaseError { .. } => "cannot open the board.".to_string(),
-            CliError::RequestInvalid { .. } => "the request is invalid.".to_string(),
-            CliError::RecordNotFound { .. } => "the record was not found.".to_string(),
             CliError::Refused { .. } => "the request was refused.".to_string(),
-            CliError::ServerFailed { .. } => "the server failed.".to_string(),
             CliError::AlreadyServing { .. } => "the board is already being served.".to_string(),
             CliError::PortInUse { port, .. } => format!("port {port} is already in use."),
             CliError::LocalNetworkDenied => {

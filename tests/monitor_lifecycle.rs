@@ -8,8 +8,6 @@
 //! anything. A session is opened with the passcode of the start, as the phone's
 //! page does.
 
-#[path = "support/qa.rs"]
-mod qa;
 #[path = "support/mobile_monitor.rs"]
 mod support;
 
@@ -31,17 +29,7 @@ const COOKIE: &str = "agboard_remote_session";
 const OTHER_PUBLIC: &str = "https://other-xyz.ngrok.app";
 
 fn fixture() -> tempfile::TempDir {
-    let home = home();
-    let store = FileStore::open(&home.path().join("shared"));
-    let project = store.project_by_name("monitor").unwrap().id;
-    qa::ask(
-        &store,
-        &project,
-        &[1],
-        "Choose the first path",
-        &[("keep", "Keep"), ("reset", "Reset")],
-    );
-    home
+    home()
 }
 
 fn project_of(home: &Path) -> String {
@@ -170,24 +158,18 @@ impl Tunnel {
         )
     }
 
+    /// The card the phone writes to; reading it also checks that the session reads the board.
     fn request_id(&self, session: &Session) -> String {
         let board = self.read(session);
         assert_eq!(board.status, 200, "{}", board.body);
-        board.json()["tasks"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .find(|task| task["id"] == 1)
-            .unwrap()["openQuestionIds"][0]
-            .as_str()
-            .expect("the first task still waits for an answer")
-            .to_string()
+        "1".to_string()
     }
 
-    fn answer(&self, session: &Session, origin: &str, request_id: &str) -> Reply {
+    /// A write from the phone: a person moves the first card back to the Backlog.
+    fn answer(&self, session: &Session, origin: &str, task_id: &str) -> Reply {
         self.call(
             "POST",
-            &format!("{}/messages/answers", self.base()),
+            &format!("{}/tasks/{task_id}/move", self.base()),
             &[
                 ("Cookie", &session.cookie),
                 ("Origin", origin),
@@ -195,22 +177,18 @@ impl Tunnel {
                 ("X-Agboard-Csrf", &session.csrf),
                 ("Content-Type", "application/json"),
             ],
-            &json!({"answers": [{"questionId": request_id, "choiceId": "keep", "text": "ok"}]})
-                .to_string(),
+            &json!({"taskStatus": "backlog"}).to_string(),
         )
     }
 
-    /// Whether the first task is still waiting for an answer in the shared files.
+    /// Whether the first card is still in Todo: no write from the phone reached it.
     fn still_waiting(&self) -> bool {
-        let text = all_files_text(&self.path().join("shared"));
-        !text.contains("\"choiceId\": \"keep\"") && !text.contains("choice_id: keep") && {
-            let session = self.session();
-            self.read(&session).json()["tasks"]
-                .as_array()
-                .unwrap()
-                .iter()
-                .any(|task| task["id"] == 1 && task["openQuestionIds"][0].is_string())
-        }
+        let session = self.session();
+        self.read(&session).json()["tasks"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|task| task["id"] == 1 && task["taskStatus"] == "todo")
     }
 
     /// Start the connection again, which replaces the tunnel, and wait for the new one.
@@ -344,9 +322,8 @@ fn every_kind_of_request_needs_the_entrance_and_then_a_session() {
         .take_while(|c| *c != '"' && *c != '\'')
         .collect();
     let base = t.base();
-    let answer = format!("{base}/messages/answers");
-    let body = json!({"answers": [{"questionId": request_id, "choiceId": "keep", "text": "ok"}]})
-        .to_string();
+    let answer = format!("{base}/tasks/{request_id}/move");
+    let body = json!({"taskStatus": "backlog"}).to_string();
     let kinds: Vec<(&str, String)> = vec![
         ("GET", "/".into()),
         ("GET", asset.clone()),

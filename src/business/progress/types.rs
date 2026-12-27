@@ -38,9 +38,6 @@ pub struct ProgressTask {
     pub task_path: PathBuf,
     pub acceptance: Count,
     pub acceptance_error: bool,
-    /// The waiting question, shortened. Only on a task waiting for a decision.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub question: Option<String>,
     /// The time of the latest history entry, or of the last run-state change when there is none.
     /// Only on a running AI task, for the stale-running reminder.
     #[serde(
@@ -85,8 +82,6 @@ pub struct EpicToClose {
 /// Extra sections of the table. The default adds nothing.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Include {
-    /// Add the tasks waiting for a decision, with their questions.
-    pub awaiting_answer: bool,
     /// Add this many of the most recently completed tasks of epics that still
     /// have Todo or Doing work; 0 adds none.
     pub done: usize,

@@ -2,8 +2,6 @@
 //! for the tunnel and a recording transport for the push services, so nothing leaves the machine.
 //! The test phone holds a real P-256 key and opens the messages the way a browser does.
 
-#[path = "support/qa.rs"]
-mod qa;
 #[path = "support/mobile_monitor.rs"]
 mod support;
 
@@ -284,36 +282,6 @@ fn results_questions_and_chosen_changes_reach_the_phone_once_each() {
     assert_eq!(settled(&s), 1);
     s.write("POST", "/api/notify", &json!({}));
     assert_eq!(settled(&s), 1);
-}
-
-#[test]
-fn a_question_is_urgent_and_one_event_is_one_notification() {
-    let home = home();
-    let store = FileStore::open(&home.path().join("shared"));
-    let project = store.project_by_name("monitor").unwrap().id;
-    let s = start(home.path());
-    let mut phone = subscribed_phone(&s);
-    // Every kind is on, so one question matches several of them: it also adds history.
-    settings(
-        &s,
-        json!({"kinds": {"results": true, "questions": true, "history": true}}),
-    );
-    qa::ask(
-        &store,
-        &project,
-        &[1],
-        "Pick one",
-        &[("a", "A"), ("b", "B")],
-    );
-    let sent = wait_for(&s, 1);
-    assert_eq!(settled(&s), 1, "one notification for the one event");
-    assert_eq!(sent[0].urgency, "high");
-    let message = phone.open(&sent[0]);
-    assert_eq!(
-        message["url"],
-        format!("{PUBLIC}/?project={project}&task=1&question=Q-1")
-    );
-    assert!(message["tag"].as_str().unwrap().starts_with("question:"));
 }
 
 #[test]

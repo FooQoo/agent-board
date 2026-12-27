@@ -10,7 +10,6 @@
 use clap::CommandFactory;
 
 use crate::business::progress::nudge::{self, RULES};
-use crate::business::progress::{ProgressAnswer, ProgressRequest};
 use crate::cli::args::Cli;
 
 /// What watches a command or a field.
@@ -23,12 +22,11 @@ pub enum Cover {
 
 use Cover::{NoRule, Rules};
 const READ_ONLY: Cover = NoRule("read-only");
-const SETS_UP: Cover = NoRule("a person sets up providers; nothing to forget");
 const PLANS_EPICS: Cover = NoRule("a person plans epics; nothing to forget");
 const PROJECT_ADMIN: Cover = NoRule("project administration by a person");
 const OWN_CHAT: Cover = NoRule("the user's own chat; the board checks it and the user decides");
 
-/// Commands as the path of subcommands (`message ask`). A command with
+/// Commands as the path of subcommands (`epic add`). A command with
 /// subcommands is covered through them.
 pub const COMMANDS: &[(&str, Cover)] = &[
     ("add", NoRule("creates a Todo task; nothing to record yet")),
@@ -57,10 +55,6 @@ pub const COMMANDS: &[(&str, Cover)] = &[
         NoRule("plans cards for a version; nothing to forget"),
     ),
     (
-        "epic assign",
-        NoRule("a person hands an epic over; an agent cannot run it"),
-    ),
-    (
         "history add",
         NoRule("no progress-table reminder watches it"),
     ),
@@ -68,61 +62,12 @@ pub const COMMANDS: &[(&str, Cover)] = &[
         "decision add",
         NoRule("no progress-table reminder watches it"),
     ),
-    (
-        "mode",
-        NoRule("a setting the user also switches; nothing to record"),
-    ),
     ("hook", NoRule("the hook itself; it runs the rules")),
-    ("provider ls", READ_ONLY),
-    ("provider add", SETS_UP),
-    ("provider rm", SETS_UP),
-    ("provider test", SETS_UP),
     ("init", NoRule("one-time board setup")),
     ("ls", READ_ONLY),
-    ("message accept", Rules(&["answer", "request"])),
-    ("message ack", NoRule("closes the note")),
-    (
-        "message answer",
-        NoRule("no progress-table reminder watches it"),
-    ),
-    (
-        "message ask",
-        NoRule("no progress-table reminder watches it"),
-    ),
-    (
-        "message link",
-        NoRule("links a message to a task; nothing to forget"),
-    ),
-    ("message ls", READ_ONLY),
-    (
-        "message send",
-        NoRule("a one-way notice; nothing to follow up"),
-    ),
-    ("message show", READ_ONLY),
-    (
-        "message unlink",
-        NoRule("unlinks a message from a task; nothing to forget"),
-    ),
-    (
-        "message wait",
-        NoRule("no progress-table reminder watches it"),
-    ),
-    (
-        "message withdraw",
-        NoRule("closes a question; nothing to forget"),
-    ),
     ("mv", Rules(&["lane-review"])),
     ("open", NoRule("opens the board in a browser")),
     ("progress", READ_ONLY),
-    ("orchestrate end", OWN_CHAT),
-    ("orchestrate request", OWN_CHAT),
-    ("orchestrate assign", OWN_CHAT),
-    ("orchestrate rm", OWN_CHAT),
-    ("orchestrate run", OWN_CHAT),
-    ("orchestrate run-epic", OWN_CHAT),
-    ("orchestrate send", OWN_CHAT),
-    ("orchestrate stop", OWN_CHAT),
-    ("orchestrate status", READ_ONLY),
     ("project bind", PROJECT_ADMIN),
     ("project create", PROJECT_ADMIN),
     ("project ls", READ_ONLY),
@@ -149,7 +94,6 @@ pub const COMMANDS: &[(&str, Cover)] = &[
     ("spec save", OWN_CHAT),
     ("spec scope", READ_ONLY),
     ("state", Rules(&["stale-running"])),
-    ("agent ls", READ_ONLY),
     ("stop", NoRule("pauses the server by a person's choice")),
     ("update", NoRule("installation by a person")),
     ("version add", NoRule("lists a version; nothing to forget")),
@@ -163,7 +107,6 @@ pub const COMMANDS: &[(&str, Cover)] = &[
 
 /// Top-level fields of the progress JSON.
 pub const FIELDS: &[(&str, Cover)] = &[
-    ("answers", Rules(&["answer"])),
     ("cursor", NoRule("metadata")),
     ("done", NoRule("read-only list of recent Done tasks")),
     ("epics", Rules(&["conditions", "stale-running"])),
@@ -172,13 +115,8 @@ pub const FIELDS: &[(&str, Cover)] = &[
     ("finalResultMissing", Rules(&["final-result"])),
     ("locale", NoRule("metadata")),
     ("nextTasks", Rules(&["next-task"])),
-    (
-        "awaitingAnswer",
-        NoRule("read-only list of tasks waiting for a decision"),
-    ),
     ("project", NoRule("metadata")),
     ("reminders", NoRule("the output of the state rules")),
-    ("requests", Rules(&["request"])),
     ("unassigned", Rules(&["conditions", "stale-running"])),
     ("version", NoRule("metadata")),
 ];
@@ -209,22 +147,7 @@ fn field_names() -> Vec<String> {
     let mut table = nudge::test_support::progress_with(true, &[1]);
     table.locale = Some("ja".into());
     let at = chrono::Utc::now();
-    table.requests.push(ProgressRequest {
-        id: "R-1".into(),
-        created_at: at,
-        title: "t".into(),
-    });
-    table.answers.push(ProgressAnswer {
-        id: "Q-1".into(),
-        title: "t".into(),
-        tasks: vec![1],
-        choice_id: None,
-        choice_label: None,
-        text: None,
-        answered_at: at,
-        image_paths: Vec::new(),
-    });
-    table.reminders = nudge::state_reminders(&table, at, false);
+    table.reminders = nudge::state_reminders(&table, at);
     table
         .epics_to_close
         .push(crate::business::progress::EpicToClose {
@@ -232,7 +155,6 @@ fn field_names() -> Vec<String> {
             name: "E".into(),
             document_path: "p".into(),
         });
-    table.awaiting_answer = Some(Vec::new());
     table.done = Some(Vec::new());
     let mut names: Vec<String> = serde_json::to_value(&table)
         .unwrap()

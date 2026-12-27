@@ -91,12 +91,7 @@ impl FileStore {
                 &title,
             )
         });
-        let agent_id = crate::business::store::ops::assignment::new_task_agent_id_locked(
-            shared,
-            &project_dir,
-            language,
-            now,
-        )?;
+        let agent_id = None;
         let task = model::TaskFile {
             epic_id: epic.map(|value| value.to_string()),
             attachments: stored_attachments,

@@ -14,7 +14,6 @@ use std::time::{Duration, Instant};
 use serde_json::Value;
 
 const STARTED_PREFIX: &str = "Started the Agent Board server at http://127.0.0.1:";
-const QUESTION: &str = r#"{"questions":[{"body":"Which?","choices":[{"id":"a","label":"A"},{"id":"b","label":"B"}]}]}"#;
 const STARTED_SUFFIX: &str = "/ in the background. It stops by itself after ";
 
 struct Board {
@@ -233,21 +232,6 @@ fn commands_that_do_not_need_the_server_start_none() {
         ],
         vec!["--project", "Auto", "ls"],
         vec!["--project", "Auto", "progress"],
-        vec![
-            "--project",
-            "Auto",
-            "message",
-            "ask",
-            "--actor",
-            "ai",
-            "--task",
-            "1",
-            "--no-wait",
-            "--kind",
-            "decision",
-            "--questions-json",
-            QUESTION,
-        ],
     ] {
         let output = board.run(&args);
         assert!(output.status.success(), "{args:?}: {output:?}");
@@ -255,49 +239,6 @@ fn commands_that_do_not_need_the_server_start_none() {
     std::thread::sleep(Duration::from_millis(300));
     assert!(board.serve_info().is_none());
     assert!(!board.dir().join("serve.log").exists());
-}
-
-#[test]
-fn a_question_that_waits_starts_the_server_before_it_is_saved() {
-    let board = Board::new();
-    let added = board.run(&[
-        "--project",
-        "Auto",
-        "add",
-        "Ask",
-        "--assignee",
-        "ai",
-        "--actor",
-        "human",
-        &format!("--desc={AC_BODY}"),
-    ]);
-    assert!(added.status.success(), "{added:?}");
-    let asked = board.run(&[
-        "--project",
-        "Auto",
-        "message",
-        "ask",
-        "--actor",
-        "ai",
-        "--task",
-        "1",
-        "--timeout",
-        "1",
-        "--questions-json",
-        QUESTION,
-        "--json",
-    ]);
-    let stderr = text(&asked.stderr);
-    started_port(&stderr);
-    assert_eq!(board.serve_info().unwrap()["mode"], "auto");
-    // The question was saved once the server was there, and the wait ran.
-    assert_eq!(asked.status.code(), Some(5), "{asked:?}");
-    let events: Vec<Value> = text(&asked.stdout)
-        .lines()
-        .map(|line| serde_json::from_str(line).unwrap())
-        .collect();
-    assert_eq!(events.first().unwrap()["type"], "registered");
-    assert_eq!(events.last().unwrap()["type"], "timeout");
 }
 
 #[test]

@@ -1,4 +1,4 @@
-//! State rules about answers, requests, conditions, epics, running tasks, and drafts. Each
+//! State rules about conditions, epics, running tasks, and drafts. Each
 //! reads only the progress table and the clock.
 
 use chrono::Duration;
@@ -23,58 +23,6 @@ fn tasks(progress: &Progress) -> impl Iterator<Item = &ProgressTask> {
 
 fn ai_tasks(progress: &Progress) -> impl Iterator<Item = &ProgressTask> {
     tasks(progress).filter(|t| t.assignee == Assignee::Ai)
-}
-
-/// An answer no agent has taken in.
-pub fn answer(facts: &Facts) -> Vec<Finding> {
-    let Some(progress) = facts.progress else {
-        return Vec::new();
-    };
-    progress
-        .answers
-        .iter()
-        .map(|a| {
-            Finding::new(match facts.lang {
-                Lang::En => format!(
-                    "Answer {id} (\"{title}\") is not taken in yet: read it with `agboard message show {id}`, act on it, then run `agboard message accept {id}`.",
-                    id = a.id,
-                    title = a.title
-                ),
-                Lang::Ja => format!(
-                    "回答 {id}(「{title}」)をまだ取り込んでいません。`agboard message show {id}` で読み、内容に沿って対応してから、`agboard message accept {id}` を実行してください。",
-                    id = a.id,
-                    title = a.title
-                ),
-            })
-            .message(a.id.clone())
-        })
-        .collect()
-}
-
-/// A request that is open.
-pub fn request(facts: &Facts) -> Vec<Finding> {
-    let Some(progress) = facts.progress else {
-        return Vec::new();
-    };
-    progress
-        .requests
-        .iter()
-        .map(|r| {
-            Finding::new(match facts.lang {
-                Lang::En => format!(
-                    "Request {id} (\"{title}\") is open: read it with `agboard message show {id}`, accept it with `agboard message accept {id}`, and plan it.",
-                    id = r.id,
-                    title = r.title
-                ),
-                Lang::Ja => format!(
-                    "依頼 {id}(「{title}」)が未対応です。`agboard message show {id}` で読み、`agboard message accept {id}` で受け付けて、計画を立ててください。",
-                    id = r.id,
-                    title = r.title
-                ),
-            })
-            .message(r.id.clone())
-        })
-        .collect()
 }
 
 /// A task in Doing has a final result but not every condition is done.
@@ -149,12 +97,12 @@ pub fn stale_running(facts: &Facts) -> Vec<Finding> {
             (idle > limit).then(|| {
                 Finding::new(match facts.lang {
                     Lang::En => format!(
-                        "Task #{id} has been running for {minutes} minutes with no history entry: if you are actually working on it, continue (check its PR and CI state, and record progress with `agboard history add {id} --reason \"<progress>\"`; if you are blocked on a person, ask with `agboard message ask`, which pauses the task). If you are not working on it, pause it with `agboard state {id} paused --actor ai --reason \"<why you stopped>\"`.",
+                        "Task #{id} has been running for {minutes} minutes with no history entry: if you are actually working on it, continue (check its PR and CI state, and record progress with `agboard history add {id} --reason \"<progress>\"`). If you are not working on it, pause it with `agboard state {id} paused --actor ai --reason \"<why you stopped>\"`.",
                         id = t.id,
                         minutes = idle.num_minutes()
                     ),
                     Lang::Ja => format!(
-                        "タスク #{id} は {minutes} 分間、履歴の記録がないまま実行中です。実際に作業しているなら続けてください(PR と CI の状態を確かめ、`agboard history add {id} --reason \"<進捗>\"` で進捗を記録します。人の判断待ちなら、`agboard message ask` で質問すると、タスクは一時停止になります)。作業していないなら、`agboard state {id} paused --actor ai --reason \"<止めた理由>\"` で一時停止にしてください。",
+                        "タスク #{id} は {minutes} 分間、履歴の記録がないまま実行中です。実際に作業しているなら続けてください(PR と CI の状態を確かめ、`agboard history add {id} --reason \"<進捗>\"` で進捗を記録します)。作業していないなら、`agboard state {id} paused --actor ai --reason \"<止めた理由>\"` で一時停止にしてください。",
                         id = t.id,
                         minutes = idle.num_minutes()
                     ),
@@ -167,13 +115,8 @@ pub fn stale_running(facts: &Facts) -> Vec<Finding> {
 
 /// No card has moved between lanes for a while, and Doing holds a card nothing is working on or
 /// Todo holds an AI card. Backlog never counts. A card with a history entry later than the last
-/// lane move counts as reviewed and is left out until the next lane move. A session the board
-/// launched for one card is not told.
+/// lane move counts as reviewed and is left out until the next lane move..
 pub fn lane_review(facts: &Facts) -> Vec<Finding> {
-    // Reviewing the whole board is not the job of a session the board launched for one card.
-    if facts.board_session {
-        return Vec::new();
-    }
     let Some(progress) = facts.progress else {
         return Vec::new();
     };
@@ -217,11 +160,11 @@ pub fn lane_review(facts: &Facts) -> Vec<Finding> {
     if !parked.is_empty() {
         text.push_str(&if ja {
             format!(
-                " Doing に、誰も作業していないカードがあります: {parked}。続けられるものは再開してください。順番待ちのカード(たとえばリリース待ち)は、`agboard message ask` で Todo に戻してよいか本人に確認してください(エージェントは Doing から Todo へ移せません)。完了条件を満たしているカードは、完了を確認してください。"
+                " Doing に、誰も作業していないカードがあります: {parked}。続けられるものは再開してください。順番待ちのカード(たとえばリリース待ち)は、Todo に戻してよいか本人に確認してください(エージェントは Doing から Todo へ移せません)。完了条件を満たしているカードは、完了を確認してください。"
             )
         } else {
             format!(
-                " Doing holds cards nothing is working on: {parked}. Resume the ones that can continue; for a card that is waiting its turn (for example, for a release), ask the person with `agboard message ask` whether to send it back to Todo (an agent cannot move Doing to Todo); for a card whose completion conditions are met, confirm its completion."
+                " Doing holds cards nothing is working on: {parked}. Resume the ones that can continue; for a card that is waiting its turn (for example, for a release), ask the person whether to send it back to Todo (an agent cannot move Doing to Todo); for a card whose completion conditions are met, confirm its completion."
             )
         });
     }
@@ -243,12 +186,8 @@ pub fn lane_review(facts: &Facts) -> Vec<Finding> {
     vec![Finding::new(text)]
 }
 
-/// There is a next task and no AI task is running. A session the board launched works on its
-/// own card only, so it is never told to pick up another.
+/// There is a next task and no AI task is running.
 pub fn next_task(facts: &Facts) -> Vec<Finding> {
-    if facts.board_session {
-        return Vec::new();
-    }
     let Some(progress) = facts.progress else {
         return Vec::new();
     };

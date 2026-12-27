@@ -56,24 +56,13 @@ pub fn progress_with(running: bool, missing: &[i64]) -> Progress {
 #[derive(Default)]
 pub struct Scenario {
     pub progress: Option<Progress>,
-    /// The facts come from a session the board launched for a card.
-    pub board_session: bool,
 }
 
 impl Scenario {
-    /// The same scenario, seen from a session the board launched for a card.
-    pub fn in_board_session(self) -> Scenario {
-        Scenario {
-            board_session: true,
-            ..self
-        }
-    }
-
     /// Only a progress table: what a `State` rule sees.
     pub fn state(progress: Progress) -> Scenario {
         Scenario {
             progress: Some(progress),
-            ..Scenario::default()
         }
     }
 
@@ -82,7 +71,6 @@ impl Scenario {
             progress: self.progress.as_ref(),
             now: chrono::Utc::now(),
             lang: Lang::from_locale(self.progress.as_ref().and_then(|p| p.locale.as_deref())),
-            board_session: self.board_session,
         }
     }
 }

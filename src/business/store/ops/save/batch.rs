@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use crate::business::store::io;
 use crate::business::store::layout;
 use crate::business::store::model::TaskMetadata;
-use crate::business::store::transaction::{BatchFailure, FileChange};
+use crate::business::store::transaction::FileChange;
 use crate::error::CliError;
 
 /// Save `metadata` as the `task.json` of task `id` and leave `TASK.md` as it is, so its
@@ -40,12 +40,4 @@ pub(in crate::business) fn save_changes(
     changes: Vec<FileChange>,
 ) -> Result<(), CliError> {
     crate::business::store::transaction::save_batch_locked(project_dir, changes)
-}
-
-/// [`save_changes`], and whether a failure came after the commit point.
-pub(in crate::business) fn save_changes_reporting(
-    project_dir: &Path,
-    changes: Vec<FileChange>,
-) -> Result<(), BatchFailure> {
-    crate::business::store::transaction::save_batch_reporting(project_dir, changes)
 }

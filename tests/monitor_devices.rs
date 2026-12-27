@@ -3,8 +3,6 @@
 //! the PC restarted, and unregistering ends it. A mock connector stands in for the tunnel; no
 //! test reaches Tailscale.
 
-#[path = "support/qa.rs"]
-mod qa;
 #[path = "support/mobile_monitor.rs"]
 mod support;
 
@@ -119,17 +117,7 @@ fn read(s: &Server, home: &Path, cookies: &str) -> Reply {
 }
 
 fn fixture() -> tempfile::TempDir {
-    let home = home();
-    let store = FileStore::open(&home.path().join("shared"));
-    let project = store.project_by_name("monitor").unwrap().id;
-    qa::ask(
-        &store,
-        &project,
-        &[1],
-        "Pick one",
-        &[("a", "A"), ("b", "B")],
-    );
-    home
+    home()
 }
 
 /// Register a phone with the passcode: its two cookies as the browser would send them.

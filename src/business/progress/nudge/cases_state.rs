@@ -1,12 +1,10 @@
-//! Cases of the state rules over answers, requests, conditions, epics, running tasks, and drafts.
+//! Cases of the state rules over conditions, epics, running tasks, and drafts.
 
 use chrono::{Duration, Utc};
 
 use super::cases::{Case, case};
 use super::test_support::{Scenario, progress_with};
-use crate::business::progress::{
-    EpicToClose, Progress, ProgressAnswer, ProgressRequest, ProgressTask,
-};
+use crate::business::progress::{EpicToClose, Progress, ProgressTask};
 use crate::domain::{Column, RunState};
 
 /// The table's only task, for a case to change.
@@ -61,39 +59,7 @@ fn epic(path: &str) -> EpicToClose {
 }
 
 pub fn all() -> Vec<Case> {
-    let at = Utc::now();
     vec![
-        case(
-            "answer",
-            "an answer not taken in",
-            true,
-            with(|p| {
-                p.answers.push(ProgressAnswer {
-                    id: "Q-1".into(),
-                    title: "t".into(),
-                    tasks: vec![],
-                    choice_id: None,
-                    choice_label: None,
-                    text: None,
-                    answered_at: at,
-                    image_paths: Vec::new(),
-                })
-            }),
-        ),
-        case("answer", "no answer", false, with(|_| {})),
-        case(
-            "request",
-            "an open request",
-            true,
-            with(|p| {
-                p.requests.push(ProgressRequest {
-                    id: "Q-2".into(),
-                    created_at: at,
-                    title: "t".into(),
-                })
-            }),
-        ),
-        case("request", "no request", false, with(|_| {})),
         case(
             "conditions",
             "a final result and conditions left",
@@ -170,23 +136,6 @@ pub fn all() -> Vec<Case> {
                     agent_status: crate::domain::RunState::Paused,
                 });
             }),
-        ),
-        case(
-            "next-task",
-            "a next task and nothing running, in a session the board launched",
-            false,
-            with(|p| {
-                let id = task(p).id;
-                p.next_tasks.push(crate::business::progress::NextTask {
-                    id,
-                    title: "T".into(),
-                    epic_id: None,
-                    task_path: "p".into(),
-                    why: crate::business::progress::NextReason::NextInEpic,
-                    agent_status: crate::domain::RunState::Idle,
-                });
-            })
-            .in_board_session(),
         ),
     ]
 }

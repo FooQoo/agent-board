@@ -92,7 +92,7 @@ pub(in crate::business) fn transition_event(t: Transition<'_>) -> Result<History
     Ok(HistoryRecord {
         at: t.at,
         reason,
-        by: crate::business::store::writer::by(),
+        by: None,
     })
 }
 

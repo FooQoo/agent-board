@@ -17,10 +17,7 @@ pub const TOPICS: &[(&str, &str)] = &[
     ("project", include_str!("topics/project.md")),
     ("language", include_str!("topics/language.md")),
     ("files", include_str!("topics/files.md")),
-    ("requests", include_str!("topics/requests.md")),
     ("work-loop", include_str!("topics/work-loop.md")),
-    ("questions", include_str!("topics/questions.md")),
-    ("sleep", include_str!("topics/sleep.md")),
     ("file-format", include_str!("topics/file-format.md")),
     ("planning", include_str!("topics/planning.md")),
     (

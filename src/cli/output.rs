@@ -86,19 +86,10 @@ pub fn render_json(value: &Value) -> String {
 }
 
 pub fn state_text(task: &TaskView) -> String {
-    match (task.awaiting_answer, task.pending_reason.as_deref()) {
-        (true, Some(reason)) => format!("awaiting_answer: {reason}"),
-        (true, None) => "awaiting_answer".to_string(),
-        _ => {
-            let state = task.agent_status.as_str();
-            match task.run_state.as_ref() {
-                Some(info) => match reason_text(info) {
-                    Some(reason) => format!("{state}: {reason}"),
-                    None => state.to_string(),
-                },
-                None => state.to_string(),
-            }
-        }
+    let state = task.agent_status.as_str();
+    match task.run_state.as_ref().and_then(reason_text) {
+        Some(reason) => format!("{state}: {reason}"),
+        None => state.to_string(),
     }
 }
 

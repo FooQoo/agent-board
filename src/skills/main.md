@@ -13,7 +13,7 @@ The details of each part below are in topics: run `agboard skills <topic>` when 
 
 ## Language of board content
 
-Chat replies are written in the language the user speaks with you, even right after English tool output or reports. Everything you put on the board (titles, bodies, acceptance conditions, questions and choice labels, history reasons, results) follows the progress table's `locale` when it is present: the language saved in the board's settings, which overrides the conversation language and the task body's language. A write in the other language is refused with `content_language_mismatch`; rewrite it in the required language and run the command again. Without `locale`, use the language the user speaks with you, then the language of the existing tasks and plans. Keep the frontmatter keys, commands, EPIC-IDs, choice `id`s, quotes, names, and code as they are.
+Chat replies are written in the language the user speaks with you, even right after English tool output or reports. Everything you put on the board (titles, bodies, acceptance conditions, history reasons, results) follows the progress table's `locale` when it is present: the language saved in the board's settings, which overrides the conversation language and the task body's language. A write in the other language is refused with `content_language_mismatch`; rewrite it in the required language and run the command again. Without `locale`, use the language the user speaks with you, then the language of the existing tasks and plans. Keep the frontmatter keys, commands, EPIC-IDs, quotes, names, and code as they are.
 
 For every history reason you author, read the task body first; without `locale`, use the same language as that body. Always supply a nonblank `--reason` (or `--reason-file`) for these notes rather than relying on a generated default.
 
@@ -29,15 +29,12 @@ Details: `agboard skills project`.
 
 ## 2. Read only what is needed before acting
 
-Before choosing, starting, or resuming work, read the progress table (`agboard progress --json`). Read only the selected epic's `EPIC.md` and task's `TASK.md` before implementation; use `show <id> --json` when history or a current question/answer is needed. A question stays on the board until answered; never read its absence from progress as expiry. Hooks attach the same table:
+Before choosing, starting, or resuming work, read the progress table (`agboard progress --json`). Read only the selected epic's `EPIC.md` and task's `TASK.md` before implementation; use `show <id> --json` when history is needed. Hooks attach the same table:
 
 - `AGBOARD_PROGRESS` is followed by the progress table for the nearest bound folder or explicit project.
-- `AGBOARD_NOTES` is followed by the notes a person sent to your running cards: each has an `id`, a `taskId`, and the `text`. Follow them, and run `agboard message ack <id> --actor ai` for each once you have read it.
 - `AGBOARD_ERROR` (for example `bound_project_missing`) means there is no usable table. Resolve the correct folder or report the problem; do not guess.
 
 After context compaction, read a fresh progress table before any board-dependent change. Never add or edit the user's installed hook command.
-
-The `requests` and `answers` arrays of the progress table are for you to take in: run `agboard skills requests`.
 
 ## 3. Find and edit the shared files
 
@@ -53,7 +50,7 @@ Size limits, `edit --desc-file`, and completion-condition rules: `agboard skills
 
 The epics whose IDs are exactly `BUG` and `ENHANCEMENT` are ongoing classification buckets with fixed bodies, exempt from epic planning and closure. Before you write to either one, run `agboard skills fixed-epic-bodies`.
 
-A person can send you a request from the board ("Ask AI"). Accept a request before you plan it (`message accept <Q-id> --actor ai`), and plan only requests you have accepted; decide whether it asks for the plan only (Backlog) or for the work to be carried out (Todo), and when that is unclear ask with `message ask` before you create anything. Reading and accepting requests and taking in answers: `agboard skills requests`.
+When the user asks you for work in the chat, decide whether it asks for the plan only (Backlog) or for the work to be carried out (Todo), and when that is unclear ask in the chat before you create anything.
 
 When a request needs more than one task, run `agboard skills planning` before you register anything. A request that spans several areas, or contains work that can be verified separately, needs more than one task: read the topic before you create the first card. "Register it on the board" says how far to go, not how many cards; judge the number from the content of the request.
 
@@ -67,12 +64,11 @@ Lanes are `backlog`, `todo`, `doing`, and `done`. You never take work from `back
 | `ai` | `backlog`, `todo`, `done` | `idle` only |
 | `human` | any | `idle` only |
 
-- `running` means you are working on it. Waiting for an answer is not a run state: the task JSON has a separate boolean `awaitingAnswer`, true while the task refers to an open question (section 7). It never changes `agentStatus` and is never set directly.
+- `running` means you are working on it. The run state is what you report with `state`; the board stores it as you report it.
 - In Doing the changes of `state` are `idle` to `running`, `running` to `paused`, and `paused` to `running`; anything else is refused. You may pause only a `running` task of your own, and only as the stalled-task reminder below directs (`state <id> paused --actor ai --reason "<why you stopped>"`); moving a Doing task back to Todo is refused with `human_only`. `ran` and `awaiting_answer` are not values.
-- A lane move into or out of Doing resets the run state to `idle`; a task moved into Doing starts `idle`. The questions, which belong to the project, are kept.
-- To start an AI task or change it from Doing onward, this session needs the connection of the task's assigned agent. The board gives a session it starts that connection, so there is nothing to connect. If the connection is missing or no longer valid (for example the run was stopped), do not write to the card; stop and tell the user.
-- You cannot hand cards to another agent. Changing a card's agent, and `agboard epic assign` for a whole epic, are the user's operations: `epic assign` refuses an agent and changes nothing. When the user asks to move an epic's cards to another agent, tell them to run `agboard epic assign <EPIC-ID> --agent <agent>` (with `--dry-run` first to see the list) in a terminal themselves, and never try to work around it. If you were handed a card from another agent, read its history and carry on.
-- Set `running` when you start. The board returns a task to `paused` when the connection that owns its run ends or goes quiet. When you are blocked on a person, ask with `message ask`: the task pauses automatically. Taking in the last answer resumes it if its assigned agent has an active connection (then follow "After an answer" in `agboard skills questions`). A session you start by hand does not make a task `running` by starting or resuming. A session the board launches for a card is different: at the launch the board moves that card from Todo to Doing and sets it `running` on the session's connection, so that session skips the Start step and works on that card only.
+- A lane move into or out of Doing resets the run state to `idle`; a task moved into Doing starts `idle`.
+- You cannot hand cards to another agent; changing a card's agent is the user's operation. If you were handed a card from another agent, read its history and carry on.
+- Set `running` when you start, and `paused` when you stop before the work is finished, for example while you wait for the user's answer in the chat.
 - Never report `running` or `paused` on a `human` task. A task that `nextTasks` or a reminder reports as stalled (`why: "stalled"`, `running` with no history for 30 minutes) is checked: if you are actually working on it, keep going and record progress with `agboard history add`; if you are not working on it, pause it with `agboard state <id> paused --actor ai --reason "<why you stopped>"`. Resume with `state <id> running` when you take it up again.
 - Every `mv` and `state` needs `--actor`, which controls permission. `--reason` is optional for lane and state changes (up to 10,000 characters); missing or blank reasons are generated from the current state. Never use `--actor human` unless the user explicitly gave that direction or you are recording their own chat answer (section 7).
 
@@ -82,19 +78,19 @@ History keeps the decisions and grounds a reader needs later, not a log of every
 
 - A decision that changes the lane or run state goes in the `--reason` of that `mv` or `state`. The entry the operation appends is the one record; do not add a `history add` for it.
 - A decision that changes no state but matters later, such as keeping a card in Todo, is recorded once with `history add <id> --reason "<grounds, the decision, and when known the condition for reconsidering>"`. Example: "The public wording depends on the result of checking on a real device, so the card stays in Todo until that check is done."
-- Reading the list or the candidates needs no record. A result delivered with `result add` already appends its own history; do not add a work note for it. Verification evidence stays in the task body, the result in `result add`, and a question for the person in `message ask`.
+- Reading the list or the candidates needs no record. A result delivered with `result add` already appends its own history; do not add a work note for it. Verification evidence stays in the task body and the result in `result add`.
 
 1. **Choose** a ready AI task from the progress table and its `nextTasks`, respecting the epic's task order; read its `EPIC.md` and `TASK.md` first.
-2. **Start**: `mv <id> doing --actor ai` and `state <id> running --actor ai`, each with a concise `--reason`. Skip this in a session the board launched for the card: the board already did both.
+2. **Start**: `mv <id> doing --actor ai` and `state <id> running --actor ai`, each with a concise `--reason`.
 3. **Work and record.** A task entry may carry `resultPlans`, its undelivered planned results `{id, content, condition, final}`; when a condition is reached, deliver it with `result add <id> --plan RP-<n> --actor ai` and keep working. State changes record themselves through their `--reason`; use `history add` only for a decision that changes no state but matters later. As soon as the first thing the requester can look at is ready, record it with `result add` and keep working (`agboard skills results`).
 4. **Check conditions.** Set an item's `done` to `true` only after verification succeeded. Keep the verification result in the task body. Checking the last condition does not complete the task; the final result does (step 6).
-5. **Ask when blocked** (section 7). Do not wait idle: continue other independent work while the question is open.
-6. **Finish or interrupt.** Finish by registering the final result: `result add <id> --final --summary "<1 to 3 lines, in the user's words, what was made>"`. A running `agboard serve` completes the task once the final result is recorded, every planned result is delivered, and every condition is checked; do not move a task to Done by hand and never move a Doing task back to Todo. With an unmet condition the board holds the final result and asks the person (`final_result_held`): wait for the answer. When a planned result is a merged pull request, confirm the merge before you register it. When you leave the plan or decide to skip a card, decide it yourself and tell the person with a notice (`message ask --no-wait`, see `agboard skills questions`); wait for an answer only when the choice cannot be undone, costs money, or only a person can make it. A task in `finalResultMissing` still takes `result add <id> --final`, the one change allowed on a Done task. The planned version (`edit --planned-version`, `--release-version`, `--unplanned`) is the other change allowed on a Done or archived task. Otherwise Done tasks are read-only for agents. If work stops before completion, record why with `history add`.
+5. **Ask when blocked** (section 7). Do not wait idle: continue other independent work while you wait for the answer.
+6. **Finish or interrupt.** Finish by registering the final result: `result add <id> --final --summary "<1 to 3 lines, in the user's words, what was made>"`. A running `agboard serve` completes the task once the final result is recorded, every planned result is delivered, and every condition is checked; do not move a task to Done by hand and never move a Doing task back to Todo. With an unmet condition the board refuses the final result (`acceptance_unmet`) and saves nothing: meet the conditions, or ask the user in the chat whether to change them, then register it again. When a planned result is a merged pull request, confirm the merge before you register it. When you leave the plan or decide to skip a card, decide it yourself, record it with `history add`, and tell the user in the chat; wait for an answer only when the choice cannot be undone, costs money, or only a person can make it. A task in `finalResultMissing` still takes `result add <id> --final`, the one change allowed on a Done task. The planned version (`edit --planned-version`, `--release-version`, `--unplanned`) is the other change allowed on a Done or archived task. Otherwise Done tasks are read-only for agents. If work stops before completion, record why with `history add`.
 7. **Close the epic** when all its tasks are done, except `BUG` and `ENHANCEMENT`, whose bodies stay fixed.
 
 Keep history reasons concise, in Markdown where it helps. An option value that starts with `-` (a Markdown list such as `- did X`) must be written `--reason="- did X"` with an equals sign, or passed with `--reason-file`; `--reason "- did X"` fails, and so does a forgotten value (`--reason --json`). The same holds for `--text`, `--desc`, `--summary`, `--title`, and `--link`; a whole `TASK.md` or `EPIC.md` starts with `---`, so give it with `--desc-file`, `--document-file`, or `-`. Put verification results in the TASK body, visual proof in image attachments, and never full test logs.
 
-While a question is open or something is awaiting an answer, continue the tasks that do not depend on it, each change to a Git repository on its own branch in its own worktree.
+While you wait for an answer, continue the tasks that do not depend on it, each change to a Git repository on its own branch in its own worktree.
 
 When your agent can spawn subagents, the main agent orchestrates and subagents do the work. Give each independent task its own subagent, with its task ID, plan, and acceptance conditions, and keep the implementation, investigation, and verification in the subagents. The main agent manages the project: it picks and orders the work, starts the subagents, reviews what they report, asks the user, and keeps the board updates (lane, run state, history, acceptance) itself, so every change goes through one writer.
 
@@ -109,23 +105,21 @@ After the start, call the user only when:
 - An action **cannot be undone**: deleting, publishing, sending anything outside.
 - The **scope** grows beyond the request.
 
-When a short request can be read more than one way, restate your reading before you act on it: what it acts on, what the person wants to achieve, and which existing behavior it resembles. Ask that reading as a choice; do not guess and hand the work on. Details: `agboard skills questions`.
+When a short request can be read more than one way, restate your reading before you act on it: what it acts on, what the person wants to achieve, and which existing behavior it resembles. Ask that reading as a choice; do not guess and hand the work on.
 
 Decide everything else yourself, such as technical choices with a reasonable default or anything easy to change later. Record such a decision only when it matters later, once: in the `--reason` of the `mv` or `state` when it changes state, otherwise with `history add`.
 
-In sleep mode (`mode: "sleep"` in the progress table) you do not ask the user: delegate the decision to a subagent, continue with its conclusion, and record it with `agboard decision add`; follow `agboard skills sleep`. A question that truly needs the person is held by `message ask` (it returns `held` at once and reaches the user when sleep ends). Otherwise, every question goes on the board with `message ask`, never only in chat. Permission ("may I...?"), a question ending a progress report, and confirming an action a subagent was denied are questions too. Before ending a turn, re-read your reply: if it still asks anything that waits on the user, put it on the board now. Each question is its own message (`Q-<n>`) and belongs to the project; the task has `awaitingAnswer: true` while any question it refers to is open. Never answer a question yourself, and use `--actor human` only to record the user's own chat answer. If the board is unavailable, report the connection problem and leave dependent work blocked; do not ask only in the chat instead.
+The board takes no questions: ask in this chat, with the chat's choice question (AskUserQuestion in Claude Code; where the agent has none, the choices written in the reply), and give a recommendation where you can. Permission ("may I...?"), a question ending a progress report, and confirming an action a subagent was denied are questions too. Never answer a question yourself. A decision the user gave you that matters later goes into the card with `history add` or the `--reason` of the change it leads to.
 
-There are three exceptions. One is a chat the user approved as an orchestrator (`orchestrate request`): it asks its own questions in the chat, not on the board, with the chat's choice question (AskUserQuestion in Claude Code; where the agent has none, the choices written in the reply). The questions of the agents of the cards stay on the board, and the user answers them there. Details: "An orchestrator chat asks in the chat" in `agboard skills questions`.
+There are two special cases. One is a report from an ordinary chat. When the user, in a chat they opened themselves, asks you to put the outcome of that chat's work on an existing card ("return this to #42", "この結果を #42 に戻して"), run `agboard skills return` and follow it: it saves one report, asks its confirmations in the chat, and ends there. A card number mentioned in passing is not such a request.
 
-Another is a report from an ordinary chat. When the user, in a chat they opened themselves, asks you to put the outcome of that chat's work on an existing card ("return this to #42", "この結果を #42 に戻して"), run `agboard skills return` and follow it: it saves one report, asks its confirmations in the chat, and ends there. A card number mentioned in passing is not such a request.
+The other is a current spec written for review. When the user, in a chat they opened themselves, asks for the current spec of a feature from its code ("write the current spec of PROJECT_DOCS", "PROJECT_DOCS の現行仕様を起こして"), or to compare a saved spec with the code now ("PROJECT_DOCS の仕様と今のコードの差分を確認して"), run `agboard skills reverse-spec` and follow it: it reads one commit, writes a draft outside the Docs, and asks and reviews in the chat.
 
-The third is a current spec written for review. When the user, in a chat they opened themselves, asks for the current spec of a feature from its code ("write the current spec of PROJECT_DOCS", "PROJECT_DOCS の現行仕様を起こして"), or to compare a saved spec with the code now ("PROJECT_DOCS の仕様と今のコードの差分を確認して"), run `agboard skills reverse-spec` and follow it: it reads one commit, writes a draft outside the Docs, and asks and reviews in the chat.
-
-The question JSON, waiting for the answers, showing the question in the chat, recording a chat answer, and what to do after `timeout`: `agboard skills questions`. To open the board on the phone, run `agboard skills phone`.
+To open the board on the phone, run `agboard skills phone`.
 
 ## 8. When nothing can proceed
 
-When no work can proceed in the ordinary work loop, finish your turn. Do not poll the board on a timer, and do not wait for a board change: the board starts a session again when there is work for it. A question you asked waits for its answer with `message ask` or `message wait` (section 7). Answers returned by `message ask` or `message wait` are already taken in; an answer that arrives another way is in the `answers` of the progress table, and you take it in with `message accept <id> --actor ai` before you treat it as input. Once an answer is in, follow "After an answer" in `agboard skills questions`.
+When no work can proceed in the ordinary work loop, finish your turn and tell the user what it waits for. Do not poll the board on a timer, and do not wait for a board change.
 
 ## 9. Drafts and archived tasks
 

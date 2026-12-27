@@ -220,34 +220,6 @@ fn every_agent_write_is_checked() {
     let home = board();
     save_language(home.path(), "ja");
     let english = "Fix the login page on Safari";
-    let ask = format!(
-        r#"{{"questions":[{{"body":"{english}","choices":[{{"id":"a","label":"はい"}},{{"id":"b","label":"いいえ"}}]}}]}}"#
-    );
-    refused(
-        home.path(),
-        &[
-            "message",
-            "ask",
-            "--actor",
-            "ai",
-            "--questions-json",
-            &ask,
-            "--no-wait",
-        ],
-    );
-    let label = r#"{"questions":[{"body":"どちらにしますか","choices":[{"id":"a","label":"Use the first plan please"},{"id":"b","label":"いいえ"}]}]}"#;
-    refused(
-        home.path(),
-        &[
-            "message",
-            "ask",
-            "--actor",
-            "ai",
-            "--questions-json",
-            label,
-            "--no-wait",
-        ],
-    );
     refused(home.path(), &["history", "add", "1", "--reason", english]);
     refused(
         home.path(),
@@ -306,12 +278,6 @@ fn every_agent_write_is_checked() {
         &[
             "epic", "add", "human", "--name", english, "--actor", "human",
         ],
-    );
-    assert_eq!(
-        ok(home.path(), &["message", "ls"])["messages"]
-            .as_array()
-            .map_or(0, Vec::len),
-        0
     );
 }
 

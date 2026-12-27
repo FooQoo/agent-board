@@ -1,6 +1,6 @@
 use super::*;
 use crate::foundation::database::documents;
-use crate::foundation::lang::{Lang, saved_lang, saved_lang_in};
+use crate::foundation::lang::{Lang, saved_lang};
 
 fn store(dir: &Path) -> PreferencesStore {
     PreferencesStore::new(dir)
@@ -161,7 +161,6 @@ fn the_board_writes_its_questions_in_the_saved_language() {
     let tmp = tempfile::tempdir().unwrap();
     let shared = tmp.path().join("shared");
     assert_eq!(saved_lang(&shared), Lang::En);
-    assert_eq!(saved_lang_in(tmp.path()), Lang::En);
     let s = store(tmp.path());
     s.update(Patch {
         locale: Some("ja".to_string()),
@@ -169,7 +168,6 @@ fn the_board_writes_its_questions_in_the_saved_language() {
     })
     .unwrap();
     assert_eq!(saved_lang(&shared), Lang::Ja);
-    assert_eq!(saved_lang_in(tmp.path()), Lang::Ja);
     s.update(Patch {
         locale: Some("en".to_string()),
         theme: None,

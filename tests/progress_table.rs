@@ -223,7 +223,7 @@ fn the_progress_table_orders_epics_by_id_and_tasks_by_waves_then_creation() {
 }
 
 #[test]
-fn epics_without_listed_tasks_are_left_out_and_done_and_pending_tasks_are_not_listed() {
+fn epics_without_listed_tasks_are_left_out_and_done_tasks_are_not_listed() {
     let home = demo();
     ok(run_cli(
         home.path(),
@@ -240,42 +240,9 @@ fn epics_without_listed_tasks_are_left_out_and_done_and_pending_tasks_are_not_li
         ],
     ));
     let kept = add(home.path(), "kept", Some("ALPHA"));
-    let waiting = add(home.path(), "waiting", Some("ALPHA"));
     let finished = add(home.path(), "finished", Some("ALPHA"));
     let _beta = add(home.path(), "beta task", Some("BETA"));
 
-    ok(run_cli(
-        home.path(),
-        &[
-            "--project",
-            "Demo",
-            "mv",
-            &waiting.to_string(),
-            "doing",
-            "--actor",
-            "ai",
-            "--reason",
-            "start",
-        ],
-    ));
-    ok(run_cli(
-        home.path(),
-        &[
-            "--project",
-            "Demo",
-            "message",
-            "ask",
-            "--actor",
-            "ai",
-            "--task",
-            &waiting.to_string(),
-            "--questions-json",
-            r#"{"questions":[{"body":"Proceed?","choices":[{"id":"y","label":"Yes"},{"id":"n","label":"No"}]}]}"#,
-            "--no-wait",
-            "--kind",
-            "decision",
-        ],
-    ));
     ok(run_cli(
         home.path(),
         &[
@@ -302,63 +269,6 @@ fn epics_without_listed_tasks_are_left_out_and_done_and_pending_tasks_are_not_li
         .collect();
     assert_eq!(ids, vec!["ALPHA", "BETA"]);
     assert!(table["unassigned"].as_array().unwrap().is_empty());
-}
-
-#[test]
-fn a_pending_task_returns_to_the_table_once_it_is_idle_again() {
-    let home = demo();
-    let _server = common::Running::start(home.path());
-    let task = add(home.path(), "asks", Some("ALPHA"));
-    ok(run_cli(
-        home.path(),
-        &[
-            "--project",
-            "Demo",
-            "mv",
-            &task.to_string(),
-            "doing",
-            "--actor",
-            "ai",
-            "--reason",
-            "start",
-        ],
-    ));
-    ok(run_cli(
-        home.path(),
-        &[
-            "--project",
-            "Demo",
-            "message",
-            "ask",
-            "--actor",
-            "ai",
-            "--task",
-            &task.to_string(),
-            "--questions-json",
-            r#"{"questions":[{"body":"Proceed?","choices":[{"id":"y","label":"Yes"},{"id":"n","label":"No"}]}]}"#,
-            "--no-wait",
-            "--kind",
-            "decision",
-        ],
-    ));
-    assert!(epic_task_ids(&progress(home.path()), "ALPHA").is_empty());
-    ok(run_cli(
-        home.path(),
-        &[
-            "--project",
-            "Demo",
-            "message",
-            "answer",
-            "Q-1",
-            "--actor",
-            "human",
-            "--via",
-            "chat",
-            "--choice",
-            "y",
-        ],
-    ));
-    assert_eq!(epic_task_ids(&progress(home.path()), "ALPHA"), vec![task]);
 }
 
 #[test]

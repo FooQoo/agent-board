@@ -18,16 +18,11 @@ pub(crate) async fn with_files<T: Send + 'static>(
     work: impl FnOnce(FileStore) -> Result<T, CliError> + Send + 'static,
 ) -> Result<T, CliError> {
     let shared = state.shared.clone();
-    // The blocking thread is not the request's task: an orchestrator's request is carried over.
-    let orchestrator = super::api::by_orchestrator();
-    tokio::task::spawn_blocking(move || {
-        let _mark = crate::business::store::writer::enter(orchestrator);
-        work(FileStore::open(&shared))
-    })
-    .await
-    .map_err(|e| CliError::DatabaseError {
-        reason: format!("The file task failed: {e}"),
-    })?
+    tokio::task::spawn_blocking(move || work(FileStore::open(&shared)))
+        .await
+        .map_err(|e| CliError::DatabaseError {
+            reason: format!("The file task failed: {e}"),
+        })?
 }
 
 /// Carry a browser's selected language explicitly into one blocking file operation.
@@ -44,12 +39,11 @@ pub(crate) async fn with_request_files<T: Send + 'static>(
         })?
 }
 
-/// What a request carries into a file operation (the browser's selected language, and whether
-/// an orchestrator made it), for an operation on a blocking thread the caller runs itself.
+/// What a request carries into a file operation (the browser's selected language), for an
+/// operation on a blocking thread the caller runs itself.
 pub(crate) struct RequestFiles {
     shared: std::path::PathBuf,
     language: Option<crate::business::store::history_language::HistoryLanguage>,
-    orchestrator: bool,
 }
 
 impl RequestFiles {
@@ -59,13 +53,11 @@ impl RequestFiles {
             shared: state.shared.clone(),
             language: header_text(headers, crate::header_name!("language"))
                 .and_then(crate::business::store::history_language::HistoryLanguage::from_setting),
-            orchestrator: super::api::by_orchestrator(),
         }
     }
 
     /// Run `work` on the shared files as the request.
     pub(crate) fn run<T>(&self, work: impl FnOnce(FileStore) -> T) -> T {
-        let _mark = crate::business::store::writer::enter(self.orchestrator);
         work(FileStore::open(&self.shared).with_history_language(self.language))
     }
 }

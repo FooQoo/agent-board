@@ -6,7 +6,6 @@ use std::path::{Component, Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 use super::recover_locked;
-use crate::business::decisions::record::question_number;
 use crate::business::store::file_intents::{
     Change, Intent, apply_intent, bump_revision, record_intent,
 };
@@ -57,8 +56,7 @@ fn label(path: &Path) -> String {
     path.to_string_lossy().into_owned()
 }
 
-/// Only a message file, the files of a task or an epic, and the connections file may be part of
-/// a batch.
+/// Only the files of a task or an epic may be part of a batch.
 fn validate_target(project: &Path, target: &Path) -> Result<(), CliError> {
     let parts: Vec<Option<&str>> = target
         .components()
@@ -68,8 +66,6 @@ fn validate_target(project: &Path, target: &Path) -> Result<(), CliError> {
         })
         .collect();
     let ok = match parts.as_slice() {
-        [Some(".internal"), Some("connections.json")] => true,
-        [Some("qa"), Some(id), Some("QA.md")] => question_number(id).is_some(),
         [Some("tasks"), Some(id), Some("task.json" | "TASK.md")] => {
             !id.starts_with('0')
                 && id.bytes().all(|b| b.is_ascii_digit())
@@ -81,7 +77,7 @@ fn validate_target(project: &Path, target: &Path) -> Result<(), CliError> {
     if !ok {
         return Err(write_error(
             &label(target),
-            "Batch targets must be message, task, epic or connections files.",
+            "Batch targets must be task or epic files.",
         ));
     }
     reject_symlinks(project, target)

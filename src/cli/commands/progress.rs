@@ -16,30 +16,19 @@ pub fn run(ctx: &Context, args: &ProgressCommandArgs) -> Result<Outcome, CliErro
     let filter = args
         .version
         .resolve(|| Ok(ctx.files.project_versions(project)?.release))?;
-    // The end of a sleep window is noticed here: held questions are delivered before the table.
-    let released = crate::system::mode::release_held(ctx.files.shared_dir(), project)?;
-    let snapshot = crate::system::runs::state::view::board(&ctx.files, project)?;
-    let scope =
-        crate::business::store::session_secret::session_scope(ctx.files.shared_dir(), project);
-    let mut table = progress::build_scoped(
+    let snapshot = ctx.files.board(project)?;
+    let mut table = progress::build_filtered(
         &snapshot,
         ctx.files.shared_dir(),
         ctx.clock.now(),
         Include {
-            awaiting_answer: args.progress.include_awaiting_answer,
             done: args.progress.include_done,
         },
         filter.as_ref(),
-        scope.as_ref(),
     );
     table.locale = crate::foundation::lang::saved_language(ctx.files.shared_dir());
-    crate::system::mode::fill_progress(
-        &mut table,
-        ctx.files.shared_dir(),
-        ctx.project_id()?.as_str(),
-    );
     Ok(Outcome {
-        changed: !released.is_empty(),
+        changed: false,
         human: render(&table),
         json: json!(table),
     })
@@ -79,13 +68,6 @@ pub fn render(table: &Progress) -> String {
         for task in &table.unassigned {
             write_task(&mut out, task);
         }
-    }
-    if let Some(pending) = &table.awaiting_answer {
-        out.push_str("Waiting for a decision\n");
-        for task in pending {
-            write_task(&mut out, task);
-        }
-        out.push('\n');
     }
     if let Some(done) = &table.done {
         out.push_str("Recently done\n");
@@ -137,9 +119,6 @@ fn write_task(out: &mut String, task: &ProgressTask) {
         "  #{} {} [{assignee}, {column}, {state}{draft}{plan}] acceptance {}/{}",
         task.id, task.title, task.acceptance.done, task.acceptance.total
     );
-    if let Some(question) = &task.question {
-        let _ = writeln!(out, "    question: {question}");
-    }
     for plan in &task.result_plans {
         let kind = if plan.is_final { " (final)" } else { "" };
         let _ = writeln!(

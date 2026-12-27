@@ -30,8 +30,6 @@ pub use rules::RULES;
 /// The part of the product a rule is about. A new area is one new variant.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Area {
-    /// Questions to the user and their answers.
-    Question,
     /// Results and history: what the requester can see of the work.
     Record,
     /// Acceptance conditions and the lane a task is in.
@@ -57,7 +55,6 @@ pub enum Kind {
 pub struct Finding {
     pub text: String,
     pub task_id: Option<i64>,
-    pub message_id: Option<String>,
     pub epic_id: Option<String>,
 }
 
@@ -70,10 +67,6 @@ impl Finding {
     }
     pub fn task(mut self, id: i64) -> Finding {
         self.task_id = Some(id);
-        self
-    }
-    pub fn message(mut self, id: impl Into<String>) -> Finding {
-        self.message_id = Some(id.into());
         self
     }
     pub fn epic(mut self, id: impl Into<String>) -> Finding {
@@ -93,18 +86,13 @@ pub struct Reminder {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub task_id: Option<i64>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub message_id: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub epic_id: Option<String>,
 }
 
 impl Reminder {
     /// The key a session remembers the reminder by: the rule and what it is about.
     pub fn key(&self) -> String {
-        format!(
-            "{}|{:?}|{:?}|{:?}",
-            self.rule, self.task_id, self.message_id, self.epic_id
-        )
+        format!("{}|{:?}|{:?}", self.rule, self.task_id, self.epic_id)
     }
 }
 
@@ -116,15 +104,6 @@ pub struct Facts<'a> {
     pub now: DateTime<Utc>,
     /// The language of the sentences the rules write: the project's locale.
     pub lang: Lang,
-    /// This process belongs to a session the board launched for one card (it holds the
-    /// connection secret). The board already started that card, and the session works on it
-    /// alone, so the rules that tell a session to start or pick up a card stay silent.
-    pub board_session: bool,
-}
-
-/// Whether this process belongs to a session the board launched for a card.
-pub fn in_board_session() -> bool {
-    crate::business::store::session_secret::load_secret().is_some()
 }
 
 /// One rule. Adding a rule is adding one entry to [`RULES`].
@@ -148,7 +127,6 @@ impl Rule {
                 kind: self.kind,
                 text: f.text,
                 task_id: f.task_id,
-                message_id: f.message_id,
                 epic_id: f.epic_id,
             })
             .collect()
@@ -156,16 +134,11 @@ impl Rule {
 }
 
 /// The `reminders` of the progress table: every rule, in registry order.
-pub fn state_reminders(
-    progress: &Progress,
-    now: DateTime<Utc>,
-    board_session: bool,
-) -> Vec<Reminder> {
+pub fn state_reminders(progress: &Progress, now: DateTime<Utc>) -> Vec<Reminder> {
     let facts = Facts {
         progress: Some(progress),
         now,
         lang: Lang::from_locale(progress.locale.as_deref()),
-        board_session,
     };
     rules::RULES
         .iter()

@@ -13,8 +13,6 @@
 
 #![allow(dead_code)]
 
-#[path = "support/qa.rs"]
-mod qa;
 #[path = "support/mobile_monitor.rs"]
 mod support;
 
@@ -57,13 +55,6 @@ fn serve_the_phone_backend_until_told_to_quit() {
     if temp.is_some() {
         let store = FileStore::open(&path.join("shared"));
         let project = store.project_by_name("monitor").unwrap().id;
-        qa::ask(
-            &store,
-            &project,
-            &[1],
-            "Choose the first path",
-            &[("keep", "Keep"), ("reset", "Reset")],
-        );
         println!("PROJECT {project}");
     }
     let s = Server::start(&path, Opts { ..Opts::default() });
@@ -99,26 +90,4 @@ fn serve_the_phone_backend_until_told_to_quit() {
             _ => {}
         }
     }
-}
-
-/// Provision a real connection in an isolated browser fixture before a CLI command runs.
-#[test]
-#[ignore = "started by e2e/helpers/cli.ts"]
-fn connect_fixture_agent() {
-    let home = std::path::PathBuf::from(std::env::var_os("AGBOARD_HOME").unwrap());
-    assert!(home.starts_with(std::env::temp_dir()));
-    let name = std::env::var("AGBOARD_E2E_CONNECT_PROJECT").unwrap();
-    let store = FileStore::open(&home.join("shared"));
-    let project = store.project_by_name(&name).unwrap().id;
-    let default = store
-        .list_agents(&project)
-        .unwrap()
-        .into_iter()
-        .find(|agent| agent.archived_at.is_none() && agent.roles.execution)
-        .expect("fixture project has an AI task");
-    let now = chrono::Utc::now();
-    let connected = store
-        .open_board_connection(&project, &default.id, "playwright", "browser-fixture", now)
-        .unwrap();
-    println!("CONNECTION {}", connected.secret);
 }

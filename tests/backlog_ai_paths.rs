@@ -4,9 +4,6 @@
 
 mod common;
 
-#[path = "support/qa.rs"]
-mod qa;
-
 use std::path::PathBuf;
 
 use board_core::business::store::FileStore;
@@ -56,13 +53,6 @@ impl Fx {
             .id
     }
 
-    fn todo(&self, title: &str) -> i64 {
-        self.store
-            .create_task(&self.project, new_task(title), now())
-            .unwrap()
-            .id
-    }
-
     fn next(&self) -> Vec<i64> {
         let snapshot = self.store.board(&self.project).unwrap();
         let table = board_core::business::progress::build(&snapshot, &self.shared, now());
@@ -72,7 +62,7 @@ impl Fx {
     fn start_reminders(&self) -> Vec<Option<i64>> {
         let snapshot = self.store.board(&self.project).unwrap();
         let table = board_core::business::progress::build(&snapshot, &self.shared, now());
-        board_core::business::progress::nudge::state_reminders(&table, now(), false)
+        board_core::business::progress::nudge::state_reminders(&table, now())
             .into_iter()
             .filter(|r| r.rule == "next-task")
             .map(|r| r.task_id)
@@ -92,16 +82,11 @@ fn ai(reason: &str) -> ChangeContext {
 }
 
 #[test]
-fn an_answered_backlog_card_stays_out_of_candidates_and_reminders_until_it_is_sent() {
+fn a_backlog_card_stays_out_of_candidates_and_reminders_until_it_is_sent() {
     let f = fx();
     let plan = f.plan("Plan");
-    let question = qa::ask(&f.store, &f.project, &[plan], "Which way?", &[]);
-    assert!(f.next().is_empty());
-
-    qa::answer(&f.store, &f.project, &question.id, None, Some("Plan A."));
-    // Every question is answered, and the card is still a plan.
     assert_eq!(f.lane(plan), Column::Backlog);
-    assert!(f.next().is_empty(), "an answer does not make a plan ready");
+    assert!(f.next().is_empty(), "a plan is not ready");
     assert!(f.start_reminders().is_empty(), "no start reminder either");
 
     // The same card, once a person sends it, is a candidate and a reminder.
@@ -119,16 +104,6 @@ fn an_answered_backlog_card_stays_out_of_candidates_and_reminders_until_it_is_se
         .unwrap();
     assert_eq!(f.next(), vec![plan]);
     assert_eq!(f.start_reminders(), vec![Some(plan)]);
-}
-
-#[test]
-fn a_todo_task_is_delivered_after_its_questions_are_answered_without_a_send() {
-    let f = fx();
-    let id = f.todo("Execute");
-    let question = qa::ask(&f.store, &f.project, &[id], "Which way?", &[]);
-    assert!(f.next().is_empty(), "an open question holds the task back");
-    qa::answer(&f.store, &f.project, &question.id, None, Some("Plan A."));
-    assert_eq!(f.next(), vec![id], "the answer alone releases it");
 }
 
 #[test]

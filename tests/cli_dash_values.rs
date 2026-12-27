@@ -78,18 +78,6 @@ fn a_text_option_without_its_value_fails_instead_of_taking_the_next_flag() {
         &[
             "state", "1", "running", "--actor", "ai", "--reason", "--json",
         ],
-        &["message", "send", "--actor", "human", "--text", "--json"],
-        &[
-            "message", "answer", "Q-1", "--actor", "human", "--via", "cli", "--text", "--json",
-        ],
-        &[
-            "message",
-            "ask",
-            "--actor",
-            "ai",
-            "--questions-json",
-            "--json",
-        ],
         &["result", "add", "1", "--actor", "ai", "--summary", "--json"],
         &[
             "result",

@@ -77,8 +77,7 @@ pub(super) async fn send_task(
             reason: String::new(),
         };
         let sent = store.send_task(&project_id, id, &ctx, input.ack, crate::clock::now())?;
-        let mut task = sent.value;
-        crate::system::runs::state::view::put_on_task(store.shared_dir(), &project_id, &mut task);
+        let task = sent.value;
         Ok(Changed {
             value: task,
             changed: sent.changed,

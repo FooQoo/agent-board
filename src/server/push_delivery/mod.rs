@@ -10,7 +10,6 @@
 //!
 //! Notifications carry links, so nothing is sent while the remote entrance is down.
 
-mod approval;
 mod deliver;
 mod events;
 mod ledger;
