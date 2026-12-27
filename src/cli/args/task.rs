@@ -30,16 +30,20 @@ pub struct InitArgs {}
 
 #[derive(Args, Debug)]
 #[command(
-    after_help = "Examples:\n  agboard --project demo add \"Write the setup guide\" --assignee ai --actor ai\n  agboard --project demo add \"Fix the login bug\" --assignee ai --actor ai --release-version\n  agboard --project demo add \"Fix the login bug\" --desc \"Users cannot sign in on Safari\" --assignee ai --actor ai\n  agboard --project demo add \"Plan the release\" --desc-file notes.txt --assignee ai --actor ai\n  echo \"Details\" | agboard --project demo add \"Write the docs\" --desc - --assignee ai --actor ai"
+    after_help = "Examples:\n  agboard --project demo add \"Write the setup guide\" --assignee ai --actor ai\n  agboard --project demo add \"Fix the login bug\" --assignee ai --actor ai --release-version\n  agboard --project demo add \"Fix the login bug\" --desc \"Users cannot sign in on Safari\" --assignee ai --actor ai\n  agboard --project demo add \"Plan the release\" --desc-file notes.txt --assignee ai --actor ai\n  echo \"Details\" | agboard --project demo add \"Write the docs\" --desc - --assignee ai --actor ai\n  agboard --project demo add --batch tasks.json --actor ai\n\nWith --batch the file (\"-\" for standard input) holds {\"tasks\": [...]} or a bare array of tasks already planned, each with \"title\" and optional \"description\", \"acceptance\" (a list of conditions), \"assignee\" (ai or human, default ai), \"epic\", \"backlog\" (true for the Backlog), \"plannedVersion\", or \"releaseVersion\": true. They are created in order; the JSON is checked before anything is written, and a refusal stops there and reports the tasks created before it."
 )]
 pub struct AddArgs {
     /// Title of the task (1 to 100 characters, one line)
-    pub title: String,
+    #[arg(required_unless_present = "batch", conflicts_with = "batch")]
+    pub title: Option<String>,
+    /// Create many tasks from a JSON file of planned tasks; use "-" for standard input
+    #[arg(long, value_name = "PATH", conflicts_with_all = ["description_source", "epic", "backlog", "assignee", "planned_version", "release_version", "unplanned"])]
+    pub batch: Option<PathBuf>,
     #[command(flatten)]
     pub description: DescriptionArgs,
     /// Who owns this task
-    #[arg(long, value_enum)]
-    pub assignee: AssigneeArg,
+    #[arg(long, value_enum, required_unless_present = "batch")]
+    pub assignee: Option<AssigneeArg>,
     /// Who is creating this task
     #[arg(long, value_enum)]
     pub actor: ActorArg,

@@ -31,6 +31,28 @@ pub fn write(db: &Path, key: &str, doc: &str, seen_at: i64) -> Result<(), Databa
     })
 }
 
+/// Claims the interval kept in row `key`: `true` when the row was last set at least `every`
+/// seconds before `now`, and then sets it to `now`. A missing row is created at `now` and gives
+/// `false`, so the first sighting only starts the clock. The read and the write are one immediate
+/// transaction, so when several sessions ask at the same moment only one of them gets `true`.
+pub fn claim_interval(db: &Path, key: &str, now: i64, every: i64) -> Result<bool, DatabaseError> {
+    write_on(&mut ready(db)?, |tx| {
+        let created = tx.execute(
+            "INSERT INTO app_hook_sessions (key, doc, seen_at) VALUES (?1, '{}', ?2)
+             ON CONFLICT (key) DO NOTHING",
+            rusqlite::params![key, now],
+        )?;
+        if created == 1 {
+            return Ok::<_, DatabaseError>(false);
+        }
+        let claimed = tx.execute(
+            "UPDATE app_hook_sessions SET seen_at = ?2 WHERE key = ?1 AND seen_at <= ?3",
+            rusqlite::params![key, now, now - every],
+        )?;
+        Ok(claimed == 1)
+    })
+}
+
 /// Remove the rows of sessions last seen before `before` (Unix seconds).
 pub fn prune(db: &Path, before: i64) -> Result<(), DatabaseError> {
     write_on(&mut ready(db)?, |tx| {

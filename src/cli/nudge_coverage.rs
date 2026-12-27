@@ -64,6 +64,10 @@ pub const COMMANDS: &[(&str, Cover)] = &[
     ("hook", NoRule("the hook itself; it runs the rules")),
     ("lamp hook", NoRule("reports a chat's state")),
     ("init", NoRule("one-time board setup")),
+    (
+        "inventory",
+        NoRule("the inventory itself; it restarts the reminder"),
+    ),
     ("ls", READ_ONLY),
     ("mv", Rules(&["lane-review"])),
     ("open", NoRule("opens the board in a browser")),

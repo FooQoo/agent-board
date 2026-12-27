@@ -10,6 +10,7 @@ pub mod epic;
 pub mod epic_plan;
 mod epic_text;
 pub mod init;
+pub mod inventory;
 pub mod ls;
 pub mod mv;
 pub mod open;

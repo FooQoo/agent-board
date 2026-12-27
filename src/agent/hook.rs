@@ -133,14 +133,22 @@ fn hook_output(
                 .session_id
                 .as_deref()
                 .map(super::session_key::claude_key);
-            match (session, shared.parent()) {
-                (Some(key), Some(data_dir)) => {
-                    if !remember(data_dir, &key, event, &found) {
-                        return None;
-                    }
-                    found.text
-                }
-                _ => found.text,
+            let news = match (session, shared.parent()) {
+                (Some(key), Some(data_dir)) => remember(data_dir, &key, event, &found),
+                _ => true,
+            };
+            let inventory = (event != "SessionStart" && !found.doing.is_empty())
+                .then(|| shared.parent())
+                .flatten()
+                .filter(|data_dir| {
+                    super::inventory::claim(data_dir, &found.project, std::time::SystemTime::now())
+                })
+                .map(|_| super::inventory::reminder(&found.project_name, &found.doing));
+            match (news, inventory) {
+                (true, Some(reminder)) => format!("{}\n\n{reminder}", found.text),
+                (true, None) => found.text,
+                (false, Some(reminder)) => reminder,
+                (false, None) => return None,
             }
         }
         // A readable folder with no bound ancestor is not an error: say nothing.

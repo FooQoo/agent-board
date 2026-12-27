@@ -7,7 +7,7 @@ use crate::{
     business::progress::{self, Include, nudge::Reminder},
     business::store::FileStore,
     clock::{Clock, SystemClock},
-    domain::{ProjectId, validate_project_name},
+    domain::{Column, ProjectId, validate_project_name},
     error::CliError,
     foundation::lang::saved_language,
 };
@@ -43,6 +43,10 @@ pub(crate) fn error_context(failure: &Failure) -> String {
 pub(crate) struct Context {
     pub(crate) text: String,
     pub(crate) project: ProjectId,
+    /// The project's name, as agents give it to `--project`.
+    pub(crate) project_name: String,
+    /// The tasks in progress (Doing), ID and title: what an inventory takes stock of.
+    pub(crate) doing: Vec<(i64, String)>,
     pub(crate) version: String,
     pub(crate) reminders: Vec<String>,
 }
@@ -72,6 +76,12 @@ pub(crate) fn progress_context(
         }
     };
     let snapshot = store.board(&meta.id).map_err(failed)?;
+    let doing = snapshot
+        .tasks
+        .iter()
+        .filter(|task| task.task_status == Column::Doing)
+        .map(|task| (task.id, task.title.clone()))
+        .collect();
     let mut value = progress::build_with(&snapshot, store.shared_dir(), SystemClock.now(), include);
     value.locale = saved_language(store.shared_dir());
     let json = serde_json::to_string(&value)
@@ -79,6 +89,8 @@ pub(crate) fn progress_context(
     Ok(Some(Context {
         text: progress_text(&json)?,
         project: meta.id,
+        project_name: meta.name,
+        doing,
         version: value.version.clone(),
         reminders: value.reminders.iter().map(Reminder::key).collect(),
     }))
