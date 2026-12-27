@@ -3,6 +3,7 @@ pub mod hook;
 mod hook_notes;
 mod hook_output;
 pub(crate) mod hook_state;
+pub mod lamp;
 mod load_error_notes;
 pub mod message_wait;
 pub(crate) mod orchestrator_chat;

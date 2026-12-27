@@ -16,6 +16,7 @@ mod events;
 pub mod guard;
 pub mod idle;
 pub(crate) mod instance;
+pub(crate) mod lamp;
 mod launch;
 mod messages;
 mod messages_answer;
@@ -104,6 +105,8 @@ pub(crate) struct AppState {
     pub runtime: Arc<crate::system::store::RuntimeHost>,
     /// The run states of the cards the board runs, as the last sweep derived them.
     pub run_states: run_state_cache::RunStateCache,
+    /// Lamp: the status board of the agents' chats, in memory (`server::lamp`).
+    pub lamp: lamp::LampBoard,
 }
 
 pub fn is_serving(info: &crate::paths::ServeInfo) -> bool {

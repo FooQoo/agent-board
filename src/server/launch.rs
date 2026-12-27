@@ -150,6 +150,7 @@ pub(crate) fn run<F: Future<Output = ()>>(
             activity: activity.clone(),
             runtime,
             run_states: Default::default(),
+            lamp: super::lamp::LampBoard::load(&data_dir),
         });
         state.monitor.attach(&state);
         super::push_delivery::start(&state, &data_dir, monitor.push_transport.clone());
@@ -179,6 +180,7 @@ pub(crate) fn run<F: Future<Output = ()>>(
             switch_to_manual_on_signal(auto.clone(), serve_path.clone(), pid);
             count_changes_as_use(&state);
         }
+        super::lamp::spawn_prune(&state);
         super::run_state_sweep::spawn(&state);
         super::stale_runs::release_stale_runs(&state);
         super::worktree_sweep::spawn(&state);
@@ -221,6 +223,7 @@ pub(crate) fn run<F: Future<Output = ()>>(
         state.monitor.shutdown();
         instance::remove_serve_info_of(&serve_path, pid);
         super::cli_secret::remove_of(&data_dir, &state.cli_secret);
+        state.lamp.save(&data_dir);
         result
     });
     runtime.shutdown_timeout(Duration::from_secs(3));

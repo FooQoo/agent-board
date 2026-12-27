@@ -33,6 +33,7 @@ Commands:
   release Generate the release document of a version in docs/release/
   version List the project's versions, or show, set, or clear the release version
   hook    Add the current progress table to an agent hook
+  lamp    Send an agent's hook events to the Lamp board (lamp hook, run by the plugin)
   skills  Print the instructions of the agboard Skill
   provider Register external ACP providers (ls, add, rm, test)
   workspace Show the project's shared folder and where its files are

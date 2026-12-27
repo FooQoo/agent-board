@@ -162,6 +162,19 @@ pub fn execute(args: &[OsString], env: &mut Env) -> i32 {
         }
         return 0;
     }
+    // The Lamp hook prints nothing and always succeeds, whatever happens.
+    if let Command::Lamp(args::LampArgs {
+        command: args::LampCommand::Hook(hook),
+    }) = &cli.command
+    {
+        let agent = match hook.agent {
+            args::AgentArg::Claude => "claude",
+            args::AgentArg::Codex => "codex",
+        };
+        let mut stdin = std::io::stdin().lock();
+        crate::agent::lamp::run(agent, &mut stdin, &data_dir_of(&env.shared_dir));
+        return 0;
+    }
     // `serve` needs no project and no task context: it opens the data area
     // itself, writes its startup line while it runs, and prints nothing after.
     if let Command::Serve(args) = &cli.command {

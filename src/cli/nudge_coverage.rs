@@ -61,6 +61,10 @@ pub const COMMANDS: &[(&str, Cover)] = &[
         NoRule("a setting the user also switches; nothing to record"),
     ),
     ("hook", NoRule("the hook itself; it runs the rules")),
+    (
+        "lamp hook",
+        NoRule("the Lamp hook; it only reports a chat's state"),
+    ),
     ("provider ls", READ_ONLY),
     ("provider add", SETS_UP),
     ("provider rm", SETS_UP),

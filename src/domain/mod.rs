@@ -1,6 +1,7 @@
 //! Pure domain types and rules. No I/O.
 
 mod column;
+pub mod lamp;
 mod limits;
 mod mode;
 mod open_ended_epic;

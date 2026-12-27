@@ -88,8 +88,11 @@ pub(super) async fn write_guard(
         Method::GET | Method::HEAD | Method::OPTIONS
     );
     let allowed = guard::write_allowed(request.headers(), context.port, &context.token);
-    // `/api/notify` comes from a local command, which has no page token.
-    let command_call = request.uri().path() == "/api/notify";
+    // `/api/notify` and the Lamp events come from a local command, which has no page token.
+    let command_call = matches!(
+        request.uri().path(),
+        "/api/notify" | crate::foundation::local_server::LAMP_EVENTS_PATH
+    );
     if reads || command_call || allowed {
         next.run(request).await
     } else if request.headers().contains_key(orchestrator_scope::HEADER) {

@@ -9,6 +9,7 @@ mod enums;
 mod epic;
 mod help;
 mod history;
+mod lamp;
 mod message;
 mod mode;
 mod orchestrate;
@@ -28,6 +29,7 @@ pub use self::attachment::*;
 pub use self::enums::*;
 pub use self::epic::*;
 pub use self::history::*;
+pub use self::lamp::*;
 pub use self::message::*;
 pub use self::mode::*;
 pub use self::orchestrate::*;
@@ -111,6 +113,8 @@ pub enum Command {
     Snapshot(SnapshotArgs),
     /// Add the current progress table to an agent hook
     Hook(HookArgs),
+    /// Send an agent's hook events to the Lamp board (run by the plugin)
+    Lamp(LampArgs),
     /// Print the instructions of the agboard Skill
     Skills(SkillsArgs),
     /// Register external ACP providers: list, add, remove, or test
@@ -144,7 +148,7 @@ pub enum Command {
     Spec(SpecArgs),
 }
 
-pub const SUBCOMMAND_NAMES: [&str; 30] = [
+pub const SUBCOMMAND_NAMES: [&str; 31] = [
     "project",
     "init",
     "add",
@@ -166,6 +170,7 @@ pub const SUBCOMMAND_NAMES: [&str; 30] = [
     "open",
     "stop",
     "hook",
+    "lamp",
     "provider",
     "workspace",
     "progress",
