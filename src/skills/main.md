@@ -33,6 +33,7 @@ Before choosing, starting, or resuming work, read the progress table (`agboard p
 
 - `AGBOARD_PROGRESS` is followed by the progress table for the nearest bound folder or explicit project.
 - `AGBOARD_ERROR` (for example `bound_project_missing`) means there is no usable table. Resolve the correct folder or report the problem; do not guess.
+- `AGBOARD_INVENTORY` asks you to take stock of the tasks in progress (about every 30 minutes, after a tool). Do not stop or change your current work for it: at your next natural pause, read the tasks it lists and send every update in one `agboard inventory` call (section 4).
 
 After context compaction, read a fresh progress table before any board-dependent change. Never add or edit the user's installed hook command.
 
@@ -53,6 +54,12 @@ The epics whose IDs are exactly `BUG` and `ENHANCEMENT` are ongoing classificati
 When the user asks you for work in the chat, decide whether it asks for the plan only (Backlog) or for the work to be carried out (Todo), and when that is unclear ask in the chat before you create anything.
 
 When a request needs more than one task, run `agboard skills planning` before you register anything. A request that spans several areas, or contains work that can be verified separately, needs more than one task: read the topic before you create the first card. "Register it on the board" says how far to go, not how many cards; judge the number from the content of the request.
+
+### Register planned tasks and take stock in one call
+
+When the tasks are already planned (for example in this chat), register them together with `agboard --project "<name>" add --batch - --actor ai`, giving JSON on standard input: `{"tasks": [{"title": "...", "acceptance": ["..."], "description": "...", "assignee": "ai", "backlog": true}]}`. Each task needs at least one acceptance condition before it can be in Todo. See `agboard add --help` for every field.
+
+To take stock, read the tasks with `agboard --project "<name>" ls --json`, then send every change in one call to `agboard --project "<name>" inventory --file - --actor ai`: `{"items": [{"id": 12, "lane": "done", "history": "Merged."}, {"id": 13, "state": "paused", "history": "Waiting for the API key."}]}`. An item may set `lane`, `state`, `title`, `description`, `plannedVersion`, and `history`; include a task with only a `history` note when nothing else changed. Take stock of every task in progress, whether or not a release version is set. The board never starts, stops, or resumes an agent: it only keeps what you report.
 
 ## 5. Lanes and run states
 
