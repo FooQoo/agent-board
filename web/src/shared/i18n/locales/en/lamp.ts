@@ -2,6 +2,7 @@
 export const lampEn = {
   lamp: {
     title: 'Lamp',
+    back: 'Back to board',
     state: { working: 'Working', waiting: 'Waiting for you', done: 'Done' },
     reason: {
       thinking: 'Thinking',

@@ -118,11 +118,6 @@ export const commonEn = {
     },
   },
   orchestrator: { badge: 'orchestrator' },
-  lamp: {
-    title: 'Lamp',
-    back: 'Back to board',
-    placeholder: 'The Lamp screen will show the status of your coding agent sessions here.',
-  },
   archive: {
     title: 'Archive',
     heading: 'Archived tasks',

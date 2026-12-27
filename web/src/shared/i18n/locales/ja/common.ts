@@ -118,11 +118,6 @@ export const commonJa = {
     },
   },
   orchestrator: { badge: 'オーケストレーター' },
-  lamp: {
-    title: 'ランプ',
-    back: 'カンバンに戻る',
-    placeholder: 'コーディングエージェントのセッションの状態をここに表示します。',
-  },
   archive: {
     title: 'アーカイブ',
     heading: 'アーカイブ済みタスク',

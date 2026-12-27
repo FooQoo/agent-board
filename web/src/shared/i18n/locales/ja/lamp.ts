@@ -1,7 +1,8 @@
 // Lamp: エージェントのチャットの状態。
 export const lampJa = {
   lamp: {
-    title: 'Lamp',
+    title: 'ランプ',
+    back: 'カンバンに戻る',
     state: { working: '作業中', waiting: '待っています', done: '完了' },
     reason: {
       thinking: '考え中',
