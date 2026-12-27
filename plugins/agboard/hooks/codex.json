@@ -24,17 +24,6 @@
           }
         ]
       }
-    ],
-    "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "agboard hook --agent codex",
-            "timeout": 10
-          }
-        ]
-      }
     ]
   }
 }

@@ -83,8 +83,6 @@ struct HookInput {
     cwd: Option<serde_json::Value>,
     #[serde(default)]
     session_id: Option<String>,
-    #[serde(flatten)]
-    stop: super::stop::StopFields,
 }
 
 /// The id of the approved orchestrator connection of `project` that the chat above this hook
@@ -136,15 +134,6 @@ fn hook_output(
         .as_ref()
         .and_then(|v| v.as_str())
         .unwrap_or("");
-    if event == "Stop" && matches!(agent, "claude" | "codex") {
-        return super::stop::run_hook(
-            shared,
-            project,
-            input.cwd.as_ref(),
-            &input.stop,
-            input.session_id.as_deref(),
-        );
-    }
     let allowed = match agent {
         "claude" => matches!(event, "PostToolUse" | "PostToolUseFailure" | "SessionStart"),
         "codex" => matches!(event, "PostToolUse" | "SessionStart"),
@@ -158,14 +147,6 @@ fn hook_output(
     let context = match progress_context(shared, project, folder, include) {
         Ok(Some(found)) => {
             *board = Some(found.project.clone());
-            // The planning session the board launched for a request runs without the board's
-            // hooks: its first message carries the progress table once, and nothing is added
-            // after it, not even the plugin's update notice.
-            let store = crate::business::store::FileStore::open(shared);
-            if super::stop::in_planning_session(&store, &found.project) {
-                *seen_event = None;
-                return None;
-            }
             // Only a session with an ID can be remembered; any other gets every table.
             let session = input
                 .session_id
@@ -248,11 +229,6 @@ pub fn with_session_notice(output: Option<String>, notice: Option<String>) -> Op
         .unwrap_or_default();
     specific["additionalContext"] = serde_json::Value::String(format!("{context}\n\n{notice}"));
     Some(value.to_string())
-}
-
-/// [`hook_folder`] for the Stop hook, which skips instead of reporting.
-pub(super) fn folder_or_none(cwd: Option<&serde_json::Value>) -> Option<PathBuf> {
-    hook_folder(cwd).ok()
 }
 
 /// The folder the hook runs for: a non-empty absolute `cwd` from the input, or

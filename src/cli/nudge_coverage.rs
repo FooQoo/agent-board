@@ -32,11 +32,17 @@ const OWN_CHAT: Cover = NoRule("the user's own chat; the board checks it and the
 /// subcommands is covered through them.
 pub const COMMANDS: &[(&str, Cover)] = &[
     ("add", NoRule("creates a Todo task; nothing to record yet")),
-    ("acceptance check", Rules(&["conditions-after-merge"])),
-    ("attachment add", Rules(&["question-images"])),
+    (
+        "acceptance check",
+        NoRule("no progress-table reminder watches it"),
+    ),
+    (
+        "attachment add",
+        NoRule("no progress-table reminder watches it"),
+    ),
     ("attachment get", READ_ONLY),
     ("attachment ls", READ_ONLY),
-    ("edit", Rules(&["conditions-after-merge"])),
+    ("edit", NoRule("no progress-table reminder watches it")),
     ("epic add", PLANS_EPICS),
     ("epic edit", PLANS_EPICS),
     ("epic ls", READ_ONLY),
@@ -54,8 +60,14 @@ pub const COMMANDS: &[(&str, Cover)] = &[
         "epic assign",
         NoRule("a person hands an epic over; an agent cannot run it"),
     ),
-    ("history add", Rules(&["history"])),
-    ("decision add", Rules(&["history"])),
+    (
+        "history add",
+        NoRule("no progress-table reminder watches it"),
+    ),
+    (
+        "decision add",
+        NoRule("no progress-table reminder watches it"),
+    ),
     (
         "mode",
         NoRule("a setting the user also switches; nothing to record"),
@@ -69,15 +81,13 @@ pub const COMMANDS: &[(&str, Cover)] = &[
     ("ls", READ_ONLY),
     ("message accept", Rules(&["answer", "request"])),
     ("message ack", NoRule("closes the note")),
-    ("message answer", Rules(&["question"])),
+    (
+        "message answer",
+        NoRule("no progress-table reminder watches it"),
+    ),
     (
         "message ask",
-        Rules(&[
-            "question",
-            "question-images",
-            "question-in-chat",
-            "question-wait",
-        ]),
+        NoRule("no progress-table reminder watches it"),
     ),
     (
         "message link",
@@ -93,12 +103,15 @@ pub const COMMANDS: &[(&str, Cover)] = &[
         "message unlink",
         NoRule("unlinks a message from a task; nothing to forget"),
     ),
-    ("message wait", Rules(&["question-wait"])),
+    (
+        "message wait",
+        NoRule("no progress-table reminder watches it"),
+    ),
     (
         "message withdraw",
         NoRule("closes a question; nothing to forget"),
     ),
-    ("mv", Rules(&["history", "start-task", "lane-review"])),
+    ("mv", Rules(&["lane-review"])),
     ("open", NoRule("opens the board in a browser")),
     ("progress", READ_ONLY),
     ("orchestrate end", OWN_CHAT),
@@ -115,10 +128,7 @@ pub const COMMANDS: &[(&str, Cover)] = &[
     ("project ls", READ_ONLY),
     ("project rename", PROJECT_ADMIN),
     ("project rm", PROJECT_ADMIN),
-    (
-        "result add",
-        Rules(&["final-result", "result-pr", "result-artifact"]),
-    ),
+    ("result add", Rules(&["final-result"])),
     ("result ls", READ_ONLY),
     ("result return", OWN_CHAT),
     (

@@ -1,38 +1,23 @@
 //! Nudges: reminders of what an agent tends to forget. One registry, [`RULES`],
-//! feeds both the progress table (`reminders`, while the agent works) and the
-//! Stop hook (the checklist at the end of a turn).
+//! feeds the progress table (`reminders`, while the agent works).
 //!
-//! A rule is one entry of the registry. A rule over the progress table alone
-//! is a `State` rule; one that also needs the turn (the reply and the tool calls
-//! read from the transcript) is a `Turn` rule. Add a rule by adding an entry to
-//! [`rules::RULES`] and its cases to `cases.rs`; see "Add a rule" in
+//! A rule is one entry of the registry and reads the progress table alone. Add a rule by adding
+//! an entry to [`rules::RULES`] and its cases to `cases.rs`; see "Add a rule" in
 //! `docs/dev/concepts/agents.md`.
 
-mod commands;
-mod question_rules;
-mod record_rules;
 mod rules;
 mod state_rules;
-mod turn;
 
 #[cfg(test)]
 mod cases;
 #[cfg(test)]
 mod cases_lane;
 #[cfg(test)]
-mod cases_question;
-#[cfg(test)]
 mod cases_state;
-#[cfg(test)]
-mod commands_tests;
-#[cfg(test)]
-mod record_cases;
 #[cfg(test)]
 pub(crate) mod test_support;
 #[cfg(test)]
 mod tests;
-#[cfg(test)]
-mod turn_tests;
 
 use chrono::{DateTime, Utc};
 use serde::Serialize;
@@ -40,9 +25,7 @@ use serde::Serialize;
 use crate::business::progress::Progress;
 
 pub use crate::foundation::lang::Lang;
-pub use commands::{ends_with_question, runs_cli};
 pub use rules::RULES;
-pub use turn::{Call, Turn, read_turn};
 
 /// The part of the product a rule is about. A new area is one new variant.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -57,36 +40,6 @@ pub enum Area {
     RunState,
     /// Epics and their documents.
     Epic,
-}
-
-/// What a rule reads.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Source {
-    /// The progress table only. The rule never sees the turn, so it gives the
-    /// same result in the table and in the Stop hook.
-    State,
-    /// The turn too: the reply and the tool calls of the turn.
-    Turn,
-}
-
-/// Where a rule's results are shown.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum When {
-    /// In the progress table, while the agent works. Only for `State` rules.
-    Working,
-    /// In the checklist of the Stop hook.
-    TurnEnd,
-    /// Both.
-    Both,
-}
-
-impl When {
-    fn in_table(self) -> bool {
-        matches!(self, When::Working | When::Both)
-    }
-    fn at_turn_end(self) -> bool {
-        matches!(self, When::TurnEnd | When::Both)
-    }
 }
 
 /// How sure a rule is about what it reports.
@@ -129,8 +82,7 @@ impl Finding {
     }
 }
 
-/// One reminder: an item of `reminders` in the progress table and a line of the
-/// Stop checklist.
+/// One reminder: an item of `reminders` in the progress table.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Reminder {
@@ -161,11 +113,6 @@ impl Reminder {
 pub struct Facts<'a> {
     /// The bound project's progress table. `None` when it cannot be read.
     pub progress: Option<&'a Progress>,
-    /// The turn as the transcript shows it. `None` when it cannot be read, and
-    /// always `None` for a `State` rule.
-    pub turn: Option<&'a Turn>,
-    /// The reply text from the Stop input, when it has one.
-    pub message: Option<&'a str>,
     pub now: DateTime<Utc>,
     /// The language of the sentences the rules write: the project's locale.
     pub lang: Lang,
@@ -173,34 +120,11 @@ pub struct Facts<'a> {
     /// connection secret). The board already started that card, and the session works on it
     /// alone, so the rules that tell a session to start or pick up a card stay silent.
     pub board_session: bool,
-    /// This process belongs to the planning session the board launched for a request. It asks
-    /// its questions without waiting and ends, and the answer resumes it, so the rules that
-    /// tell a session to wait for an answer stay silent.
-    pub planning_session: bool,
-    /// This process belongs to a chat the user approved as an orchestrator. It asks its own
-    /// questions in the chat, with the chat's choice question, not on the board, so the rule
-    /// that tells a session to put its question on the board stays silent.
-    pub orchestrator_session: bool,
 }
 
 /// Whether this process belongs to a session the board launched for a card.
 pub fn in_board_session() -> bool {
     crate::business::store::session_secret::load_secret().is_some()
-}
-
-impl<'a> Facts<'a> {
-    /// The last reply: from the input, else from the transcript.
-    pub fn reply(&self) -> Option<&'a str> {
-        let turn = self.turn;
-        self.message
-            .filter(|text| !text.trim().is_empty())
-            .or_else(|| turn?.last_text.as_deref())
-    }
-
-    /// The tool calls of the turn, empty when it cannot be read.
-    pub fn calls(&self) -> &'a [Call] {
-        self.turn.map_or(&[], |t| &t.calls)
-    }
 }
 
 /// One rule. Adding a rule is adding one entry to [`RULES`].
@@ -209,25 +133,15 @@ pub struct Rule {
     /// the documentation.
     pub id: &'static str,
     pub area: Area,
-    pub source: Source,
-    pub when: When,
     pub kind: Kind,
     /// The findings that apply; none when the rule does not trigger.
     pub check: fn(&Facts) -> Vec<Finding>,
 }
 
 impl Rule {
-    /// The rule's reminders for `facts`. A `State` rule sees no turn.
+    /// The rule's reminders for `facts`.
     pub fn run(&self, facts: &Facts) -> Vec<Reminder> {
-        let facts = match self.source {
-            Source::State => Facts {
-                turn: None,
-                message: None,
-                ..*facts
-            },
-            Source::Turn => *facts,
-        };
-        (self.check)(&facts)
+        (self.check)(facts)
             .into_iter()
             .map(|f| Reminder {
                 rule: self.id,
@@ -241,8 +155,7 @@ impl Rule {
     }
 }
 
-/// The `reminders` of the progress table: the `State` rules shown while the
-/// agent works, in registry order.
+/// The `reminders` of the progress table: every rule, in registry order.
 pub fn state_reminders(
     progress: &Progress,
     now: DateTime<Utc>,
@@ -250,28 +163,12 @@ pub fn state_reminders(
 ) -> Vec<Reminder> {
     let facts = Facts {
         progress: Some(progress),
-        turn: None,
-        message: None,
         now,
         lang: Lang::from_locale(progress.locale.as_deref()),
         board_session,
-        planning_session: false,
-        orchestrator_session: false,
     };
-    reminders(&facts, rules::RULES, |rule| {
-        rule.source == Source::State && rule.when.in_table()
-    })
-}
-
-/// The reminders of the Stop hook: every rule shown at the end of a turn.
-pub fn turn_end_reminders(facts: &Facts, rules: &[Rule]) -> Vec<Reminder> {
-    reminders(facts, rules, |rule| rule.when.at_turn_end())
-}
-
-fn reminders(facts: &Facts, rules: &[Rule], keep: impl Fn(&Rule) -> bool) -> Vec<Reminder> {
-    rules
+    rules::RULES
         .iter()
-        .filter(|rule| keep(rule))
-        .flat_map(|rule| rule.run(facts))
+        .flat_map(|rule| rule.run(&facts))
         .collect()
 }

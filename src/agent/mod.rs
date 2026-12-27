@@ -8,6 +8,5 @@ pub mod message_wait;
 pub(crate) mod orchestrator_chat;
 pub(crate) mod orchestrator_identity;
 pub(crate) mod session_key;
-pub(crate) mod stop;
 pub(crate) mod wait_connect;
 pub(crate) mod wait_engine;

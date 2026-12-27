@@ -22,9 +22,6 @@ pub(crate) struct SessionState {
     /// Keys of the reminders shown in that table.
     #[serde(default)]
     pub reminders: Vec<String>,
-    /// Tasks the Stop hook already asked this session to start.
-    #[serde(default)]
-    pub next_task_sent: Vec<i64>,
 }
 
 impl SessionState {
@@ -77,7 +74,6 @@ mod tests {
         let state = SessionState {
             version: Some("v1".into()),
             reminders: vec!["a".into()],
-            next_task_sent: vec![],
         };
         assert!(!state.has_news("v1", &["a".into()]));
         assert!(!state.has_news("v1", &[]));
@@ -93,7 +89,6 @@ mod tests {
         let state = SessionState {
             version: Some("v1".into()),
             reminders: vec!["a".into()],
-            next_task_sent: vec![3],
         };
         save(dir.path(), "claude:0123", &state);
         assert_eq!(load(dir.path(), "claude:0123"), state);

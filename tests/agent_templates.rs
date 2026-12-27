@@ -43,11 +43,11 @@ fn templates_cover_the_documented_events() {
     claude_events.sort();
     assert_eq!(
         claude_events,
-        ["PostToolUse", "PostToolUseFailure", "SessionStart", "Stop"]
+        ["PostToolUse", "PostToolUseFailure", "SessionStart"]
     );
     let mut codex_events: Vec<String> = handlers(&codex()).into_iter().map(|h| h.0).collect();
     codex_events.sort();
-    assert_eq!(codex_events, ["PostToolUse", "SessionStart", "Stop"]);
+    assert_eq!(codex_events, ["PostToolUse", "SessionStart"]);
 }
 
 #[test]
@@ -61,7 +61,7 @@ fn every_template_command_uses_cwd_resolution_and_is_fixed() {
             );
             assert_eq!(hook["type"], "command");
             assert_eq!(hook["timeout"], 10, "{agent} {event}");
-            if agent == "codex" && event != "Stop" {
+            if agent == "codex" {
                 assert_eq!(hook["additionalContextLimit"], 0, "{event}");
             } else {
                 assert!(
@@ -227,10 +227,6 @@ fn the_skill_asks_on_the_board_and_in_the_chat() {
     assert!(
         skill.contains("may I...?") && skill.contains("re-read your reply"),
         "permission questions and the end-of-turn check must be named"
-    );
-    assert!(
-        skill.contains("turn-end checklist"),
-        "the work loop must point at the turn-end checklist"
     );
     assert!(skill.contains("question_answered"));
     assert!(
