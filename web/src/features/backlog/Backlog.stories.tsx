@@ -1,9 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, within } from 'storybook/test';
-import { makeTask } from '../../../.storybook/support/fixtures';
 import { BacklogBar } from './BacklogBar';
 import { BacklogSheet } from './BacklogSheet';
-import { SendConfirm } from './SendConfirm';
 
 const meta = {
   title: 'Backlog/Send',
@@ -35,55 +33,6 @@ export const BarWithNothingPicked: Story = {
     await expect(
       within(canvasElement).getByRole('button', { name: 'Send to Todo (0)' }),
     ).toBeDisabled();
-  },
-};
-
-const warned = [
-  makeTask({
-    id: 32,
-    title: 'Plan the migration guide',
-    taskStatus: 'backlog',
-    openQuestionIds: ['Q-5'],
-  }),
-];
-
-/** The warning names the cards with an open question, and the send waits for the check. */
-export const ConfirmDialog: Story = {
-  render: () => (
-    <SendConfirm
-      kind="dialog"
-      count={2}
-      warned={warned}
-      busy={false}
-      onConfirm={fn()}
-      onCancel={fn()}
-    />
-  ),
-  play: async () => {
-    const dialog = within(document.body).getByRole('dialog', { name: 'Send to Todo' });
-    await expect(within(dialog).getByRole('alert')).toHaveTextContent('#32');
-    const send = within(dialog).getByRole('button', { name: 'Send to Todo' });
-    await expect(send).toBeDisabled();
-    await userEvent.click(within(dialog).getByRole('checkbox'));
-    await expect(send).toBeEnabled();
-  },
-};
-
-/** On a phone the same confirmation is a bottom sheet. */
-export const ConfirmSheet: Story = {
-  render: () => (
-    <SendConfirm
-      kind="sheet"
-      count={1}
-      warned={warned}
-      busy={false}
-      onConfirm={fn()}
-      onCancel={fn()}
-    />
-  ),
-  play: async () => {
-    const sheet = await within(document.body).findByRole('dialog', { name: 'Send to Todo' });
-    await expect(within(sheet).getByRole('alert')).toHaveTextContent('Plan the migration guide');
   },
 };
 

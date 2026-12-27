@@ -213,29 +213,6 @@
   flex: none;
 }
 
-/* The row under the title: the state, then the assigned agent and the run button, or a person's icon. */
-.detail__meta > .task-agent-run {
-  min-width: 0;
-}
-
-/*
- * In a narrow panel the agent's chooser and the run button take a line of their own under the
- * state, whatever the button reads, so the button never jumps between the lines as its label changes.
- */
-@container (max-width: 340px) {
-  .detail__meta > .task-agent-run {
-    flex-basis: 100%;
-  }
-}
-
-/*
- * With a run note under it, the agent and the button take the rest of the state's line, or a line of
- * their own when little is left, so the note wraps in the panel's width rather than running past it.
- */
-.detail__meta > .task-agent-run:has(> .task-agent-run__note) {
-  flex: 1 1 12rem;
-}
-
 /* The toolbar buttons are Button (S size, ghost or outline); only what is particular to the panel stays here. */
 .detail__tool svg {
   flex: none;

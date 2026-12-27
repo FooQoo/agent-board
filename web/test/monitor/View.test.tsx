@@ -38,16 +38,9 @@ function props(): MonitorViewProps {
   };
 }
 
-/** The view with the messages routes the page gives it. */
+/** The view as the page gives it. */
 function Connected() {
-  return (
-    <MonitorView
-      {...props()}
-      projectId="p"
-      messages={[]}
-      messagesApi={{ read: vi.fn(), answer: vi.fn(), withdraw: vi.fn() }}
-    />
-  );
+  return <MonitorView {...props()} projectId="p" />;
 }
 
 describe('MonitorView', () => {
@@ -60,9 +53,9 @@ describe('MonitorView', () => {
     expect(screen.getAllByRole('article', { name: /^#4 / })).toHaveLength(1);
     const pendingTask = screen.getByRole('article', { name: /^#4 Doing Awaiting answer / });
     expect(pendingTask.querySelector('.status-label')?.textContent).toBe('Awaiting answer');
-    // A decision card shows the button only: no question, no choices, no note.
-    expect(within(pendingTask).getByRole('button', { name: 'Answer the question' })).toBeTruthy();
-    expect(within(pendingTask).queryByText('Waiting for decision')).toBeNull();
+    // Questions are answered on the agent side: the reason shows, with no answer button, choices or note.
+    expect(within(pendingTask).queryByRole('button', { name: 'Answer the question' })).toBeNull();
+    expect(within(pendingTask).getByText('Waiting for decision')).toBeTruthy();
     expect(within(pendingTask).queryByRole('textbox')).toBeNull();
     expect(within(pendingTask).queryByRole('button', { name: 'Send' })).toBeNull();
     expect(pendingTask.getAttribute('data-awaiting-answer')).toBe('true');

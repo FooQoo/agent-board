@@ -1,7 +1,6 @@
 // The writes of the board that are not a card's move: the order of a lane and the dialogs' save.
 // Each is one mutation; what follows a write is the immediate read of the project.
 import { useCallback } from 'react';
-import { sendMessageRequest } from '@/features/messages';
 import type { ActionDialogData } from '@/features/tasks';
 import type { ProjectId } from '../shared/model/types';
 import { useWrite } from '../shared/data/react/use-write';
@@ -23,33 +22,17 @@ export function useReorder(refreshProject: (projectId: ProjectId) => void) {
 type Session = AppControllerModel['session'];
 
 /**
- * The save of the request and edit dialogs. A refusal rejects to the dialog, which shows the
+ * The save of the edit dialog. A refusal rejects to the dialog, which shows the
  * server's reason; a save that went through reads the project again.
  */
-export function useDialogSubmit(
-  session: Session,
-  refreshProject: (projectId: ProjectId) => void,
-  openMessages: (target: { tab: 'fromYou' }) => void,
-) {
+export function useDialogSubmit(session: Session, refreshProject: (projectId: ProjectId) => void) {
   const { mutateAsync } = useWrite<
     void,
     { dialog: NonNullable<Session['dialog']>; projectId: ProjectId; data: ActionDialogData }
   >({
     mutationKey: ['dialog-submit'],
     mutationFn: async ({ dialog, projectId, data }) => {
-      if (dialog.kind === 'request') {
-        await sendMessageRequest(projectId, {
-          text: data.requestText ?? '',
-          attachments: data.attachments ?? [],
-          targetTaskId: data.targetTaskId,
-          ifAwaiting: data.ifAwaiting,
-          stop: data.stop,
-          implement: data.implement,
-          agentId: data.agentId,
-        });
-        // The sent request is shown where it waits: the Messages list on "Your requests".
-        openMessages({ tab: 'fromYou' });
-      } else if (dialog.kind === 'edit') {
+      if (dialog.kind === 'edit') {
         if (data.attachments || data.removedAttachmentIds?.length)
           await editTaskMultipart(projectId, dialog.task.id, {
             title: data.title,

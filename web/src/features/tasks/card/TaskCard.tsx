@@ -13,7 +13,6 @@ import { useSortable } from '@dnd-kit/react/sortable';
 import { cardSensors } from '../../../shared/lib/gesture/sortableDrag';
 import { Checkbox } from '@/shared/ui/checkbox';
 import { RowButton } from '@/shared/ui/row-button';
-import './card-answer.css';
 
 export interface TaskCardProps {
   task: TaskModel;
@@ -25,11 +24,6 @@ export interface TaskCardProps {
   renderEpic?: (epic: EpicRef) => ReactNode;
   /** Draws the card's planned-version tag, in a slot of its own below the title. The board supplies it. */
   renderVersion?: (task: TaskModel) => ReactNode;
-  /**
-   * Draws the answer button under a card that waits on a question. The page that composes the board
-   * supplies it (the button opens the answer dialog above the board); without it no button shows.
-   */
-  renderAnswer?: (task: TaskModel) => ReactNode;
   /** The selection mode of the Backlog lane: a circle at the left of the card. */
   selection?: CardSelection;
 }
@@ -96,22 +90,9 @@ export function TaskCardContent({
   );
 }
 
-/**
- * Why a pending card waits: the number of its open questions, or the older single question's text
- * for a card that does not list them. A pending card with neither shows no reason.
- */
+/** Why a pending card waits, as its agent wrote it. A pending card without a reason shows none. */
 function PendingReason({ task, className }: { task: TaskModel; className: string }) {
-  const { t } = useTranslation();
-  const open = task.openQuestionIds?.length ?? 0;
-  if (open > 0)
-    return <span className={className}>{t('questions.card.waiting', { count: open })}</span>;
-  if (task.pendingReason) return <span className={className}>{task.pendingReason}</span>;
-  return null;
-}
-
-/** Whether a pending card offers the answer button: it waits on at least one open question. */
-export function waitsOnQuestion(task: TaskModel): boolean {
-  return (task.openQuestionIds?.length ?? 0) > 0 || task.pendingRequestId !== null;
+  return task.pendingReason ? <span className={className}>{task.pendingReason}</span> : null;
 }
 
 /** Visual card shell, independent of drag-and-drop and inline answer controllers. */
@@ -185,9 +166,6 @@ export function TaskCardView({
             <AssigneeLabel assignee={task.assignee} />
           )}
           {task.draft !== null && <span className="card__draft">{t('draft.label')}</span>}
-          {task.taskStatus === 'backlog' && (task.openQuestionIds?.length ?? 0) > 0 && (
-            <span className="card__open-question">{t('backlog.openQuestion')}</span>
-          )}
           {/* The chips follow the id on the same line and wrap left to right, by one rule at every width. */}
           <span className="card__side">
             {showsState && <StatusLabel status={status} />}
@@ -225,11 +203,8 @@ export function TaskCard({
   onSelect,
   renderEpic,
   renderVersion,
-  renderAnswer,
   selection,
 }: TaskCardProps) {
-  const pending = cardStatusOf(task).shows === 'awaitingAnswer';
-  const showInlineAnswer = Boolean(renderAnswer && pending && waitsOnQuestion(task));
   const { ref, isDragging } = useSortable({
     id: `card-${task.id}`,
     index,
@@ -248,8 +223,6 @@ export function TaskCard({
       renderVersion={renderVersion}
       showPendingReason
       selection={selection}
-    >
-      {renderAnswer && showInlineAnswer && <div className="card__answer">{renderAnswer(task)}</div>}
-    </TaskCardView>
+    />
   );
 }

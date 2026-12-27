@@ -14,42 +14,7 @@ import type { Board } from '../../src/shared/model/types';
 import fixture from '../../test/fixtures/board.json';
 import longMarkdown from '../../test/fixtures/long-markdown.md?raw';
 
-// The board asks for the project's mode on every screen, so a Story that serves no sample data still
-// gets one answer: the default, sparring. The epic dialog likewise asks for the epic's run and the
-// agents to choose from, and none has run.
-export const worker = setupWorker(
-  http.get('/api/projects/:projectId/mode', () => HttpResponse.json({ mode: 'sparring' })),
-  http.get('/api/projects/:projectId/epics/:epicId/run', () =>
-    HttpResponse.json({
-      state: 'idle',
-      stop: null,
-      currentTaskId: null,
-      remainingTaskIds: [],
-      agentId: null,
-      anchorTaskId: null,
-      mode: null,
-      modeReason: null,
-    }),
-  ),
-  // The usage of a card and of an epic: none has run.
-  http.get('/api/projects/:projectId/tasks/:taskId/usage', () =>
-    HttpResponse.json({ usage: null, runs: [] }),
-  ),
-  http.get('/api/projects/:projectId/epics/:epicId/usage', () =>
-    HttpResponse.json({ total: null, cards: null, run: null, cardCount: 0 }),
-  ),
-  http.get('/api/projects/:projectId/agents', () => HttpResponse.json({ agents: [] })),
-  // A card's detail asks whether a run is queued; no card has run.
-  http.get('/api/projects/:projectId/tasks/:taskId/run', () =>
-    HttpResponse.json({
-      state: 'none',
-      workId: null,
-      endedAt: null,
-      exitCode: null,
-      deniedTools: [],
-    }),
-  ),
-);
+export const worker = setupWorker();
 
 const PRODUCT_PREFIXES = ['/api/', '/__mock/'];
 

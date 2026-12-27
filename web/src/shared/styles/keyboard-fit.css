@@ -75,47 +75,9 @@
   padding: 6px var(--kb-pad);
 }
 
-/* An open question in the messages: the frame has no padding of its own; its header and footer do. */
-:root:is([data-visual-keyboard], [data-keyboard])
-.modal.message-surface--answering[data-slot="dialog-content"].top-\[50\%\] {
-  gap: 0;
-  padding: 0;
-}
-
-:root:is([data-visual-keyboard], [data-keyboard])
-  [data-slot="dialog-content"].top-\[50\%\].message-surface--answering
-  :is(.modal__header, .surface__footer) {
-  padding: 6px var(--kb-pad);
-}
-
 /* The editor's field captions and counter give their line to the text. */
 :root:is([data-visual-keyboard], [data-keyboard])
   [data-slot="dialog-content"].top-\[50\%\]
   .editor__label-row {
-  display: none;
-}
-
-/* An open question: the answer being typed takes the whole body; the question is back once the
-   keyboard closes. */
-:root:is([data-visual-keyboard], [data-keyboard])
-  [data-slot="dialog-content"].top-\[50\%\]
-  .decision-panel__question:not(:focus-within) {
-  display: none;
-}
-
-:root:is([data-visual-keyboard], [data-keyboard])
-  [data-slot="dialog-content"].top-\[50\%\]
-  .decision-panel__answer {
-  flex: 1 1 auto;
-  width: auto;
-  padding: 8px var(--kb-pad);
-}
-
-/* Ask AI: the chosen card, the choice of a request with no card, and the line that says what a send
-   will do fold away while typing; the card button still names the card, and they are back once the
-   keyboard closes. */
-:root:is([data-visual-keyboard], [data-keyboard])
-  [data-slot="dialog-content"].top-\[50\%\]
-  :is(.ask-target__chosen, .ask-target__plain) {
   display: none;
 }

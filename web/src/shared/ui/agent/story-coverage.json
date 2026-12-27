@@ -1,12 +1,26 @@
 {
   "schemaVersion": 1,
   "owner": "U10",
-  "file": "shared/ui/agent/AgentChoiceChip.tsx",
-  "exports": [
+  "files": [
     {
-      "name": "AgentChoiceChip",
-      "stories": [],
-      "exclusion": "AgentChoiceChip is the agent chip of the Ask AI form and of the run log, with the shared choice drawer; the Ask AI PlanAgent Stories and the RunLog resume and change-agent Stories draw and press it."
+      "file": "shared/ui/agent/CardAgent.tsx",
+      "exports": [
+        {
+          "name": "CardAgent",
+          "stories": [],
+          "exclusion": "CardAgent is the read-only agent mark of a card and of the task details; the DetailPanel AgentRow Stories and the board card Stories draw it."
+        }
+      ]
+    },
+    {
+      "file": "shared/ui/agent/AgentAvatar.tsx",
+      "exports": [
+        {
+          "name": "AgentAvatar",
+          "stories": [],
+          "exclusion": "AgentAvatar is the round initial inside CardAgent; it has no state of its own and is drawn by every Story that shows CardAgent."
+        }
+      ]
     }
   ]
 }

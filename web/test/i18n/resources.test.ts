@@ -14,7 +14,6 @@ describe('dialog texts', () => {
   it('uses the design wording for the editor buttons', () => {
     expect(resources.ja.translation.editor.save).toBe('保存');
     expect(resources.ja.translation.editor.discardAndMove).toBe('破棄して移動');
-    expect(resources.en.translation.answer.open).toBe('Answer the question');
     expect(resources.ja.translation.draft.finalize).toBe('確定する');
   });
 });

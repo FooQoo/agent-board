@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HttpError } from '../../shared/api/http';
 import {
-  deleteSavedToken,
   getConnection,
   getDevices,
   removeDevice as deleteDevice,
@@ -12,12 +11,7 @@ import {
   type ConnectionSnapshot,
   type RegisteredDevice,
 } from './api';
-import type {
-  ConnectionDraft,
-  ConnectionQr,
-  ConnectionStatus,
-  TokenInfo,
-} from './ui/connectionTypes';
+import type { ConnectionQr, ConnectionStatus } from './ui/connectionTypes';
 import { queryKeys } from '../../shared/data/core/query-keys';
 import { useReadQuery } from '../../shared/data/react';
 import { useWrite } from '../../shared/data/react/use-write';
@@ -28,21 +22,19 @@ const POLL_MS = 1500;
 
 /** What a write of the dialog does; one at a time. */
 type ConnectionWrite =
-  | { kind: 'connect'; draft: ConnectionDraft; token: string; snapshot: ConnectionSnapshot }
+  | { kind: 'connect'; snapshot: ConnectionSnapshot }
   | { kind: 'stop' }
-  | { kind: 'token' }
   | { kind: 'device'; id: string };
 
 /**
  * The state behind the connection dialog: it reads the status from the local API, saves the
- * settings, starts and stops. The token goes straight to the start request and is kept nowhere.
+ * settings, starts and stops.
  */
 export function useConnectionController(open: boolean, projectId: string | null = null) {
   const { t } = useTranslation();
   const [snapshot, setSnapshot] = useState<ConnectionSnapshot | null>(null);
   const [devices, setDevices] = useState<RegisteredDevice[]>([]);
   const transientRef = useRef(false);
-  const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // The status and the devices are two reads: a slow or failed device list never holds back the
@@ -97,18 +89,12 @@ export function useConnectionController(open: boolean, projectId: string | null 
             return t('monitorConnectionPc.error.conflict');
           case 'save_failed':
             return t('monitorConnectionPc.error.saveFailed');
-          case 'token_required':
-            return t('monitorConnectionPc.error.tokenRequired');
           case 'invalid_provider':
             return t('monitorConnectionPc.error.invalid');
-          case 'invalid_domain':
-            return t('monitorConnectionPc.error.invalidDomain');
           case 'invalid_value':
             return t('monitorConnectionPc.error.invalid');
           case 'settings_unreadable':
             return t('monitorConnectionPc.error.unreadable');
-          case 'keychain_unavailable':
-            return t('monitorConnectionPc.error.keychainUnavailable');
           case 'start_failed':
             return t('monitorConnectionPc.error.startFailed');
           case 'device_not_found':
@@ -128,35 +114,20 @@ export function useConnectionController(open: boolean, projectId: string | null 
     mutationKey: ['connection-write'],
     mutationFn: async (op) => {
       if (op.kind === 'stop') setSnapshot(await stopConnection());
-      else if (op.kind === 'token') setSnapshot(await deleteSavedToken());
       else if (op.kind === 'device') setDevices(await deleteDevice(op.id));
       else {
-        const { draft, token, snapshot: base } = op;
         let next = await saveSettings({
           enabled: true,
-          revision: base.revision,
-          provider: draft.provider,
-          // The domain is ngrok's. The environment variable decides when it is set, so the
-          // field is not sent then.
-          ...(base.domainEnv || draft.provider === 'tailscale'
-            ? {}
-            : { domain: draft.domain.trim() }),
+          revision: op.snapshot.revision,
+          provider: 'tailscale',
         });
         setSnapshot(next);
         const running =
           next.status === 'starting' || next.status === 'ready' || next.status === 'reconnecting';
-        // A new token always starts the connection. Otherwise it is started when none is running
-        // or when the one running is not the provider chosen: a save changes only what is stored,
-        // never a live connection, and a retry after a failed start must still replace it.
-        const providerChanged = draft.provider !== next.activeProvider;
-        if (token || !running || providerChanged)
-          next = await startConnection(
-            token || null,
-            Boolean(token) && draft.save && base.keychainAvailable,
-          );
+        // A save changes only what is stored, never a live connection: start one when none runs.
+        if (!running) next = await startConnection();
         setSnapshot(next);
       }
-      if (op.kind === 'stop' || op.kind === 'connect') setEditing(false);
     },
     onMutate: () => setError(null),
     onError: async (cause, op) => {
@@ -175,29 +146,16 @@ export function useConnectionController(open: boolean, projectId: string | null 
   const { mutate, isWriting } = write;
   const saving = write.isPending;
 
-  const connect = useCallback(
-    (draft: ConnectionDraft) => {
-      if (isWriting()) return;
-      if (!snapshot) {
-        setError(t('monitorConnectionPc.error.unreachable'));
-        return;
-      }
-      // Tailscale needs no token and the field is not shown, so none is sent.
-      const token = draft.provider === 'tailscale' ? '' : draft.token.trim();
-      // An environment or saved token is enough; the server answers token_required otherwise.
-      if (draft.provider === 'ngrok' && !token && !snapshot.tokenConfigured) {
-        setError(t('monitorConnectionPc.error.tokenRequired'));
-        return;
-      }
-      mutate({ kind: 'connect', draft, token, snapshot });
-    },
-    [snapshot, t, isWriting, mutate],
-  );
+  const connect = useCallback(() => {
+    if (isWriting()) return;
+    if (!snapshot) {
+      setError(t('monitorConnectionPc.error.unreachable'));
+      return;
+    }
+    mutate({ kind: 'connect', snapshot });
+  }, [snapshot, t, isWriting, mutate]);
   const stop = useCallback(() => {
     if (!isWriting()) mutate({ kind: 'stop' });
-  }, [isWriting, mutate]);
-  const removeToken = useCallback(() => {
-    if (!isWriting()) mutate({ kind: 'token' });
   }, [isWriting, mutate]);
   const removeRegisteredDevice = useCallback(
     (id: string) => {
@@ -206,20 +164,6 @@ export function useConnectionController(open: boolean, projectId: string | null 
     [isWriting, mutate],
   );
 
-  const savedDomain = snapshot?.settings.domain ?? '';
-  const savedProvider = snapshot?.settings.provider ?? 'ngrok';
-  const draft = useMemo<ConnectionDraft>(
-    () => ({ provider: savedProvider, token: '', save: false, domain: savedDomain }),
-    [savedProvider, savedDomain],
-  );
-  const tokenInfo = useMemo<TokenInfo>(
-    () => ({
-      source: snapshot?.tokenSource ?? null,
-      keychainAvailable: snapshot?.keychainAvailable ?? true,
-      saved: snapshot?.keychainTokenSaved ?? false,
-    }),
-    [snapshot],
-  );
   // The QR code and the copied URL are the same address, and both need the selected project.
   const url = useMemo(
     () => (snapshot?.status === 'ready' ? phoneUrl(snapshot.url, projectId) : null),
@@ -235,21 +179,12 @@ export function useConnectionController(open: boolean, projectId: string | null 
       ? t(`monitorConnectionPc.failure.${snapshot.failure}`)
       : null;
 
-  // Changing the token of a live or stopped connection shows the setup again; the live or stopped
-  // view returns after Save and connect, or when the dialog is closed.
-  const shown: ConnectionStatus =
-    editing && (status === 'ready' || status === 'disabled')
-      ? 'needs_config'
-      : (status ?? 'disabled');
+  const shown: ConnectionStatus = status ?? 'disabled';
 
   return {
     ready: snapshot !== null,
     loadFailed,
     status: shown,
-    draft,
-    tokenInfo,
-    domainEnv: snapshot?.domainEnv ?? null,
-    removeToken,
     devices,
     removeDevice: removeRegisteredDevice,
     url,
@@ -260,7 +195,5 @@ export function useConnectionController(open: boolean, projectId: string | null 
     saving,
     connect,
     stop,
-    resetToken: () => setEditing(true),
-    cancelEdit: () => setEditing(false),
   };
 }

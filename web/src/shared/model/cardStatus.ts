@@ -2,8 +2,8 @@ import type { Assignee, ColumnName, RunState, RunStateInfo } from './types';
 
 /**
  * The one state a card shows, and how: its lane, its run state, or that it waits for an answer.
- * Every screen that shows a card's state (the PC board, the phone, the detail, and the card list of
- * Ask AI) takes it from `cardStatusOf`, and `StatusLabel` draws it.
+ * Every screen that shows a card's state (the PC board, the phone and the detail) takes it from
+ * `cardStatusOf`, and `StatusLabel` draws it.
  */
 export interface CardStatus {
   /** What the state is about. */

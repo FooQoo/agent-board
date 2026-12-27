@@ -79,9 +79,6 @@ export function transcript(): unknown[] {
     { url: `${base}/epics/FILE-SHARE/detail` },
     post(`${base}/tasks`, { title: 'New card', assignee: 'ai' }),
     post(`${base}/tasks/15/move`, { taskStatus: 'doing' }),
-    post(`${base}/messages/answers`, {
-      answers: [{ questionId: '13131313131313131313131313131313', choiceId: 'board' }],
-    }),
     { method: 'PATCH', url: `${base}/tasks/14`, body: JSON.stringify({ title: 'Edited' }) },
     { method: 'PUT', url: `${base}/tasks/14/epic`, body: JSON.stringify({ epicId: null }) },
     { method: 'PATCH', url: `${base}/epics/FILE-SHARE`, body: JSON.stringify({ name: 'Files' }) },
@@ -220,7 +217,7 @@ export function mockServerCases(): void {
       expect(same.status).toBe(422);
     });
 
-    it('keeps an open question answerable when its card changes lanes', () => {
+    it('keeps the pending question of a card that changes lanes', () => {
       const { server } = start();
       const before = taskOf(server, 13);
       expect(before).toMatchObject({ taskStatus: 'doing', awaitingAnswer: true });
@@ -235,27 +232,6 @@ export function mockServerCases(): void {
         pendingRequestId: before.pendingRequestId,
         pendingReason: before.pendingReason,
       });
-      const answer = send(
-        server,
-        post(`/api/projects/${PROJECT}/messages/answers`, {
-          answers: [{ questionId: '13131313131313131313131313131313', choiceId: 'board' }],
-        }),
-      );
-      expect(answer.status).toBe(200);
-      expect(taskOf(server, 13)).toMatchObject({ taskStatus: 'todo', awaitingAnswer: false });
-    });
-
-    it('answers an open question, and refuses an unknown one', () => {
-      const { server } = start();
-      const url = `/api/projects/${PROJECT}/messages/answers`;
-      const answer = (questionId: string) =>
-        post(url, { answers: [{ questionId, choiceId: 'board' }] });
-      expect(send(server, answer('old')).status).toBe(404);
-      const ok = send(server, answer('13131313131313131313131313131313'));
-      expect(ok.status).toBe(200);
-      const task = taskOf(server, 13);
-      expect(task.agentStatus).toBe('idle');
-      expect(task.history.at(-1)?.reason).toBe('The board view');
     });
 
     it('edits a card and an epic, and reports the changed sections', () => {

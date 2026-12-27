@@ -6,7 +6,7 @@ import { cardStatusOf } from '../../../shared/model/cardStatus';
 import type { EpicRef, Problem, ProjectId, TaskSummary } from '../../../shared/model/types';
 import type { SectionSnapshot } from '../../../shared/data/core';
 import { AssigneeLabel } from '../assignee/AssigneeLabel';
-import { TaskAgentPicker } from '../assignee/TaskAgentPicker';
+import { CardAgent } from '../../../shared/ui/agent/CardAgent';
 import { resolveHistoryImage } from '../../../shared/model/messageAttachment';
 import { HistoryTimeline } from '../history/HistoryTimeline';
 import { Button } from '@/shared/ui/button';
@@ -22,7 +22,6 @@ import { AcceptanceTabView } from './AcceptanceTabView';
 import { ResultsTab } from '../results/ResultsTab';
 import { DetailSectionView } from './DetailSection';
 import { DetailHeader } from './DetailHeader';
-import { TaskUsageSection } from '../../../shared/usage/TaskUsage';
 import { confirmExternalEdit } from '../api/edit';
 import './detail.css';
 import './epic-heading.css';
@@ -63,13 +62,7 @@ export interface TaskDetailViewProps {
   onToggleCondition?: (conditionId: string, done: boolean) => Promise<unknown>;
   toolbar?: ReactNode;
   /**
-   * The AI card's assigned agent and run button, drawn at the end of the row under the title. Without
-   * it the row shows the assigned agent alone (the archive).
-   */
-  agentRun?: ReactNode;
-  /**
-   * An agent is working on the card: the agent button stays visible but disabled, and the conditions
-   * say why they cannot be changed.
+   * An agent is working on the card: the conditions say why they cannot be changed.
    */
   agentLocked?: boolean;
   /**
@@ -111,7 +104,6 @@ export function TaskDetailView({
   readOnlyDraft = true,
   onToggleCondition,
   toolbar,
-  agentRun,
   agentLocked = false,
   swipeTabs = false,
   focusResultVersion = null,
@@ -170,7 +162,6 @@ export function TaskDetailView({
             onRetry={onRetryEpics}
             onRetryDocument={onRetryEpicDocument}
             scrollParent={tab === id ? scroller : null}
-            active={tab === id}
             renderEpicLabel={renderEpicLabel}
             onOpenEpic={onOpenEpic}
           />
@@ -188,23 +179,15 @@ export function TaskDetailView({
         );
       case 'history':
         return (
-          <>
-            <TaskUsageSection
-              projectId={projectId}
-              taskId={task.id}
-              active={tab === id}
-              refreshKey={(history.data ?? history.partial)?.items.length}
-            />
-            <DetailSectionView snapshot={history} onRetry={() => onRetryHistory?.()}>
-              {(data) => (
-                <HistoryTimeline
-                  events={data.items}
-                  resolveAttachment={attachmentUrl}
-                  resolveImage={(src) => resolveHistoryImage(projectId, src)}
-                />
-              )}
-            </DetailSectionView>
-          </>
+          <DetailSectionView snapshot={history} onRetry={() => onRetryHistory?.()}>
+            {(data) => (
+              <HistoryTimeline
+                events={data.items}
+                resolveAttachment={attachmentUrl}
+                resolveImage={(src) => resolveHistoryImage(projectId, src)}
+              />
+            )}
+          </DetailSectionView>
         );
       case 'acceptance':
         return (
@@ -254,23 +237,14 @@ export function TaskDetailView({
       <h2 className="detail__title" id="card-detail-title">
         {task.title}
       </h2>
-      {/* One state, then who works on the card: an AI card's agent and run button, or a person's icon. */}
+      {/* One state, then who works on the card: an AI card's agent, or a person's icon. */}
       <div className="detail__meta">
         <StatusLabel status={cardStatusOf(task)} />
         {task.waitingFor !== undefined && <WaitingBadge after={task.waitingFor} />}
         {task.assignee === 'human' ? (
           <AssigneeLabel assignee="human" />
-        ) : agentRun ? (
-          agentRun
         ) : task.assignedAgent ? (
-          <TaskAgentPicker
-            key={`${projectId}:${task.id}`}
-            projectId={projectId}
-            taskId={task.id}
-            agent={task.assignedAgent}
-            readOnly={task.taskStatus === 'done'}
-            locked={agentLocked}
-          />
+          <CardAgent agent={task.assignedAgent} />
         ) : null}
       </div>
       {readOnlyDraft && task.draft !== null && <DraftStatus />}

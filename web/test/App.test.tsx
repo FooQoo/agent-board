@@ -280,11 +280,9 @@ describe('App', () => {
     setCurrent({ ...current(), tasks: [] });
     show();
     expect(await screen.findByText('No tasks yet.')).toBeTruthy();
-    expect(screen.getByText('Ask AI to get started.')).toBeTruthy();
+    expect(screen.getByText('Tasks your agents add will appear here.')).toBeTruthy();
     for (const lane of ['Todo', 'Doing', 'Done'])
       expect(screen.getByRole('region', { name: lane })).toBeTruthy();
-    // The band of messages keeps its place above the lanes, with nothing in it.
-    expect(screen.getByRole('region', { name: 'Messages' })).toBeTruthy();
     expect(screen.getByText('0 tasks')).toBeTruthy();
   });
 

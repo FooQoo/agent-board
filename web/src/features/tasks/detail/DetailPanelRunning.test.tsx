@@ -52,23 +52,19 @@ function panel(core: DataCore, task: TaskSummary) {
 }
 
 describe('DetailPanel while an agent is working', () => {
-  it('disables the agent and archive buttons while running and enables them once the run ends', () => {
+  it('shows the agent, and disables the archive button while running until the run ends', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(() => new Promise(() => {})),
     );
     const core = makeCore();
     const { rerender } = render(panel(core, TASK));
-    const agent = screen.getByRole('button', { name: /Parser agent/ }) as HTMLButtonElement;
+    expect(document.querySelector('.card-agent')?.getAttribute('title')).toBe('Parser agent');
     const archive = screen.getByRole('button', { name: 'Archive task' }) as HTMLButtonElement;
-    expect(agent.disabled).toBe(true);
-    expect(agent.title).toBe("Can't change this while an agent is working.");
     expect(archive.disabled).toBe(true);
     expect(archive.title).toBe("Can't change this while an agent is working.");
 
     rerender(panel(core, { ...TASK, agentStatus: 'idle' } as TaskSummary));
-    expect(agent.disabled).toBe(false);
-    expect(agent.title).toBe('');
     expect(archive.disabled).toBe(false);
     expect(archive.title).toBe('Archive task');
   });

@@ -43,7 +43,7 @@ describe('useDialogSubmit', () => {
   it('saves an edit and reads the project again', async () => {
     const refresh = vi.fn();
     api.editTask.mockResolvedValue({});
-    const { result } = renderHook(() => useDialogSubmit(session, refresh, vi.fn()));
+    const { result } = renderHook(() => useDialogSubmit(session, refresh));
     await act(() => result.current({ title: 'T' } as never));
     expect(api.editTask).toHaveBeenCalledWith('p', 7, expect.objectContaining({ title: 'T' }));
     expect(refresh).toHaveBeenCalledWith('p');
@@ -52,7 +52,7 @@ describe('useDialogSubmit', () => {
   it('rejects with the server reason and reads nothing when the save is refused', async () => {
     const refresh = vi.fn();
     api.editTask.mockRejectedValue(new HttpError('Version changed.', 409, 'version_mismatch'));
-    const { result } = renderHook(() => useDialogSubmit(session, refresh, vi.fn()));
+    const { result } = renderHook(() => useDialogSubmit(session, refresh));
     await expect(result.current({ title: 'T' } as never)).rejects.toMatchObject({
       message: 'Version changed.',
       status: 409,

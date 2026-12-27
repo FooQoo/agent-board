@@ -68,22 +68,6 @@ export const detailEn = {
     finalize: 'Finalize',
     epicDescription: 'Agents cannot change this epic. Once you finalize it, they can.',
   },
-  answer: {
-    open: 'Answer the question',
-    continue: 'Continue answering',
-    heading: 'Your answer',
-    note: 'Note',
-    notePlaceholder: 'Add a note if you need to…',
-    guide: 'Choose an option or write a note.',
-    clear: 'Clear',
-    image: 'Image',
-    removeImage: 'Remove {{name}}',
-    images: 'Attached images',
-    sheetClose: 'Close the answer',
-    sheetDismiss: 'Swipe down to close the answer',
-    changed: 'The question has changed. Review it and answer again.',
-    withdrawn: 'This question was withdrawn. You can no longer answer it.',
-  },
   delete: {
     buttonLabel: 'Delete task',
     confirm:

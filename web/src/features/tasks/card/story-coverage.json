@@ -8,7 +8,7 @@
         {
           "name": "TaskCard",
           "stories": [],
-          "exclusion": "TaskCard is the sortable and answer-controller host; its visual states are rendered by TaskCardView Stories, and board composition is covered beside Board."
+          "exclusion": "TaskCard is the sortable card host; its visual states are rendered by TaskCardView Stories, and board composition is covered beside Board."
         },
         {
           "name": "TaskCardView",

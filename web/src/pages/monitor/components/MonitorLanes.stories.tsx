@@ -1,12 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import { makeMonitorTask, makeProject, makeTask } from '../../../../.storybook/support/fixtures';
-import {
-  SAMPLE_PROJECT,
-  sampleMessages,
-  sampleMessagesApi,
-  firstQuestionOfTask,
-} from '@/features/messages';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import type { ColumnName } from '../../../shared/model/types';
@@ -18,24 +11,19 @@ import { HOLD_MS } from '@/shared/lib/gesture/sideSwipe';
 import { MonitorLanesScreen, type MonitorLanesScreenProps } from './MonitorLanesScreen';
 
 const LANE_PROJECT_NAME = 'agent-board';
+/** The project id of the sample board. */
+const LANE_PROJECT = '0123456789abcdef0123456789abcdef';
 const HOTL = { id: 'HOTL', name: 'Human on the loop', color: '#0d9488' };
 
-/** A synthetic card for the lane stories; a card with an open question waits for it. */
+/** A synthetic card for the lane stories. */
 function card(
   project: ReturnType<typeof makeProject>,
   id: number,
   title: string,
   status: ColumnName,
   extra: Partial<Parameters<typeof makeTask>[0]> = {},
-  questionIds: string[] = [],
 ): MonitorTask {
-  return makeMonitorTask(
-    {
-      ...makeTask({ id, title, taskStatus: status, ...extra }),
-      ...(questionIds.length > 0 ? { openQuestionIds: questionIds, questionIds } : {}),
-    },
-    project,
-  );
+  return makeMonitorTask(makeTask({ id, title, taskStatus: status, ...extra }), project);
 }
 
 /** An archived card as the archive reads it: no body, history or attachments. */
@@ -57,7 +45,7 @@ function archivedCard(
 
 /**
  * The sample board of the lane stories: a few cards in each lane, an AI run in progress, and a
- * card waiting for an answer, with the messages of the band.
+ * card waiting for an answer.
  */
 function useLaneFixture(
   options: {
@@ -67,18 +55,8 @@ function useLaneFixture(
     epicBacklog?: number;
   } = {},
 ) {
-  const { i18n } = useTranslation();
-  const project = useMemo(() => makeProject({ id: SAMPLE_PROJECT, name: LANE_PROJECT_NAME }), []);
-  // The first question waits on the card "API refactoring" (#11).
-  const messages = useMemo(
-    () =>
-      sampleMessages(i18n.language).map((message) =>
-        message.id === 'Q-12' ? { ...message, tasks: [11] } : message,
-      ),
-    [i18n.language],
-  );
+  const project = useMemo(() => makeProject({ id: LANE_PROJECT, name: LANE_PROJECT_NAME }), []);
   const [lanes, setLanes] = useState<LaneItems>(() => {
-    const waits = [firstQuestionOfTask(messages, 11)?.id ?? ''].filter(Boolean);
     return {
       backlog: [
         // An epic taller than the lane, so that the middle of its cell falls under the drawer.
@@ -88,7 +66,7 @@ function useLaneFixture(
           }),
         ),
         card(project, 31, 'Plan the release notes', 'backlog'),
-        card(project, 32, 'Plan the migration guide', 'backlog', {}, ['Q-31']),
+        card(project, 32, 'Plan the migration guide', 'backlog'),
       ],
       todo: [
         card(project, 14, 'Prepare the Windows build', 'todo', { assignee: 'human' }),
@@ -99,18 +77,11 @@ function useLaneFixture(
         }),
       ],
       doing: [
-        card(
-          project,
-          11,
-          'API refactoring',
-          'doing',
-          {
-            awaitingAnswer: true,
-            pendingReason: 'How much compatibility should v2 keep?',
-            pendingRequestId: 'request-11',
-          },
-          waits,
-        ),
+        card(project, 11, 'API refactoring', 'doing', {
+          awaitingAnswer: true,
+          pendingReason: 'How much compatibility should v2 keep?',
+          pendingRequestId: 'request-11',
+        }),
         card(project, 12, 'Restore a board from JSON', 'doing', { agentStatus: 'running' }),
         card(project, 13, 'Check the board display on a narrow screen', 'doing', {
           assignee: 'human',
@@ -126,7 +97,6 @@ function useLaneFixture(
           ],
     };
   });
-  const messagesApi = useMemo(() => sampleMessagesApi(i18n.language), [i18n.language]);
   // Archived as they were: each keeps the lane it was archived from.
   const [archived, setArchived] = useState<ArchivedTask[]>(() =>
     options.emptyArchive
@@ -151,9 +121,6 @@ function useLaneFixture(
     setLanes,
     archived,
     setArchived,
-    messages,
-    messagesApi,
-    projectId: SAMPLE_PROJECT,
   };
 }
 
@@ -165,7 +132,6 @@ type ScreenArgs = Pick<
   | 'previewPull'
   | 'onRefresh'
   | 'refreshing'
-  | 'onAsk'
   | 'onSend'
 > & {
   /** Opens a confirmation: `archive` uses the card named by `pendingTask`. */
@@ -191,8 +157,12 @@ function LanesStory({
   epicBacklog,
   ...screen
 }: ScreenArgs) {
-  const { lanes, setLanes, archived, setArchived, messages, messagesApi, projectId } =
-    useLaneFixture({ emptyDone, emptyArchive, manyArchived, epicBacklog });
+  const { lanes, setLanes, archived, setArchived } = useLaneFixture({
+    emptyDone,
+    emptyArchive,
+    manyArchived,
+    epicBacklog,
+  });
   const find = (id?: number) =>
     Object.values(lanes)
       .flat()
@@ -217,9 +187,6 @@ function LanesStory({
       {...screen}
       lanes={lanes}
       projectName={LANE_PROJECT_NAME}
-      projectId={projectId}
-      messages={messages}
-      messagesApi={messagesApi}
       initialPending={initialPending}
       onMove={async (item: MonitorTask, to: ColumnName) => {
         const rest = without(item.task.id);
@@ -238,7 +205,7 @@ function LanesStory({
       }}
       archive={{
         data: {
-          project: makeProject({ id: SAMPLE_PROJECT, name: LANE_PROJECT_NAME }),
+          project: makeProject({ id: LANE_PROJECT, name: LANE_PROJECT_NAME }),
           version: 'v1',
           tasks: archived,
           epics: [],
@@ -253,7 +220,7 @@ function LanesStory({
         // The task returns to the lane it was archived from.
         const item = makeMonitorTask(
           makeTask({ id, title: task.title, taskStatus: task.taskStatus, assignee: task.assignee }),
-          makeProject({ id: SAMPLE_PROJECT, name: LANE_PROJECT_NAME }),
+          makeProject({ id: LANE_PROJECT, name: LANE_PROJECT_NAME }),
         );
         setLanes({ ...lanes, [task.taskStatus]: [...lanes[task.taskStatus], item] });
       }}
@@ -661,45 +628,37 @@ export const EmptyDoneLane: Story = {
   },
 };
 
-/** Five items in the bar, Ask in the middle; the count on メッセージ is the open questions. */
+/** Four items in the bar: カンバン, ランプ, アーカイブ and 設定. */
 export const BottomBar: Story = {
   args: { initialLane: 'todo' },
   play: async ({ canvasElement }) => {
     const bar = within(canvasElement).getByRole('navigation', { name: '主なナビゲーション' });
     const items = within(bar).getAllByRole('button');
-    await expect(items.map((item) => item.textContent?.replace(/^\d+/, ''))).toEqual([
+    await expect(items.map((item) => item.textContent)).toEqual([
       'カンバン',
-      'メッセージ',
-      '依頼',
+      'ランプ',
       'アーカイブ',
       '設定',
     ]);
-    await expect(items[2]).toHaveAccessibleName('AI に依頼');
-    await expect(within(bar).getByRole('button', { name: 'メッセージ 2' })).toBeVisible();
     // Clear of the home indicator: the bar ends inside the window.
     await expect(bar.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight);
   },
 };
 
-/** メッセージ opens the list of questions and requests, with no 依頼 entry inside. */
-export const MessagesFromBar: Story = {
+/** ランプ shows the Lamp screen in place of the lanes; カンバン brings them back. */
+export const LampFromBar: Story = {
   args: { initialLane: 'todo' },
   play: async ({ canvasElement }) => {
-    const bar = within(canvasElement).getByRole('navigation', { name: '主なナビゲーション' });
-    await userEvent.click(within(bar).getByRole('button', { name: 'メッセージ 2' }));
-    const sheet = within(await within(document.body).findByRole('dialog', { name: 'メッセージ' }));
-    await expect(sheet.getAllByRole('tab')).toHaveLength(2);
-    await expect(sheet.queryByRole('button', { name: /依頼する|AI に依頼/ })).toBeNull();
-  },
-};
-
-/** 依頼 reaches the screen's callback, which opens the request form. */
-export const AskFromBar: Story = {
-  args: { initialLane: 'todo', onAsk: fn() },
-  play: async ({ canvasElement, args }) => {
-    const bar = within(canvasElement).getByRole('navigation', { name: '主なナビゲーション' });
-    await userEvent.click(within(bar).getByRole('button', { name: 'AI に依頼' }));
-    await expect(args.onAsk).toHaveBeenCalledOnce();
+    const canvas = within(canvasElement);
+    const bar = canvas.getByRole('navigation', { name: '主なナビゲーション' });
+    await userEvent.click(within(bar).getByRole('button', { name: 'ランプ' }));
+    await expect(await canvas.findByRole('region', { name: 'ランプ' })).toBeInTheDocument();
+    await expect(within(bar).getByRole('button', { name: 'ランプ' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    await userEvent.click(within(bar).getByRole('button', { name: 'カンバン' }));
+    await expect(canvas.queryByRole('region', { name: 'ランプ' })).toBeNull();
   },
 };
 

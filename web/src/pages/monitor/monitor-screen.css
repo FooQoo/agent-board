@@ -582,7 +582,7 @@
   display: flex;
   min-width: 0;
 }
-/* The row under the title: the state, then the assigned agent and the run button, or a person's icon. */
+/* The row under the title: the state, then the assigned agent or a person's icon. */
 .monitor-detail-drawer__meta {
   display: flex;
   flex-wrap: wrap;
@@ -590,9 +590,6 @@
   /* The same space between the parts as in the PC panel, and between its lines when it wraps. */
   gap: 8px;
   align-self: stretch;
-  min-width: 0;
-}
-.monitor-detail-drawer__meta > .task-agent-run {
   min-width: 0;
 }
 .monitor-detail-drawer__meta > .assignee-label {

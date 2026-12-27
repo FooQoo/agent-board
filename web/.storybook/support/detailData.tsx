@@ -8,7 +8,7 @@ import {
 import type { Epic, Task } from '../../src/shared/model/types';
 import { DataProvider } from '../../src/shared/data/react';
 
-function DetailData({
+export function DetailData({
   tasks,
   epics,
   options,

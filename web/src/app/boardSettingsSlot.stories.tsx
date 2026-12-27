@@ -58,11 +58,8 @@ export const WithConnectionEntry: StoryObj<typeof meta> = {
             status: 'disabled',
             url: null,
             revision: 1,
-            settings: { enabled: false },
-            tokenConfigured: false,
-            tokenSource: null,
-            keychainAvailable: true,
-            keychainTokenSaved: false,
+            settings: { enabled: false, provider: 'tailscale' },
+            activeProvider: null,
             failure: null,
           }),
           { status: 200, headers: { 'Content-Type': 'application/json' } },
@@ -85,13 +82,13 @@ export const WithConnectionEntry: StoryObj<typeof meta> = {
     await expect(view.getAllByRole('dialog', { hidden: true })).toHaveLength(1);
     await userEvent.click(await view.findByRole('button', { name: 'Connection settings' }));
     // The settings dialog is gone and the connection dialog is the only one on the screen: the
-    // language radios are gone and only its ngrok and Tailscale choice is left.
+    // language radios are gone and only its Tailscale step is left.
     await waitFor(() => expect(view.queryByRole('dialog', { name: 'Settings' })).toBeNull());
     await waitFor(() => expect(view.getAllByRole('dialog', { hidden: true })).toHaveLength(1));
     const heading = await view.findByRole('heading', { name: 'Remote connection' });
     await waitFor(() => expect(heading).toBeVisible());
-    const token = await view.findByLabelText('ngrok auth token');
-    await waitFor(() => expect(token).toBeVisible());
+    const step = await view.findByRole('heading', { name: /Check Tailscale/ });
+    await waitFor(() => expect(step).toBeVisible());
     await userEvent.keyboard('{Escape}');
     // Closing the connection dialog returns directly to the board without reopening Settings.
     await waitFor(() => expect(view.queryAllByRole('dialog', { hidden: true })).toHaveLength(0));

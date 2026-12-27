@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { selectLocale } from '../src/shared/i18n';
@@ -43,7 +43,6 @@ function stubViewport(narrow: boolean) {
   };
 }
 
-const pendingTask = fixtureBoard.tasks.find((task) => task.awaitingAnswer);
 const withCondition = makeTask({
   id: 90,
   title: 'Has a condition',
@@ -84,8 +83,6 @@ afterEach(() => {
 
 const lanes = () => screen.queryByRole('region', { name: 'Todo' });
 const phone = () => document.querySelector('.monitor-shell');
-const answerButtonOf = (taskId: number) =>
-  document.querySelector(`[data-decision-answer][data-task-id="${taskId}"]`) as HTMLElement;
 const requests = (method: string) =>
   fetchMock.mock.calls.filter(([, init]) => init?.method === method);
 
@@ -159,29 +156,6 @@ describe('the phone screen before the board is ready', () => {
 });
 
 describe('writes from the phone screen go to the board routes', () => {
-  it('sends an answer through the board answer route with the page token', async () => {
-    stubViewport(true);
-    renderApp(`?project=${PROJECT_A.id}`);
-    await screen.findByRole('button', { name: /Has a condition/ });
-    await userEvent.click(answerButtonOf(pendingTask?.id ?? 0));
-    const dialog = await screen.findByRole('dialog');
-    await userEvent.type(await within(dialog).findByRole('textbox', { name: 'Note' }), 'Go ahead');
-    const choices = within(dialog).queryAllByRole('radio');
-    if (choices[0]) await userEvent.click(choices[0]);
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Send answer' }));
-
-    await waitFor(() => expect(requests('POST')).toHaveLength(1));
-    const [url, init] = requests('POST')[0] ?? [];
-    expect(url).toBe(`/api/projects/${PROJECT_A.id}/messages/answers`);
-    expect(JSON.parse(String(init?.body))).toMatchObject({
-      answers: [{ questionId: pendingTask?.pendingRequestId, text: 'Go ahead' }],
-    });
-    expect(new Headers(init?.headers).get('X-Agboard-Token')).toBe('test-token');
-    expect(fetchMock.mock.calls.some(([target]) => String(target).includes('/monitor/api'))).toBe(
-      false,
-    );
-  });
-
   it('toggles an acceptance condition through the board route', async () => {
     stubViewport(true);
     backend.write = (url) =>

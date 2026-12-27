@@ -49,7 +49,6 @@ html {
  * inputs and textareas are not listed, so they stay selectable. */
 button,
 [role="tab"],
-.message-band__header,
 .mobile-drawer__handle {
   -webkit-user-select: none;
   user-select: none;
@@ -183,22 +182,11 @@ ol {
   flex: 1;
 }
 
-/* Ask AI and the menu button sit side by side, so both take the m button height and one centre line. */
-.header__add,
+/* The menu button takes the m button height and sits on the header's centre line. */
 .header__menu {
   align-self: center;
   box-sizing: border-box;
   height: var(--btn-m-h);
-}
-
-.header__add {
-  flex: none;
-  gap: 6px;
-}
-
-.header__add svg {
-  width: 14px;
-  height: 14px;
 }
 
 .header__settings {
@@ -406,21 +394,6 @@ ol {
   background: var(--r-surface);
   box-shadow: var(--shadow-popover);
   pointer-events: auto;
-}
-
-.board--with-band {
-  display: flex;
-  flex-direction: column;
-}
-
-.board--with-band > .message-band {
-  margin: 24px 24px 0;
-}
-
-.board--with-band > .board__lanes {
-  flex: 1 1 0;
-  height: auto;
-  padding-top: 12px;
 }
 
 .board--centered {
@@ -1003,7 +976,7 @@ ol {
 
 /* ---- Project switcher and its menu (paddings are measured from the outer edge, as in the rest of this file) ---- */
 
-/* The project switcher is a Button of size M, as Ask AI and the menu beside it are, so the three share
+/* The project switcher is a Button of size M, as the menu beside it is, so the two share
    one height. Only what the Button does not know is set here: the name is cut, never the chevron. */
 .project-switcher {
   min-width: 0;

@@ -25,7 +25,7 @@ blockPageZoom();
 // the browser. Otherwise the browser copy painted the first screen, and the board's saved value
 // replaces it when it differs.
 const serverless = import.meta.env.MODE === 'mock' || import.meta.env.MODE === 'demo';
-// A page through the ngrok entrance carries no token. It has no session yet either, so the passcode
+// A page through the remote entrance carries no token. It has no session yet either, so the passcode
 // gate (a chunk the local page never loads) holds the board back and its first read waits for the
 // passcode.
 const remote = !serverless && readToken() === '';

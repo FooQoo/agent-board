@@ -2,14 +2,7 @@ import { CardAgent } from '../../../shared/ui/agent/CardAgent';
 import { useTranslation } from 'react-i18next';
 import { cardStatusOf } from '../../../shared/model/cardStatus';
 import { formatDateTime } from '../../../shared/lib/time/formatTime';
-import {
-  TaskCardContent,
-  waitsOnQuestion,
-  StatusLabel,
-  AcceptanceProgress,
-  AssigneeLabel,
-} from '@/features/tasks';
-import { DecisionAnswerButton } from '@/features/messages';
+import { TaskCardContent, StatusLabel, AcceptanceProgress, AssigneeLabel } from '@/features/tasks';
 import { EpicLabel } from '@/features/epics';
 import { PlanTag } from '@/features/versions';
 import type { MonitorTask as MonitorTaskModel, MonitorViewProps } from '../contracts';
@@ -19,13 +12,10 @@ export function MonitorTask({
   item,
   section,
   onOpenDetail,
-  onOpenAnswer,
 }: {
   item: MonitorTaskModel;
   section: MonitorSection;
   onOpenDetail?: MonitorViewProps['onOpenDetail'];
-  /** The card's answer button was pressed; the sheet is drawn outside the cards. */
-  onOpenAnswer?: (item: MonitorTaskModel) => void;
 }) {
   const { t } = useTranslation();
   const task = item.task;
@@ -67,16 +57,13 @@ export function MonitorTask({
           <AssigneeLabel assignee={task.assignee} />
         )}
         <span className="monitor-card__indicators">
-          {task.taskStatus === 'backlog' && (task.openQuestionIds?.length ?? 0) > 0 && (
-            <span className="card__open-question">{t('backlog.openQuestion')}</span>
-          )}
           {state !== null && <StatusLabel status={status} />}
           <AcceptanceProgress task={task} />
         </span>
       </span>
       <TaskCardContent
         task={task}
-        showPendingReason={pending && !waitsOnQuestion(task)}
+        showPendingReason={pending}
         titleClassName="monitor-card__title"
         reasonClassName="monitor-card__reason"
         titleActionDisabled={!onOpenDetail}
@@ -103,11 +90,6 @@ export function MonitorTask({
               : formatDateTime(task.agentStatusChangedAt)}
         </span>
       </span>
-      {pending && waitsOnQuestion(task) && onOpenAnswer && (
-        <div className="monitor-card__request">
-          <DecisionAnswerButton taskId={task.id} onClick={() => onOpenAnswer(item)} />
-        </div>
-      )}
     </article>
   );
 }

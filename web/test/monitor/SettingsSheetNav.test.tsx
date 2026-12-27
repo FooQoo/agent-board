@@ -67,7 +67,6 @@ function Screen() {
         freshness={freshness}
         onRefresh={() => undefined}
         projectId={PROJECT_A.id}
-        messages={[]}
         settings={settings}
       />
       <NotificationHost />
@@ -107,10 +106,10 @@ describe('the notifications sheet and the phone navigation bar', () => {
     render(<Screen />);
     await openNotifications();
 
-    await tap(/^Messages/);
+    await tap(/^Lamp/);
 
     await waitFor(() => expect(notifications()).toBeNull());
-    expect(navItem(/^Messages/).getAttribute('aria-current')).toBe('page');
+    expect(navItem(/^Lamp/).getAttribute('aria-current')).toBe('page');
   });
 
   it('leaves the sheet open when nothing on the bar is tapped', async () => {

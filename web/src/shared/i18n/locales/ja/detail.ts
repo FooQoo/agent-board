@@ -66,22 +66,6 @@ export const detailJa = {
     finalize: '確定する',
     epicDescription: 'AIはこのエピックを変更できません。確定すると、AIが変更できます。',
   },
-  answer: {
-    open: '質問に回答する',
-    continue: '回答を続ける',
-    heading: 'あなたの回答',
-    note: 'メモ',
-    notePlaceholder: '補足があれば書く…',
-    guide: '選択肢を選ぶか、メモを書いてください。',
-    clear: '入力をクリア',
-    image: '画像',
-    removeImage: '{{name}} を外す',
-    images: '添付した画像',
-    sheetClose: '回答を閉じる',
-    sheetDismiss: '下にスワイプして回答を閉じる',
-    changed: '質問が新しくなりました。内容を確認して、もう一度回答してください。',
-    withdrawn: 'この質問は取り下げられました。回答は送れません。',
-  },
   delete: {
     buttonLabel: 'タスクを削除',
     confirm:

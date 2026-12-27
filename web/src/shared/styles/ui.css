@@ -119,7 +119,7 @@
 /*
  * iOS zooms the page in when a field with text under 16px is focused. On touch screens the fields
  * keep 16px, so focusing one leaves the page where it is; pinch zoom stays available to the user.
- * The rich editors (Ask AI, the task editor) are contenteditable, and are fields here too.
+ * The rich editors (the task and epic editors) are contenteditable, and are fields here too.
  * The selector repeats :root so that it outweighs the field classes that set their own size.
  */
 @media (pointer: coarse) {
@@ -180,10 +180,9 @@
 }
 
 /*
- * The text buttons of the app header share one width, with or without an icon: the icon and the
- * text are centred in it, and the side padding is trimmed so the width fits the longest label.
+ * The back button of the app header keeps one width: the icon and the text are centred in it, and
+ * the side padding is trimmed so the width fits the longest label.
  */
-.header__add,
 .header__back {
   min-width: var(--header-action-w);
   padding-inline: 12px;
@@ -203,7 +202,7 @@
 
 /*
  * The dialog size scale. Small is the default `.modal` (560px wide, as tall as its content);
- * medium is the work dialogs (Messages, Ask AI, Settings); large is the editor dialogs (the card and
+ * medium is the work dialogs (Settings, connections); large is the editor dialogs (the card and
  * epic editor and Docs). Heights use svh, not dvh: a tablet keyboard shrinks the dynamic viewport and
  * would squash them.
  */

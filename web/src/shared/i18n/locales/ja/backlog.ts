@@ -11,26 +11,11 @@ export const backlogJa = {
     selectCards: 'カードを選ぶ',
     dropHint: 'ここにドロップして未着手へ送る',
     dragCount: '{{count}} 枚',
-    openQuestion: '未回答の質問',
-    confirmTitle: '未着手へ送る',
-    confirmScope_one: '選んだ {{count}} 枚を未着手へ送ります。',
-    confirmScope_other: '選んだ {{count}} 枚を未着手へ送ります。',
-    warnTitle: '未回答の質問が残っているカードがあります',
-    warnBody:
-      '送っても質問は残り、エージェントは回答が付くまでそのカードに着手できません。それでも送りますか。',
-    warnAck: '質問が残っていることを確認しました',
-    sendConfirm: '未着手へ送る',
     partial: '{{total}} 枚のうち {{sent}} 枚を送りました。{{failed}} 枚は送れませんでした。',
     failed: '未着手へ送れませんでした。何も変更していません。',
     acceptanceRequired:
       '未着手へ送れませんでした。AI のカードには、完了条件が 1 つ以上必要です。カードに完了条件を足してから、もう一度送ってください。',
     move: {
-      confirmTitle: '{{lane}} へ移す',
-      confirmScope_one: '選んだ {{count}} 枚を {{lane}} へ移します。',
-      confirmScope_other: '選んだ {{count}} 枚を {{lane}} へ移します。',
-      warnBody:
-        '移しても質問は残り、エージェントは回答が付くまでそのカードの作業を進められません。それでも移しますか。',
-      confirm: '{{lane}} へ移す',
       partial: '{{total}} 枚のうち {{sent}} 枚を移しました。{{failed}} 枚は移せませんでした。',
       failed: '{{lane}} へ移せませんでした。何も変更していません。',
       acceptanceRequired:

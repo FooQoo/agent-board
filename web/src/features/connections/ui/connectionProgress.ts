@@ -1,4 +1,4 @@
-/** How far the ngrok connection has come. The server decides it; this view only shows it. */
+/** How far the Tailscale connection has come. The server decides it; this view only shows it. */
 export type ConnectionStatus =
   | 'disabled'
   | 'needs_config'

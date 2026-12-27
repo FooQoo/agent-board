@@ -1,18 +1,11 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { DecisionAnswerButton } from '../../src/features/messages/answer/DecisionAnswerButton';
 import { TaskCard } from '../../src/features/tasks/card/TaskCard';
-import type { TaskSummary } from '../../src/shared/model/types';
 import { i18n } from '../../src/shared/i18n';
 import { fixtureTask, makeTask } from '../fixtures';
 
 const noop = () => {};
-
-/** What the board's lane puts in the card's answer slot. */
-const answerSlot = (onAnswer: (taskId: number) => void) => (task: TaskSummary) => (
-  <DecisionAnswerButton taskId={task.id} onClick={() => onAnswer(task.id)} />
-);
 
 describe('Task', () => {
   it('shows the id, title and the local update time', () => {
@@ -95,53 +88,26 @@ describe('Task', () => {
     expect(container.querySelector('.card--pending')).not.toBeNull();
   });
 
-  it('shows only the answer button on the pending task and keeps its click from selecting the task', async () => {
+  it('shows the waiting reason of a pending task and no answer button', async () => {
     const onSelect = vi.fn();
-    const onAnswer = vi.fn();
     const task = makeTask({
       id: 41,
       taskStatus: 'todo',
       awaitingAnswer: true,
       pendingRequestId: 'request-41',
       pendingReason: 'Choose a direction',
+      openQuestionIds: ['Q-1'],
     });
 
-    const { container } = render(
-      <TaskCard
-        task={task}
-        selected={false}
-        onSelect={onSelect}
-        renderAnswer={answerSlot(onAnswer)}
-      />,
-    );
+    const { container } = render(<TaskCard task={task} selected={false} onSelect={onSelect} />);
 
     expect(screen.getByText('Choose a direction')).toBeTruthy();
-    expect(screen.queryByRole('textbox')).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: 'Answer the question' }));
-    expect(onAnswer).toHaveBeenCalledWith(41);
-    expect(onSelect).not.toHaveBeenCalled();
-
+    expect(screen.queryByRole('button', { name: 'Answer the question' })).toBeNull();
+    expect(screen.queryByText(/Unanswered questions/)).toBeNull();
     const taskButton = container.querySelector('.card');
     if (!taskButton) throw new Error('task button is missing');
     await userEvent.click(taskButton);
     expect(onSelect).toHaveBeenCalledWith(41);
-  });
-
-  it('counts the open questions of a card and offers to answer them', () => {
-    const task = makeTask({
-      id: 43,
-      taskStatus: 'todo',
-      awaitingAnswer: true,
-      pendingReason: 'Choose a direction',
-      openQuestionIds: ['Q-1', 'Q-2'],
-    });
-    const card = () => (
-      <TaskCard task={task} selected={false} onSelect={noop} renderAnswer={answerSlot(noop)} />
-    );
-    render(card());
-    expect(screen.getByText('Unanswered questions: 2')).toBeTruthy();
-    expect(screen.queryByText('Choose a direction')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Answer the question' })).toBeTruthy();
   });
 
   it('keeps the waiting reason visible when no decision request is active', () => {
@@ -153,9 +119,7 @@ describe('Task', () => {
       pendingRequestId: null,
     });
 
-    render(
-      <TaskCard task={task} selected={false} onSelect={noop} renderAnswer={answerSlot(noop)} />,
-    );
+    render(<TaskCard task={task} selected={false} onSelect={noop} />);
 
     expect(screen.getByText('Waiting for the request to be restored.')).toBeTruthy();
     expect(screen.queryByRole('textbox', { name: 'Your answer' })).toBeNull();

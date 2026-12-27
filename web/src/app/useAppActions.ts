@@ -27,17 +27,16 @@ export function useAppActions(model: AppControllerModel) {
     viewMode,
   } = model;
 
-  const openMessages = model.messages.panel.open;
   const [moveNotice, setMoveNotice] = useState<string | null>(null);
   const dismissMoveNotice = useCallback(() => setMoveNotice(null), []);
   const sendProjectId = isProjectId(activeId) ? activeId : null;
   const reloadBoard = () => {
     if (sendProjectId) refreshProject(sendProjectId);
   };
-  const backlogSend = useBacklogSend(sendProjectId, tasks, reloadBoard);
+  const backlogSend = useBacklogSend(sendProjectId, reloadBoard);
 
   // One Backlog card moved by a plain drag or the details' button, apart from the batch send above.
-  const backlogMove = useBacklogMove(sendProjectId, tasks, {
+  const backlogMove = useBacklogMove(sendProjectId, {
     apply: model.moveCard,
     settle: model.settleCard,
     revert: model.unmoveCard,
@@ -69,12 +68,12 @@ export function useAppActions(model: AppControllerModel) {
       void setRequested(projectId, { history: 'push' });
     },
     onBack: () => dispatch({ type: 'SET_VIEW_MODE', mode: 'board' }),
-    onAdd: () => model.openDialog({ kind: 'request' }),
     onArchive: () => dispatch({ type: 'SET_VIEW_MODE', mode: 'archive' }),
     onDocs: () => {
       if (isProjectId(activeId)) model.setDocsProjectId(activeId);
     },
     onEpics: () => dispatch({ type: 'SET_VIEW_MODE', mode: 'epics' }),
+    onLamp: () => dispatch({ type: 'SET_VIEW_MODE', mode: 'lamp' }),
     onSelectEpic: (id) => dispatch({ type: 'SELECT_EPIC', id }),
     onSelectArchiveCard: (id) => dispatch({ type: 'SELECT_ARCHIVE_CARD', id }),
     onSelectCard: (id) => dispatch({ type: 'SELECT_CARD', id }),
@@ -177,14 +176,12 @@ export function useAppActions(model: AppControllerModel) {
         type: viewMode === 'archive' ? 'SELECT_ARCHIVE_CARD' : 'SELECT_CARD',
         id: null,
       });
-      // The link that opened the task ends with it, so the same link can open it again; a task
-      // opened from a summary result gives the Summary list back where it was left.
+      // The link that opened the task ends with it, so the same link can open it again.
       model.clearResultLink?.();
-      model.messages.panel.returnToList();
     },
   };
 
-  const submitDialog = useDialogSubmit(session, refreshProject, openMessages);
+  const submitDialog = useDialogSubmit(session, refreshProject);
 
   const closeOperation = useCallback(() => {
     if (session.operation) operations.end(session.operation.id);

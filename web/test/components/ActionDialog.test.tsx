@@ -4,11 +4,14 @@ import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ActionDialog, type DialogAction } from '../../src/app/dialogs/ActionDialog';
 import { selectLocale } from '../../src/shared/i18n';
+import { makeTask } from '../fixtures';
 
 vi.mock(
   '../../src/shared/rich-editor/RichMarkdownEditor',
   () => import('../editor/fakeRichEditor'),
 );
+
+const editAction: DialogAction = { kind: 'edit', task: makeTask({ id: 1 }) };
 
 type Data = Parameters<React.ComponentProps<typeof ActionDialog>['onSubmit']>[0];
 
@@ -59,13 +62,13 @@ afterEach(() => {
 describe('closing and focus', () => {
   it('closes with Escape, and the close button, and returns focus to the opener', async () => {
     for (const how of ['escape', 'close'] as const) {
-      const { opener, onClosed, dialog } = await openHost(
-        { kind: 'request' },
-        async () => undefined,
-      );
+      const { opener, onClosed, dialog } = await openHost(editAction, async () => undefined);
       await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
       if (how === 'escape') await userEvent.keyboard('{Escape}');
-      else await userEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
+      else {
+        const [close] = within(dialog).getAllByRole('button', { name: 'Close' });
+        if (close) await userEvent.click(close);
+      }
       await waitFor(() => expect(onClosed).toHaveBeenCalledTimes(1));
       expect(screen.queryByRole('dialog')).toBeNull();
       expect(document.activeElement).toBe(opener);
@@ -74,7 +77,7 @@ describe('closing and focus', () => {
   });
 
   it('keeps Tab inside the dialog', async () => {
-    const { dialog } = await openHost({ kind: 'request' }, async () => undefined);
+    const { dialog } = await openHost(editAction, async () => undefined);
     for (let step = 0; step < 12; step++) {
       await userEvent.tab();
       expect(dialog.contains(document.activeElement)).toBe(true);
@@ -91,7 +94,7 @@ describe('opening on a touch screen', () => {
       ...real(media),
       matches: media === '(pointer: coarse)',
     }));
-    const { dialog } = await openHost({ kind: 'request' }, async () => undefined);
+    const { dialog } = await openHost(editAction, async () => undefined);
     await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
     const active = document.activeElement;
     expect(active).toBe(dialog);

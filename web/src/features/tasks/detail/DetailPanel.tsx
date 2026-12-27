@@ -7,7 +7,6 @@ import { useWrite } from '../../../shared/data/react/use-write';
 import { setAcceptance } from '../api/edit';
 import { noOperations, type OperationControls } from '../../../shared/model/operations';
 import type { EpicRef, Problem, ProjectId, TaskSummary } from '../../../shared/model/types';
-import type { SectionSnapshot } from '../../../shared/data/core/types';
 import { useEpicDetail, useTaskDetail } from '../../../shared/data/react';
 import { DeleteButton } from '../delete/DeleteButton';
 import { DeleteConfirm } from '../delete/DeleteConfirm';
@@ -17,17 +16,7 @@ import { DraftBanner } from './DraftBanner';
 import { useFinalizeDraft } from './useFinalizeDraft';
 import { BacklogBanner } from './BacklogBanner';
 import { PreviewAction } from './PreviewAction';
-import { TaskAgentRun } from './TaskAgentRun';
 import './detail.css';
-
-/** What a screen needs to draw the run button of a card in its detail header. */
-export interface RunButtonSlot {
-  projectId: string;
-  task: TaskSummary;
-  disabled: boolean | undefined;
-  /** The card's `document` section, which carries what the run button first shows. */
-  document: SectionSnapshot<'document'>;
-}
 
 export interface DetailPanelProps {
   projectId: ProjectId | null;
@@ -38,8 +27,6 @@ export interface DetailPanelProps {
   onPreview?: (task: TaskSummary) => void;
   /** The epic tab's Open full screen button was pressed. The app opens the epic's preview. */
   onOpenEpic?: (epicId: string) => void;
-  /** Draws the run button beside the agent in the header. The caller supplies it; without it there is none. */
-  renderRunButton?: (slot: RunButtonSlot) => ReactNode;
   /** Draws the epic label of the epic tab's heading. The caller supplies it. */
   renderEpicLabel?: (epic: EpicRef) => ReactNode;
   /** A draft toggle or an answer was saved: the board should be fetched again. */
@@ -126,7 +113,6 @@ function DetailBody({
   onPreview,
   onOpenEpic,
   renderEpicLabel,
-  renderRunButton,
   onChanged,
   onRemove,
   initialConfirm,
@@ -220,21 +206,6 @@ function DetailBody({
       onToggleCondition={archived || running ? undefined : toggleCondition}
       onOpenEpic={onOpenEpic}
       renderEpicLabel={renderEpicLabel}
-      agentRun={
-        archived ? undefined : (
-          <TaskAgentRun
-            projectId={projectId}
-            task={task}
-            agentLocked={running}
-            runButton={renderRunButton?.({
-              projectId,
-              task,
-              disabled: operationSaving,
-              document: detail.document,
-            })}
-          />
-        )
-      }
       agentLocked={running}
       toolbar={
         archived ? (

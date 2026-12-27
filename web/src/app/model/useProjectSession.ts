@@ -48,17 +48,5 @@ export function useProjectSession(
     [],
   );
 
-  const answerLeaseControls = useMemo(
-    () => ({
-      set: (key: string, projectId: ProjectId, active: boolean) =>
-        dispatch({
-          type: active ? 'ANSWER_LEASE_STARTED' : 'ANSWER_LEASE_ENDED',
-          key,
-          projectId,
-        }),
-    }),
-    [],
-  );
-
-  return { session, dispatch, operations, answerLeaseControls };
+  return { session, dispatch, operations };
 }

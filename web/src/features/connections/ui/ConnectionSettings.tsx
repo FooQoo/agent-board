@@ -19,16 +19,9 @@ export function ConnectionSettings({
   return (
     <ConnectionSettingsView
       open={open}
-      onOpenChange={(next) => {
-        if (!next) controller.cancelEdit();
-        onOpenChange(next);
-      }}
+      onOpenChange={onOpenChange}
       restoreFocusRef={restoreFocusRef}
       status={controller.status}
-      draft={controller.draft}
-      tokenInfo={controller.tokenInfo}
-      domainEnv={controller.domainEnv}
-      onDeleteToken={() => void controller.removeToken()}
       devices={controller.devices}
       onRemoveDevice={(id) => void controller.removeDevice(id)}
       url={controller.url}
@@ -37,9 +30,8 @@ export function ConnectionSettings({
       qr={controller.qr}
       error={controller.error}
       saving={controller.saving}
-      onConnect={(draft) => void controller.connect(draft)}
+      onConnect={() => void controller.connect()}
       onStop={() => void controller.stop()}
-      onResetToken={controller.resetToken}
     />
   );
 }

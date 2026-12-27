@@ -118,20 +118,19 @@ describe('ArchiveListSheet paging', () => {
 });
 
 describe('PhoneNavBar', () => {
-  it('holds the five items only, with Archive opening the list', () => {
+  it('holds the four items only, with Archive opening the list', () => {
     const onArchive = vi.fn();
     render(
       <PhoneNavBar
         onBoard={vi.fn()}
-        onMessages={vi.fn()}
-        onAsk={vi.fn()}
+        onLamp={vi.fn()}
         onArchive={onArchive}
         onSettings={vi.fn()}
         current="archive"
       />,
     );
     const nav = screen.getByRole('navigation');
-    expect(within(nav).getAllByRole('button')).toHaveLength(5);
+    expect(within(nav).getAllByRole('button')).toHaveLength(4);
     const archive = within(nav).getByRole('button', { name: 'Archived tasks' });
     expect(archive.getAttribute('aria-current')).toBe('page');
     fireEvent.click(archive);

@@ -160,17 +160,13 @@ function SendLayer({
   const message = movedMessage(t, { total, epics });
   return (
     <BacklogSendLayer
-      kind="dialog"
       send={{
-        confirming: null,
         busy: false,
         notice: null,
         dismissNotice: fn(),
         movedNotice: message,
         dismissMovedNotice: fn(),
         request: () => false,
-        confirm: fn(),
-        cancel: fn(),
       }}
     />
   );

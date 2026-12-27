@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { phoneUrl } from './phoneUrl';
 
 // Built apart so the source-rules test finds no literal external address in src.
-const ORIGIN = `${'https'}://example.ngrok.app`;
+const ORIGIN = `${'https'}://example.ts.net`;
 const PROJECT = '0123456789abcdef0123456789abcdef';
 
 describe('phone URL of a project', () => {

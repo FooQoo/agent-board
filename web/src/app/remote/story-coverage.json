@@ -8,7 +8,7 @@
         {
           "name": "RemoteGate",
           "stories": [],
-          "exclusion": "RemoteGate is a session integration wrapper around the passcode screen, which has its own stories (ConnectionStateView); it is verified by session.test.ts and the ngrok entrance tests."
+          "exclusion": "RemoteGate is a session integration wrapper around the passcode screen, which has its own stories (ConnectionStateView); it is verified by session.test.ts and the remote entrance tests."
         },
         {
           "name": "watchSessionLoss",

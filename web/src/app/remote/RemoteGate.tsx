@@ -9,7 +9,7 @@ import { openRemoteSession, unlockRemote, usesRemoteSession } from './session';
 export { watchSessionLoss } from './session';
 
 /**
- * Holds the board back while the page has no session. Through the ngrok entrance nothing is read
+ * Holds the board back while the page has no session. Through the remote entrance nothing is read
  * until the passcode has been taken, and a lost session brings the passcode screen back. On the
  * local page, which carries its token, it renders the board at once.
  */

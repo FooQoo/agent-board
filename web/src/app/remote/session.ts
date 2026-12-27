@@ -1,4 +1,4 @@
-// The board app's session through the ngrok entrance. The page served there carries no token: a
+// The board app's session through the remote entrance. The page served there carries no token: a
 // session cookie, which the four-digit passcode opens, authenticates every request, and writes add
 // the session's CSRF token. The local page carries its token and has no session.
 
@@ -16,7 +16,7 @@ export const REMOTE_UNLOCK_URL = '/api/remote/unlock';
 const REMOTE_PREFIX = '/api/remote/';
 
 /**
- * True when the board page came through the ngrok entrance: its HTML holds no token. The
+ * True when the board page came through the remote entrance: its HTML holds no token. The
  * sample-data mode and the demo have no server and no session.
  */
 export function usesRemoteSession(): boolean {

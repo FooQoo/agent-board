@@ -1,27 +1,13 @@
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { ProjectId, TaskSummary } from '../../shared/model/types';
+import type { ProjectId } from '../../shared/model/types';
 import { useWrite } from '../../shared/data/react/use-write';
-import { movedMessage, movingIds } from './epicSelection';
-import {
-  type BacklogTarget,
-  type SendOutcome,
-  sendEpicTasks,
-  sendTasks,
-  withOpenQuestions,
-} from './send';
+import { movedMessage } from './epicSelection';
+import { type BacklogTarget, type SendOutcome, sendEpicTasks, sendTasks } from './send';
 
 const KEY = ['backlog-send'] as const;
 
 export interface BacklogSend {
-  /** The cards waiting for the person to confirm the warning, or `null`. */
-  confirming: {
-    ids: number[];
-    warned: TaskSummary[];
-    epicId?: string;
-    /** The lane the cards go to. */
-    to: BacklogTarget;
-  } | null;
   busy: boolean;
   /** The failure of the last send, as a sentence for a notice, or `null`. A send that went through has none. */
   notice: string | null;
@@ -29,34 +15,17 @@ export interface BacklogSend {
   /** What a send to Todo moved by epic, as a sentence for a success notice, or `null`. */
   movedNotice: string | null;
   dismissMovedNotice: () => void;
-  /** Sends the cards, or asks for the confirmation first when one of them has an open question. */
+  /** Sends the cards; false when nothing was sent (no cards, or a send still running). */
   request: (ids: readonly number[], epicId?: string, to?: BacklogTarget) => boolean;
-  confirm: () => void;
-  cancel: () => void;
 }
 
 /**
  * The send of Backlog cards, shared by the PC board and the phone: to Todo, or on the PC board to
- * Doing or Done. Cards with an open question are confirmed first (the warning names them and the
- * lane); only a failure or a partial send shows a notice, because the cards moving is the answer.
+ * Doing or Done. Only a failure or a partial send shows a notice, because the cards moving is the
+ * answer.
  */
-export function useBacklogSend(
-  projectId: ProjectId | null,
-  tasks: readonly TaskSummary[],
-  onSent: () => void,
-): BacklogSend {
+export function useBacklogSend(projectId: ProjectId | null, onSent: () => void): BacklogSend {
   const { t } = useTranslation();
-  // A pending confirmation belongs to the project that asked for it: after a project change it is
-  // neither shown nor confirmed.
-  const [pending, setPending] = useState<{
-    projectId: ProjectId | null;
-    value: NonNullable<BacklogSend['confirming']>;
-  } | null>(null);
-  const confirming = pending !== null && pending.projectId === projectId ? pending.value : null;
-  const setConfirming = useCallback(
-    (value: BacklogSend['confirming']) => setPending(value && { projectId, value }),
-    [projectId],
-  );
   const [notice, setNotice] = useState<string | null>(null);
   const dismissNotice = useCallback(() => setNotice(null), []);
   const [movedNotice, setMovedNotice] = useState<string | null>(null);
@@ -64,18 +33,17 @@ export function useBacklogSend(
 
   interface Send {
     ids: readonly number[];
-    ack: boolean;
     epicId?: string;
     to: BacklogTarget;
   }
   const send = useWrite<SendOutcome, Send>({
     mutationKey: KEY,
-    mutationFn: ({ ids, ack, epicId, to }) =>
+    mutationFn: ({ ids, epicId, to }) =>
       projectId === null
         ? Promise.resolve({ sent: [], failed: [] })
         : epicId
-          ? sendEpicTasks(projectId, epicId, ids, ack)
-          : sendTasks(projectId, ids, ack, to),
+          ? sendEpicTasks(projectId, epicId, ids)
+          : sendTasks(projectId, ids, to),
     onSuccess: ({ sent, failed, moved, refusal }, { ids, to }) => {
       if (moved) setMovedNotice(movedMessage(t, moved));
       const lane = t(`column.${to}`);
@@ -89,16 +57,13 @@ export function useBacklogSend(
         );
       // A send that went through shows no notice: the cards moving is the answer.
     },
-    onSettled: () => {
-      setConfirming(null);
-      onSent();
-    },
+    onSettled: onSent,
   });
   const { mutateAsync, isWriting } = send;
   const run = useCallback(
-    async (ids: readonly number[], ack: boolean, epicId?: string, to: BacklogTarget = 'todo') => {
+    async (ids: readonly number[], epicId?: string, to: BacklogTarget = 'todo') => {
       if (projectId === null || isWriting() || ids.length === 0) return;
-      await mutateAsync({ ids, ack, epicId, to }).catch(() => {});
+      await mutateAsync({ ids, epicId, to }).catch(() => {});
     },
     [projectId, isWriting, mutateAsync],
   );
@@ -106,37 +71,17 @@ export function useBacklogSend(
   const request = useCallback(
     (ids: readonly number[], epicId?: string, to: BacklogTarget = 'todo') => {
       if (ids.length === 0 || isWriting()) return false;
-      // To Todo the rest of each card's epic goes along, so its open questions are warned about too.
-      const reach =
-        to === 'todo' && !epicId
-          ? movingIds(
-              tasks.filter((task) => task.taskStatus === 'backlog'),
-              ids,
-            )
-          : ids;
-      const warned = withOpenQuestions(tasks, reach);
-      if (warned.length > 0) {
-        setConfirming({ ids: [...ids], warned, epicId, to });
-        return false;
-      }
-      void run(ids, false, epicId, to);
+      void run(ids, epicId, to);
       return true;
     },
-    [tasks, run, setConfirming, isWriting],
+    [run, isWriting],
   );
-  const confirm = useCallback(() => {
-    if (confirming) void run(confirming.ids, true, confirming.epicId, confirming.to);
-  }, [confirming, run]);
-  const cancel = useCallback(() => setConfirming(null), [setConfirming]);
   return {
-    confirming,
     busy: send.isPending,
     notice,
     dismissNotice,
     movedNotice,
     dismissMovedNotice,
     request,
-    confirm,
-    cancel,
   };
 }

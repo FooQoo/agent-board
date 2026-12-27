@@ -24,18 +24,13 @@ function waitingHumanTask(): MonitorTaskModel {
 }
 
 describe('MonitorTask', () => {
-  it('shows the waiting mark and the answer button on a human task that waits for an answer', () => {
+  it('shows the waiting mark on a human task that waits for an answer', () => {
     const item = waitingHumanTask();
     const fixture = createMonitorFixture();
-    render(
-      withMonitorFixtureData(
-        fixture,
-        <MonitorTask item={item} section="todo" onOpenAnswer={() => undefined} />,
-      ),
-    );
+    render(withMonitorFixtureData(fixture, <MonitorTask item={item} section="todo" />));
     const card = document.querySelector('.monitor-card');
     expect(card?.getAttribute('data-awaiting-answer')).toBe('true');
     expect(card?.getAttribute('data-agent-status')).toBeNull();
-    expect(screen.getByRole('button', { name: /answer/i })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /answer/i })).toBeNull();
   });
 });

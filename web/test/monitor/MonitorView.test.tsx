@@ -1,14 +1,8 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { selectLocale } from '../../src/shared/i18n';
 import { MonitorView } from '../../src/pages/monitor/View';
-import type {
-  AnswerItem,
-  MessageDetail,
-  MessagesApi,
-} from '../../src/features/messages/center/model/messages';
-import type { Message } from '../../src/shared/data/api/contracts';
 import type {
   MonitorTask,
   MonitorFreshness,
@@ -80,88 +74,13 @@ function props(overrides: Partial<MonitorViewProps> = {}): MonitorViewProps {
   };
 }
 
-const question = (id: string, title: string, tasks: number[]): Message => ({
-  id,
-  type: 'question',
-  from: 'ai',
-  to: 'human',
-  turn: 'human',
-  title,
-  createdAt: '2026-10-12T00:00:00Z',
-  tasks,
-  epicId: null,
-});
-const request = (id: string, title: string): Message => ({
-  id,
-  type: 'request',
-  from: 'human',
-  to: 'ai',
-  turn: 'ai',
-  title,
-  createdAt: '2026-10-12T01:00:00Z',
-  tasks: [],
-  epicId: null,
-});
-
-const MESSAGES: Message[] = [
-  question('Q-1', 'Should the draft include both approaches?', [1]),
-  question('Q-4', 'Should the implementation use the shared form?', [4]),
-  request('Q-6', 'Add a forgot-password link'),
-];
-
-async function read(_projectId: string, id: string): Promise<MessageDetail> {
-  const found = MESSAGES.find((message) => message.id === id);
-  return {
-    id,
-    type: found?.type === 'request' ? 'request' : 'question',
-    body: `## ${found?.title ?? ''}`,
-    choices:
-      found?.type === 'question'
-        ? [
-            { id: 'yes', label: 'Yes' },
-            { id: 'no', label: 'No' },
-          ]
-        : [],
-    recommendedChoiceId: null,
-    status: 'open',
-    referencedBy: found?.tasks ?? [],
-  };
+/** The view as the page gives it. */
+function Connected({ view = props() }: { view?: MonitorViewProps }) {
+  return <MonitorView {...view} projectId={PROJECT_A.id} />;
 }
 
-/** The view with the messages the page gives it. */
-function Connected({
-  answer = vi.fn(async () => {}),
-  withdraw = vi.fn(async () => {}),
-  view = props(),
-  messages = MESSAGES,
-  onChanged = () => undefined,
-  onAsk,
-}: {
-  answer?: MessagesApi['answer'];
-  withdraw?: MessagesApi['withdraw'];
-  view?: MonitorViewProps;
-  messages?: Message[];
-  onChanged?: () => void;
-  onAsk?: () => void;
-}) {
-  return (
-    <MonitorView
-      {...view}
-      projectId={PROJECT_A.id}
-      messages={messages}
-      onMessagesChanged={onChanged}
-      onAsk={onAsk}
-      messagesApi={{ read, answer, withdraw }}
-    />
-  );
-}
-
-const openButton = (card: HTMLElement) =>
-  within(card).getByRole('button', { name: 'Answer the question' });
 const todoCard = () => screen.getByRole('article', { name: /Todo decision/ });
 const bar = () => screen.getByRole('navigation', { name: 'Main navigation' });
-const messagesItem = (name: string | RegExp = /^Messages/) =>
-  within(bar()).getByRole('button', { name });
 
 describe('remote access lanes and task actions', () => {
   it('counts tasks once by taskStatus and keeps run state inline', () => {
@@ -176,22 +95,23 @@ describe('remote access lanes and task actions', () => {
     expect(screen.getAllByRole('article')).toHaveLength(4);
     expect(screen.queryByRole('heading', { name: /Awaiting answer|Running/ })).toBeNull();
     expect(screen.getAllByText('Awaiting answer')).toHaveLength(2);
-    // A decision card shows the button only; the question is read in the sheet.
-    expect(screen.getAllByRole('button', { name: 'Answer the question' })).toHaveLength(2);
+    // Questions are answered on the agent side: a card shows why it waits, with no answer button.
+    expect(screen.queryByRole('button', { name: 'Answer the question' })).toBeNull();
     expect(
       within(screen.getByRole('article', { name: /Doing decision/ })).queryByText(
         'Should the implementation use the shared form?',
       ),
-    ).toBeNull();
+    ).toBeTruthy();
     expect(screen.getByText('Running')).toBeTruthy();
   });
 
-  it('shows only the answer button on a decision card and still opens the body drawer', async () => {
+  it('opens the body drawer from a card that waits for an answer', async () => {
     render(<Connected />);
 
     const title = screen.getByRole('button', { name: 'Todo decision' }) as HTMLButtonElement;
     expect(title.disabled).toBe(false);
-    expect(within(todoCard()).queryByText('Should the draft include both approaches?')).toBeNull();
+    // The reason the task waits is shown on the card; the answer is given on the agent side.
+    expect(within(todoCard()).getByText('Should the draft include both approaches?')).toBeTruthy();
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Send' })).toBeNull();
     await userEvent.click(title);
@@ -230,40 +150,28 @@ describe('remote access lanes and task actions', () => {
   });
 });
 
-describe('monitor messages in the bottom bar', () => {
-  it('counts the open questions on Messages, and not the requests', () => {
-    render(<Connected />);
-    // Two questions and one request are open: only the questions are counted.
-    expect(messagesItem().getAttribute('aria-label')).toBe('Messages 2');
-    expect(messagesItem().textContent).toContain('2');
-  });
-
-  it('shows no count on Messages when nothing is open', () => {
-    render(<Connected messages={[]} />);
-    expect(messagesItem().getAttribute('aria-label')).toBe('Messages');
-    expect(messagesItem().querySelector('.phone-nav__badge')).toBeNull();
-  });
-
-  it('opens "Ask AI" from the middle item of the bar', async () => {
-    const onAsk = vi.fn();
-    render(<Connected onAsk={onAsk} />);
+describe('the bottom bar', () => {
+  it('holds Board, Lamp, Archive and Settings, and nothing for messages', () => {
+    const { container } = render(<Connected />);
     const items = within(bar()).getAllByRole('button');
-    expect(items.map((item) => item.textContent?.replace(/^\d+/, ''))).toEqual([
-      'Board',
-      'Messages',
-      'Ask',
-      'Archive',
-      'Settings',
-    ]);
-    await userEvent.click(within(bar()).getByRole('button', { name: 'Ask AI' }));
-    expect(onAsk).toHaveBeenCalledTimes(1);
+    expect(items.map((item) => item.textContent)).toEqual(['Board', 'Lamp', 'Archive', 'Settings']);
+    expect(screen.queryByRole('region', { name: 'Messages' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ask AI' })).toBeNull();
+    expect(container.querySelector('.header__settings')).toBeNull();
   });
 
-  it('has no message band, no header settings button and no Ask AI button in the screen', () => {
-    const { container } = render(<Connected onAsk={vi.fn()} />);
-    expect(screen.queryByRole('region', { name: 'Messages' })).toBeNull();
-    expect(container.querySelector('.header__settings')).toBeNull();
-    expect(screen.getAllByRole('button', { name: 'Ask AI' })).toHaveLength(1);
+  it('shows the Lamp screen in place of the lanes, and Board brings the lanes back', async () => {
+    const user = userEvent.setup();
+    render(<Connected />);
+    await user.click(within(bar()).getByRole('button', { name: 'Lamp' }));
+    expect(screen.getByRole('region', { name: 'Lamp' })).toBeTruthy();
+    expect(screen.queryAllByRole('tab')).toHaveLength(0);
+    expect(within(bar()).getByRole('button', { name: 'Lamp' }).getAttribute('aria-current')).toBe(
+      'page',
+    );
+    await user.click(within(bar()).getByRole('button', { name: 'Board' }));
+    expect(screen.queryByRole('region', { name: 'Lamp' })).toBeNull();
+    expect(screen.getAllByRole('tab')).toHaveLength(4);
   });
 
   it('opens settings from the bar, and dims Archive while the archive cannot be read', async () => {
@@ -275,84 +183,5 @@ describe('monitor messages in the bottom bar', () => {
     ).toBe(true);
     await user.click(within(bar()).getByRole('button', { name: 'Settings' }));
     expect(await screen.findByRole('dialog', { name: 'Settings' })).toBeTruthy();
-  });
-
-  it('opens the list as a sheet with the two tabs, without an Ask AI entry, and never lists a closed message', async () => {
-    const user = userEvent.setup();
-    render(<Connected onAsk={vi.fn()} />);
-    await user.click(messagesItem());
-    const sheet = await screen.findByRole('dialog', { name: 'Messages' });
-    expect(within(sheet).queryByRole('button', { name: /Ask/ })).toBeNull();
-    expect(within(sheet).getAllByRole('tab')).toHaveLength(2);
-    expect(within(sheet).getAllByRole('listitem')).toHaveLength(2);
-    expect(within(sheet).getAllByText('Unanswered')).toHaveLength(2);
-    await user.click(within(sheet).getByRole('tab', { name: /Your requests/ }));
-    expect(
-      within(sheet).getByText('Waiting to be picked up', { selector: '[data-slot=badge]' }),
-    ).toBeTruthy();
-  });
-
-  it("opens a card's question and sends a choice, then goes back to the list", async () => {
-    const user = userEvent.setup();
-    const answer = vi.fn(async (_projectId: string, _answers: AnswerItem[]) => {});
-    const onChanged = vi.fn();
-    render(<Connected answer={answer} onChanged={onChanged} />);
-    await user.click(openButton(todoCard()));
-    const sheet = await screen.findByRole('dialog', { name: 'Messages' });
-    const send = within(sheet).getByRole('button', { name: 'Send answer' });
-    expect((send as HTMLButtonElement).disabled).toBe(true);
-    // A note alone is an answer too; here it is sent together with a choice.
-    await user.type(await within(sheet).findByRole('textbox', { name: 'Note' }), 'maybe');
-    expect((send as HTMLButtonElement).disabled).toBe(false);
-    await user.click(await within(sheet).findByRole('radio', { name: 'Yes' }));
-    expect((send as HTMLButtonElement).disabled).toBe(false);
-    await user.click(send);
-    await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1));
-    expect(answer).toHaveBeenCalledWith(
-      PROJECT_A.id,
-      [{ questionId: 'Q-1', choiceId: 'yes', text: 'maybe' }],
-      [],
-    );
-  });
-
-  it('keeps the input and says so after a failed send', async () => {
-    const user = userEvent.setup();
-    const answer = vi.fn(async () => Promise.reject(new Error('offline')));
-    render(<Connected answer={answer} />);
-    await user.click(openButton(todoCard()));
-    const sheet = await screen.findByRole('dialog');
-    await user.click(await within(sheet).findByRole('radio', { name: 'Yes' }));
-    await user.click(within(sheet).getByRole('button', { name: 'Send answer' }));
-    expect(await within(sheet).findByRole('alert')).toBeTruthy();
-    expect(
-      (within(sheet).getByRole('radio', { name: 'Yes' }) as HTMLButtonElement).getAttribute(
-        'aria-checked',
-      ),
-    ).toBe('true');
-  });
-
-  it('closes the list with "Later" and sends nothing', async () => {
-    const user = userEvent.setup();
-    const answer = vi.fn(async () => {});
-    render(<Connected answer={answer} />);
-    await user.click(openButton(todoCard()));
-    const sheet = await screen.findByRole('dialog');
-    await user.click(within(sheet).getByRole('button', { name: 'Later' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(answer).not.toHaveBeenCalled();
-  });
-
-  it('shows an open request and withdraws it while it waits', async () => {
-    const user = userEvent.setup();
-    const withdraw = vi.fn(async () => {});
-    const onChanged = vi.fn();
-    render(<Connected withdraw={withdraw} onChanged={onChanged} />);
-    await user.click(messagesItem());
-    const sheet = await screen.findByRole('dialog');
-    await user.click(within(sheet).getByRole('tab', { name: /Your requests/ }));
-    await user.click(within(sheet).getByRole('button', { name: /Add a forgot-password link/ }));
-    await user.click(await within(sheet).findByRole('button', { name: 'Withdraw' }));
-    await waitFor(() => expect(withdraw).toHaveBeenCalledWith(PROJECT_A.id, 'Q-6'));
-    expect(onChanged).toHaveBeenCalledTimes(1);
   });
 });

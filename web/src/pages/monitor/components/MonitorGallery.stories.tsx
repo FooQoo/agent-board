@@ -1,10 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useMemo } from 'react';
-import { useTranslation } from 'react-i18next';
 import { expect, within } from 'storybook/test';
 import { makeMonitorTask, makeProject, makeTask } from '../../../../.storybook/support/fixtures';
-import type { Message } from '../../../shared/data/api/contracts';
-import { SAMPLE_PROJECT, sampleMessages, sampleMessagesApi } from '@/features/messages';
 import { MonitorView } from '../View';
 import type { MonitorViewProps } from '../contracts';
 import { withMonitorFixtureData } from '../fixture-provider';
@@ -19,63 +16,42 @@ type MonitorGalleryVariant =
   | 'refreshing'
   | 'stale'
   | 'section-headers'
-  | 'answer'
-  | 'band'
-  | 'band-empty';
+  | 'waiting'
+  | 'board';
 
 // The Story-ID collector reads the first `title:` literal of a file, so this one is kept out of it.
-const ANSWER_TITLE = 'API refactoring';
+const WAITING_TITLE = 'API refactoring';
 
-/** A card of the mock's board; with an open question referring to it, it waits for it. */
-function questionCard(
-  id: number,
-  title: string,
-  taskStatus: 'backlog' | 'todo' | 'doing' | 'done',
-  messages: readonly Message[],
-) {
-  const open = messages
-    .filter((m) => m.type === 'question' && m.tasks.includes(id))
-    .map((m) => m.id);
-  return {
-    ...makeTask({
-      id,
-      title,
-      taskStatus,
-      agentStatus: 'idle',
-      awaitingAnswer: open.length > 0,
-      pendingReason: open.length > 0 ? 'How much compatibility should v2 keep?' : null,
-      pendingRequestId: open.length > 0 ? `request-${id}` : null,
-    }),
-    openQuestionIds: open,
-    questionIds: open,
-  };
+/** A card of the mock's board; #11 waits for an answer the agent asks for on its own side. */
+function boardCard(id: number, title: string, taskStatus: 'backlog' | 'todo' | 'doing' | 'done') {
+  const waiting = id === 11;
+  return makeTask({
+    id,
+    title,
+    taskStatus,
+    agentStatus: 'idle',
+    awaitingAnswer: waiting,
+    pendingReason: waiting ? 'How much compatibility should v2 keep?' : null,
+    pendingRequestId: waiting ? `request-${id}` : null,
+  });
 }
 
+/** The project id of the mock's board. */
+const BOARD_PROJECT = '0123456789abcdef0123456789abcdef';
+
 /**
- * The monitor with messages waiting. `answer`: one card with its button. `band`: the mock's board
- * under the band of messages; `band-empty`: the same board with none.
+ * The mock's board. `waiting`: one card that waits for an answer, which shows why and offers no
+ * button. `board`: the whole board under the bottom bar.
  */
-function QuestionScreen({ variant }: { variant: MonitorGalleryVariant }) {
-  const { i18n } = useTranslation();
-  const project = useMemo(() => makeProject({ id: SAMPLE_PROJECT, name: 'agent-board' }), []);
-  // The first question waits on the card "API refactoring" (#11).
-  const messages = useMemo(
-    () =>
-      variant === 'band-empty'
-        ? []
-        : sampleMessages(i18n.language).map((message) =>
-            message.id === 'Q-12' ? { ...message, tasks: [11] } : message,
-          ),
-    [variant, i18n.language],
-  );
-  const messagesApi = useMemo(() => sampleMessagesApi(i18n.language), [i18n.language]);
+function BoardScreen({ variant }: { variant: MonitorGalleryVariant }) {
+  const project = useMemo(() => makeProject({ id: BOARD_PROJECT, name: 'agent-board' }), []);
   const data = useMemo(() => createMonitorFixture(), []);
   const base = useMemo(() => createMonitorFixtureProps(data), [data]);
   const card = (id: number, title: string, status: 'backlog' | 'todo' | 'doing' | 'done') =>
-    makeMonitorTask(questionCard(id, title, status, messages), project);
-  const single = variant === 'answer';
+    makeMonitorTask(boardCard(id, title, status), project);
+  const single = variant === 'waiting';
   const lists = single
-    ? { backlog: [], todo: [], doing: [card(11, ANSWER_TITLE, 'doing')], done: [] }
+    ? { backlog: [], todo: [], doing: [card(11, WAITING_TITLE, 'doing')], done: [] }
     : {
         backlog: [card(31, 'Plan the release notes', 'backlog')],
         todo: [
@@ -84,7 +60,7 @@ function QuestionScreen({ variant }: { variant: MonitorGalleryVariant }) {
           card(16, 'Refine the empty board', 'todo'),
         ],
         doing: [
-          card(11, ANSWER_TITLE, 'doing'),
+          card(11, WAITING_TITLE, 'doing'),
           card(12, 'Restore a board from JSON', 'doing'),
           card(13, 'Check the board display', 'doing'),
         ],
@@ -102,12 +78,7 @@ function QuestionScreen({ variant }: { variant: MonitorGalleryVariant }) {
       doing: lists.doing.length,
       done: lists.done.length,
     },
-    projectId: SAMPLE_PROJECT,
-    messages: single ? undefined : messages,
-    messagesApi,
-    // The card's button opens the list, so the single-card variant needs the messages too.
-    ...(single ? { messages } : {}),
-    onAsk: () => {},
+    projectId: BOARD_PROJECT,
   };
   return withMonitorFixtureData(data, <MonitorView {...props} />);
 }
@@ -116,8 +87,8 @@ function MonitorGallery({ variant = 'loaded' }: { variant?: MonitorGalleryVarian
   const data = useMemo(() => createMonitorFixture(), []);
   const fixture = useMemo(() => createMonitorFixtureProps(data), [data]);
 
-  if (variant === 'answer' || variant === 'band' || variant === 'band-empty') {
-    return <QuestionScreen variant={variant} />;
+  if (variant === 'waiting' || variant === 'board') {
+    return <BoardScreen variant={variant} />;
   }
 
   if (variant === 'section-headers') {
@@ -225,63 +196,38 @@ export const SectionHeaders: Story = {
   globals: mobileJapaneseLight,
 };
 
-/** Under a decision request the card shows one button, below the meta row and a divider. */
-const answerPlay =
-  (name: string) =>
-  async ({ canvasElement }: { canvasElement: HTMLElement }) => {
-    const card = await within(canvasElement).findByRole('article', { name: /API refactoring/ });
-    const button = within(card).getByRole('button', { name });
-    await expect(button.getBoundingClientRect().height).toBe(38);
-    const meta = card.querySelector('.monitor-card__meta');
-    const request = card.querySelector('.monitor-card__request');
-    if (!meta || !request) throw new Error('The card has no meta row or request area.');
-    await expect(
-      meta.compareDocumentPosition(request) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    await expect(getComputedStyle(request).borderTopWidth).toBe('1px');
-    await expect(within(card).queryByText('How much compatibility should v2 keep?')).toBeNull();
-  };
-
-export const Answer: Story = {
-  args: { variant: 'answer' },
+/** A card that waits for an answer shows why; the answer is given on the agent side, so there is no button. */
+export const WaitingForAnswer: Story = {
+  args: { variant: 'waiting' },
   globals: mobileJapaneseLight,
-  play: answerPlay('質問に回答する'),
+  play: async ({ canvasElement }) => {
+    const card = await within(canvasElement).findByRole('article', { name: /API refactoring/ });
+    await expect(within(card).getByText('How much compatibility should v2 keep?')).toBeVisible();
+    await expect(within(card).queryByRole('button', { name: '質問に回答する' })).toBeNull();
+  },
 };
 
-/** The bottom bar: Board, Messages with the count of open questions, Ask in the middle, Archive and Settings. */
+/** The bottom bar: Board, Lamp, Archive and Settings. */
 export const BottomBar: Story = {
-  args: { variant: 'band' },
+  args: { variant: 'board' },
   globals: mobileJapaneseLight,
   play: async ({ canvasElement }) => {
     const bar = within(canvasElement).getByRole('navigation', { name: '主なナビゲーション' });
-    await expect(within(bar).getAllByRole('button')).toHaveLength(5);
-    await expect(within(bar).getByRole('button', { name: 'メッセージ 2' })).toBeVisible();
-    await expect(within(bar).getByRole('button', { name: 'AI に依頼' })).toBeVisible();
-    // The band that the bar replaced is gone.
+    await expect(within(bar).getAllByRole('button')).toHaveLength(4);
+    await expect(within(bar).getByRole('button', { name: 'ランプ' })).toBeVisible();
+    await expect(within(bar).queryByRole('button', { name: /メッセージ/ })).toBeNull();
     await expect(within(canvasElement).queryByRole('region', { name: 'メッセージ' })).toBeNull();
   },
 };
 
-/** Nothing is open: Messages shows no count. */
-export const BottomBarNoQuestions: Story = {
-  args: { variant: 'band-empty' },
-  globals: mobileJapaneseLight,
-  play: async ({ canvasElement }) => {
-    const bar = within(canvasElement).getByRole('navigation', { name: '主なナビゲーション' });
-    const messages = within(bar).getByRole('button', { name: 'メッセージ' });
-    await expect(messages).toBeVisible();
-    await expect(messages.querySelector('.phone-nav__badge')).toBeNull();
-  },
-};
-
-/** The dock takes the selected theme color: yellow, a light accent that needs dark text on its badge. */
+/** The dock takes the selected theme color: yellow, a light accent. */
 export const BottomBarYellow: Story = {
-  args: { variant: 'band' },
+  args: { variant: 'board' },
   globals: { ...mobileJapaneseLight, accent: 'yellow' },
 };
 
 /** The dock in dark mode. */
 export const BottomBarDark: Story = {
-  args: { variant: 'band' },
+  args: { variant: 'board' },
   globals: { ...mobileJapaneseLight, mode: 'dark' },
 };

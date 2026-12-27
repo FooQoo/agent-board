@@ -36,11 +36,11 @@ interface HeaderDemoProps {
   projects: Project[] | null;
   activeProjectId: ProjectId | null;
   switchDisabled?: boolean;
-  canAdd?: boolean;
+  boardReady?: boolean;
   viewMode?: ViewMode;
   withSettings?: boolean;
   menu?: boolean;
-  onAdd?: () => void;
+  onLamp?: () => void;
   onArchive?: () => void;
   onEpics?: () => void;
   onDocs?: () => void;
@@ -91,9 +91,9 @@ const meta = {
   args: {
     projects: PROJECTS,
     activeProjectId: 'p-alpha' as ProjectId,
-    canAdd: true,
+    boardReady: true,
     viewMode: 'board',
-    onAdd: fn(),
+    onLamp: fn(),
     onArchive: fn(),
     onEpics: fn(),
     onDocs: fn(),
@@ -110,31 +110,29 @@ async function openMenu(canvasElement: HTMLElement) {
   return within(await within(document.body).findByRole('menu'));
 }
 
-/** The board header: the app name, the project control and Ask AI stay; the rest is in the menu. */
+/** The board header: the app name and the project control stay; the rest is in the menu. */
 export const Board: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole('heading', { name: 'Agent Board' })).toBeInTheDocument();
     await expect(canvas.getByRole('button', { name: 'alpha' })).toBeEnabled();
-    await expect(canvas.getByRole('button', { name: /ask ai/i })).toBeEnabled();
     await expect(canvas.queryByRole('button', { name: /docs/i })).toBeNull();
     await expect(canvas.queryByRole('button', { name: 'Settings' })).toBeNull();
     const menu = await openMenu(canvasElement);
     await expect(menu.getByRole('menuitem', { name: /docs/i })).toBeEnabled();
     await expect(menu.getByRole('menuitem', { name: /epics/i })).toBeEnabled();
     await expect(menu.getByRole('menuitem', { name: /archive/i })).toBeEnabled();
+    await expect(menu.getByRole('menuitem', { name: 'Lamp' })).toBeEnabled();
     await expect(menu.getByRole('menuitem', { name: 'Settings' })).toBeEnabled();
   },
 };
 
-/** Before the board has loaded, Ask AI is not offered and the menu keeps its four items, with the destinations disabled. */
+/** Before the board has loaded, the menu keeps its five items, with the destinations disabled. */
 export const BoardNotReady: Story = {
-  args: { canAdd: false },
+  args: { boardReady: false },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(canvas.queryByRole('button', { name: /ask ai/i })).toBeNull();
     const menu = await openMenu(canvasElement);
-    for (const name of [/docs/i, /epics/i, /archive/i]) {
+    for (const name of [/docs/i, /epics/i, /archive/i, /^lamp$/i]) {
       await expect(menu.getByRole('menuitem', { name })).toHaveAttribute('aria-disabled', 'true');
     }
     await expect(menu.getByRole('menuitem', { name: 'Settings' })).toBeEnabled();
@@ -147,7 +145,6 @@ export const SwitchDisabled: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole('button', { name: 'alpha' })).toBeDisabled();
-    await expect(canvas.getByRole('button', { name: /ask ai/i })).toBeDisabled();
     const menu = await openMenu(canvasElement);
     await expect(menu.getByRole('menuitem', { name: /docs/i })).toHaveAttribute(
       'aria-disabled',
@@ -164,15 +161,14 @@ export const SwitchDisabled: Story = {
   },
 };
 
-/** The four menu items, in order, as the names the menu shows. */
-const MENU_ITEMS = [/docs/i, /epics/i, /archive/i, /^settings$/i];
+/** The five menu items, in order, as the names the menu shows. */
+const MENU_ITEMS = [/docs/i, /epics/i, /archive/i, /^lamp$/i, /^settings$/i];
 
-/** The archive screen replaces the board buttons with a back button; the menu keeps its four items. */
+/** The archive screen shows a back button; the menu keeps its five items. */
 export const ArchiveView: Story = {
   args: { viewMode: 'archive' },
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.queryByRole('button', { name: /ask ai/i })).toBeNull();
     const menu = await openMenu(canvasElement);
     await expect(menu.getAllByRole('menuitem')).toHaveLength(MENU_ITEMS.length);
     const current = menu.getByRole('menuitem', { name: /archive/i });
@@ -182,6 +178,21 @@ export const ArchiveView: Story = {
     await expect(menu.getByRole('menuitem', { name: /epics/i })).toBeEnabled();
     await userEvent.click(menu.getByRole('menuitem', { name: /epics/i }));
     await expect(args.onEpics).toHaveBeenCalledTimes(1);
+    await userEvent.click(canvas.getByRole('button', { name: 'Back to board' }));
+    await expect(args.onBack).toHaveBeenCalledTimes(1);
+  },
+};
+
+/** The Lamp screen shows a back button; the menu marks Lamp as the current place. */
+export const LampView: Story = {
+  args: { viewMode: 'lamp' },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    const menu = await openMenu(canvasElement);
+    const current = menu.getByRole('menuitem', { name: 'Lamp' });
+    await expect(current).toHaveAttribute('aria-current', 'page');
+    await expect(current).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.keyboard('{Escape}');
     await userEvent.click(canvas.getByRole('button', { name: 'Back to board' }));
     await expect(args.onBack).toHaveBeenCalledTimes(1);
   },
@@ -209,7 +220,7 @@ export const EpicsSwitchDisabled: Story = {
   args: { viewMode: 'epics', switchDisabled: true },
   play: async ({ canvasElement }) => {
     const menu = await openMenu(canvasElement);
-    for (const name of [/docs/i, /epics/i, /archive/i]) {
+    for (const name of [/docs/i, /epics/i, /archive/i, /^lamp$/i]) {
       await expect(menu.getByRole('menuitem', { name })).toHaveAttribute('aria-disabled', 'true');
     }
     await expect(menu.getByRole('menuitem', { name: 'Settings' })).toBeEnabled();
@@ -218,7 +229,7 @@ export const EpicsSwitchDisabled: Story = {
 
 /** Without a project list the project control and the slash are hidden, and only the app name is shown. */
 export const NoProjectList: Story = {
-  args: { projects: null, activeProjectId: null, canAdd: false },
+  args: { projects: null, activeProjectId: null, boardReady: false },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole('heading', { name: 'Agent Board' })).toBeInTheDocument();
@@ -228,7 +239,13 @@ export const NoProjectList: Story = {
 
 /** The passcode screen's header: the app name only, with no menu and no settings button. */
 export const WithoutSettings: Story = {
-  args: { projects: null, activeProjectId: null, canAdd: false, withSettings: false, menu: false },
+  args: {
+    projects: null,
+    activeProjectId: null,
+    boardReady: false,
+    withSettings: false,
+    menu: false,
+  },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole('heading', { name: 'Agent Board' })).toBeInTheDocument();
@@ -240,10 +257,9 @@ export const WithoutSettings: Story = {
 export const JapaneseBoard: Story = {
   globals: { locale: 'ja' },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(canvas.getByRole('button', { name: /AI に依頼/ })).toBeEnabled();
     const menu = await openMenu(canvasElement);
     await expect(menu.getByRole('menuitem', { name: /ドキュメント/ })).toBeEnabled();
+    await expect(menu.getByRole('menuitem', { name: 'ランプ' })).toBeEnabled();
     await expect(menu.getByRole('menuitem', { name: '設定' })).toBeEnabled();
   },
 };
@@ -251,9 +267,6 @@ export const JapaneseBoard: Story = {
 /** Each header action calls its own callback once; the menu closes after each choice. */
 export const ActionCallbacks: Story = {
   play: async ({ args, canvasElement }) => {
-    const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole('button', { name: /ask ai/i }));
-    await expect(args.onAdd).toHaveBeenCalledTimes(1);
     await userEvent.click((await openMenu(canvasElement)).getByRole('menuitem', { name: /docs/i }));
     await expect(args.onDocs).toHaveBeenCalledTimes(1);
     await userEvent.click(
@@ -264,6 +277,8 @@ export const ActionCallbacks: Story = {
       (await openMenu(canvasElement)).getByRole('menuitem', { name: /archive/i }),
     );
     await expect(args.onArchive).toHaveBeenCalledTimes(1);
+    await userEvent.click((await openMenu(canvasElement)).getByRole('menuitem', { name: 'Lamp' }));
+    await expect(args.onLamp).toHaveBeenCalledTimes(1);
   },
 };
 
@@ -290,12 +305,9 @@ async function expectOneActionHeight(canvasElement: HTMLElement) {
   const logo = canvasElement.querySelector<HTMLElement>('.header__logo');
   const switcher = canvasElement.querySelector<HTMLElement>('.project-switcher');
   if (!logo || !switcher) throw new Error('the header has no logo or project control');
-  const boxes = [
-    logo,
-    switcher,
-    canvas.getByRole('button', { name: /ask ai|AI に依頼/i }),
-    canvas.getByRole('button', { name: /^(menu|メニュー)$/i }),
-  ].map((element) => element.getBoundingClientRect());
+  const boxes = [logo, switcher, canvas.getByRole('button', { name: /^(menu|メニュー)$/i })].map(
+    (element) => element.getBoundingClientRect(),
+  );
   await expect(new Set(boxes.map((box) => box.height)).size).toBe(1);
   await expect(logo.getBoundingClientRect().width).toBe(logo.getBoundingClientRect().height);
   await expect(new Set(boxes.map((box) => box.top + box.height / 2)).size).toBe(1);
@@ -360,7 +372,7 @@ export const BoardNarrowPc: Story = {
   play: async ({ canvasElement }) => expectOneActionHeight(canvasElement),
 };
 
-/** The archive header in Japanese and dark: Back to board takes the slot of Ask AI. */
+/** The archive header in Japanese and dark, with Back to board. */
 export const ArchiveJapaneseDark: Story = {
   args: { viewMode: 'archive' },
   globals: { locale: 'ja', mode: 'dark' },

@@ -1,5 +1,5 @@
 // @vitest-environment node
-// The browser demo starts in the browser's language: the screens, the guide and the sample data.
+// The browser demo starts in the browser's language: the screens and the sample data.
 import { describe, expect, it } from 'vitest';
 import longMarkdown from '../fixtures/long-markdown.md?raw';
 import fixture from '../fixtures/board.json';

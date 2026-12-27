@@ -9,6 +9,11 @@
           "name": "MonitorView",
           "stories": [
             {
+              "id": "pages-monitor--bar-lamp",
+              "states": ["Lamp item opens the Lamp screen", "Board returns to the lanes"],
+              "interaction": true
+            },
+            {
               "id": "pages-monitor--drawer-tabs",
               "states": ["mobile drawer", "four tabs", "epic loaded"],
               "interaction": true
@@ -16,11 +21,6 @@
             {
               "id": "pages-monitor--epic-read-failure",
               "states": ["epic read error", "retry action"],
-              "interaction": true
-            },
-            {
-              "id": "pages-monitor--bar-ask-ai",
-              "states": ["bottom bar", "Ask item"],
               "interaction": true
             },
             {
@@ -38,21 +38,6 @@
                 "bar hidden while the keyboard is open",
                 "space reserved for the bar collapses",
                 "bar returns when the keyboard closes"
-              ],
-              "interaction": true
-            },
-            {
-              "id": "pages-monitor--bar-leaves-empty-ask",
-              "states": ["empty Ask sheet", "bar switches in one tap"],
-              "interaction": true
-            },
-            {
-              "id": "pages-monitor--bar-asks-before-discarding-ask",
-              "states": [
-                "typed request",
-                "discard question",
-                "keep stays on Ask",
-                "discard switches sheet"
               ],
               "interaction": true
             },
@@ -89,11 +74,6 @@
             {
               "id": "pages-monitor--connected-project",
               "states": ["list drawn from the Summary", "manual refresh"],
-              "interaction": true
-            },
-            {
-              "id": "pages-monitor--connected-ask-ai-sheet",
-              "states": ["Ask AI sheet from the band"],
               "interaction": true
             },
             {

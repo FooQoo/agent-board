@@ -8,12 +8,6 @@ import {
   SAMPLE_IMAGE_URL,
 } from '../../../../.storybook/support/fixtures';
 import { detailData } from '../../../../.storybook/support/detailData';
-import {
-  answerJsonPost,
-  answerJsonRoutes,
-  answerJsonRoutesAfter,
-} from '../../../../.storybook/support/msw';
-import { storyRunButton } from '../../../../.storybook/support/runSlots';
 import { DetailPanel } from './DetailPanel';
 
 // The card's attachment is listed but its picture URL is the product's, which Stories do not reach.
@@ -51,7 +45,6 @@ const meta = {
     task: sampleCard(),
     onClose: fn(),
     onRemove: fn(async () => true),
-    renderRunButton: storyRunButton,
   },
 } satisfies Meta<typeof DetailPanel>;
 
@@ -417,38 +410,9 @@ export const HistoryFailed: Story = {
   },
 };
 
-/** An agent with a tool, so the card can be run, and a card with no run yet. */
-function answerRunRequests() {
-  answerJsonRoutes({
-    '/api/projects/:projectId/agents': {
-      agents: [
-        {
-          id: 'A-2',
-          name: 'Parser agent',
-          roles: { planning: false, execution: true },
-          tool: 'claude-code',
-          maxSessions: 3,
-          archivedAt: null,
-          connection: null,
-        },
-      ],
-    },
-    '/api/projects/:projectId/tasks/:taskId/run': {
-      state: 'none',
-      workId: null,
-      endedAt: null,
-      exitCode: null,
-      deniedTools: [],
-    },
-  });
-}
-
-/** Lets the button's own read of the run state finish, so no request is left for after the Story ends. */
-const runStateRead = () => new Promise((resolve) => setTimeout(resolve, 300));
-
 /**
- * The row under the title reads the state, the assigned agent, then the run button. The first row keeps
- * only the number, the epic label, and the preview, archive and close buttons; no robot icon shows.
+ * The row under the title reads the state, then the assigned agent, shown and not chosen here. The
+ * first row keeps only the number, the epic label, and the preview, archive and close buttons.
  */
 export const AgentRow: Story = {
   args: {
@@ -458,21 +422,16 @@ export const AgentRow: Story = {
       assignedAgent: { id: 'A-2', name: 'Parser agent' },
     }),
   },
-  beforeEach: answerRunRequests,
   play: async ({ canvasElement }) => {
-    const view = within(canvasElement);
-    const run = await view.findByRole('button', { name: 'Run now' });
-    await runStateRead();
     const meta = canvasElement.querySelector('.detail__meta') as HTMLElement;
     const state = meta.querySelector('.status-label');
-    const agent = meta.querySelector('.task-agent');
+    const agent = meta.querySelector('.card-agent');
     expect(meta.querySelectorAll('.status-label')).toHaveLength(1);
     expect(state?.compareDocumentPosition(agent as Node) ?? 0).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
-    expect(agent?.compareDocumentPosition(run) ?? 0).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(meta.contains(run)).toBe(true);
-    expect(canvasElement.querySelector('.detail__toolbar .task-agent-run')).toBeNull();
+    expect(agent?.getAttribute('title')).toBe('Parser agent');
+    expect(within(meta).queryByRole('button')).toBeNull();
     expect(canvasElement.querySelector('.detail .assignee-label')).toBeNull();
     // The toolbar stays inside the header, clear of the close button.
     const toolbar = canvasElement.querySelector('.detail__toolbar')?.getBoundingClientRect();
@@ -481,7 +440,12 @@ export const AgentRow: Story = {
   },
 };
 
-/** A person's card: the state and a person's icon, with no agent and no run button. */
+export const AgentRowPhone: Story = {
+  ...AgentRow,
+  globals: { width: 'phone-320', locale: 'ja', mode: 'dark' },
+};
+
+/** A person's card: the state and a person's icon, with no agent. */
 export const PersonRow: Story = {
   args: { task: sampleCard({ id: 9, assignee: 'human', taskStatus: 'todo' }) },
   play: async ({ canvasElement }) => {
@@ -514,12 +478,10 @@ export const EpicLabelInFirstRow: Story = {
       </span>
     ),
   },
-  beforeEach: answerRunRequests,
   play: async ({ canvasElement, args }) => {
     const top = canvasElement.querySelector('.detail__top') as HTMLElement;
     await userEvent.click(within(top).getByRole('button', { name: 'PARSER' }));
     expect(args.onOpenEpic).toHaveBeenCalledWith('PARSER');
-    await runStateRead();
   },
 };
 
@@ -527,236 +489,10 @@ export const EpicLabelInFirstRowNarrowJapaneseDark: Story = {
   ...EpicLabelInFirstRow,
   globals: { width: 'desktop-900', locale: 'ja', mode: 'dark' },
   play: async ({ canvasElement }) => {
-    await runStateRead();
     const top = canvasElement.querySelector('.detail__top') as HTMLElement;
     const id = top.querySelector('.detail__id')?.getBoundingClientRect();
     const toolbar = top.querySelector('.detail__toolbar')?.getBoundingClientRect();
     expect((id?.right ?? 0) <= (toolbar?.left ?? 0) + 0.5).toBe(true);
-  },
-};
-
-/** The epic of a card, with its run as the server tells it. */
-function answerEpicRun(run: Record<string, unknown>) {
-  answerRunRequests();
-  answerJsonRoutes({
-    '/api/projects/:projectId/epics/:epicId/run': {
-      state: 'idle',
-      stop: null,
-      currentTaskId: null,
-      remainingTaskIds: [9, 10],
-      agentId: 'A-2',
-      hasRun: false,
-      ...run,
-    },
-  });
-}
-
-const EPIC_CARD = sampleCard({
-  id: 9,
-  assignee: 'ai',
-  assignedAgent: { id: 'A-2', name: 'Parser agent' },
-  epic: { id: 'PARSER', name: 'Parser', color: '#6d5bd0' },
-});
-
-/** A card of an epic that never ran: the button is Run epic, as wide as the log button. */
-export const EpicCardRunEpic: Story = {
-  args: { task: EPIC_CARD },
-  beforeEach: () => answerEpicRun({}),
-  play: async ({ canvasElement }) => {
-    const view = within(canvasElement);
-    const run = await view.findByRole('button', { name: 'Run epic' });
-    await runStateRead();
-    expect(run).toBeEnabled();
-    expect(view.queryByRole('button', { name: 'Execution log' })).toBeNull();
-  },
-};
-
-export const EpicCardRunEpicPhone: Story = {
-  ...EpicCardRunEpic,
-  globals: { width: 'phone-320', locale: 'ja', mode: 'dark' },
-  play: async ({ canvasElement }) => {
-    const view = within(canvasElement);
-    expect(await view.findByRole('button', { name: /エピック実行/ })).toBeEnabled();
-    await runStateRead();
-  },
-};
-
-/** Lets the held read of the epic's run answer; set by `holdEpicRun`. */
-let releaseEpicRun = () => {};
-
-/** The epic's run answers only when the Story lets it, as on a slow network. */
-function holdEpicRun() {
-  answerRunRequests();
-  const held = new Promise<void>((resolve) => {
-    releaseEpicRun = resolve;
-  });
-  answerJsonRoutesAfter(held, {
-    '/api/projects/:projectId/epics/:epicId/run': {
-      state: 'idle',
-      stop: null,
-      currentTaskId: null,
-      remainingTaskIds: [9, 10],
-      agentId: 'A-2',
-      hasRun: false,
-    },
-  });
-}
-
-const boxOf = (element: Element | null) => {
-  const box = element?.getBoundingClientRect();
-  return { top: box?.top ?? -1, height: box?.height ?? -1, left: box?.left ?? -1 };
-};
-
-/**
- * While the epic's run is read, Run epic does not show: Loading holds its place. When the read
- * answers, Run epic takes the same place, and nothing below it moves.
- */
-export const EpicCardRunEpicLoading: Story = {
-  args: { task: EPIC_CARD },
-  beforeEach: () => holdEpicRun(),
-  play: async ({ canvasElement }) => {
-    const view = within(canvasElement);
-    const loading = await view.findByRole('button', { name: /Loading…|読み込み中…/ });
-    await runStateRead();
-    expect(view.queryByRole('button', { name: /Run epic|エピック実行/ })).toBeNull();
-    const held = boxOf(loading);
-    const tabs = boxOf(canvasElement.querySelector('[role="tablist"]'));
-    releaseEpicRun();
-    const run = await view.findByRole('button', { name: /Run epic|エピック実行/ });
-    const shown = boxOf(run);
-    expect(shown.top).toBeCloseTo(held.top, 0);
-    expect(shown.left).toBeCloseTo(held.left, 0);
-    expect(shown.height).toBeCloseTo(held.height, 0);
-    expect(boxOf(canvasElement.querySelector('[role="tablist"]')).top).toBeCloseTo(tabs.top, 0);
-  },
-};
-
-export const EpicCardRunEpicLoadingJapanese: Story = {
-  ...EpicCardRunEpicLoading,
-  globals: { locale: 'ja', mode: 'dark' },
-};
-
-export const EpicCardRunEpicLoadingPhone: Story = {
-  ...EpicCardRunEpicLoading,
-  globals: { width: 'phone-320', locale: 'ja', mode: 'dark' },
-};
-
-export const EpicCardRunEpicLoadingPhoneEnglish: Story = {
-  ...EpicCardRunEpicLoading,
-  globals: { width: 'phone-320', locale: 'en', mode: 'light' },
-};
-
-/** A later card of the same epic also reads Run epic: any of its cards starts the whole epic. */
-export const EpicLaterCardRunEpic: Story = {
-  args: { task: { ...EPIC_CARD, id: 10 } },
-  beforeEach: () => answerEpicRun({}),
-  globals: { locale: 'ja', mode: 'dark' },
-  play: async ({ canvasElement }) => {
-    const view = within(canvasElement);
-    expect(await view.findByRole('button', { name: /エピック実行/ })).toBeEnabled();
-    await runStateRead();
-  },
-};
-
-/** While the epic runs, its cards show the log button again. */
-export const EpicRunningShowsLog: Story = {
-  args: { task: EPIC_CARD },
-  beforeEach: () => answerEpicRun({ state: 'running', currentTaskId: 9, hasRun: true }),
-  play: async ({ canvasElement }) => {
-    const view = within(canvasElement);
-    expect(await view.findByRole('button', { name: 'Execution log' })).toBeEnabled();
-    await runStateRead();
-    expect(view.queryByRole('button', { name: 'Run epic' })).toBeNull();
-  },
-};
-
-/** The epic of a card that never ran, while the card runs alone (sent with `mv --force`). */
-function answerCardRunningAlone() {
-  answerEpicRun({});
-  answerJsonRoutes({
-    '/api/projects/:projectId/tasks/:taskId/run': {
-      state: 'running',
-      workId: 'w1',
-      endedAt: null,
-      exitCode: null,
-      deniedTools: [],
-    },
-  });
-}
-
-/**
- * A card of an epic that never ran, running alone: the button is the log, not Run epic, and it
- * opens the card's own log.
- */
-export const EpicCardRunningAloneShowsLog: Story = {
-  args: { task: { ...EPIC_CARD, taskStatus: 'doing', agentStatus: 'running' } },
-  beforeEach: answerCardRunningAlone,
-  play: async ({ canvasElement }) => {
-    const view = within(canvasElement);
-    const log = await view.findByRole('button', { name: 'Execution log' });
-    await runStateRead();
-    expect(log).toBeEnabled();
-    expect(log).toHaveAttribute('data-run-state', 'running');
-    expect(view.queryByRole('button', { name: 'Run epic' })).toBeNull();
-  },
-};
-
-export const EpicCardRunningAloneShowsLogPhone: Story = {
-  ...EpicCardRunningAloneShowsLog,
-  globals: { width: 'phone-320', locale: 'ja', mode: 'dark' },
-  play: async ({ canvasElement }) => {
-    const view = within(canvasElement);
-    expect(await view.findByRole('button', { name: /実行ログ/ })).toBeEnabled();
-    await runStateRead();
-    expect(view.queryByRole('button', { name: /エピック実行/ })).toBeNull();
-  },
-};
-
-const BUG_CARD = sampleCard({
-  id: 9,
-  assignee: 'ai',
-  assignedAgent: { id: 'A-2', name: 'Parser agent' },
-  epic: { id: 'BUG', name: 'Bug', color: '#d0453b' },
-});
-
-/**
- * A card of the BUG epic runs on its own, as a card outside an epic does: the button is Run now,
- * even when the epic has run as a whole before.
- */
-export const OpenEndedEpicCardRunNow: Story = {
-  args: { task: BUG_CARD },
-  beforeEach: () => answerEpicRun({ state: 'stopped', hasRun: true }),
-  play: async ({ canvasElement }) => {
-    const view = within(canvasElement);
-    expect(await view.findByRole('button', { name: 'Run now' })).toBeEnabled();
-    await runStateRead();
-    expect(view.queryByRole('button', { name: 'Run epic' })).toBeNull();
-  },
-};
-
-export const OpenEndedEpicCardRunNowPhone: Story = {
-  args: {
-    task: { ...BUG_CARD, epic: { id: 'ENHANCEMENT', name: 'Enhancement', color: '#3b7dd0' } },
-  },
-  beforeEach: () => answerEpicRun({}),
-  globals: { width: 'phone-320', locale: 'ja', mode: 'dark' },
-  play: async ({ canvasElement }) => {
-    const view = within(canvasElement);
-    expect(await view.findByRole('button', { name: /今すぐ実行/ })).toBeEnabled();
-    await runStateRead();
-    expect(view.queryByRole('button', { name: /エピック実行/ })).toBeNull();
-  },
-};
-
-export const AgentRowPhone: Story = {
-  ...AgentRow,
-  globals: { width: 'phone-320', locale: 'ja', mode: 'dark' },
-  play: async ({ canvasElement }) => {
-    const view = within(canvasElement);
-    const run = await view.findByRole('button', { name: /今すぐ実行/ });
-    await runStateRead();
-    const agent = canvasElement.querySelector('.detail__meta .task-agent');
-    expect(agent?.compareDocumentPosition(run) ?? 0).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   },
 };
 
@@ -770,30 +506,13 @@ const RUNNING_CARD = sampleCard({
 });
 
 /**
- * While an agent works on the card, the conditions, the agent and the archive button are greyed out
- * and disabled; the log and the full-screen preview still open.
+ * While an agent works on the card, the conditions and the archive button are greyed out and
+ * disabled; the full-screen preview still opens.
  */
 export const RunningCardLocked: Story = {
   args: { task: RUNNING_CARD },
-  beforeEach: () => {
-    answerRunRequests();
-    answerJsonRoutes({
-      '/api/projects/:projectId/tasks/:taskId/run': {
-        state: 'running',
-        workId: 'w1',
-        endedAt: null,
-        exitCode: null,
-        deniedTools: [],
-      },
-    });
-  },
   play: async ({ canvasElement }) => {
     const view = within(canvasElement);
-    expect(await view.findByRole('button', { name: 'Execution log' })).toBeEnabled();
-    await runStateRead();
-    const agent = canvasElement.querySelector<HTMLButtonElement>('.detail__meta .task-agent');
-    expect(agent).toBeDisabled();
-    expect(agent?.title).toBe("Can't change this while an agent is working.");
     const archive = view.getByRole('button', { name: 'Archive task' });
     expect(archive).toBeDisabled();
     expect(view.getByRole('button', { name: 'Open full screen (task)' })).toBeEnabled();
@@ -815,199 +534,6 @@ export const RunningCardLockedPhone: Story = {
   globals: { width: 'phone-320', locale: 'ja', mode: 'dark' },
   play: async ({ canvasElement }) => {
     const view = within(canvasElement);
-    expect(await view.findByRole('button', { name: '実行ログ' })).toBeEnabled();
-    await runStateRead();
-    expect(canvasElement.querySelector('.detail__meta .task-agent')).toBeDisabled();
     expect(view.getByRole('button', { name: 'タスクをアーカイブ' })).toBeDisabled();
-  },
-};
-
-const ENDED_CARD = sampleCard({
-  id: 13,
-  assignee: 'ai',
-  assignedAgent: { id: 'A-2', name: 'Parser agent with a rather long name' },
-  taskStatus: 'doing',
-  agentStatus: 'idle',
-});
-
-/** A run that ended without finishing the card, stopped on a long list of denied tools. */
-function answerEndedRun() {
-  answerRunRequests();
-  answerJsonRoutes({
-    '/api/projects/:projectId/tasks/:taskId/run': {
-      state: 'ended',
-      workId: 3,
-      endedAt: 1,
-      exitCode: 0,
-      deniedTools: ['Bash', 'Edit', 'Write', 'WebFetch', 'mcp__playwright__browser_navigate'],
-    },
-  });
-}
-
-/**
- * The run's note goes on a line of its own under the agent and the button and wraps inside the
- * panel; the agent does not run into the button, and the button keeps its label whole.
- */
-async function expectNoteUnderRow(canvasElement: HTMLElement, role: 'status' | 'alert') {
-  const meta = canvasElement.querySelector('.detail__meta') as HTMLElement;
-  const note = await within(meta).findByRole(role);
-  const button = meta.querySelector('.task-agent-run > button:not(.task-agent)') as HTMLElement;
-  const agent = meta.querySelector('.task-agent') as HTMLElement;
-  const row = meta.getBoundingClientRect();
-  const box = note.getBoundingClientRect();
-  expect(box.right).toBeLessThanOrEqual(row.right + 0.5);
-  expect(box.top).toBeGreaterThanOrEqual(button.getBoundingClientRect().bottom - 0.5);
-  expect(agent.getBoundingClientRect().right).toBeLessThanOrEqual(
-    button.getBoundingClientRect().left + 0.5,
-  );
-  expect(button.scrollWidth).toBeLessThanOrEqual(button.clientWidth);
-  expect(button.getBoundingClientRect().right).toBeLessThanOrEqual(row.right + 0.5);
-}
-
-/** A long note on how the run ended, on the PC in Japanese. */
-export const RunNoteLongJapanese: Story = {
-  args: { task: ENDED_CARD },
-  globals: { locale: 'ja' },
-  beforeEach: answerEndedRun,
-  play: async ({ canvasElement }) => {
-    await runStateRead();
-    await expectNoteUnderRow(canvasElement, 'status');
-  },
-};
-
-/** The same at the narrowest PC width, in English and dark. */
-export const RunNoteLongNarrowPcDark: Story = {
-  ...RunNoteLongJapanese,
-  globals: { width: 'desktop-900', mode: 'dark' },
-};
-
-/** Why a start failed, in red, wraps under the agent and the button the same way. */
-export const RunStartFailedNote: Story = {
-  args: { task: sampleCard({ ...ENDED_CARD, id: 14 }) },
-  globals: { locale: 'ja' },
-  beforeEach: () => {
-    answerRunRequests();
-    answerJsonPost(
-      '/api/projects/:projectId/tasks/:taskId/run',
-      {
-        error:
-          'エージェントの接続が見つからないため開始できませんでした。エージェント設定で接続を確かめてから、もう一度実行してください。',
-      },
-      409,
-    );
-  },
-  play: async ({ canvasElement }) => {
-    const view = within(canvasElement);
-    await userEvent.click(await view.findByRole('button', { name: /今すぐ実行/ }));
-    await expectNoteUnderRow(canvasElement, 'alert');
-  },
-};
-
-/** A done card with a recorded run keeps the Execution log button in its header. */
-export const DoneCardWithRun: Story = {
-  args: {
-    task: sampleCard({
-      id: 11,
-      taskStatus: 'done',
-      assignee: 'ai',
-      assignedAgent: { id: 'A-2', name: 'Parser agent' },
-    }),
-  },
-  beforeEach: () => {
-    answerJsonRoutes({
-      '/api/projects/:projectId/tasks/:taskId/run': {
-        state: 'ended',
-        workId: 3,
-        endedAt: 1,
-        exitCode: 0,
-        deniedTools: [],
-        savedSession: true,
-      },
-    });
-  },
-  play: async ({ canvasElement }) => {
-    const view = within(canvasElement);
-    const log = await view.findByRole('button', { name: 'Execution log' });
-    expect(log).toBeEnabled();
-    await runStateRead();
-    expect(view.queryByRole('button', { name: 'Run now' })).toBeNull();
-    // The agent, which cannot change on a done card, keeps the chooser's room before the button.
-    const agent = canvasElement.querySelector('.detail__meta .task-agent') as HTMLElement;
-    const name = agent.querySelector('span:not(.agent-avatar)') as HTMLElement;
-    expect(agent.classList.contains('task-agent--static')).toBe(true);
-    expect(log.getBoundingClientRect().left - name.getBoundingClientRect().right).toBeGreaterThan(
-      12,
-    );
-    expect(agent.getBoundingClientRect().height).toBeCloseTo(log.getBoundingClientRect().height, 0);
-  },
-};
-
-export const DoneCardWithRunJapaneseDark: Story = {
-  ...DoneCardWithRun,
-  globals: { locale: 'ja', mode: 'dark' },
-  play: async ({ canvasElement }) => {
-    const view = within(canvasElement);
-    expect(await view.findByRole('button', { name: '実行ログ' })).toBeEnabled();
-    await runStateRead();
-  },
-};
-
-/**
- * The header's first row, the title and the row under it are spaced alike, and the agent's chooser
- * is an outline button as tall as the run button beside it, with its down arrow inside at the right.
- */
-async function expectEvenHeader(canvasElement: HTMLElement) {
-  const view = within(canvasElement);
-  const run = await view.findByRole('button', { name: /Run now|今すぐ実行/ });
-  await runStateRead();
-  const top = canvasElement.querySelector('.detail__top') as HTMLElement;
-  const title = canvasElement.querySelector('.detail__title') as HTMLElement;
-  const meta = canvasElement.querySelector('.detail__meta') as HTMLElement;
-  const above = title.getBoundingClientRect().top - top.getBoundingClientRect().bottom;
-  const below = meta.getBoundingClientRect().top - title.getBoundingClientRect().bottom;
-  expect(above).toBeCloseTo(below, 0);
-  const chooser = meta.querySelector('.picker-button') as HTMLElement;
-  const style = getComputedStyle(chooser);
-  expect(style.borderTopStyle).toBe('solid');
-  expect(chooser.getBoundingClientRect().height).toBeCloseTo(run.getBoundingClientRect().height, 0);
-  const arrow = chooser.querySelector('.picker-button__chevron') as SVGElement;
-  expect(arrow.getBoundingClientRect().right).toBeLessThanOrEqual(
-    chooser.getBoundingClientRect().right,
-  );
-  expect(chooser.getBoundingClientRect().right).toBeLessThanOrEqual(
-    run.getBoundingClientRect().left,
-  );
-  expect(meta.getBoundingClientRect().right).toBeLessThanOrEqual(
-    (canvasElement.querySelector('.detail') as HTMLElement).getBoundingClientRect().right,
-  );
-}
-
-export const HeaderEvenSpacing: Story = {
-  ...AgentRow,
-  play: async ({ canvasElement }) => expectEvenHeader(canvasElement),
-};
-
-export const HeaderEvenSpacingNarrowPcJapaneseDark: Story = {
-  ...AgentRow,
-  globals: { locale: 'ja', mode: 'dark', width: 'desktop-900' },
-  play: async ({ canvasElement }) => expectEvenHeader(canvasElement),
-};
-
-/** A done card with no recorded run hides the Execution log button. */
-export const DoneCardWithoutRun: Story = {
-  args: {
-    task: sampleCard({
-      id: 12,
-      taskStatus: 'done',
-      assignee: 'ai',
-      assignedAgent: { id: 'A-2', name: 'Parser agent' },
-    }),
-  },
-  beforeEach: answerRunRequests,
-  play: async ({ canvasElement }) => {
-    const view = within(canvasElement);
-    await runStateRead();
-    expect(view.queryByRole('button', { name: 'Execution log' })).toBeNull();
-    expect(view.queryByRole('button', { name: 'Run now' })).toBeNull();
   },
 };

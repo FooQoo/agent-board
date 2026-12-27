@@ -1,8 +1,6 @@
 import type { Epic, ProjectId, Task, TaskSummary, DialogAction } from '../../shared/model/types';
 import type { ChangeSubscription } from '../../shared/ui/editor/useFollowLatest';
 import type { ActionDialogData } from '@/features/tasks';
-import { AskAiDialog, loadQuestionText } from '@/features/messages';
-import { loadAgents } from '../../shared/model/agents';
 import { EditDialog, TaskProgressRow } from '@/features/tasks';
 import { TaskPreviewDialog } from './TaskPreviewDialog';
 import { EpicDialog, type EpicApi, epicInk } from '@/features/epics';
@@ -90,31 +88,6 @@ export function ActionDialog({
       ? (args) => <EpicPlan projectId={projectId as ProjectId} epicId={action.epic.id} {...args} />
       : undefined;
   switch (action.kind) {
-    case 'request':
-      return (
-        <AskAiDialog
-          tasks={tasks}
-          onClose={onClose}
-          onSavingChange={onSavingChange}
-          onSubmit={(input) =>
-            onSubmit({
-              requestText: input.text,
-              attachments: input.attachments,
-              targetTaskId: input.targetTaskId,
-              ifAwaiting: input.ifAwaiting,
-              stop: input.stop,
-              implement: input.implement,
-              agentId: input.agentId,
-            })
-          }
-          loadQuestion={
-            projectId === undefined
-              ? undefined
-              : (id) => loadQuestionText(projectId as ProjectId, id)
-          }
-          loadAgents={projectId === undefined ? undefined : () => loadAgents(projectId)}
-        />
-      );
     case 'edit':
       // Without a way to read the card again the dialog only edits what it was given.
       if (projectId === undefined || loadTask === undefined)

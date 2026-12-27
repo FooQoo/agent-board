@@ -1,6 +1,5 @@
 import type { Assignee, ColumnName, Task } from '../../../shared/model/types.ts';
 import type { MockBoard } from './boards.ts';
-import { answerQuestion } from './answers.ts';
 import type { MockContext, MockResponse, RouteRequest, Routes } from './types.ts';
 import {
   error,
@@ -14,9 +13,9 @@ import {
   taskChangeOf,
 } from './wire.ts';
 
-// A card's life on the board: create, move, answer, archive, restore and delete.
+// A card's life on the board: create, move, archive, restore and delete.
 
-const TASK_ROUTE = /^\/api\/projects\/([^/]+)\/(tasks(?:\/.*)?|messages\/(?:answers|requests))$/;
+const TASK_ROUTE = /^\/api\/projects\/([^/]+)\/(tasks(?:\/.*)?)$/;
 
 export const lifecycleRoutes: Routes = (context, request) => {
   const match = TASK_ROUTE.exec(request.url.pathname);
@@ -72,23 +71,6 @@ export const lifecycleRoutes: Routes = (context, request) => {
     if (!input) return invalidJson();
     if (!found) return json(200, { tasks: [], archivedCount: 0 });
     return archiveDone(context, found, input);
-  }
-
-  if (rest === 'messages/answers' || rest === 'messages/answers/multipart') {
-    if (!request.token) return forbidden();
-    if (!found) return projectNotFound();
-    const input = parseBody(request.body);
-    if (!input) return invalidJson();
-    return answerQuestion(context, found, input);
-  }
-
-  if (rest === 'messages/requests') {
-    if (!request.token) return forbidden();
-    if (!found) return projectNotFound();
-    // The mock keeps no messages: it only accepts the request, as the server answers it.
-    return json(201, {
-      request: { id: 'Q-1', type: 'request', from: 'human', to: 'ai', status: 'open' },
-    });
   }
 
   const taskMatch = /^tasks\/(\d+)\/move$/.exec(rest);

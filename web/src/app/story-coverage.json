@@ -34,6 +34,16 @@
               "interaction": false
             },
             {
+              "id": "app-board-workspace--lamp",
+              "states": ["Lamp screen in the body", "header back button to the board"],
+              "interaction": true
+            },
+            {
+              "id": "app-board-workspace--board-dark",
+              "states": ["board in dark theme", "no message band above the lanes"],
+              "interaction": false
+            },
+            {
               "id": "app-board-workspace--projects-loading",
               "states": ["project catalog loading state"],
               "interaction": false
@@ -84,26 +94,6 @@
               "interaction": false
             },
             {
-              "id": "app-board-workspace--message-band-open",
-              "states": [
-                "message band above the lanes",
-                "counts questions",
-                "opens the list",
-                "cards with unanswered questions"
-              ],
-              "interaction": true
-            },
-            {
-              "id": "app-board-workspace--message-band-empty",
-              "states": ["empty band keeps its place", "count 0"],
-              "interaction": true
-            },
-            {
-              "id": "app-board-workspace--message-band-dark",
-              "states": ["band in dark mode"],
-              "interaction": false
-            },
-            {
               "id": "app-board-workspace--landscape-safe-area",
               "states": ["wide frame clears the notch and home indicator"],
               "interaction": true
@@ -119,8 +109,8 @@
           "name": "AppDialogs",
           "stories": [
             {
-              "id": "app-app-dialogs--request",
-              "states": ["ask dialog through the lazy boundary"],
+              "id": "app-app-dialogs--edit",
+              "states": ["edit dialog through the lazy boundary"],
               "interaction": true
             }
           ]

@@ -39,11 +39,11 @@ export const Notice: Story = {
 
 /** The Japanese sentence links to the Japanese page. */
 export const NoticeJapanese: Story = {
-  args: { feature: 'summary' },
+  args: { feature: 'notifications' },
   globals: { locale: 'ja' },
   play: async ({ canvasElement }) => {
     const link = within(canvasElement).getByRole('link', { name: 'ドキュメント' });
-    await expect(link).toHaveAttribute('href', `${FEATURE_STAGES_URL.ja}#summary`);
+    await expect(link).toHaveAttribute('href', `${FEATURE_STAGES_URL.ja}#notifications`);
   },
 };
 

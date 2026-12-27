@@ -1,15 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { type ReactNode, useLayoutEffect, useMemo, useState } from 'react';
-import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
-import { SAMPLE_PROJECT, sampleMessagesApi } from '@/features/messages';
-import type { Message } from '../../shared/data/api/contracts';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { unconnectedMonitorReadResolvers } from './contracts';
 import { withMonitorFixtureData } from './fixture-provider';
 import { MonitorProject } from './MonitorProject';
 import { createMonitorFixture, createMonitorFixtureProps } from './mock';
 import { createMonitorFixtureAdapter } from './mock-adapter';
 import { ProjectSwitcher } from '@/features/projects';
-import { type ProjectMode, SPARRING, ModeIndicatorView } from '@/features/project-mode';
 import { MonitorView } from './View';
 
 const meta = {
@@ -44,17 +41,6 @@ function ConnectedProjectStory() {
       projectId={fixture.projectId}
       adapter={adapter}
       readResolvers={unconnectedMonitorReadResolvers}
-      messagesApi={{
-        read: async () => {
-          throw new Error('The story has no messages.');
-        },
-        answer: async () => {
-          throw new Error('The story takes no answers.');
-        },
-        withdraw: async () => {
-          throw new Error('The story withdraws nothing.');
-        },
-      }}
       useBuildReload={() => undefined}
       onNotFound={() => undefined}
     />
@@ -78,7 +64,6 @@ function VersionFilterStory() {
       projectId={fixture.projectId}
       adapter={adapter}
       readResolvers={unconnectedMonitorReadResolvers}
-      messagesApi={sampleMessagesApi('en')}
       useBuildReload={() => undefined}
       onNotFound={() => undefined}
       header={{
@@ -97,17 +82,8 @@ function VersionFilterStory() {
 }
 
 const LONG_PROJECT_NAME = 'customer-support-dashboard-renewal';
-const ASLEEP_HOLDING: ProjectMode = {
-  ...SPARRING,
-  mode: 'sleep',
-  since: '2026-11-24T01:00:00Z',
-  heldCount: 2,
-};
 
-/**
- * The phone's top bar at its most crowded: a long project name, a release version, and the sleep
- * chip with held questions, the way the app fills it.
- */
+/** The phone's top bar at its most crowded: a long project name and a release version, the way the app fills it. */
 function CrowdedHeaderStory({ name = LONG_PROJECT_NAME }: { name?: string }) {
   const [{ fixture, adapter }] = useState(() => {
     const value = createMonitorFixture();
@@ -121,13 +97,11 @@ function CrowdedHeaderStory({ name = LONG_PROJECT_NAME }: { name?: string }) {
       projectId={fixture.projectId}
       adapter={adapter}
       readResolvers={unconnectedMonitorReadResolvers}
-      messagesApi={sampleMessagesApi('en')}
       useBuildReload={() => undefined}
       onNotFound={() => undefined}
       header={{
         projects,
         activeProjectId: fixture.projectId,
-        statusSlot: <ModeIndicatorView mode={ASLEEP_HOLDING} />,
         projectSwitcher: (
           <ProjectSwitcher
             projects={projects}
@@ -140,33 +114,11 @@ function CrowdedHeaderStory({ name = LONG_PROJECT_NAME }: { name?: string }) {
   );
 }
 
-/** The phone screen with a question, wired as the app wires them. */
-function WiredPhoneStory({ onAsk }: { onAsk: () => void }) {
+/** The phone screen, wired as the app wires it. */
+function WiredPhoneStory() {
   const fixture = useMemo(() => createMonitorFixture(), []);
   const props = useMemo(() => createMonitorFixtureProps(fixture), [fixture]);
-  const messages: Message[] = [
-    {
-      id: 'Q-13',
-      type: 'question',
-      from: 'ai',
-      to: 'human',
-      turn: 'human',
-      title: 'Keep password sign-in?',
-      createdAt: '2026-11-17T08:20:00.000Z',
-      tasks: [26],
-      epicId: 'SEARCH-2',
-    },
-  ];
-  return withMonitorFixtureData(
-    fixture,
-    <MonitorView
-      {...props}
-      projectId={SAMPLE_PROJECT}
-      messages={messages}
-      messagesApi={sampleMessagesApi('en')}
-      onAsk={onAsk}
-    />,
-  );
+  return withMonitorFixtureData(fixture, <MonitorView {...props} projectId={fixture.projectId} />);
 }
 
 export default meta;
@@ -236,7 +188,7 @@ export const ConnectedProject: StoryObj<typeof ConnectedProjectStory> = {
 const body = () => within(document.body);
 
 /**
- * Checks that the top bar's items, the logo, the project, the version and the chip, are spaced
+ * Checks that the top bar's items, the logo, the project and the version, are spaced
  * evenly: the same gap between every pair, the same room at the left and the right edge, and the
  * project taking what the others leave, so the group fills the bar.
  */
@@ -257,7 +209,7 @@ async function expectEvenGroup(header: HTMLElement, rest: HTMLElement[]) {
 
 /**
  * Checks the crowded top bar: one line, the items side by side without overlap and inside the bar,
- * the name cut with an ellipsis, the version and the chip whole, and 44px finger targets.
+ * the name cut with an ellipsis, the version whole, and 44px finger targets.
  */
 async function expectRoomyHeader(canvasElement: HTMLElement, version: string) {
   const canvas = within(canvasElement);
@@ -265,11 +217,9 @@ async function expectRoomyHeader(canvasElement: HTMLElement, version: string) {
   if (!header) throw new Error('the top bar is missing');
   const switcher = await canvas.findByRole('button', { name: LONG_PROJECT_NAME });
   const filter = await canvas.findByRole('button', { name: `Version filter: ${version}` });
-  const chip = header.querySelector<HTMLElement>('.mode-indicator') as HTMLElement;
-  await expect(chip).toBeVisible();
   const bar = header.getBoundingClientRect();
   await expect(bar.height).toBeLessThanOrEqual(53);
-  const items = [header.querySelector('.header__app'), switcher, filter, chip].map((item) =>
+  const items = [header.querySelector('.header__app'), switcher, filter].map((item) =>
     (item as Element).getBoundingClientRect(),
   );
   for (const [index, box] of items.entries()) {
@@ -278,7 +228,7 @@ async function expectRoomyHeader(canvasElement: HTMLElement, version: string) {
     const next = items[index + 1];
     if (next) await expect(box.right).toBeLessThanOrEqual(next.left);
   }
-  await expectEvenGroup(header, [switcher, filter, chip]);
+  await expectEvenGroup(header, [switcher, filter]);
   // The logo takes the size S height of the selectors beside it (a phone viewport draws the project
   // selector at size S; a Story's wide viewport draws it at M), on the same centre line.
   const logo = (header.querySelector('.header__logo') as HTMLElement).getBoundingClientRect();
@@ -287,19 +237,11 @@ async function expectRoomyHeader(canvasElement: HTMLElement, version: string) {
   await expect(logo.height).toBe(sizeS);
   await expect(logo.width).toBe(sizeS);
   await expect(logo.top + logo.height / 2).toBeCloseTo(selector.top + selector.height / 2, 0);
-  // The sleep chip keeps the size S height; its moon is 18px on the chip's centre line.
-  const chipBox = chip.getBoundingClientRect();
-  await expect(chipBox.height).toBe(sizeS);
-  const moon = (chip.querySelector('svg') as SVGElement).getBoundingClientRect();
-  await expect(moon.width).toBe(18);
-  await expect(moon.height).toBe(18);
-  await expect(moon.top + moon.height / 2).toBeCloseTo(chipBox.top + chipBox.height / 2, 0);
-  // The name gives way; the version and the chip do not.
+  // The name gives way; the version does not.
   const name = switcher.querySelector<HTMLElement>('.project-switcher__name') as HTMLElement;
   await expect(name.scrollWidth).toBeGreaterThan(name.clientWidth);
   const value = filter.querySelector<HTMLElement>('.ver-head__value') as HTMLElement;
   await expect(value.scrollWidth).toBeLessThanOrEqual(value.clientWidth);
-  await expect(chip.scrollWidth).toBeLessThanOrEqual(chip.clientWidth);
   // The drawn 32px buttons keep a 44px target.
   for (const control of [switcher, filter]) {
     const target = getComputedStyle(control, '::after');
@@ -315,12 +257,6 @@ export const HeaderCrowded: StoryObj<typeof CrowdedHeaderStory> = {
   globals: { locale: 'en', width: 'phone-320' },
   play: async ({ canvasElement }) => {
     await expectRoomyHeader(canvasElement, 'v2.10.0');
-    // The chip shows the moon and the count; its words stay for screen readers.
-    const chip = canvasElement.querySelector('.monitor-shell > .header .mode-indicator');
-    await expect(chip).toHaveTextContent(/Sleep.*2 questions held.*2/);
-    await expect(chip?.querySelector('.mode-indicator__word')?.getBoundingClientRect().width).toBe(
-      1,
-    );
   },
 };
 
@@ -343,8 +279,7 @@ export const HeaderShortName: StoryObj<typeof CrowdedHeaderStory> = {
     if (!header) throw new Error('the top bar is missing');
     const switcher = await canvas.findByRole('button', { name: 'web' });
     const filter = await canvas.findByRole('button', { name: 'Version filter: v2.10.0' });
-    const chip = header.querySelector<HTMLElement>('.mode-indicator') as HTMLElement;
-    await expectEvenGroup(header, [switcher, filter, chip]);
+    await expectEvenGroup(header, [switcher, filter]);
     // A short name does not leave room around the group: the project is wider than its text.
     await expect(switcher.getBoundingClientRect().width).toBeGreaterThan(100);
   },
@@ -361,8 +296,7 @@ export const HeaderCrowdedJapaneseDark: StoryObj<typeof CrowdedHeaderStory> = {
     if (!header) throw new Error('the top bar is missing');
     await expect(header.getBoundingClientRect().height).toBeLessThanOrEqual(53);
     const filter = header.querySelector<HTMLElement>('.ver-head') as HTMLElement;
-    const chip = header.querySelector<HTMLElement>('.mode-indicator') as HTMLElement;
-    await expectEvenGroup(header, [switcher, filter, chip]);
+    await expectEvenGroup(header, [switcher, filter]);
   },
 };
 
@@ -396,14 +330,23 @@ export const VersionFilterSheet: StoryObj<typeof VersionFilterStory> = {
   },
 };
 
-/** The bar's Ask item reaches the screen's callback. */
-export const BarAskAi: StoryObj<typeof WiredPhoneStory> = {
-  args: { onAsk: fn() },
+/** The bar's Lamp item shows the Lamp screen in place of the lanes; Board brings the lanes back. */
+export const BarLamp: StoryObj<typeof WiredPhoneStory> = {
   globals: { locale: 'en' },
-  render: (args) => <WiredPhoneStory {...args} />,
-  play: async ({ canvasElement, args }) => {
-    await userEvent.click(await within(canvasElement).findByRole('button', { name: 'Ask AI' }));
-    await expect(args.onAsk).toHaveBeenCalledOnce();
+  render: () => <WiredPhoneStory />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const nav = canvas.getByRole('navigation', { name: 'Main navigation' });
+    await expect(
+      within(nav)
+        .getAllByRole('button')
+        .map((item) => item.textContent),
+    ).toEqual(['Board', 'Lamp', 'Archive', 'Settings']);
+    await userEvent.click(within(nav).getByRole('button', { name: 'Lamp' }));
+    await expect(await canvas.findByRole('region', { name: 'Lamp' })).toBeInTheDocument();
+    await expect(canvas.queryAllByRole('tab')).toHaveLength(0);
+    await userEvent.click(within(nav).getByRole('button', { name: 'Board' }));
+    await expect(canvas.queryByRole('region', { name: 'Lamp' })).toBeNull();
   },
 };
 
@@ -413,19 +356,18 @@ export const BarAskAi: StoryObj<typeof WiredPhoneStory> = {
  * the bar's top, and Board closes the sheet.
  */
 export const SheetStandsOnBar: StoryObj<typeof WiredPhoneStory> = {
-  args: { onAsk: fn() },
   globals: { locale: 'en', width: 'phone-390' },
-  render: (args) => (
+  render: () => (
     <StandaloneInsets>
       <div className="app" data-layout="mobile">
-        <WiredPhoneStory {...args} />
+        <WiredPhoneStory />
       </div>
     </StandaloneInsets>
   ),
   play: async ({ canvasElement }) => {
     const nav = within(canvasElement).getByRole('navigation', { name: 'Main navigation' });
-    await userEvent.click(within(nav).getByRole('button', { name: /^Messages/ }));
-    const sheet = await body().findByRole('dialog', { name: 'Messages' });
+    await userEvent.click(within(nav).getByRole('button', { name: 'Settings' }));
+    const sheet = await body().findByRole('dialog', { name: 'Settings' });
     // The sheet slides in: wait for it to rest before measuring.
     await new Promise((resolve) => setTimeout(resolve, 400));
     const navBox = nav.getBoundingClientRect();
@@ -442,7 +384,7 @@ export const SheetStandsOnBar: StoryObj<typeof WiredPhoneStory> = {
     // A tap on Board closes the sheet. The dialog marks the page behind it aria-hidden, so the bar is
     // found by its hidden role; it is still on screen and tappable.
     await userEvent.click(within(nav).getByRole('button', { name: 'Board', hidden: true }));
-    await waitFor(() => expect(body().queryByRole('dialog', { name: 'Messages' })).toBeNull());
+    await waitFor(() => expect(body().queryByRole('dialog', { name: 'Settings' })).toBeNull());
   },
 };
 
@@ -451,12 +393,11 @@ export const SheetStandsOnBar: StoryObj<typeof WiredPhoneStory> = {
  * sheet, for both keyboard markers; when the keyboard closes the bar returns.
  */
 export const BarHiddenWithKeyboard: StoryObj<typeof WiredPhoneStory> = {
-  args: { onAsk: fn() },
   globals: { locale: 'en', width: 'phone-390' },
-  render: (args) => (
+  render: () => (
     <StandaloneInsets>
       <div className="app" data-layout="mobile">
-        <WiredPhoneStory {...args} />
+        <WiredPhoneStory />
       </div>
     </StandaloneInsets>
   ),
@@ -476,8 +417,8 @@ export const BarHiddenWithKeyboard: StoryObj<typeof WiredPhoneStory> = {
         await expect(getComputedStyle(nav).display).not.toBe('none');
       }
       // With a sheet open the sheet keeps no strip for the hidden bar.
-      await userEvent.click(within(canvasElement).getByRole('button', { name: /^Messages/ }));
-      const sheet = await body().findByRole('dialog', { name: 'Messages' });
+      await userEvent.click(within(canvasElement).getByRole('button', { name: 'Settings' }));
+      const sheet = await body().findByRole('dialog', { name: 'Settings' });
       root.setAttribute('data-keyboard', '');
       await expect(getComputedStyle(nav).display).toBe('none');
       await expect(Number.parseFloat(getComputedStyle(sheet).paddingBottom)).toBe(0);
@@ -486,65 +427,6 @@ export const BarHiddenWithKeyboard: StoryObj<typeof WiredPhoneStory> = {
       root.removeAttribute('data-visual-keyboard');
       root.removeAttribute('data-text-focus');
     }
-  },
-};
-
-/** The connected screen opens the Ask AI sheet from the bar. */
-export const ConnectedAskAiSheet: StoryObj<typeof ConnectedProjectStory> = {
-  render: () => <ConnectedProjectStory />,
-  globals: { locale: 'en' },
-  play: async ({ canvasElement }) => {
-    await userEvent.click(await within(canvasElement).findByRole('button', { name: 'Ask AI' }));
-    await expect(await body().findByRole('dialog', { name: 'Ask AI' })).toBeInTheDocument();
-  },
-};
-
-/** The bar's Board item, found by class: an open sheet hides the page behind it from the accessibility tree. */
-const barItem = (canvasElement: HTMLElement, name: string) =>
-  within(canvasElement.querySelector<HTMLElement>('.phone-nav') as HTMLElement).getByText(name);
-
-/** With nothing typed, leaving the Ask sheet from the bar is one tap: no question, and the sheet is gone. */
-export const BarLeavesEmptyAsk: StoryObj<typeof ConnectedProjectStory> = {
-  render: () => <ConnectedProjectStory />,
-  globals: { locale: 'en', width: 'phone-390' },
-  play: async ({ canvasElement }) => {
-    await userEvent.click(await within(canvasElement).findByRole('button', { name: 'Ask AI' }));
-    await expect(await body().findByRole('dialog', { name: 'Ask AI' })).toBeInTheDocument();
-    await userEvent.click(barItem(canvasElement, 'Board'));
-    await waitFor(() => expect(body().queryByRole('dialog', { name: 'Ask AI' })).toBeNull());
-    await expect(body().queryByRole('dialog', { name: 'Discard changes?' })).toBeNull();
-  },
-};
-
-/** A typed request is not thrown away by the bar: it asks first, keeping stays on Ask, discarding leaves. */
-export const BarAsksBeforeDiscardingAsk: StoryObj<typeof ConnectedProjectStory> = {
-  render: () => <ConnectedProjectStory />,
-  globals: { locale: 'en', width: 'phone-390' },
-  play: async ({ canvasElement }) => {
-    await userEvent.click(await within(canvasElement).findByRole('button', { name: 'Ask AI' }));
-    const ask = await body().findByRole('dialog', { name: 'Ask AI' });
-    await userEvent.type(within(ask).getByRole('textbox'), 'Please check the build');
-    await userEvent.click(barItem(canvasElement, 'Messages'));
-    const question = await body().findByRole('dialog', { name: 'Discard changes?' });
-    // Only the discard confirmation is open while asking.
-    await expect(body().queryByRole('dialog', { name: 'Ask AI' })).toBeNull();
-    // Keep: the question closes, Ask stays with its text, and the bar went nowhere.
-    await userEvent.click(within(question).getByRole('button', { name: 'Keep editing' }));
-    await waitFor(() =>
-      expect(body().queryByRole('dialog', { name: 'Discard changes?' })).toBeNull(),
-    );
-    const keptAsk = await body().findByRole('dialog', { name: 'Ask AI' });
-    await expect(within(keptAsk).getByRole('textbox')).toHaveValue('Please check the build');
-    await expect(body().queryByRole('dialog', { name: 'Messages' })).toBeNull();
-    // Discard: Ask closes, and the sheet the person chose opens.
-    await userEvent.click(barItem(canvasElement, 'Messages'));
-    await userEvent.click(
-      within(await body().findByRole('dialog', { name: 'Discard changes?' })).getByRole('button', {
-        name: 'Discard and close',
-      }),
-    );
-    await waitFor(() => expect(body().queryByRole('dialog', { name: 'Ask AI' })).toBeNull());
-    await expect(await body().findByRole('dialog', { name: 'Messages' })).toBeInTheDocument();
   },
 };
 
@@ -608,10 +490,10 @@ function standaloneAt(top: number, name: string): StoryObj<typeof WiredPhoneStor
   return {
     name,
     globals: { locale: 'en' },
-    render: (args) => (
+    render: () => (
       <StandaloneInsets top={top}>
         <div className="app" data-layout="mobile">
-          <WiredPhoneStory {...args} />
+          <WiredPhoneStory />
         </div>
       </StandaloneInsets>
     ),
@@ -642,11 +524,11 @@ export const StandaloneIphoneNotch: StoryObj<typeof WiredPhoneStory> = {
 /** The Home Screen app with the status bar (59px) and the home indicator (34px) kept clear: the header starts below the bar and the bottom dock ends above the indicator. */
 export const StandaloneSafeArea: StoryObj<typeof WiredPhoneStory> = {
   globals: { locale: 'en' },
-  render: (args) => (
+  render: () => (
     <StandaloneInsets>
       {/* The frame the app puts around the phone screen: it must not add the insets a second time. */}
       <div className="app" data-layout="mobile">
-        <WiredPhoneStory {...args} />
+        <WiredPhoneStory />
       </div>
     </StandaloneInsets>
   ),

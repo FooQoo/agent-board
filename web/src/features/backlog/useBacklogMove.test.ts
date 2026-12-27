@@ -14,7 +14,7 @@ describe('useBacklogMove', () => {
     sendTask.mockImplementation(() => new Promise(() => {}));
     const revert = vi.fn();
     const { result } = renderHook(() =>
-      useBacklogMove('a'.repeat(32) as ProjectId, [], {
+      useBacklogMove('a'.repeat(32) as ProjectId, {
         apply: () => {},
         settle: () => {},
         revert,

@@ -136,17 +136,17 @@ export const EnterCallsHandler: Story = {
 };
 
 /** The product's own label, translated at render: the same text as the adopted screen's button. */
-function TranslatedButton({ labelKey }: { labelKey: 'askAi.submit' }) {
+function TranslatedButton({ labelKey }: { labelKey: 'monitorConnection.save' }) {
   const { t } = useTranslation();
   return <Button>{t(labelKey)}</Button>;
 }
 
-/** The primary button of the Ask AI form, with the product's own English label ("Send request"). */
+/** The primary button of the connection dialog, with the product's own English label ("Save and connect"). */
 export const ProductSubmitLabel: Story = {
-  render: () => <TranslatedButton labelKey="askAi.submit" />,
+  render: () => <TranslatedButton labelKey="monitorConnection.save" />,
   play: async ({ canvasElement }) => {
     await expect(
-      within(canvasElement).getByRole('button', { name: 'Send request' }),
+      within(canvasElement).getByRole('button', { name: 'Save and connect' }),
     ).toBeInTheDocument();
   },
 };

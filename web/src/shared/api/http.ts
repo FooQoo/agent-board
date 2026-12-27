@@ -26,7 +26,7 @@ export function setCsrfToken(token: string): void {
 
 /**
  * The credential a request sends. The local page carries the board's token and sends it. A page
- * that came through the ngrok entrance carries none: its session cookie authenticates, and a write
+ * that came through the remote entrance carries none: its session cookie authenticates, and a write
  * adds the session's CSRF token.
  */
 export function authHeaders(): Record<string, string> {

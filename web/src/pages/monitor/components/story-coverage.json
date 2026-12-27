@@ -77,12 +77,17 @@
             },
             {
               "id": "pages-monitor-components-monitordetaildrawer--header-choosers-alike",
-              "states": ["chooser buttons alike", "title spans the header", "phone 390"],
+              "states": [
+                "agent shown without a chooser",
+                "plan tag without a frame",
+                "title spans the header",
+                "phone 390"
+              ],
               "interaction": true
             },
             {
               "id": "pages-monitor-components-monitordetaildrawer--header-choosers-alike-narrow-japanese-dark",
-              "states": ["chooser buttons alike", "phone 320", "Japanese", "dark"],
+              "states": ["agent shown without a chooser", "phone 320", "Japanese", "dark"],
               "interaction": true
             },
             {
@@ -265,22 +270,13 @@
               "interaction": false
             },
             {
-              "id": "pages-monitor-components-monitorgallery--answer",
-              "states": [
-                "decision request",
-                "answer button under the meta row and a divider",
-                "button height"
-              ],
+              "id": "pages-monitor-components-monitorgallery--waiting-for-answer",
+              "states": ["waiting reason shown", "no answer button"],
               "interaction": true
             },
             {
               "id": "pages-monitor-components-monitorgallery--bottom-bar",
-              "states": ["bottom bar", "questions counted on Messages", "Ask in the middle"],
-              "interaction": true
-            },
-            {
-              "id": "pages-monitor-components-monitorgallery--bottom-bar-no-questions",
-              "states": ["bottom bar", "no count on Messages"],
+              "states": ["bottom bar", "Board, Lamp, Archive and Settings"],
               "interaction": true
             },
             {
@@ -518,21 +514,14 @@
             {
               "id": "pages-monitor-components-monitorlanes--bottom-bar",
               "states": [
-                "five items",
-                "Ask in the middle",
-                "count of open questions",
+                "four items: Board, Lamp, Archive, Settings",
                 "clear of the home indicator"
               ],
               "interaction": true
             },
             {
-              "id": "pages-monitor-components-monitorlanes--messages-from-bar",
-              "states": ["Messages drawer", "no Ask entry inside"],
-              "interaction": true
-            },
-            {
-              "id": "pages-monitor-components-monitorlanes--ask-from-bar",
-              "states": ["Ask item"],
+              "id": "pages-monitor-components-monitorlanes--lamp-from-bar",
+              "states": ["Lamp item", "Lamp screen replaces the lanes"],
               "interaction": true
             },
             {
@@ -584,11 +573,6 @@
             {
               "id": "pages-monitor-components-monitorlanes--epic-check-clears-drawer-english-dark",
               "states": ["English", "dark"],
-              "interaction": true
-            },
-            {
-              "id": "pages-monitor-components-monitorgallery--bottom-bar-no-questions",
-              "states": ["no count on Messages"],
               "interaction": true
             },
             {

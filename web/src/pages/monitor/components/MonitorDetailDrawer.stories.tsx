@@ -68,7 +68,7 @@ function DrawerStory({
   heavy?: boolean;
   /** The card is a person's. */
   human?: boolean;
-  /** The card has an assigned agent, whose chooser shows in the row under the title. */
+  /** The card has an assigned agent, shown in the row under the title. */
   agent?: boolean;
   /** The card's run waits to be tried again: the longest state the head line shows. */
   retryWait?: boolean;
@@ -232,7 +232,7 @@ export const HeaderPaddingEvenNarrowJapaneseDark: Story = {
 
 /**
  * The first row holds the id and the epic label; the row under the title holds one state, then the
- * agent and the run button. A long state wraps the row instead of covering its neighbours. The sheet
+ * agent. A long state wraps the row instead of covering its neighbours. The sheet
  * is fixed to the window, which the test runner keeps wide, so the heading is held to the width it has
  * on the phone (the window less the header padding and the close button).
  */
@@ -279,8 +279,8 @@ export const PersonCardJapaneseDark: Story = {
 };
 
 /**
- * The header's rows, top to bottom: the number and epic, the title, the state with the agent and the
- * run button, then the planned-version tag alone in a fourth row. The tag sits there whether it says
+ * The header's rows, top to bottom: the number and epic, the title, the state with the agent, then
+ * the planned-version tag alone in a fourth row. The tag sits there whether it says
  * Unplanned or a version, and however the title wraps. The sheet is fixed to the window, which the
  * test runner keeps wide, so the heading is held to the width it has on the phone.
  */
@@ -381,14 +381,9 @@ async function expectChoosersAlike() {
   const meta = sheet.querySelector('.monitor-detail-drawer__meta') as HTMLElement;
   const planRow = sheet.querySelector('.monitor-detail-drawer__plan') as HTMLElement;
   await waitFor(() => expect(planRow.querySelector('.ver-tag-pick')).not.toBeNull());
-  const agent = meta.querySelector<HTMLElement>('.picker-button') as HTMLElement;
-  const style = getComputedStyle(agent);
-  await expect(style.borderTopStyle).toBe('solid');
-  await expect(style.borderTopWidth).toBe('1px');
-  const arrow = agent.querySelector('.picker-button__chevron') as SVGElement;
-  const box = agent.getBoundingClientRect();
-  await expect(arrow.getBoundingClientRect().right).toBeLessThanOrEqual(box.right);
-  await expect(arrow.getBoundingClientRect().right).toBeGreaterThan(box.right - 16);
+  // The assigned agent is shown, not chosen: no chooser button in the state row.
+  await expect(meta.querySelector('.card-agent')).not.toBeNull();
+  await expect(meta.querySelector('.picker-button')).toBeNull();
   const plan = planRow.querySelector('.ver-tag-pick') as HTMLElement;
   await expect(plan.classList.contains('picker-button')).toBe(false);
   await expect(plan.querySelector('.picker-button__chevron')).toBeNull();

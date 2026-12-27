@@ -1,9 +1,9 @@
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { TaskAgentRun, AssigneeLabel, StatusLabel } from '@/features/tasks';
-import { renderRunTaskButton } from '@/features/runs';
+import { AssigneeLabel, StatusLabel } from '@/features/tasks';
+import { CardAgent } from '../../../shared/ui/agent/CardAgent';
 import { setTaskPlannedVersion, type VersionChoice, PlanTagPicker } from '@/features/versions';
-import { useDataCore, useTaskDetail } from '../../../shared/data/react';
+import { useDataCore } from '../../../shared/data/react';
 import { Drawer } from '../../../shared/ui/drawer';
 import { noDrawerPull } from '../../../shared/ui/drawer-gesture';
 import { EpicLabel } from '@/features/epics';
@@ -34,19 +34,6 @@ function MonitorPlan({ projectId, task }: { projectId: string; task: MonitorTask
       planned={task.plannedVersion ?? null}
       disabled={task.agentStatus === 'running'}
       onSave={save}
-    />
-  );
-}
-
-/** The agent and run button of the drawer, fed by the card's Detail that the tabs read too. */
-function MonitorAgentRun({ projectId, task }: { projectId: string; task: MonitorTask['task'] }) {
-  const detail = useTaskDetail(projectId, task.id);
-  return (
-    <TaskAgentRun
-      projectId={projectId}
-      task={task}
-      compact
-      runButton={renderRunTaskButton({ projectId, task, compact: true, document: detail.document })}
     />
   );
 }
@@ -118,14 +105,14 @@ export function MonitorDetailDrawer({
       title={task.title}
       label={
         <>
-          {/* Under the title: one state, then the assigned agent and the run button, or a person's icon. */}
+          {/* Under the title: one state, then the assigned agent, or a person's icon. */}
           <div className="monitor-detail-drawer__meta">
             <StatusLabel status={cardStatusOf(task)} />
             {task.assignee === 'human' ? (
               <AssigneeLabel assignee="human" />
-            ) : (
-              <MonitorAgentRun projectId={item.projectId} task={task} />
-            )}
+            ) : task.assignedAgent ? (
+              <CardAgent agent={task.assignedAgent} />
+            ) : null}
           </div>
           {/* The fourth row: the planned version, on its own line whatever the tag says. */}
           <div className="monitor-detail-drawer__plan">

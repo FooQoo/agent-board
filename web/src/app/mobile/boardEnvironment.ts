@@ -1,7 +1,6 @@
 import type { ProjectId } from '../../shared/model/types';
 import { projectPath } from '../../shared/api/http';
 import type { MonitorEnvironment } from '../../pages/monitor/MonitorProject';
-import { messagesApi } from '@/features/messages';
 import { setAcceptance, archiveDone, archiveTask, moveTask, restoreTask } from '@/features/tasks';
 import type { PreferencesEndpoint } from '../../shared/preferences';
 import { phoneSettingsSlot } from './phoneSettingsSlot';
@@ -29,9 +28,7 @@ export function boardEnvironment(): MonitorEnvironment {
         setAcceptance(projectId, taskId, conditionId, done),
     },
     preferences,
-    // As on the PC board, the settings can show the guide again.
     settings: phoneSettingsSlot(preferences),
-    messagesApi,
     planning: true,
     writes: { move: moveTask, archive: archiveTask, archiveDone, restore: restoreTask },
   };
