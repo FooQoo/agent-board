@@ -1,4 +1,4 @@
-//! The built-in ngrok monitor connection: contracts, saved settings, the
+//! The built-in remote connection (Tailscale Serve): contracts, saved settings, the
 //! lifecycle supervisor and the dedicated loopback entry.
 
 mod backend;
@@ -7,8 +7,6 @@ mod connector;
 pub mod contracts;
 pub mod devices;
 mod entry;
-mod input;
-pub mod keychain;
 pub mod lifecycle;
 pub mod push;
 mod restore;
@@ -16,6 +14,6 @@ pub mod router;
 mod run;
 pub mod settings;
 mod start;
+mod state;
 pub mod tailscale;
-mod token;
 mod types;

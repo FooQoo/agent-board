@@ -26,7 +26,7 @@ fn the_removed_remote_listener_arguments_are_rejected_as_unknown_arguments() {
             "--remote-origin",
             "https://board.example",
         ],
-        vec!["serve", "--monitor", "ngrok", "--remote-port", "8001"],
+        vec!["serve", "--monitor", "tailscale", "--remote-port", "8001"],
     ] {
         match parse_args(&argv) {
             Err(error) => {
@@ -45,7 +45,7 @@ fn the_google_sign_in_arguments_are_rejected_as_unknown_arguments() {
             vec![
                 "serve",
                 "--monitor",
-                "ngrok",
+                "tailscale",
                 "--ngrok-allow-email",
                 "me@example.com",
             ],
@@ -55,7 +55,7 @@ fn the_google_sign_in_arguments_are_rejected_as_unknown_arguments() {
             vec![
                 "serve",
                 "--monitor",
-                "ngrok",
+                "tailscale",
                 "--ngrok-oauth-app",
                 "managed",
             ],
@@ -72,7 +72,7 @@ fn the_google_sign_in_arguments_are_rejected_as_unknown_arguments() {
     }
     // The monitor needs nothing else on the command line.
     assert!(matches!(
-        parse_args(&["serve", "--monitor", "ngrok"]),
+        parse_args(&["serve", "--monitor", "tailscale"]),
         Ok(Parsed::Run(_))
     ));
 }

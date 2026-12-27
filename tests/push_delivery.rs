@@ -23,7 +23,7 @@ use ring::rand::{SecureRandom, SystemRandom};
 use serde_json::{Value, json};
 use support::home;
 
-#[path = "support/ngrok_harness.rs"]
+#[path = "support/remote_harness.rs"]
 mod harness;
 use harness::*;
 
@@ -128,7 +128,7 @@ fn subscribed_phone(s: &Server) -> Phone {
             s.put(true, s.get()["revision"].as_u64().unwrap()).status,
             200
         );
-        assert_eq!(s.start_ngrok(json!({})).status, 202);
+        assert_eq!(s.start_connection().status, 202);
     }
     s.wait_status("ready");
     let unlock = call(
@@ -209,13 +209,7 @@ fn settled(s: &Server) -> usize {
 }
 
 fn start(home: &Path) -> Server {
-    Server::start(
-        home,
-        Opts {
-            env_token: true,
-            ..Opts::default()
-        },
-    )
+    Server::start(home, Opts { ..Opts::default() })
 }
 
 fn ctx(reason: &str) -> ChangeContext {

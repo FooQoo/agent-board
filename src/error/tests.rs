@@ -180,10 +180,6 @@ pub(super) fn all_errors() -> Vec<CliError> {
         CliError::RemoteUnavailable {
             reason: "No server is running.".into(),
         },
-        CliError::InvalidDomain,
-        CliError::KeychainUnavailable {
-            reason: "The keychain is not available.".into(),
-        },
         CliError::BrowserOpenFailed {
             url: "http://127.0.0.1:7420/?project=0123456789abcdef0123456789abcdef".into(),
             reason: "Cannot start xdg-open: No such file or directory (os error 2).".into(),

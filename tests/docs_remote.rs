@@ -1,4 +1,4 @@
-//! The Docs routes through the ngrok entrance: the board's own project documents are served with a
+//! The Docs routes through the remote entrance: the board's own project documents are served with a
 //! session, and nothing that acts on the PC is served.
 
 #[path = "support/mobile_monitor.rs"]

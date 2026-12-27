@@ -1,10 +1,9 @@
-//! The PC-only API for the ngrok monitor connection.
+//! The PC-only API for the remote (Tailscale) connection.
 //!
-//! These routes are on the local board router only; the ngrok
+//! These routes are on the local board router only; the remote
 //! entry never gets them. Reads must come from the local page (loopback Host
 //! is checked by the router for every request); writes also pass the router's
-//! write guard (Origin, Fetch Metadata and the page token). The ngrok token is
-//! accepted in the body of `start` only and is never returned. The status carries
+//! write guard (Origin, Fetch Metadata and the page token). The status carries
 //! the phone passcode while the connection is ready, so that the PC can show it.
 
 use std::sync::Arc;
@@ -19,9 +18,8 @@ use serde::Deserialize;
 
 use crate::server::AppState;
 use crate::server::guard::{header_text, origin_allowed};
-use crate::server::monitor_connection::contracts::Provider;
 use crate::server::monitor_connection::lifecycle::{
-    ForgetError, SettingsUpdate, Snapshot, StartError, UpdateError, parse_domain, parse_token,
+    SettingsUpdate, Snapshot, StartError, UpdateError,
 };
 use crate::server::response::{error_response, forbidden, json_response};
 
@@ -29,19 +27,19 @@ use crate::server::response::{error_response, forbidden, json_response};
 pub(super) fn routes() -> Router<Arc<AppState>> {
     Router::new()
         .route("/api/monitor-connections", get(get_connections))
-        .route(
-            "/api/monitor-connections/settings/ngrok",
-            put(put_ngrok_settings),
-        )
+        .route("/api/monitor-connections/settings", put(put_settings))
+        .route("/api/monitor-connections/start", post(start_connection))
+        .route("/api/monitor-connections/stop", post(stop_connection))
+        // The paths of earlier builds, still called by pages that have not reloaded.
+        .route("/api/monitor-connections/settings/ngrok", put(put_settings))
         .route(
             "/api/monitor-connections/transports/ngrok/start",
-            post(start_ngrok),
+            post(start_connection),
         )
         .route(
             "/api/monitor-connections/transports/ngrok/stop",
-            post(stop_ngrok),
+            post(stop_connection),
         )
-        .route("/api/monitor-connections/token", delete(delete_saved_token))
         .route("/api/monitor-connections/devices", get(list_devices))
         .route(
             "/api/monitor-connections/devices/{device_id}",
@@ -86,68 +84,28 @@ pub(super) async fn get_connections(
 struct SettingsBody {
     enabled: bool,
     revision: u64,
-    /// Absent keeps the saved domain; an empty string clears it.
+    /// Accepted for the page's sake; Tailscale is the only provider.
     #[serde(default)]
-    domain: Option<String>,
-    /// `ngrok` or `tailscale`; absent keeps the saved provider.
-    #[serde(default)]
-    provider: Option<String>,
+    #[allow(dead_code)]
+    provider: Option<ProviderName>,
 }
 
-/// The provider a request asks to save: `None` keeps it.
-fn requested_provider(raw: Option<String>) -> Result<Option<Provider>, Box<Response>> {
-    let Some(text) = raw else { return Ok(None) };
-    Provider::parse(&text).map(Some).ok_or_else(|| {
-        Box::new(error_response(
-            StatusCode::UNPROCESSABLE_ENTITY,
-            "invalid_provider",
-            "the connection provider is not valid.",
-            "Use ngrok or tailscale.",
-        ))
-    })
+#[derive(Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum ProviderName {
+    Tailscale,
 }
 
-/// The domain a request asks to save: `None` keeps it, `Some(None)` clears it.
-#[allow(clippy::option_option)]
-fn requested_domain(raw: Option<String>) -> Result<Option<Option<String>>, Box<Response>> {
-    match raw {
-        None => Ok(None),
-        Some(text) if text.trim().is_empty() => Ok(Some(None)),
-        Some(text) => match parse_domain(&text) {
-            Some(domain) => Ok(Some(Some(domain))),
-            None => Err(Box::new(error_response(
-                StatusCode::UNPROCESSABLE_ENTITY,
-                "invalid_domain",
-                "the ngrok domain is not valid.",
-                "Enter a host name only, such as example.ngrok-free.dev, without https://, a path, or a port.",
-            ))),
-        },
-    }
-}
-
-pub(super) async fn put_ngrok_settings(
-    State(state): State<Arc<AppState>>,
-    body: Bytes,
-) -> Response {
+pub(super) async fn put_settings(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
     if body.len() > MAX_BODY {
         return invalid("request body is too large.");
     }
     let Ok(body) = serde_json::from_slice::<SettingsBody>(&body) else {
         return invalid("settings are malformed.");
     };
-    let domain = match requested_domain(body.domain) {
-        Ok(domain) => domain,
-        Err(r) => return *r,
-    };
-    let provider = match requested_provider(body.provider) {
-        Ok(provider) => provider,
-        Err(r) => return *r,
-    };
     let result = state.monitor.update(SettingsUpdate {
         enabled: body.enabled,
         revision: body.revision,
-        provider,
-        domain,
     });
     match result {
         Ok(snapshot) => snapshot_response(StatusCode::OK, &snapshot),
@@ -166,51 +124,9 @@ pub(super) async fn put_ngrok_settings(
     }
 }
 
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct StartBody {
-    #[serde(default)]
-    token: Option<String>,
-    /// Also keep the token in this PC's secure storage (the OS keychain). Off unless asked for.
-    #[serde(default)]
-    save: bool,
-}
-
-pub(super) async fn start_ngrok(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
-    if body.len() > MAX_BODY {
-        return invalid("request body is too large.");
-    }
-    let parsed = if body.is_empty() {
-        StartBody {
-            token: None,
-            save: false,
-        }
-    } else {
-        match serde_json::from_slice::<StartBody>(&body) {
-            Ok(parsed) => parsed,
-            Err(_) => return invalid("the request is malformed."),
-        }
-    };
-    if parsed.save && parsed.token.is_none() {
-        return invalid("save needs a token to save.");
-    }
-    let save = parsed.save;
-    let token = match parsed.token {
-        None => None,
-        Some(token) => match parse_token(&token) {
-            Some(token) => Some(token),
-            None => return invalid("the ngrok token is not valid."),
-        },
-    };
-    match state.monitor.start(token, save).await {
+pub(super) async fn start_connection(State(state): State<Arc<AppState>>) -> Response {
+    match state.monitor.start().await {
         Ok(snapshot) => snapshot_response(StatusCode::ACCEPTED, &snapshot),
-        Err(StartError::TokenRequired) => error_response(
-            StatusCode::UNPROCESSABLE_ENTITY,
-            "token_required",
-            "an ngrok token is required.",
-            "Enter the token to start the connection.",
-        ),
-        Err(StartError::KeychainUnavailable) => keychain_unavailable(),
         Err(StartError::SettingsUnreadable) => error_response(
             StatusCode::CONFLICT,
             "settings_unreadable",
@@ -229,14 +145,6 @@ pub(super) async fn start_ngrok(State(state): State<Arc<AppState>>, body: Bytes)
             "the connection could not be started.",
             "Try again.",
         ),
-    }
-}
-
-/// Remove the token saved in the OS keychain.
-pub(super) async fn delete_saved_token(State(state): State<Arc<AppState>>) -> Response {
-    match state.monitor.forget_token().await {
-        Ok(snapshot) => snapshot_response(StatusCode::OK, &snapshot),
-        Err(ForgetError::KeychainUnavailable) => keychain_unavailable(),
     }
 }
 
@@ -276,16 +184,7 @@ pub(super) async fn remove_device(
     }
 }
 
-fn keychain_unavailable() -> Response {
-    error_response(
-        StatusCode::CONFLICT,
-        "keychain_unavailable",
-        "secure storage on this PC is not available.",
-        "Enter the token each time instead; nothing was saved or changed.",
-    )
-}
-
-pub(super) async fn stop_ngrok(State(state): State<Arc<AppState>>) -> Response {
+pub(super) async fn stop_connection(State(state): State<Arc<AppState>>) -> Response {
     snapshot_response(StatusCode::OK, &state.monitor.stop())
 }
 

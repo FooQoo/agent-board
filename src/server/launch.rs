@@ -140,8 +140,6 @@ pub(crate) fn run<F: Future<Output = ()>>(
             monitor: MonitorConnections::new(
                 ConfigStore::new(&data_dir),
                 monitor.connector.clone(),
-                monitor.vault.clone(),
-                monitor.env.clone(),
             ),
             preferences: preferences::PreferencesStore::new(&data_dir),
             notification_settings: notification_settings::NotificationSettingsStore::new(&data_dir),
@@ -161,7 +159,7 @@ pub(crate) fn run<F: Future<Output = ()>>(
             Err(code) => {
                 state.monitor.shutdown();
                 return Err(internal(format!(
-                    "The ngrok connection could not be started ({}).",
+                    "The remote connection could not be started ({}).",
                     code.as_str()
                 )));
             }

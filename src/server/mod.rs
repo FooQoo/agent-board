@@ -62,7 +62,7 @@ use crate::error::CliError;
 use crate::paths;
 pub use idle::IdleStop;
 pub use launch::{BoardPages, Ended, Ready};
-use monitor_connection::lifecycle::{MonitorConnections, MonitorEnv};
+use monitor_connection::lifecycle::MonitorConnections;
 pub use monitor_connection::lifecycle::{MonitorOptions, MonitorReady};
 
 /// How the web server is started.
@@ -88,7 +88,7 @@ pub(crate) struct AppState {
     pub reloader: Reloader,
     /// The numbered change sets the reloader finds; each SSE connection subscribes.
     pub changed: change_feed::ChangeFeed,
-    /// The ngrok monitor connection: saved settings, memory-only secrets, supervisor.
+    /// The remote (Tailscale) connection: saved settings, the memory-only passcode, supervisor.
     pub monitor: Arc<MonitorConnections>,
     /// The saved language and theme, read and written by `/api/preferences` and the monitor.
     pub preferences: preferences::PreferencesStore,
@@ -135,13 +135,13 @@ pub fn run_until_in<F: Future<Output = ()>>(
         data_dir,
         watch,
         config,
-        MonitorOptions::without_keychain(MonitorEnv::default(), false),
+        MonitorOptions::new(false),
         shutdown,
         |addr, _| on_ready(addr),
     )
 }
 
-/// [`run_until`] plus the ngrok monitor connection. With `--monitor ngrok` the
+/// [`run_until`] plus the remote connection. With `--monitor tailscale` the
 /// connection is up (or the run has failed) before `on_ready`.
 pub fn run_until_with_monitor<F: Future<Output = ()>>(
     config: ServeConfig,

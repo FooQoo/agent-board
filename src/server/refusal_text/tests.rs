@@ -143,7 +143,6 @@ fn board_errors() -> Vec<CliError> {
         },
         CliError::DocsNotUtf8 { path: s("p") },
         CliError::DocsAssetType { path: s("p") },
-        CliError::InvalidDomain,
         CliError::ProjectHasNoFolder { project: s("demo") },
     ]
 }

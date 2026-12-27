@@ -73,8 +73,6 @@ fn codes_and_exit_codes_follow_the_design_table() {
             ("docs_open_failed", 1),
             ("release_doc_refused", 1),
             ("remote_unavailable", 1),
-            ("invalid_domain", 2),
-            ("keychain_unavailable", 1),
             ("browser_open_failed", 1),
             ("project_has_no_folder", 1),
             ("spec_feature_invalid", 2),

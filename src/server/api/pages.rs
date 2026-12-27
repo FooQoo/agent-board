@@ -35,7 +35,7 @@ pub(super) async fn index(State(state): State<Arc<AppState>>) -> Response {
     response
 }
 
-/// The board page behind the ngrok entrance: the same page without a token. A session, not a token
+/// The board page behind the remote entrance: the same page without a token. A session, not a token
 /// in the page, opens the API there.
 pub(super) async fn remote_index() -> Response {
     let mut response = text_response(

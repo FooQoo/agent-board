@@ -1,7 +1,7 @@
 //! Web Push subscriptions of registered devices over real HTTP on loopback: a registered phone
 //! gets the VAPID public key and subscribes, the subscription survives a restart of the PC and
 //! goes away with the device, and a session without a registered device cannot subscribe. A mock
-//! connector stands in for the tunnel; nothing here reaches ngrok or a push service.
+//! connector stands in for the tunnel; nothing here reaches Tailscale or a push service.
 
 #[path = "support/qa.rs"]
 mod qa;
@@ -16,7 +16,7 @@ use board_core::business::store::FileStore;
 use serde_json::{Value, json};
 use support::home;
 
-#[path = "support/ngrok_harness.rs"]
+#[path = "support/remote_harness.rs"]
 mod harness;
 use harness::*;
 
@@ -25,19 +25,13 @@ const DEVICE: &str = "agboard_remote_device";
 const ENDPOINT: &str = "https://web.push.apple.com/QGexample";
 
 fn up(home: &Path) -> Server {
-    let s = Server::start(
-        home,
-        Opts {
-            env_token: true,
-            ..Opts::default()
-        },
-    );
+    let s = Server::start(home, Opts { ..Opts::default() });
     if s.get()["status"] != "ready" {
         assert_eq!(
             s.put(true, s.get()["revision"].as_u64().unwrap()).status,
             200
         );
-        assert_eq!(s.start_ngrok(json!({})).status, 202);
+        assert_eq!(s.start_connection().status, 202);
     }
     s.wait_status("ready");
     s

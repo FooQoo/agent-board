@@ -1,4 +1,4 @@
-//! A mock-connector harness for the ngrok monitor connection: a real server on
+//! A mock-connector harness for the remote connection: a real server on
 //! loopback whose tunnel is opened by a connector that never touches the network.
 
 #![allow(dead_code)]
@@ -12,9 +12,8 @@ use std::time::{Duration, Instant};
 use board_core::business::store::watch::WatchMode;
 use board_core::error::CliError;
 use board_core::server::monitor_connection::contracts::PublicOrigin;
-use board_core::server::monitor_connection::keychain::{TokenVault, VaultError};
 use board_core::server::monitor_connection::lifecycle::{
-    Connector, FailureCode, MonitorEnv, OpenFailure, OpenFuture, OpenRequest, OpenedTunnel, Secret,
+    Connector, FailureCode, OpenFailure, OpenFuture, OpenRequest, OpenedTunnel,
 };
 use board_core::server::push_delivery::{Outcome, PushTransport, Request, SendFuture};
 use board_core::server::{MonitorOptions, MonitorReady, ServeConfig, run_until_with_monitor_in};
@@ -23,15 +22,12 @@ use serde_json::{Value, json};
 use super::support::server_thread;
 use super::support::token;
 
-pub const TOKEN: &str = "tok-SECRET-0123456789";
-pub const PUBLIC: &str = "https://fake-abc.ngrok.app";
+pub const PUBLIC: &str = "https://fake-abc.tail1234.ts.net";
 
 // ------------------------------------------------------------- the harness
 
 pub struct Call {
-    pub token: String,
     pub backend: String,
-    pub domain: Option<String>,
 }
 
 #[derive(Default)]
@@ -49,9 +45,7 @@ impl Connector for MockConnector {
     fn open(&self, request: OpenRequest) -> OpenFuture {
         self.opens.fetch_add(1, Ordering::SeqCst);
         self.calls.lock().unwrap().push(Call {
-            token: request.token.expose().to_string(),
             backend: request.backend.to_string(),
-            domain: request.domain.clone(),
         });
         let fail = *self.fail.lock().unwrap();
         let hold = self.hold.lock().unwrap().take();
@@ -71,7 +65,7 @@ impl Connector for MockConnector {
             }
             if fail {
                 return Err(OpenFailure {
-                    code: FailureCode::ConnectFailed,
+                    code: FailureCode::TailscaleServeFailed,
                 });
             }
             Ok(OpenedTunnel {
@@ -164,87 +158,7 @@ pub struct Server {
     handle: Option<JoinHandle<Result<(), CliError>>>,
 }
 
-/// A keychain in memory: saved tokens, a switch to make it unusable, and a count
-/// of reads so a test can show the keychain was left alone.
-pub struct MockVault {
-    saved: Mutex<Option<String>>,
-    usable: bool,
-    pub loads: AtomicUsize,
-    /// When set, `load` waits (until a message, a dropped sender or 20 seconds)
-    /// as the OS keychain does while it asks the user for permission.
-    pub hold: Mutex<Option<mpsc::Receiver<()>>>,
-    /// The second save fails, as a keychain that stops answering does; later ones go through.
-    pub fail_second_save: std::sync::atomic::AtomicBool,
-    saves: AtomicUsize,
-    /// Run once, right after the first successful save.
-    pub after_first_save: Mutex<Option<Box<dyn FnOnce() + Send>>>,
-}
-
-impl MockVault {
-    pub fn new(saved: Option<&str>, usable: bool) -> Arc<Self> {
-        Arc::new(Self {
-            saved: Mutex::new(saved.map(str::to_owned)),
-            usable,
-            loads: AtomicUsize::new(0),
-            hold: Mutex::new(None),
-            fail_second_save: std::sync::atomic::AtomicBool::new(false),
-            saves: AtomicUsize::new(0),
-            after_first_save: Mutex::new(None),
-        })
-    }
-    pub fn saved(&self) -> Option<String> {
-        self.saved.lock().unwrap().clone()
-    }
-}
-
-impl TokenVault for MockVault {
-    fn available(&self) -> bool {
-        self.usable
-    }
-    fn load(&self) -> Result<Option<Secret>, VaultError> {
-        self.loads.fetch_add(1, Ordering::SeqCst);
-        // What the read finds is fixed before it waits, as a slow keychain answers with
-        // what it held when the read began.
-        let found = self.saved();
-        let hold = self.hold.lock().unwrap().take();
-        if let Some(rx) = hold {
-            let _ = rx.recv_timeout(Duration::from_secs(20));
-        }
-        if !self.usable {
-            return Err(VaultError::Unavailable);
-        }
-        Ok(found.map(Secret::new))
-    }
-    fn save(&self, token: &Secret) -> Result<(), VaultError> {
-        if !self.usable {
-            return Err(VaultError::Unavailable);
-        }
-        let n = self.saves.fetch_add(1, Ordering::SeqCst);
-        if n == 1 && self.fail_second_save.load(Ordering::SeqCst) {
-            return Err(VaultError::Failed);
-        }
-        *self.saved.lock().unwrap() = Some(token.expose().to_owned());
-        if n == 0
-            && let Some(hook) = self.after_first_save.lock().unwrap().take()
-        {
-            hook();
-        }
-        Ok(())
-    }
-    fn delete(&self) -> Result<(), VaultError> {
-        if !self.usable {
-            return Err(VaultError::Unavailable);
-        }
-        *self.saved.lock().unwrap() = None;
-        Ok(())
-    }
-}
-
 pub struct Opts {
-    pub vault: Arc<MockVault>,
-    pub env_token: bool,
-    /// `AGBOARD_NGROK_DOMAIN`.
-    pub env_domain: Option<String>,
     pub explicit: bool,
     pub mock: Arc<MockConnector>,
     /// A connector to use instead of the mock one (the mock then records nothing).
@@ -269,9 +183,6 @@ impl PushTransport for RecordingPush {
 impl Default for Opts {
     fn default() -> Self {
         Self {
-            vault: MockVault::new(None, true),
-            env_token: false,
-            env_domain: None,
             explicit: false,
             mock: Arc::new(MockConnector::default()),
             connector: None,
@@ -286,13 +197,8 @@ impl Server {
         let (tx, rx) = mpsc::channel();
         let (stop_tx, stop_rx) = tokio::sync::oneshot::channel();
         let monitor = MonitorOptions {
-            env: MonitorEnv {
-                token: opts.env_token.then(|| Secret::new(TOKEN)),
-                domain: opts.env_domain.clone(),
-            },
             explicit: opts.explicit,
             connector: opts.connector.clone().unwrap_or_else(|| opts.mock.clone()),
-            vault: opts.vault.clone(),
             push_transport: opts.push.clone(),
         };
         let handle = std::thread::spawn(move || {
@@ -353,19 +259,10 @@ impl Server {
         r.json()
     }
 
-    /// Settings with a domain: a string to save, or an empty one to clear it.
-    pub fn put_domain(&self, enabled: bool, revision: u64, domain: &str) -> Reply {
-        self.write(
-            "PUT",
-            "/api/monitor-connections/settings/ngrok",
-            &json!({"enabled": enabled, "revision": revision, "domain": domain}),
-        )
-    }
-
     pub fn put(&self, enabled: bool, revision: u64) -> Reply {
         self.write(
             "PUT",
-            "/api/monitor-connections/settings/ngrok",
+            "/api/monitor-connections/settings",
             &json!({"enabled": enabled, "revision": revision}),
         )
     }
@@ -378,20 +275,12 @@ impl Server {
             .to_string()
     }
 
-    pub fn start_ngrok(&self, body: Value) -> Reply {
-        self.write(
-            "POST",
-            "/api/monitor-connections/transports/ngrok/start",
-            &body,
-        )
+    pub fn start_connection(&self) -> Reply {
+        self.write("POST", "/api/monitor-connections/start", &json!({}))
     }
 
-    pub fn stop_ngrok(&self) -> Reply {
-        self.write(
-            "POST",
-            "/api/monitor-connections/transports/ngrok/stop",
-            &json!({}),
-        )
+    pub fn stop_connection(&self) -> Reply {
+        self.write("POST", "/api/monitor-connections/stop", &json!({}))
     }
 
     pub fn wait_status(&self, want: &str) -> Value {

@@ -1,7 +1,7 @@
-//! `agboard show remote`: the saved settings, the ngrok connection state, the public address with the
+//! `agboard show remote`: the saved settings, the remote connection state, the public address with the
 //! project, and the passcode, read from a real server on loopback.
 //!
-//! No test connects to ngrok: the tunnel is opened by a mock connector.
+//! No test connects to Tailscale: the tunnel is opened by a mock connector.
 
 #[path = "support/mobile_monitor.rs"]
 mod support;
@@ -12,7 +12,7 @@ use std::process::Output;
 use assert_cmd::Command;
 use serde_json::{Value, json};
 
-#[path = "support/ngrok_harness.rs"]
+#[path = "support/remote_harness.rs"]
 mod harness;
 use harness::*;
 
@@ -20,11 +20,9 @@ fn run_cli(home: &Path, args: &[&str]) -> Output {
     let mut cmd = Command::cargo_bin("agboard").unwrap();
     cmd.env("AGBOARD_AUTOSTART", "0")
         .env("AGBOARD_OPEN_BROWSER", "0")
-        .env("AGBOARD_KEYCHAIN", "none")
         .env("AGBOARD_WATCH", "poll")
         .env("AGBOARD_HOME", home)
         .env("TZ", "UTC")
-        .env_remove("NGROK_AUTHTOKEN")
         .current_dir(home)
         .args(args);
     cmd.output().unwrap()
@@ -46,7 +44,7 @@ fn project_id(home: &Path) -> String {
 
 fn connect(s: &Server) {
     assert_eq!(s.put(true, 0).status, 200);
-    assert_eq!(s.start_ngrok(json!({"token": TOKEN})).status, 202);
+    assert_eq!(s.start_connection().status, 202);
     s.wait_status("ready");
 }
 
@@ -63,7 +61,7 @@ fn ready_connection_prints_the_state_the_project_address_and_the_passcode() {
     assert_eq!(
         out(&text),
         format!(
-            "ngrok: ready\nURL: {PUBLIC}/?project={id}\nPasscode: {passcode}\nProject: monitor\nEnabled: yes\nProvider: ngrok\nDomain: none (ngrok chooses an address at each start)\nToken: not saved (the keychain is not available here)\n"
+            "Remote: ready\nURL: {PUBLIC}/?project={id}\nPasscode: {passcode}\nProject: monitor\nEnabled: yes\nProvider: tailscale\n"
         )
     );
 
@@ -82,14 +80,9 @@ fn ready_connection_prints_the_state_the_project_address_and_the_passcode() {
             "passcode": passcode,
             "project": {"id": id, "name": "monitor"},
             "enabled": true,
-            "provider": "ngrok",
-            "domain": null,
-            "tokenSaved": false,
-            "keychainAvailable": false,
+            "provider": "tailscale",
         })
     );
-    // The token never appears.
-    assert!(!out(&json).contains(TOKEN));
 }
 
 #[test]
@@ -105,9 +98,8 @@ fn without_a_project_it_reports_the_settings_and_the_state_and_prints_no_passcod
     assert_eq!(v["status"], "ready");
     assert_eq!(v["entrance"], PUBLIC);
     assert_eq!(v["enabled"], true);
-    assert_eq!(v["tokenSaved"], false);
     assert!(v.get("passcode").is_none() && v.get("url").is_none());
-    assert!(!out(&run).contains(&passcode) && !out(&run).contains(TOKEN));
+    assert!(!out(&run).contains(&passcode));
 
     let text = run_cli(home.path(), &["show", "remote"]);
     assert!(
@@ -181,13 +173,16 @@ fn a_connection_that_is_not_ready_fails_and_prints_no_address_or_passcode() {
     // A connection that failed to start.
     *s.mock.fail.lock().unwrap() = true;
     assert_eq!(s.put(true, 0).status, 200);
-    assert_eq!(s.start_ngrok(json!({"token": TOKEN})).status, 202);
+    assert_eq!(s.start_connection().status, 202);
     s.wait_status("failed");
     let run = run_cli(home.path(), &["--project", "monitor", "show", "remote"]);
     assert_eq!(run.status.code(), Some(1));
     assert_eq!(out(&run), "");
-    assert!(err(&run).contains("connect_failed"), "{}", err(&run));
-    assert!(!err(&run).contains(TOKEN));
+    assert!(
+        err(&run).contains("tailscale_serve_failed"),
+        "{}",
+        err(&run)
+    );
 }
 
 /// The data area of the fixture: one project with one AI card that carries an acceptance condition.

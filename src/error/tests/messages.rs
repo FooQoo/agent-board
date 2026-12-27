@@ -243,16 +243,8 @@ fn messages_and_reasons_follow_the_design_table() {
             "The file changed while it was generated.",
         ),
         (
-            "the ngrok connection is not available.",
+            "the remote connection is not available.",
             "No server is running.",
-        ),
-        (
-            "the ngrok domain is not valid.",
-            "Give a host name only, such as example.ngrok-free.dev, without https://, a path, or a port.",
-        ),
-        (
-            "secure storage on this computer is not available.",
-            "The keychain is not available.",
         ),
         (
             "cannot open the browser.",

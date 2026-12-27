@@ -1,7 +1,7 @@
-//! The ngrok monitor entrance over real HTTP on loopback: what the dedicated
+//! The remote monitor entrance over real HTTP on loopback: what the dedicated
 //! backend admits.
 //!
-//! No test reaches ngrok. A mock connector opens the "tunnel", and the tests
+//! No test reaches Tailscale. A mock connector opens the "tunnel", and the tests
 //! speak to the backend as the Edge would (the public Host). The Edge is opened
 //! without a Traffic Policy and sets no header the app relies on: the entrance is
 //! the exact public Host and the passcode of the start, which opens a session
@@ -24,7 +24,7 @@ use board_core::foundation::database::documents;
 use serde_json::{Value, json};
 use support::home;
 
-#[path = "support/ngrok_harness.rs"]
+#[path = "support/remote_harness.rs"]
 mod harness;
 use harness::*;
 
@@ -74,15 +74,9 @@ struct Tunnel {
 impl Tunnel {
     fn up() -> Self {
         let home = fixture();
-        let s = Server::start(
-            home.path(),
-            Opts {
-                env_token: true,
-                ..Opts::default()
-            },
-        );
+        let s = Server::start(home.path(), Opts { ..Opts::default() });
         assert_eq!(s.put(true, 0).status, 200);
-        assert_eq!(s.start_ngrok(json!({})).status, 202);
+        assert_eq!(s.start_connection().status, 202);
         s.wait_status("ready");
         let backend = Self::current(&s);
         let passcode = s.passcode();
@@ -212,36 +206,6 @@ fn stream_ends(mut stream: TcpStream, wait: Duration) -> bool {
 }
 
 // ------------------------------------------------------- no Traffic Policy
-
-#[test]
-fn the_endpoint_is_opened_without_a_traffic_policy_and_nothing_checks_a_proof_header() {
-    // The connector is handed the token and the loopback backend, and nothing else:
-    // there is no policy and no domain to send, so a plan without Traffic Policy
-    // can run it.
-    let t = Tunnel::up();
-    {
-        let calls = t.s.mock.calls.lock().unwrap();
-        let call = calls.last().unwrap();
-        assert_eq!(call.token, TOKEN);
-        assert!(call.backend.starts_with("http://127.0.0.1:"));
-    }
-    // The source has no `.traffic_policy(` call and names no proof header, so a plan
-    // that rejects Traffic Policy keeps working. (A source scan is the only way to
-    // see the SDK call without a network.)
-    let mut stack = vec![std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("src")];
-    while let Some(dir) = stack.pop() {
-        for entry in std::fs::read_dir(&dir).unwrap() {
-            let path = entry.unwrap().path();
-            if path.is_dir() {
-                stack.push(path);
-            } else if path.extension().is_some_and(|e| e == "rs") {
-                let text = std::fs::read_to_string(&path).unwrap();
-                assert!(!text.contains(".traffic_policy("), "{}", path.display());
-                assert!(!text.contains("tunnel-proof"), "{}", path.display());
-            }
-        }
-    }
-}
 
 // ---------------------------------------------------------------- entrance
 
@@ -589,24 +553,19 @@ fn five_wrong_passcodes_in_a_row_stop_the_run_and_a_new_start_makes_a_new_passco
         keys,
         [
             "activeProvider",
-            "domainEnv",
             "failure",
-            "keychainAvailable",
-            "keychainTokenSaved",
             "passcode",
             "revision",
             "settings",
             "status",
-            "tokenConfigured",
-            "tokenSource",
             "url"
         ]
     );
 
     // Starting the connection again is a new passcode and a clean count.
-    t.s.stop_ngrok();
+    t.s.stop_connection();
     t.s.wait_status("disabled");
-    assert_eq!(t.s.start_ngrok(json!({})).status, 202);
+    assert_eq!(t.s.start_connection().status, 202);
     t.s.wait_status("ready");
     t.backend = Tunnel::current(&t.s);
     t.passcode = t.s.passcode();
@@ -662,7 +621,7 @@ fn a_session_dies_with_the_run_that_issued_it() {
     let opens = t.s.mock.opens.load(Ordering::SeqCst);
 
     // A new start means a new tunnel, passcode and session store.
-    assert_eq!(t.s.start_ngrok(json!({})).status, 202);
+    assert_eq!(t.s.start_connection().status, 202);
     let end = Instant::now() + Duration::from_secs(10);
     while t.s.mock.opens.load(Ordering::SeqCst) <= opens {
         assert!(Instant::now() < end, "the tunnel was not replaced");
@@ -749,7 +708,7 @@ fn every_board_route_needs_a_session_and_unknown_routes_are_not_found() {
     for p in ["/board/", "/api/monitor-connections", "/index.html"] {
         assert_eq!(t.call("GET", p, &with, "").status, 404, "{p}");
     }
-    // The bare origin is the board's page shell (the ngrok warning page ends there).
+    // The bare origin is the board's page shell .
     assert_eq!(t.call("GET", "/", &with, "").status, 200);
     // Wrong methods are 405, also with a full set of write headers.
     let w = write_headers(&cookie, &csrf);
@@ -1039,7 +998,7 @@ fn the_event_stream_needs_a_session_and_ends_when_the_run_stops() {
     assert!(seen.contains("event: ready"), "{seen}");
     // No token travels in the URL.
     assert!(!seen.contains(&value));
-    t.s.stop_ngrok();
+    t.s.stop_connection();
     assert!(
         stream_ends(stream, Duration::from_secs(5)),
         "the stream stayed open"
@@ -1061,7 +1020,7 @@ fn no_session_value_reaches_the_disk_or_the_pc_api() {
         "",
     );
     let disk = all_files_text(t.home.path());
-    for secret in [value.as_str(), csrf.as_str(), TOKEN] {
+    for secret in [value.as_str(), csrf.as_str()] {
         assert!(!disk.contains(secret));
         assert!(!t.s.get().to_string().contains(secret));
     }
@@ -1111,7 +1070,7 @@ fn the_passcode_is_four_digits_for_the_pc_only_while_ready_and_is_never_written_
     }
 
     // Stopped, the PC is not told the passcode any more.
-    let stopped = t.s.stop_ngrok().json();
+    let stopped = t.s.stop_connection().json();
     assert!(stopped.get("passcode").is_none(), "{stopped}");
     assert!(t.s.get().get("passcode").is_none());
 }

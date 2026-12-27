@@ -12,7 +12,7 @@ use board_core::domain::{Actor, Assignee, NewTask};
 use board_core::error::CliError;
 use board_core::server::monitor_connection::contracts::PublicOrigin;
 use board_core::server::monitor_connection::lifecycle::{
-    Connector, MonitorEnv, OpenFuture, OpenRequest, OpenedTunnel, Secret,
+    Connector, OpenFuture, OpenRequest, OpenedTunnel,
 };
 use board_core::server::{MonitorOptions, ServeConfig, run_until_with_monitor_in};
 use serde_json::Value;
@@ -21,7 +21,7 @@ use serde_json::Value;
 pub mod server_thread;
 
 /// The public origin the fake tunnel reports.
-pub const ORIGIN: &str = "https://fixture-run.ngrok.app";
+pub const ORIGIN: &str = "https://fixture-run.tail1234.ts.net";
 
 pub fn home() -> tempfile::TempDir {
     let home = tempfile::tempdir().unwrap();
@@ -91,13 +91,7 @@ impl Running {
         let connector = Arc::new(MockConnector::default());
         let seen = connector.clone();
         let handle = std::thread::spawn(move || {
-            let mut options = MonitorOptions::without_keychain(
-                MonitorEnv {
-                    token: Some(Secret::new("tok-fixture-0123456789")),
-                    domain: None,
-                },
-                true,
-            );
+            let mut options = MonitorOptions::new(true);
             options.connector = connector;
             run_until_with_monitor_in(
                 &data_dir,

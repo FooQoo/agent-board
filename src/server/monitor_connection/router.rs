@@ -1,4 +1,4 @@
-//! The dedicated loopback entry the ngrok forwarder talks to.
+//! The dedicated loopback entry Tailscale Serve forwards to.
 //!
 //! Until the tunnel's policy and public origin are known the gate is empty and
 //! every request is refused. Once they are known a request must still carry the
@@ -92,7 +92,7 @@ pub enum Refusal {
 }
 
 /// The Host check every request must pass first: `Host` equals the public
-/// address ngrok returned, exactly. The Edge adds nothing for the app to check;
+/// address the connector returned, exactly. The proxy adds nothing for the app to check;
 /// who may read is decided by the passcode and the session behind this.
 pub fn admit(policy: Option<&BackendPolicy>, headers: &HeaderMap) -> Result<(), Refusal> {
     let policy = policy.ok_or(Refusal::NotReady)?;

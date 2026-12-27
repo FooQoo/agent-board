@@ -89,8 +89,6 @@ impl CliError {
             CliError::DocsOpenFailed { .. } => "docs_open_failed",
             CliError::ReleaseDocRefused { .. } => "release_doc_refused",
             CliError::RemoteUnavailable { .. } => "remote_unavailable",
-            CliError::InvalidDomain => "invalid_domain",
-            CliError::KeychainUnavailable { .. } => "keychain_unavailable",
             CliError::BrowserOpenFailed { .. } => "browser_open_failed",
             CliError::ProjectHasNoFolder { .. } => "project_has_no_folder",
             CliError::SpecFeatureInvalid { .. } => "spec_feature_invalid",
@@ -132,7 +130,6 @@ impl CliError {
             | CliError::SpecEntryRequired { .. }
             | CliError::SpecDraftInvalid { .. } => 2,
             CliError::NoteTargetClosed { .. } => 2,
-            CliError::InvalidDomain => 2,
             CliError::InvalidStateForAssignee => 2,
             CliError::InvalidStateChange { .. } => 2,
             CliError::ChoiceUnknown { .. } | CliError::MessageTypeMismatch { .. } => 2,

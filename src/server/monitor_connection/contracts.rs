@@ -1,6 +1,5 @@
-//! Contracts for the built-in ngrok monitor connection: configuration and status
-//! types, public Origin/Host checks, and the SDK entry point.
-//! The endpoint is opened without a Traffic Policy.
+//! Contracts for the built-in remote connection: configuration and status
+//! types, and the public Origin/Host checks.
 //!
 //! Nothing here starts a tunnel on its own. The HTTP stack that serves the
 //! monitor builds on these types.
@@ -21,48 +20,12 @@ pub enum ConnectionStatus {
     Stopping,
 }
 
-/// How the phone reaches the board.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Provider {
-    /// An ngrok tunnel. Needs an ngrok token.
-    #[default]
-    Ngrok,
-    /// Tailscale Serve on the tailnet. Needs no token.
-    Tailscale,
-}
-
-impl Provider {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Ngrok => "ngrok",
-            Self::Tailscale => "tailscale",
-        }
-    }
-
-    /// The provider named `raw` (`ngrok` or `tailscale`), or `None`.
-    pub fn parse(raw: &str) -> Option<Self> {
-        match raw.trim().to_ascii_lowercase().as_str() {
-            "ngrok" => Some(Self::Ngrok),
-            "tailscale" => Some(Self::Tailscale),
-            _ => None,
-        }
-    }
-}
-
 /// The non-secret configuration that may be saved to disk.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ConnectionConfig {
     pub enabled: bool,
     pub revision: u64,
-    /// Which way the phone reaches the board. ngrok unless chosen otherwise.
-    #[serde(default)]
-    pub provider: Provider,
-    /// The ngrok domain to open the endpoint on, so the address stays the same.
-    /// `None` lets ngrok choose a new address at every start.
-    #[serde(default)]
-    pub domain: Option<String>,
 }
 
 /// Why an input or request was refused. Messages never include secret values.
@@ -77,16 +40,13 @@ pub enum ContractError {
 }
 
 mod access;
-mod endpoint;
 
 pub use access::PublicOrigin;
-pub use endpoint::{EndpointError, OpenEndpoint, open_endpoint};
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use axum::http::{HeaderMap, HeaderName, HeaderValue};
-    use url::Url;
 
     #[test]
     fn a_result_link_names_the_project_task_and_version_in_the_query() {
@@ -184,8 +144,8 @@ mod tests {
         let v = serde_json::to_value(ConnectionConfig::default()).unwrap();
         let mut keys: Vec<&str> = v.as_object().unwrap().keys().map(String::as_str).collect();
         keys.sort();
-        assert_eq!(keys, ["domain", "enabled", "provider", "revision"]);
-        // Only the enabled flag, the revision, the provider and the domain are settings: a file with any other field is not read.
+        assert_eq!(keys, ["enabled", "revision"]);
+        // Only the enabled flag and the revision are settings: a file with any other field is not read.
         for stale in [
             r#"{"enabled":false,"revision":0,"allowEmails":[]}"#,
             r#"{"enabled":false,"revision":0,"oauthApp":"managed"}"#,
@@ -252,28 +212,6 @@ mod tests {
             headers(&[("origin", "https://abc.ngrok.app/")]),
         ] {
             assert_eq!(o.check_origin(&bad), Err(ContractError::OriginMismatch));
-        }
-    }
-
-    /// Links the SDK and drives it on the test Tokio runtime. Connecting to a
-    /// closed loopback port fails locally, so this never reaches the network and
-    /// proves nothing about a real ngrok connection.
-    #[tokio::test]
-    async fn sdk_builds_a_session_on_the_shared_runtime() {
-        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-        let addr = listener.local_addr().unwrap().to_string();
-        drop(listener);
-        let result = open_endpoint(
-            "test-token",
-            Url::parse("http://127.0.0.1:1").unwrap(),
-            None,
-            Some(&addr),
-        )
-        .await;
-        match result {
-            Err(EndpointError::Connect(msg)) => assert!(!msg.contains("test-token")),
-            Err(other) => panic!("unexpected error: {other}"),
-            Ok(_) => panic!("must not connect to a closed port"),
         }
     }
 }

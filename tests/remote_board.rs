@@ -1,8 +1,8 @@
-//! The board app through the ngrok entrance: the same page, routes and event stream as the local
+//! The board app through the remote entrance: the same page, routes and event stream as the local
 //! entrance, opened by the passcode's session and, for writes, the session's CSRF token. No board
 //! token is ever sent through the entrance.
 //!
-//! No test reaches ngrok. A fake connector opens the "tunnel", and the tests speak to the backend as
+//! No test reaches Tailscale. A fake connector opens the "tunnel", and the tests speak to the backend as
 //! the Edge would (the public Host).
 
 #[path = "support/mobile_monitor.rs"]
@@ -260,12 +260,8 @@ fn what_acts_on_the_pc_itself_is_not_served_through_the_entrance() {
     let base = server.base(home.path());
     for (method, path) in [
         ("GET", "/api/monitor-connections".to_string()),
-        ("PUT", "/api/monitor-connections/settings/ngrok".to_string()),
-        (
-            "POST",
-            "/api/monitor-connections/transports/ngrok/stop".to_string(),
-        ),
-        ("DELETE", "/api/monitor-connections/token".to_string()),
+        ("PUT", "/api/monitor-connections/settings".to_string()),
+        ("POST", "/api/monitor-connections/stop".to_string()),
         ("POST", "/api/notify".to_string()),
         ("POST", format!("{base}/docs/open")),
     ] {

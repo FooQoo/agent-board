@@ -1,6 +1,6 @@
 //! `GET` and `PUT /api/projects/{id}/mode`: the interaction mode of a project (sparring,
 //! or sleep), saved in the app's internal area by `crate::system::mode`. The write guard in `api` checks
-//! each `PUT` first, and the ngrok entrance serves the same pair behind its session and CSRF
+//! each `PUT` first, and the remote entrance serves the same pair behind its session and CSRF
 //! token. The board's other streams learn of a change from the `mode` event of `/api/events`.
 
 use std::sync::Arc;

@@ -1,4 +1,4 @@
-//! The request handling of `/api/notification-settings`, served on the PC and through the ngrok
+//! The request handling of `/api/notification-settings`, served on the PC and through the remote
 //! entrance. Each entrance checks its own guards first; these functions only read and save.
 
 use axum::http::StatusCode;

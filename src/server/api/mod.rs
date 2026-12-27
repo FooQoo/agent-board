@@ -96,7 +96,7 @@ pub(crate) fn router(state: Arc<AppState>) -> Router {
         .finish(state)
 }
 
-/// The board router behind the ngrok entrance. The entrance has already checked the public Host,
+/// The board router behind the remote entrance. The entrance has already checked the public Host,
 /// the session, the Origin and the CSRF token, so the local guards and the page token are not
 /// used here. Whatever acts on the PC itself (see `local`) is not part of this router.
 pub(crate) fn remote_router(state: Arc<AppState>) -> Router {

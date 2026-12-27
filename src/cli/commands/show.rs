@@ -13,11 +13,7 @@ pub fn run(ctx: &mut Context, args: &ShowArgs) -> Result<Outcome, CliError> {
             .filter(|dir| !dir.as_os_str().is_empty())
             .unwrap_or_else(|| std::path::Path::new("."))
             .to_path_buf();
-        return super::remote::run(
-            &data_dir,
-            Some((meta.id.to_string(), meta.name.clone())),
-            &*crate::server::monitor_connection::settings::vault_from_process(),
-        );
+        return super::remote::run(&data_dir, Some((meta.id.to_string(), meta.name.clone())));
     }
     let Some(id) = args.id else {
         return Err(CliError::InvalidArgument {

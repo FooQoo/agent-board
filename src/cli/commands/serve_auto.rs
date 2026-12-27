@@ -12,7 +12,6 @@ use crate::error::CliError;
 use crate::foundation::process::control::{self, Request};
 use crate::interact::browser;
 use crate::paths::{ServeInfo, ServeMode};
-use crate::server::monitor_connection::lifecycle::MonitorEnv;
 use crate::server::{self, BoardPages, Ended, IdleStop, MonitorOptions, idle};
 
 /// How long `serve -d` waits for an automatic server to record that it is manual.
@@ -35,7 +34,7 @@ pub fn run(open: Option<ProjectId>) -> Result<(), CliError> {
     let ended = server::run_auto_until(
         port,
         idle_stop,
-        MonitorOptions::new(MonitorEnv::from_process(), false),
+        MonitorOptions::new(false),
         super::serve::shutdown_signal(),
         move |ready| {
             let mut line = json!({ "url": format!("http://127.0.0.1:{}/", ready.addr.port()) });
@@ -162,6 +161,6 @@ mod tests {
         assert!(!conflicts(None, None, &info));
         assert!(!conflicts(Some(52114), None, &info));
         assert!(conflicts(Some(7420), None, &info));
-        assert!(conflicts(None, Some("ngrok"), &info));
+        assert!(conflicts(None, Some("tailscale"), &info));
     }
 }

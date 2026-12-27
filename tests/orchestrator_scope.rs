@@ -290,8 +290,7 @@ fn every_mounted_write_route_is_allowed_to_an_orchestrator_or_refused() {
         ("PATCH", "/api/projects/{project_id}/agents/{agent_id}"),
         ("DELETE", "/api/projects/{project_id}/agents/{agent_id}"),
         ("POST", "/api/projects/{project_id}/messages/answers"),
-        ("POST", "/api/monitor-connections/transports/ngrok/start"),
-        ("DELETE", "/api/monitor-connections/token"),
+        ("POST", "/api/monitor-connections/start"),
         (
             "POST",
             "/api/projects/{project_id}/orchestrators/requests/{question_id}/approve",

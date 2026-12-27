@@ -243,8 +243,6 @@ impl CliError {
             CliError::DocsOpenFailed { reason } => reason.clone(),
             CliError::ReleaseDocRefused { reason, .. } => reason.clone(),
             CliError::RemoteUnavailable { reason } => reason.clone(),
-            CliError::InvalidDomain => "Give a host name only, such as example.ngrok-free.dev, without https://, a path, or a port.".to_string(),
-            CliError::KeychainUnavailable { reason } => reason.clone(),
             CliError::BrowserOpenFailed { url, reason } => {
                 format!("{reason} Open {url} in your browser yourself.")
             }

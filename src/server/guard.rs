@@ -3,7 +3,7 @@
 //! they can be tested exhaustively; the HTTP layer only extracts the values.
 //!
 //! The header-map checks below are shared by the board router and the
-//! monitor's write surface behind the ngrok entry: local writes, monitor writes
+//! monitor's write surface behind the remote entry: local writes, monitor writes
 //! and HTTPS origins.
 
 use axum::http::HeaderMap;

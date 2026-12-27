@@ -10,19 +10,18 @@ use crate::error::CliError;
 /// Runs the command when it is one of these, and returns its exit code.
 pub(super) fn run_remote_command(cli: &Cli, env: &mut Env) -> Option<i32> {
     let dir = data_dir_of(&env.shared_dir);
-    let vault = crate::server::monitor_connection::settings::vault_from_process();
     let result: Result<Option<Outcome>, CliError> = match &cli.command {
         Command::Setup(SetupArgs {
             command: Some(SetupCommand::Remote(args)),
             ..
         }) => {
             let mut stdin = std::io::stdin().lock();
-            commands::setup_remote::run(&dir, args, cli.json, &*vault, &mut stdin)
+            commands::setup_remote::run(&dir, args, cli.json, &mut stdin)
         }
         Command::Show(ShowArgs {
             command: Some(ShowCommand::Remote),
             ..
-        }) if cli.project().is_none() => commands::remote::run(&dir, None, &*vault).map(Some),
+        }) if cli.project().is_none() => commands::remote::run(&dir, None).map(Some),
         _ => return None,
     };
     Some(match result {

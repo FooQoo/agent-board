@@ -97,17 +97,14 @@ pub fn run(request: &Request) -> Result<Finished, CliError> {
         }
     }
     let report = setup::execute(prepared)?;
-    // The optional ngrok step: only where a person is being asked things anyway.
+    // The optional remote step: only where a person is being asked things anyway.
     if interactive
         && request.mode == Mode::Setup
         && !request.yes
         && !request.dry_run
         && let Ok(dir) = crate::paths::data_dir()
     {
-        super::setup_remote::offer(
-            &dir,
-            &*crate::server::monitor_connection::settings::vault_from_process(),
-        );
+        super::setup_remote::offer(&dir);
     }
     Ok(Finished::Report(report))
 }

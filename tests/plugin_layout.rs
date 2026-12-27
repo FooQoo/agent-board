@@ -149,7 +149,6 @@ fn the_remote_skill_hands_out_the_address_without_starting_anything() {
         "`ready`",
         "anyone who can read this chat",
         "remote_unavailable",
-        "Never ask for, print, or store the ngrok token",
         "Never start `agboard serve`",
     ] {
         assert!(skill.contains(needed), "the remote Skill omits {needed}");

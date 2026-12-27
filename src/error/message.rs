@@ -179,11 +179,7 @@ impl CliError {
             CliError::DocsOpenFailed { .. } => "cannot open the Docs folder.".to_string(),
             CliError::ReleaseDocRefused { file, .. } => format!("did not write {file}."),
             CliError::RemoteUnavailable { .. } => {
-                "the ngrok connection is not available.".to_string()
-            }
-            CliError::InvalidDomain => "the ngrok domain is not valid.".to_string(),
-            CliError::KeychainUnavailable { .. } => {
-                "secure storage on this computer is not available.".to_string()
+                "the remote connection is not available.".to_string()
             }
             CliError::BrowserOpenFailed { .. } => "cannot open the browser.".to_string(),
             CliError::ProjectHasNoFolder { .. } => "the project has no bound folder.".to_string(),

@@ -232,8 +232,4 @@ pub(super) const ENTRIES: &[(&str, &str)] = &[
         "Only PNG, JPEG, WebP, GIF, AVIF and SVG images are served.",
         "表示できる画像は、PNG、JPEG、WebP、GIF、AVIF、SVG だけです。",
     ),
-    (
-        "Give a host name only, such as example.ngrok-free.dev, without https://, a path, or a port.",
-        "example.ngrok-free.dev のように、ホスト名だけを指定してください。https://、パス、ポートは付けません。",
-    ),
 ];
