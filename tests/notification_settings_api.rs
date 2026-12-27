@@ -22,7 +22,7 @@ fn nothing_saved_reads_as_the_defaults() {
     assert_eq!(
         reply.json(),
         json!({
-            "kinds": {"results": true, "questions": false, "history": false, "summary": true},
+            "kinds": {"results": true, "history": false, "summary": true},
             "summary": {"intervalMinutes": 60},
             "revision": 0
         })
@@ -38,7 +38,7 @@ fn a_save_is_read_back_and_kept_across_a_restart() {
     let saved = put(
         &server,
         &json!({
-            "kinds": {"results": false, "questions": true, "history": false},
+            "kinds": {"results": false, "history": true},
             "summary": {"intervalMinutes": 120}
         }),
     );
@@ -59,6 +59,7 @@ fn a_save_is_read_back_and_kept_across_a_restart() {
 
 #[test]
 fn a_saved_row_without_the_summary_fields_reads_with_their_defaults_and_is_not_rewritten() {
+    // The row also carries the retired questions kind, which is read and ignored.
     let home = tempfile::tempdir().unwrap();
     demo_project(home.path());
     let db = documents::database_in(home.path());
@@ -68,7 +69,7 @@ fn a_saved_row_without_the_summary_fields_reads_with_their_defaults_and_is_not_r
     assert_eq!(
         server.get("/api/notification-settings").json(),
         json!({
-            "kinds": {"results": false, "questions": true, "history": false, "summary": true},
+            "kinds": {"results": false, "history": false, "summary": true},
             "summary": {"intervalMinutes": 60},
             "revision": 7
         })
@@ -109,7 +110,7 @@ fn the_summary_interval_is_saved_alone_and_only_from_the_allowed_values() {
     // The kind switches on its own and leaves the interval as it was.
     let kinds = put(
         &server,
-        &json!({"kinds": {"results": true, "questions": false, "history": false, "summary": false}}),
+        &json!({"kinds": {"results": true, "history": false, "summary": false}}),
     );
     assert_eq!(kinds.status, 200, "{}", kinds.body);
     assert_eq!(kinds.json()["kinds"]["summary"], false);
@@ -167,6 +168,23 @@ fn a_write_without_the_page_token_is_refused() {
     assert_eq!(
         server.get("/api/notification-settings").json()["revision"],
         0
+    );
+    server.stop();
+}
+
+#[test]
+fn a_page_that_still_sends_the_retired_questions_kind_is_saved_without_it() {
+    let home = tempfile::tempdir().unwrap();
+    demo_project(home.path());
+    let server = Running::start(home.path());
+    let saved = put(
+        &server,
+        &json!({"kinds": {"results": true, "questions": true, "history": true, "summary": false}}),
+    );
+    assert_eq!(saved.status, 200, "{}", saved.body);
+    assert_eq!(
+        saved.json()["kinds"],
+        json!({"results": true, "history": true, "summary": false})
     );
     server.stop();
 }

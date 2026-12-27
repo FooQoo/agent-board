@@ -97,7 +97,6 @@ pub(super) fn event(kind: Kind, key: &str, version: Option<u32>) -> Event {
         kind,
         key: key.to_string(),
         version,
-        question_id: None,
         detail: "Looks good".to_string(),
     }
 }
@@ -163,21 +162,16 @@ async fn a_kind_that_is_off_is_not_sent() {
 }
 
 #[tokio::test]
-async fn one_event_with_several_kinds_is_one_notification_for_the_question() {
+async fn one_event_with_several_kinds_is_one_notification_for_the_result() {
     let rig = rig();
     let mut ctx = rig.ctx(true);
-    ctx.settings.kinds.questions = true;
     ctx.settings.kinds.history = true;
-    let events = vec![
-        result_event(3),
-        event(Kind::Question, "question:q-1", None),
-        event(Kind::History, "history:2", None),
-    ];
+    let events = vec![event(Kind::History, "history:2", None), result_event(3)];
     rig.dispatcher.deliver(&ctx, events).await;
     let sent = rig.sent();
     assert_eq!(sent.len(), 1);
-    assert_eq!(sent[0].urgency, "high");
-    assert_eq!(sent[0].topic, topic_of("question:q-1"));
+    assert_eq!(sent[0].urgency, "normal");
+    assert_eq!(sent[0].topic, topic_of("result:3"));
 }
 
 #[tokio::test]

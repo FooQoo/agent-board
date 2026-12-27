@@ -18,7 +18,7 @@ fn a_missing_row_reads_as_the_defaults() {
     let loaded = store(tmp.path()).load();
     assert_eq!(loaded, NotificationSettings::default());
     assert!(loaded.kinds.results);
-    assert!(!loaded.kinds.questions && !loaded.kinds.history);
+    assert!(!loaded.kinds.history && loaded.kinds.summary);
 }
 
 #[test]
@@ -27,11 +27,11 @@ fn a_saved_value_is_read_back_and_all_off_is_allowed() {
     let s = store(tmp.path());
     let saved = s
         .update(patch(serde_json::json!({
-            "kinds": {"results": false, "questions": false, "history": false}
+            "kinds": {"results": false, "history": false, "summary": false}
         })))
         .unwrap();
     assert_eq!(s.load(), saved);
-    assert!(!saved.kinds.results && !saved.kinds.questions);
+    assert!(!saved.kinds.results && !saved.kinds.history && !saved.kinds.summary);
     assert!(
         documents::read(&documents::database_in(tmp.path()), ROW)
             .unwrap()
@@ -45,15 +45,15 @@ fn a_partial_save_keeps_the_other_groups_and_counts_revisions() {
     let s = store(tmp.path());
     let first = s
         .update(patch(serde_json::json!({
-            "kinds": {"results": true, "questions": true, "history": false}
+            "kinds": {"results": true, "history": false}
         })))
         .unwrap();
     let next = s
         .update(patch(serde_json::json!({
-            "kinds": {"results": true, "questions": false, "history": true}
+            "kinds": {"results": false, "history": true}
         })))
         .unwrap();
-    assert!(!next.kinds.questions && next.kinds.history);
+    assert!(!next.kinds.results && next.kinds.history);
     assert_eq!(next.revision, first.revision + 1);
 }
 
@@ -98,7 +98,7 @@ fn the_removed_state_change_groups_are_refused_in_a_patch_and_in_the_row() {
     );
     assert!(
         serde_json::from_value::<Patch>(serde_json::json!({
-            "kinds": {"results": true, "questions": false, "stateChanges": true, "history": false}
+            "kinds": {"results": true, "stateChanges": true, "history": false}
         }))
         .is_err()
     );
@@ -108,4 +108,30 @@ fn the_removed_state_change_groups_are_refused_in_a_patch_and_in_the_row() {
         r#"{"formatVersion":1,"revision":7,"kinds":{"results":false,"questions":true,"history":false},"periodic":{"enabled":true,"intervalMinutes":240}}"#,
     );
     assert_eq!(store(tmp.path()).load(), NotificationSettings::default());
+}
+
+#[test]
+fn the_retired_questions_kind_is_ignored_in_a_patch_and_in_the_row() {
+    let patched = patch(serde_json::json!({
+        "kinds": {"results": false, "questions": true, "history": true, "summary": false}
+    }));
+    assert_eq!(
+        patched.kinds,
+        Some(Kinds {
+            results: false,
+            history: true,
+            summary: false,
+        })
+    );
+    let tmp = tempfile::tempdir().unwrap();
+    put(
+        tmp.path(),
+        r#"{"formatVersion":1,"revision":4,"kinds":{"results":false,"questions":true,"history":true,"summary":true},"summary":{"intervalMinutes":30}}"#,
+    );
+    let loaded = store(tmp.path()).load();
+    assert_eq!(loaded.revision, 4);
+    assert!(!loaded.kinds.results && loaded.kinds.history && loaded.kinds.summary);
+    assert_eq!(loaded.summary.interval_minutes, 30);
+    let json = serde_json::to_value(loaded).unwrap();
+    assert!(json["kinds"].get("questions").is_none());
 }

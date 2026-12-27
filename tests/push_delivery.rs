@@ -231,7 +231,7 @@ fn progress(summary: &str) -> ResultInput {
 }
 
 #[test]
-fn results_questions_and_chosen_changes_reach_the_phone_once_each() {
+fn results_and_chosen_changes_reach_the_phone_once_each() {
     let home = home();
     let store = FileStore::open(&home.path().join("shared"));
     let project = store.project_by_name("monitor").unwrap().id;
@@ -291,10 +291,7 @@ fn kinds_that_are_off_send_nothing() {
     let project = store.project_by_name("monitor").unwrap().id;
     let s = start(home.path());
     let _phone = subscribed_phone(&s);
-    settings(
-        &s,
-        json!({"kinds": {"results": false, "questions": false, "history": false}}),
-    );
+    settings(&s, json!({"kinds": {"results": false, "history": false}}));
     store
         .move_work_task(
             &project,

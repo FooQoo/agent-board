@@ -8,8 +8,6 @@ fn card(id: i64) -> Facts {
     Facts {
         id,
         title: format!("Card {id}"),
-        open_questions: Vec::new(),
-        question: None,
         results: Vec::new(),
         history: Vec::new(),
     }
@@ -70,53 +68,45 @@ fn a_kind_that_is_off_sends_nothing() {
 
 #[test]
 fn a_card_that_changes_nothing_a_notification_can_say_is_no_event() {
-    // Card state changes are no longer announced: only results, questions, and history are.
+    // Card state changes are not announced: only results and history are.
     let card = card(7);
     assert!(diff_task(PROJECT, &card, &card).is_empty());
 }
 
 #[test]
-fn a_new_open_question_and_a_new_history_entry_are_events() {
+fn a_new_history_entry_is_an_event() {
     let before = card(7);
     let mut now = card(7);
-    now.open_questions.push("q-2".to_string());
-    now.question = Some("Which one?".to_string());
     now.history.push("Checked the layout".to_string());
     let events = diff_task(PROJECT, &before, &now);
-    let kinds: Vec<Kind> = events.iter().map(|e| e.kind).collect();
-    assert!(kinds.contains(&Kind::Question) && kinds.contains(&Kind::History));
-    let question = events.iter().find(|e| e.kind == Kind::Question).unwrap();
-    assert_eq!(question.key, format!("question:q-2:{PROJECT}:7"));
-    assert_eq!(question.detail, "Which one?");
-    assert_eq!(question.question_id.as_deref(), Some("q-2"));
-    let history = events.iter().find(|e| e.kind == Kind::History).unwrap();
+    assert_eq!(events.len(), 1);
+    let history = &events[0];
+    assert_eq!(history.kind, Kind::History);
     assert_eq!(history.key, format!("history:1:{PROJECT}:7"));
     assert_eq!(history.detail, "Checked the layout");
 }
 
 #[test]
-fn several_events_of_one_task_become_one_with_the_question_first() {
+fn several_events_of_one_task_become_one_with_the_result_first() {
     let before = card(7);
     let mut now = card(7);
     now.results.push(result(2, ResultKind::Progress));
-    now.open_questions.push("q-1".to_string());
-    now.question = Some("Go ahead?".to_string());
     now.history.push("Waiting".to_string());
     let events = diff_task(PROJECT, &before, &now);
-    assert_eq!(events.len(), 3);
-    let all = settings(|s| {
-        s.kinds.questions = true;
-        s.kinds.history = true;
-    });
+    assert_eq!(events.len(), 2);
+    let all = settings(|s| s.kinds.history = true);
     let chosen = choose(events.clone(), &all);
     assert_eq!(chosen.len(), 1);
-    assert_eq!(chosen[0].0.kind, Kind::Question);
-    assert_eq!(chosen[0].1.len(), 3);
-    // Without the question kind the result is the one that opens.
-    let no_questions = settings(|s| s.kinds.history = true);
-    let chosen = choose(events, &no_questions);
-    assert_eq!(chosen.len(), 1);
     assert_eq!(chosen[0].0.kind, Kind::Result(ResultKind::Progress));
+    assert_eq!(chosen[0].1.len(), 2);
+    // Without the result kind the history entry is the one that opens.
+    let no_results = settings(|s| {
+        s.kinds.results = false;
+        s.kinds.history = true;
+    });
+    let chosen = choose(events, &no_results);
+    assert_eq!(chosen.len(), 1);
+    assert_eq!(chosen[0].0.kind, Kind::History);
 }
 
 #[test]
