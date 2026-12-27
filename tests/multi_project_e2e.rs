@@ -128,18 +128,17 @@ fn import_fixture(home: &Path, project: &str, file: &str) {
                 &["mv", &id, lane, "--actor", "human", "--reason", "fixture"],
             ));
         }
+        // A run state is reached through the allowed changes: idle to running, running to paused.
         let state = task["agentStatus"].as_str().unwrap();
-        // A task that waited for an answer in the fixture is a paused task now.
-        let waiting = task["awaitingAnswer"].as_bool() == Some(true);
         let reason = task["pendingReason"].as_str().unwrap_or("fixture");
-        if state == "running" || waiting {
+        if matches!(state, "running" | "paused") {
             ok(&run_cli(
                 home,
                 project,
                 &["state", &id, "running", "--actor", "ai", "--reason", reason],
             ));
         }
-        if waiting {
+        if state == "paused" {
             ok(&run_cli(
                 home,
                 project,
