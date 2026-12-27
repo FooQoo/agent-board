@@ -19,7 +19,7 @@ Commands:
   acceptance Check a verified acceptance condition
   mv      Move a task to todo, doing, or done
   history Append a work note
-  state   Report a task's run state: idle or running
+  state   Report a task's run state: running or paused
   rm      Delete a task (humans only; asks for confirmation)
   ls      List tasks
   show    Show a task and its history, or the remote access (show remote)

@@ -77,7 +77,7 @@ pub enum Command {
     Acceptance(AcceptanceArgs),
     /// Move a task to todo, doing, or done (a person can also take an unstarted Todo task back to backlog)
     Mv(MvArgs),
-    /// Report a task's run state: idle or running
+    /// Report a task's run state: running or paused
     State(StateArgs),
     /// Append a work note to a task history
     History(HistoryArgs),

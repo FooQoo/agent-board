@@ -40,8 +40,7 @@ pub fn check_state_change(from: RunState, to: RunState) -> Result<(), CliError> 
 
 /// The rules of a reported run state, in the order they refuse: an archived card, a Done card
 /// an agent reports on, a draft, a Backlog card, a state the card cannot take, and a change that
-/// is not allowed. An agent setting a card running that waits for answers is checked by the
-/// caller, which reads the questions.
+/// is not allowed.
 pub fn check_run_report(
     card: &CardSnapshot,
     state: RunState,

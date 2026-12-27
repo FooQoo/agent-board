@@ -97,12 +97,12 @@ pub struct MvArgs {
 
 #[derive(Args, Debug)]
 #[command(
-    after_help = "A draft task (draft: human or ai) is read-only for agents here: state fails with task_is_draft (exit code 1). Wait for the user to finalize or start it.\n\nRun states:\n  idle     not working on it\n  running  you are working on it now\n  paused   you stopped working on it (use only when the stalled-task reminder flags the task and you are not working on it; running to paused only)\n\nThe board stores the state you report as it is; it does not run the task or derive the state.\n\nExamples:\n  agboard --project demo state 12 running --actor ai --reason \"Working\"\n  agboard --project demo state 12 paused --actor ai --reason \"Not working on it\""
+    after_help = "A draft task (draft: human or ai) is read-only for agents here: state fails with task_is_draft (exit code 1). Wait for the user to finalize or start it.\n\nRun states:\n  idle     not working on it\n  running  you are working on it now\n  paused   you stopped working on it (use only when the stalled-task reminder flags the task and you are not working on it)\n\nAllowed changes: idle to running, running to paused, paused to running. A task that has run never goes back to idle.\n\nThe board stores the state you report as it is; it does not run the task or derive the state.\n\nExamples:\n  agboard --project demo state 12 running --actor ai --reason \"Working\"\n  agboard --project demo state 12 paused --actor ai --reason \"Not working on it\""
 )]
 pub struct StateArgs {
     /// ID of the task
     pub id: i64,
-    /// Run state to report: idle or running
+    /// Run state to report: running or paused
     pub state: ReportStateArg,
     /// Optional explanation. Use - to read UTF-8 from stdin
     #[arg(long, value_name = "TEXT", group = "reason_source")]
