@@ -1,0 +1,248 @@
+/*
+ * The Lamp board. The cards fill the space: LampBoard deals them into rows that share the height
+ * by weight, and sizes the text of each card to its box; everything in a card but the name is in
+ * em. Waiting is yellow, done is green, working is dark blue; stopped cards drop the bright fill
+ * after a few minutes.
+ */
+:root,
+:root[data-mode="light"] {
+  --lamp-working-bg: #dfe8f6;
+  --lamp-working-fg: #2c4f86;
+  --lamp-waiting-bg: #ffc400;
+  --lamp-waiting-fg: #000000;
+  --lamp-done-bg: #19d36b;
+  --lamp-done-fg: #000000;
+  --lamp-waiting-aged-bg: #fff3c4;
+  --lamp-waiting-aged-fg: #7a5600;
+  --lamp-done-aged-bg: #d8f4e4;
+  --lamp-done-aged-fg: #10703a;
+}
+
+:root[data-mode="dark"] {
+  --lamp-working-bg: #0a1a33;
+  --lamp-working-fg: #6f8fbf;
+  --lamp-waiting-bg: #ffc400;
+  --lamp-waiting-fg: #000000;
+  --lamp-done-bg: #19d36b;
+  --lamp-done-fg: #000000;
+  --lamp-waiting-aged-bg: #1c1600;
+  --lamp-waiting-aged-fg: #e0ad00;
+  --lamp-done-aged-bg: #031c0d;
+  --lamp-done-aged-fg: #16b85d;
+}
+
+.lamp {
+  --lamp-gap: clamp(6px, 1.5vmin, 18px);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: var(--lamp-gap);
+  background: var(--r-bg);
+  color: var(--r-text);
+  overflow: hidden;
+}
+
+.lamp--phone {
+  --lamp-gap: 6px;
+}
+
+.lamp__cards {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--lamp-gap);
+}
+
+.lamp__line {
+  display: flex;
+  gap: var(--lamp-gap);
+  min-height: 0;
+  flex-basis: 0;
+}
+
+.lamp__empty {
+  flex: 1;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--r-muted);
+  font-size: min(5vh, 5vw);
+  font-weight: 800;
+  text-align: center;
+}
+
+.lamp__connection {
+  position: absolute;
+  right: 12px;
+  bottom: 8px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--r-muted);
+}
+
+.lamp-card {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  padding: 0.55em 1em;
+  border-radius: clamp(10px, 2.4vmin, 26px);
+  transition:
+    background 3s,
+    color 3s;
+}
+
+.lamp--phone .lamp-card {
+  border-radius: 12px;
+}
+
+.lamp-card--working {
+  background: var(--lamp-working-bg);
+  color: var(--lamp-working-fg);
+}
+
+.lamp-card--waiting {
+  background: var(--lamp-waiting-bg);
+  color: var(--lamp-waiting-fg);
+}
+
+.lamp-card--done {
+  background: var(--lamp-done-bg);
+  color: var(--lamp-done-fg);
+}
+
+.lamp-card--waiting.lamp-card--aged {
+  background: var(--lamp-waiting-aged-bg);
+  color: var(--lamp-waiting-aged-fg);
+}
+
+.lamp-card--done.lamp-card--aged {
+  background: var(--lamp-done-aged-bg);
+  color: var(--lamp-done-aged-fg);
+}
+
+.lamp-card__label {
+  font-size: 0.95em;
+  line-height: 1.35;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lamp-card__state,
+.lamp-card__where {
+  opacity: 0.75;
+}
+
+.lamp-card__name {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+}
+
+.lamp-card__title {
+  max-width: 100%;
+  font-weight: 900;
+  line-height: 1.16;
+  padding-block: 0.06em 0.14em;
+  text-wrap: balance;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.lamp-card__title--clip {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lamp-card__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1em;
+  line-height: 1.3;
+}
+
+.lamp-card__detail {
+  min-width: 0;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lamp-card__elapsed {
+  font-size: 1.5em;
+  line-height: 1.15;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.lamp-card--working .lamp-card__elapsed {
+  font-size: 1.1em;
+}
+
+.lamp-card__source {
+  display: inline-block;
+  margin: 0 0.5em;
+  padding: 0.08em 0.55em;
+  border: 0.09em solid currentColor;
+  border-radius: 99em;
+  font-size: 0.72em;
+  font-weight: 700;
+  line-height: 1.3;
+  vertical-align: 0.1em;
+  opacity: 0.75;
+}
+
+.lamp-card__detail .lamp-card__source {
+  margin-left: 0;
+}
+
+.lamp-card__more {
+  font-size: 0.8em;
+  font-weight: 700;
+  opacity: 0.8;
+}
+
+.lamp-card__more > :empty {
+  display: none;
+}
+
+.lamp-card--tight .lamp-card__more,
+.lamp-card--tiny .lamp-card__row {
+  display: none;
+}
+
+.lamp-card__subs {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lamp-card__total {
+  margin-left: auto;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lamp-card {
+    transition: none;
+  }
+}

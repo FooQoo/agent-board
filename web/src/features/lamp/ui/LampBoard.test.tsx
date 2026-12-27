@@ -1,0 +1,81 @@
+import { act, cleanup, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import '@/shared/i18n';
+import { i18n } from '@/shared/i18n';
+import { BOARD, NOW } from '../fixtures';
+import { LampBoard } from './LampBoard';
+import { LampScreen } from './LampScreen';
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  void i18n.changeLanguage('en');
+});
+
+describe('LampBoard', () => {
+  it('shows each chat with its state, reason, times, and subagents', () => {
+    render(<LampBoard sessions={BOARD.sessions} now={NOW} variant="desktop" connection="live" />);
+    const waiting = screen.getByText('Fix the checkout page').closest('.lamp-card');
+    expect(waiting?.getAttribute('data-state')).toBe('waiting');
+    expect(waiting?.textContent).toContain('Waiting for you');
+    expect(waiting?.textContent).toContain('Allow Bash?');
+    expect(waiting?.textContent).toContain('2m ago');
+    expect(waiting?.textContent).toContain('Total 14m');
+    const working = screen.getByText('Port the status board').closest('.lamp-card');
+    expect(working?.textContent).toContain('3 subagents running (Explore×2, Plan)');
+    expect(working?.textContent).toContain('Total 18m');
+    // Without a name, the folder is the big text.
+    expect(screen.getByText('docs-site')).toBeTruthy();
+    // Two tools on the board: each card says which one.
+    expect(screen.getAllByText('Codex').length).toBeGreaterThan(0);
+    const aged = screen.getByText('Rename the settings keys').closest('.lamp-card');
+    expect(aged?.classList.contains('lamp-card--aged')).toBe(true);
+    expect(waiting?.classList.contains('lamp-card--aged')).toBe(false);
+  });
+
+  it('says so when there is no chat, in the page language', async () => {
+    await act(async () => {
+      await i18n.changeLanguage('ja');
+    });
+    render(<LampBoard sessions={[]} now={NOW} variant="phone" connection="live" />);
+    expect(screen.getByText('セッションはありません')).toBeTruthy();
+  });
+});
+
+class FakeEventSource {
+  static last: FakeEventSource | null = null;
+  onopen: (() => void) | null = null;
+  onmessage: ((event: MessageEvent) => void) | null = null;
+  onerror: (() => void) | null = null;
+  closed = false;
+  constructor(public url: string) {
+    FakeEventSource.last = this;
+  }
+  close() {
+    this.closed = true;
+  }
+}
+
+describe('LampScreen', () => {
+  it('reads the sessions, then follows the live feed', async () => {
+    const fetcher = vi.fn(async (_path: string) =>
+      Response.json({ now: NOW, sessions: [BOARD.sessions[1]] }),
+    );
+    vi.stubGlobal('fetch', fetcher);
+    vi.stubGlobal('EventSource', FakeEventSource);
+    const view = render(<LampScreen variant="desktop" />);
+    await act(async () => {});
+    expect(fetcher.mock.calls[0]?.[0]).toBe('/api/lamp/sessions');
+    expect(screen.getByText('Fix the checkout page')).toBeTruthy();
+    const source = FakeEventSource.last;
+    expect(source?.url).toBe('/api/lamp/stream');
+    act(() => {
+      source?.onmessage?.(
+        new MessageEvent('message', { data: JSON.stringify({ now: NOW, sessions: [] }) }),
+      );
+    });
+    expect(screen.getByText('No sessions')).toBeTruthy();
+    view.unmount();
+    expect(source?.closed).toBe(true);
+  });
+});

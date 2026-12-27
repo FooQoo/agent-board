@@ -1,0 +1,30 @@
+// The Lamp board: the status of the agents' chats.
+export const lampEn = {
+  lamp: {
+    title: 'Lamp',
+    state: { working: 'Working', waiting: 'Waiting for you', done: 'Done' },
+    reason: {
+      thinking: 'Thinking',
+      tool: 'Using a tool',
+      tool_named: '{{what}}',
+      permission: 'Permission needed',
+      permission_named: 'Allow {{what}}?',
+      reply: 'Needs your reply',
+      interrupted: 'Interrupted',
+    },
+    seconds_one: '{{count}}s',
+    seconds_other: '{{count}}s',
+    minutes_one: '{{count}}m',
+    minutes_other: '{{count}}m',
+    hours: '{{hours}}h {{minutes}}m',
+    ago: '{{time}} ago',
+    total: 'Total {{time}}',
+    subagents_one: '{{count}} subagent running ({{kinds}})',
+    subagents_other: '{{count}} subagents running ({{kinds}})',
+    separator: ', ',
+    empty: 'No sessions',
+    connecting: 'Connecting…',
+    live: 'Connected',
+    offline: 'Cannot reach the board. Trying again…',
+  },
+};
