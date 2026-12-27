@@ -38,7 +38,6 @@ const FILES = [
   ['plugin/hooks/codex.json', 'plugins/@@plugin@@/hooks/codex.json'],
   ['plugin/skills/@@skill@@/SKILL.md', 'plugins/@@plugin@@/skills/@@skill@@/SKILL.md'],
   ['plugin/skills/remote/SKILL.md', 'plugins/@@plugin@@/skills/remote/SKILL.md'],
-  ['plugin/skills/orchestrate/SKILL.md', 'plugins/@@plugin@@/skills/orchestrate/SKILL.md'],
   ['plugin/skills/return/SKILL.md', 'plugins/@@plugin@@/skills/return/SKILL.md'],
   ['plugin/skills/reverse-spec/SKILL.md', 'plugins/@@plugin@@/skills/reverse-spec/SKILL.md'],
   ['claude-marketplace.json', '.claude-plugin/marketplace.json'],
