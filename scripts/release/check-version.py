@@ -11,7 +11,7 @@ the check.
 The Agent Board plugin's manifests and its Claude Code catalog entry must name
 the same version, because setup installs the plugin from the tag of that
 version. Its Hook commands carry no version: they must be exactly
-"agboard hook --agent <agent>".
+"agboard hook --agent <agent>" or "agboard lamp hook --agent <agent>".
 
 The tag must be exactly "v" followed by a plain MAJOR.MINOR.PATCH version.
 Prints the version on success; exits 1 with a reason on any mismatch.
@@ -65,8 +65,9 @@ def check_plugin(root, version):
         for group in data["hooks"].values():
             for entry in group:
                 for hook in entry["hooks"]:
-                    if hook["command"] != f"agboard hook --agent {agent}":
-                        fail(f"{path} runs {hook['command']!r}, not 'agboard hook --agent {agent}'")
+                    allowed = (f"agboard hook --agent {agent}", f"agboard lamp hook --agent {agent}")
+                    if hook["command"] not in allowed:
+                        fail(f"{path} runs {hook['command']!r}, not one of {list(allowed)!r}")
 
 
 def check_assets(directory, version):

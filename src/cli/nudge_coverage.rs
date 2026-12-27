@@ -2,10 +2,9 @@
 //! the progress table, mapped to the rules that watch what it creates, or to
 //! `NoRule` with the reason none is needed.
 //!
-//! The tests below fail when you add a command or a progress field and leave
-//! this table alone. That is the prompt to ask: does the new feature create
-//! something an agent could forget? If so, add a rule to the registry
-//! (`rules.rs`); if not, record `NoRule` with a reason.
+//! The tests below fail when you add a command or a progress field and leave this table alone.
+//! That is the prompt to ask: does the new feature create something an agent could forget? If so,
+//! add a rule to the registry (`rules.rs`); if not, record `NoRule` with a reason.
 
 use clap::CommandFactory;
 
@@ -61,10 +60,7 @@ pub const COMMANDS: &[(&str, Cover)] = &[
         NoRule("a setting the user also switches; nothing to record"),
     ),
     ("hook", NoRule("the hook itself; it runs the rules")),
-    (
-        "lamp hook",
-        NoRule("the Lamp hook; it only reports a chat's state"),
-    ),
+    ("lamp hook", NoRule("reports a chat's state")),
     ("provider ls", READ_ONLY),
     ("provider add", SETS_UP),
     ("provider rm", SETS_UP),
