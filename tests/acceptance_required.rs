@@ -255,7 +255,7 @@ fn an_epic_send_is_refused_whole_when_one_card_has_no_condition() {
     }
     let sent = f
         .store
-        .send_epic(&f.project, &epic, None, Actor::Human, false, "", now());
+        .send_epic(&f.project, &epic, None, Actor::Human, "", now());
     assert!(
         matches!(sent, Err(CliError::AcceptanceRequired { id }) if id == bare),
         "{sent:?}"

@@ -162,7 +162,6 @@ The main files and directories outside `src/` are:
 - `src/cli/commands/add.rs` (with `src/cli/args/task.rs`): `agboard add`, and `add --batch`, which creates many planned tasks from one JSON file in order, after checking the whole file.
 - `src/cli/commands/inventory.rs` (with `src/cli/args/inventory.rs`): `agboard inventory`, which applies many task updates in one call through the same operations as `mv`, `state`, `edit`, and `history`, after checking every item. See [Planned tasks and inventory](../../guide/delegate/inventory.md).
 - `src/cli/commands/state.rs` and `src/business/store/ops/run_state.rs`: `agboard state <id> idle|running|paused`. The board stores the reported state as given.
-- `src/cli/commands/decision.rs` (with `src/cli/args/decision.rs`): `agboard decision add`, which records in the task history a decision a subagent made in the user's place.
 
 ### Project docs
 

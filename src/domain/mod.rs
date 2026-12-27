@@ -39,6 +39,6 @@ pub use work::{
 
 pub use rules::{
     CardSnapshot, MoveChecks, MoveMode, MovePlan, can_return_to_backlog, check_move_target,
-    check_run_report, check_send, check_sender, check_state_change, check_work_state,
-    draft_refusal, ensure_ai_task_not_done, is_board_managed, plan_move,
+    check_run_report, check_send, check_state_change, check_work_state, draft_refusal,
+    ensure_ai_task_not_done, is_board_managed, plan_move,
 };

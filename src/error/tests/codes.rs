@@ -23,7 +23,6 @@ fn codes_and_exit_codes_follow_the_design_table() {
             ("task_is_draft", 1),
             ("task_in_backlog", 1),
             ("epic_is_draft", 1),
-            ("send_with_open_questions", 1),
             ("human_only", 1),
             ("task_is_done", 1),
             ("acceptance_unmet", 2),

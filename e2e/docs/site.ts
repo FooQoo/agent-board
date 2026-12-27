@@ -50,7 +50,7 @@ export const allPages: { lang: Lang; file: string; path: string }[] = (['en', 'j
 ]);
 
 // Pages that must render a Mermaid diagram.
-export const mermaidFiles: PageFile[] = ['index', 'delegate/decisions', 'delegate/agents'];
+export const mermaidFiles: PageFile[] = ['index', 'delegate/agents'];
 
 // The guide screenshots covered by the page-level language checks (each also has a Japanese file)
 // and the guide page that shows each one.
@@ -59,9 +59,7 @@ export const guideScreenshots: Record<string, GuideFile> = {
   archive: 'watch/board',
   settings: 'watch/board',
   'board-dark': 'watch/board',
-  question: 'delegate/decisions',
   editor: 'watch/editing',
-  'ask-ai': 'watch/editing',
   docs: 'watch/docs',
 };
 

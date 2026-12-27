@@ -62,10 +62,6 @@ fn messages_and_reasons_follow_the_design_table() {
             "Wait for the user to finalize it, then try again.",
         ),
         (
-            "the plan has open questions: Q-1.",
-            "Check the questions, then send again with --force (the API takes ack: true).",
-        ),
-        (
             "start is for a person only.",
             "Ask the user to do this in the web UI or run it with --actor human.",
         ),

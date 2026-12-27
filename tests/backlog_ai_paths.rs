@@ -124,18 +124,6 @@ fn an_ai_cannot_take_a_card_out_of_the_backlog_by_any_command() {
             .set_agent_status(&f.project, plan, state, ai("go"), now());
         assert_eq!(set.unwrap_err().code(), "task_in_backlog", "{state:?}");
     }
-    // An agent cannot confirm a warning.
-    let sent = f.store.move_work_task_confirmed(
-        &f.project,
-        plan,
-        board_core::domain::Column::Todo,
-        board_core::domain::ChangeContext {
-            actor: Actor::Ai,
-            reason: String::new(),
-        },
-        now(),
-    );
-    assert_eq!(sent.unwrap_err().code(), "human_only");
     assert_eq!(f.lane(plan), Column::Backlog);
     assert_eq!(f.lane(other), Column::Backlog);
     assert!(f.next().is_empty());

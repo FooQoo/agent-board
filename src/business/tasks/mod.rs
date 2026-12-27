@@ -29,7 +29,7 @@ use std::path::Path;
 use chrono::{DateTime, Utc};
 
 use crate::business::store::FileStore;
-use crate::business::store::model::{Decision, HistoryRecord, TaskView};
+use crate::business::store::model::{HistoryRecord, TaskView};
 use crate::business::store::ops::{lock_project, save_task, stamp};
 use crate::business::store::reader;
 use crate::domain::{Actor, Changed, Column, ProjectId, normalize_and_validate_description};
@@ -53,10 +53,6 @@ pub(in crate::business) fn view(
     reader::read_task_locked(shared, project, id)
 }
 
-fn one_line(text: &str) -> String {
-    text.split_whitespace().collect::<Vec<_>>().join(" ")
-}
-
 impl FileStore {
     /// Clear the human-review marker after the person confirms the current task file.
     pub fn confirm_external_edit(
@@ -78,43 +74,6 @@ impl FileStore {
         drop(lock);
         self.auto_complete_project(project, crate::clock::now())?;
         self.task(project, id)
-    }
-
-    /// Record a decision an agent made on its own in the task history: who decided, the question, the
-    /// choice, why, and what it rests on.
-    pub fn add_decision(
-        &self,
-        project: &ProjectId,
-        id: i64,
-        decision: &Decision,
-        now: DateTime<Utc>,
-    ) -> Result<TaskView, CliError> {
-        let task = reader::read_task_strict(self.shared_dir(), project, id)?;
-        let language = self.history_language(project, &task)?;
-        let by = one_line(&decision.decided_by);
-        let question = one_line(&decision.question);
-        let choice = one_line(&decision.choice);
-        let why = one_line(&decision.reason);
-        let basis_en = decision
-            .basis
-            .iter()
-            .map(|b| one_line(b))
-            .collect::<Vec<_>>()
-            .join("; ");
-        let basis_ja = decision
-            .basis
-            .iter()
-            .map(|b| one_line(b))
-            .collect::<Vec<_>>()
-            .join("、");
-        let english = format!(
-            "Decided by {by}. Question: {question} Choice: {choice} Reason: {why} Basis: {basis_en}."
-        );
-        let japanese = format!(
-            "{by}が判断しました。質問: {question} 選んだ案: {choice} 理由: {why} 根拠: {basis_ja}。"
-        );
-        let reason = language.text(&english, &japanese).to_owned();
-        self.add_history(project, id, Some(&reason), now)
     }
 
     /// Append a note the board writes, in the language of the task's history.

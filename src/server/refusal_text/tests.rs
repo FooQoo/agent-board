@@ -57,7 +57,6 @@ fn board_errors() -> Vec<CliError> {
         CliError::TaskIsDraft { id: 3 },
         CliError::TaskInBacklog { id: 3 },
         CliError::EpicIsDraft { id: s("E") },
-        CliError::SendWithOpenQuestions { ids: vec![] },
         CliError::HumanOnly {
             action: s("answering the approval request Q-1"),
         },

@@ -51,7 +51,7 @@ The tables below give the status of each code.
 | `no_release_version` | `add`, `edit`, `ls`, or `progress` with `--release-version` runs in a project that has no release version. Nothing is saved. Set one with `version release VERSION`, or name a version. The board API answers 422. | 1 | 422 |
 | `task_in_backlog` | An agent's `mv` or `state` targets a Backlog task. `mv` to Doing or Done is refused for an agent; it leaves the Backlog only by a send to Todo. | 1 | 409 |
 | `epic_is_draft` | A CLI `epic edit`, or `epic edit --waves`, targets a person's draft epic; or a person sends an epic in a person's draft. | 1 | 409 |
-| `human_only` | An agent uses `mv --force`, runs `mv ... backlog`, or moves a task from Doing back to Todo ("moving a task from Doing back to Todo is for a person only."). Only a person can. | 1 | 403 |
+| `human_only` | An agent runs `mv ... backlog`, or moves a task from Doing back to Todo ("moving a task from Doing back to Todo is for a person only."). Only a person can. | 1 | 403 |
 | `task_not_draft` | A web edit targets a task that is not a draft. | 1 | 409 |
 | `task_is_done` | An AI change targets a Done task. Two changes are allowed: the first `result add --final` on a Done task with no final result, and a publication record (`result add --published`). | 1 | 409 |
 | `acceptance_required` | An AI card with no acceptance condition is sent to Todo (`mv <id> todo`, `epic send`, a board send), is moved to Doing, or is created straight in Todo (`add` without `--backlog`, an `add --batch` task without `"backlog": true`, the board's create, a simple request). Nothing is saved; the `reason` says to add at least one condition. A person's card needs none, and a card in the Backlog can be saved and edited without one. | 1 | 409 |

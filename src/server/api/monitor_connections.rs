@@ -30,16 +30,6 @@ pub(super) fn routes() -> Router<Arc<AppState>> {
         .route("/api/monitor-connections/settings", put(put_settings))
         .route("/api/monitor-connections/start", post(start_connection))
         .route("/api/monitor-connections/stop", post(stop_connection))
-        // The paths of earlier builds, still called by pages that have not reloaded.
-        .route("/api/monitor-connections/settings/ngrok", put(put_settings))
-        .route(
-            "/api/monitor-connections/transports/ngrok/start",
-            post(start_connection),
-        )
-        .route(
-            "/api/monitor-connections/transports/ngrok/stop",
-            post(stop_connection),
-        )
         .route("/api/monitor-connections/devices", get(list_devices))
         .route(
             "/api/monitor-connections/devices/{device_id}",

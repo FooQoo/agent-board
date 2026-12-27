@@ -12,7 +12,6 @@ impl Command {
             Command::Mv(_) => "mv",
             Command::State(_) => "state",
             Command::History(_) => "history",
-            Command::Decision(_) => "decision",
             Command::Rm(_) => "rm",
             Command::Ls(_) => "ls",
             Command::Show(_) => "show",

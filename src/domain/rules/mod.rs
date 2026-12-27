@@ -21,7 +21,7 @@ pub use moves::{
     MoveChecks, MoveMode, MovePlan, can_return_to_backlog, check_move_target, plan_move,
 };
 pub use run_report::{check_run_report, check_state_change, check_work_state};
-pub use send::{check_send, check_sender};
+pub use send::check_send;
 
 use super::{Assignee, Column, Draft, RunState};
 use crate::error::CliError;

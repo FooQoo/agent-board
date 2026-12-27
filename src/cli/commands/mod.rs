@@ -4,7 +4,6 @@
 pub mod acceptance;
 pub mod add;
 pub mod attachment;
-pub mod decision;
 pub mod edit;
 pub mod epic;
 pub mod epic_plan;

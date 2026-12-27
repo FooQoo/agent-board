@@ -51,7 +51,7 @@ Lamp Hookが送る`POST /api/lamp/events`は、本文なしのステータスだ
 | `task_is_draft` | AIの`edit`・`history add`・`mv`・`state`が人の下書き（`human`）を対象にした。または人の`mv`による未着手への移動・`epic send`・カンバンからの送信が下書きを対象にした。`reason`は、ユーザーが確定するのを待つよう案内します。 | 1 | 409 |
 | `no_release_version` | リリースバージョンがないプロジェクトで、`add`・`edit`・`ls`・`progress`に`--release-version`を付けた。何も保存しません。`version release VERSION`で設定するか、バージョンの名前を指定します。サーバーのAPIは422を返します。 | 1 | 422 |
 | `task_in_backlog` | エージェントの`mv`・`state`が、バックログのタスクを対象にした。エージェントのDoingやDoneへの移動は拒否され、バックログを出るのは未着手への送信だけです。 | 1 | 409 |
-| `human_only` | エージェントが`mv --force`、`mv ... backlog`、DoingのタスクのTodoへの差し戻し（「moving a task from Doing back to Todo is for a person only.」）を行おうとした。これを行えるのは人だけ。 | 1 | 403 |
+| `human_only` | エージェントが`mv ... backlog`、DoingのタスクのTodoへの差し戻し（「moving a task from Doing back to Todo is for a person only.」）を行おうとした。これを行えるのは人だけ。 | 1 | 403 |
 | `task_not_draft` | 下書きでないタスクへのWebの編集。 | 1 | 409 |
 | `task_is_done` | DoneのタスクへのAIの変更。許可されるのは、最終の成果がまだないDoneのタスクへの最初の`result add --final`と、公開の記録（`result add --published`）です。 | 1 | 409 |
 | `acceptance_required` | 完了条件のないAI担当のカードを、未着手へ送る（`mv <id> todo`、`epic send`、カンバンからの送信）、進行中へ移す、または未着手に直接作る（`--backlog`なしの`add`、`"backlog": true`のない`add --batch`のタスク、カンバンからの作成、簡易な依頼）。何も保存しません。`reason`は、完了条件を1つ以上足すよう案内します。人が担当のカードには要りません。バックログのカードは、完了条件がなくても保存・編集できます。 | 1 | 409 |

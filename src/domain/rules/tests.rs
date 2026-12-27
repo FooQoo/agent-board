@@ -16,7 +16,7 @@ fn card(status: Column) -> CardSnapshot {
 fn moved(card: &CardSnapshot, to: Column, actor: Actor, mode: MoveMode) -> MoveChecks {
     match plan_move(card, to, actor, mode).unwrap() {
         MovePlan::Move(checks) => checks,
-        MovePlan::Send { .. } => panic!("a send"),
+        MovePlan::Send => panic!("a send"),
     }
 }
 
@@ -52,12 +52,10 @@ fn a_move_checks_the_lane_the_person_saw() {
 fn the_command_line_never_moves_a_draft() {
     let mut c = card(Column::Todo);
     c.draft = Some(Draft::Human);
-    for mode in [MoveMode::Agent, MoveMode::AgentConfirmed] {
-        assert_eq!(
-            plan_move(&c, Column::Doing, Actor::Human, mode),
-            Err(CliError::TaskIsDraft { id: 7 })
-        );
-    }
+    assert_eq!(
+        plan_move(&c, Column::Doing, Actor::Human, MoveMode::Agent),
+        Err(CliError::TaskIsDraft { id: 7 })
+    );
     assert!(plan_move(&c, Column::Doing, Actor::Human, MoveMode::User).is_ok());
 }
 
@@ -65,15 +63,14 @@ fn the_command_line_never_moves_a_draft() {
 fn only_a_send_takes_a_card_out_of_the_backlog() {
     let c = card(Column::Backlog);
     assert_eq!(
-        plan_move(&c, Column::Todo, Actor::Ai, MoveMode::AgentConfirmed),
-        Ok(MovePlan::Send { confirmed: true })
+        plan_move(&c, Column::Todo, Actor::Ai, MoveMode::Agent),
+        Ok(MovePlan::Send)
     );
     assert_eq!(
         plan_move(&c, Column::Doing, Actor::Ai, MoveMode::Agent),
         Err(CliError::TaskInBacklog { id: 7 })
     );
-    let checks = moved(&c, Column::Doing, Actor::Human, MoveMode::UserConfirmed);
-    assert!(checks.open_questions && checks.confirmed);
+    let checks = moved(&c, Column::Doing, Actor::Human, MoveMode::User);
     assert!(checks.ready_to_work && checks.agent_live && checks.changes_lane);
     let mut draft = c.clone();
     draft.draft = Some(Draft::Human);
@@ -152,21 +149,6 @@ fn a_send_refuses_archived_cards_and_drafts_and_skips_sent_cards() {
     assert_eq!(check_send(&c), Err(CliError::TaskIsDraft { id: 7 }));
     c.archived = true;
     assert_eq!(check_send(&c), Err(CliError::TaskArchived { id: 7 }));
-}
-
-#[test]
-fn only_a_person_confirms_open_questions() {
-    let open = || vec!["Q-1".to_owned()];
-    assert!(check_sender(Actor::Human, true, open()).is_ok());
-    assert_eq!(
-        check_sender(Actor::Human, false, open()),
-        Err(CliError::SendWithOpenQuestions { ids: open() })
-    );
-    assert!(matches!(
-        check_sender(Actor::Ai, true, Vec::new()),
-        Err(CliError::HumanOnly { .. })
-    ));
-    assert!(check_sender(Actor::Ai, false, Vec::new()).is_ok());
 }
 
 #[test]

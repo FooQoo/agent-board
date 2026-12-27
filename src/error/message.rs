@@ -53,9 +53,6 @@ impl CliError {
             CliError::EpicIsDraft { id } => {
                 format!("epic {id} is a draft and read-only for the CLI.")
             }
-            CliError::SendWithOpenQuestions { ids } => {
-                format!("the plan has open questions: {}.", ids.join(", "))
-            }
             CliError::HumanOnly { action } => format!("{action} is for a person only."),
             CliError::TaskIsDone { id } => {
                 format!("task #{id} is done and read-only for agents.")

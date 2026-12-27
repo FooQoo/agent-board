@@ -237,7 +237,6 @@ fn send(ctx: &mut Context, args: &EpicSendArgs) -> Result<Outcome, CliError> {
     let id = EpicId::normalize(&args.id)?;
     let project = ctx.project_id()?;
     let actor = args.actor.actor();
-    let ack = super::mv::ack_of(actor, args.force)?;
     let only = args
         .tasks
         .as_deref()
@@ -252,7 +251,6 @@ fn send(ctx: &mut Context, args: &EpicSendArgs) -> Result<Outcome, CliError> {
         &id,
         only.as_deref(),
         actor,
-        ack,
         &reason,
         ctx.clock.now(),
     )?;

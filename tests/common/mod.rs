@@ -391,18 +391,6 @@ pub fn multipart(
     out
 }
 
-/// A request as the `message ask --questions-json` argument: one question with two choices.
-pub fn decision_json(question: &str) -> String {
-    serde_json::json!({"questions": [{
-        "body": question,
-        "choices": [
-            {"id": "a", "label": "Plan A"},
-            {"id": "b", "label": "Plan B"}
-        ]
-    }]})
-    .to_string()
-}
-
 /// `project create` binds the folder it runs in, and one folder belongs to one
 /// project. Every create in a test therefore gets a folder of its own under
 /// the test's data area, unless the arguments name one.

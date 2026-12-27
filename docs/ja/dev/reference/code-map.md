@@ -162,7 +162,6 @@ flowchart LR
 - `src/cli/commands/add.rs`（`src/cli/args/task.rs`を含む）: `agboard add`と`add --batch`。`--batch`は、1つのJSONファイル全体を確かめてから、計画済みの多数のタスクを順に作ります。
 - `src/cli/commands/inventory.rs`（`src/cli/args/inventory.rs`を含む）: `agboard inventory`。すべての項目を確かめてから、`mv`・`state`・`edit`・`history`と同じ操作で多数のタスクの更新を1回で反映します。[計画の登録と棚卸し](../../guide/delegate/inventory.md)を参照してください。
 - `src/cli/commands/state.rs`と`src/business/store/ops/run_state.rs`: `agboard state <id> idle|running|paused`。ボードは報告された状態を受け取ったとおりに保存します。
-- `src/cli/commands/decision.rs`（`src/cli/args/decision.rs`を含む）: `agboard decision add`。サブエージェントがユーザーの代わりに下した判断を、タスクの履歴に記録します。
 
 ### プロジェクトのドキュメント
 

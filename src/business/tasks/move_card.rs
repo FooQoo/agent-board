@@ -1,6 +1,6 @@
 //! Moving a card between lanes.
 //!
-//! A lane move returns the task to idle; the questions a task refers to stay. The rules are
+//! A lane move returns the task to idle. The rules are
 //! `domain::plan_move`; this file reads the card, makes the checks that need the files, and
 //! saves. A completion report is an idle state in Doing, so the task stays in Doing until the
 //! coordinator moves it.
@@ -35,19 +35,6 @@ impl FileStore {
         self.move_task(project, id, to, None, ctx, now, MoveMode::Agent)
     }
 
-    /// [`FileStore::move_work_task`] after a person confirmed the open questions of a card
-    /// leaving the Backlog (`mv --force`).
-    pub fn move_work_task_confirmed(
-        &self,
-        project: &ProjectId,
-        id: i64,
-        to: Column,
-        ctx: ChangeContext,
-        now: DateTime<Utc>,
-    ) -> Result<Changed<TaskView>, CliError> {
-        self.move_task(project, id, to, None, ctx, now, MoveMode::AgentConfirmed)
-    }
-
     /// The same move for a user in the Web UI: drafts can be moved.
     pub fn move_work_task_for_user(
         &self,
@@ -75,27 +62,6 @@ impl FileStore {
         self.move_task(project, id, to, Some(from), ctx, now, MoveMode::User)
     }
 
-    /// [`FileStore::move_work_task_for_user_from`] after the person confirmed open questions.
-    pub fn move_work_task_for_user_confirmed(
-        &self,
-        project: &ProjectId,
-        id: i64,
-        from: Column,
-        to: Column,
-        ctx: ChangeContext,
-        now: DateTime<Utc>,
-    ) -> Result<Changed<TaskView>, CliError> {
-        self.move_task(
-            project,
-            id,
-            to,
-            Some(from),
-            ctx,
-            now,
-            MoveMode::UserConfirmed,
-        )
-    }
-
     #[allow(clippy::too_many_arguments)]
     fn move_task(
         &self,
@@ -112,8 +78,8 @@ impl FileStore {
         let mut task = reader::read_task_strict(shared, project, id)?;
         check_move_target(&task.snapshot(), from, ctx.actor)?;
         let checks = match plan_move(&task.snapshot(), to, ctx.actor, mode)? {
-            MovePlan::Send { confirmed } => {
-                return self.send_task_locked(project, &project_dir, task, &ctx, confirmed, now);
+            MovePlan::Send => {
+                return self.send_task_locked(project, &project_dir, task, &ctx, now);
             }
             MovePlan::Move(checks) => checks,
         };

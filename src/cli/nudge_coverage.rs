@@ -57,10 +57,6 @@ pub const COMMANDS: &[(&str, Cover)] = &[
         "history add",
         NoRule("no progress-table reminder watches it"),
     ),
-    (
-        "decision add",
-        NoRule("no progress-table reminder watches it"),
-    ),
     ("hook", NoRule("the hook itself; it runs the rules")),
     ("lamp hook", NoRule("reports a chat's state")),
     ("init", NoRule("one-time board setup")),

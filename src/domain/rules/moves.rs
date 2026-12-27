@@ -4,25 +4,17 @@ use super::{CardSnapshot, draft_refusal, ensure_ai_task_not_done};
 use crate::domain::{Actor, Column, Draft, RunState};
 use crate::error::CliError;
 
-/// Who moves: the CLI (drafts stay), the CLI with the open questions confirmed (`--force`), a
-/// person in the Web UI, or that person after confirming the open questions.
+/// Who moves: the CLI (drafts stay) or a person in the Web UI.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MoveMode {
     Agent,
-    AgentConfirmed,
     User,
-    UserConfirmed,
 }
 
 impl MoveMode {
     /// The command line never moves a draft.
     pub fn blocks_drafts(self) -> bool {
-        matches!(self, Self::Agent | Self::AgentConfirmed)
-    }
-
-    /// The person confirmed the open questions of a card leaving the Backlog.
-    pub fn confirmed(self) -> bool {
-        matches!(self, Self::UserConfirmed | Self::AgentConfirmed)
+        matches!(self, Self::Agent)
     }
 }
 
@@ -30,7 +22,7 @@ impl MoveMode {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MovePlan {
     /// A Backlog card moved to Todo is sent: the send's own rules apply.
-    Send { confirmed: bool },
+    Send,
     /// Any other move, with the checks the caller still makes against the files, in this order.
     Move(MoveChecks),
 }
@@ -38,11 +30,7 @@ pub enum MovePlan {
 /// The checks of a move that need the files.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct MoveChecks {
-    /// A person takes the card out of the Backlog past Todo: an open question about it is a
-    /// warning the person confirms (`confirmed`).
-    pub open_questions: bool,
-    pub confirmed: bool,
-    /// An agent finishes the card: its acceptance conditions are met and it waits for no answer.
+    /// An agent finishes the card: its acceptance conditions are met.
     pub ai_done: bool,
     /// The card enters Todo or Doing, so an AI card needs a condition.
     pub ready_to_work: bool,
@@ -83,7 +71,7 @@ pub fn can_return_to_backlog(status: Column, agent_status: RunState, has_results
 /// The rules of moving `card` to `to`, after [`check_move_target`].
 ///
 /// - Only a send leaves the Backlog: a move to Todo is the send. A person may take a card on to
-///   Doing or Done, which follows the send's rules for open questions; an agent may not.
+///   Doing or Done; an agent may not.
 /// - Taking a card back to the Backlog is a person's decision, and only for a Todo card nobody
 ///   has started.
 /// - An agent cannot move a card from Doing back to Todo.
@@ -99,15 +87,10 @@ pub fn plan_move(
     {
         return Err(draft_refusal(id, draft));
     }
-    let mut checks = MoveChecks {
-        confirmed: mode.confirmed(),
-        ..MoveChecks::default()
-    };
+    let mut checks = MoveChecks::default();
     if card.status == Column::Backlog && to != Column::Backlog {
         if to == Column::Todo {
-            return Ok(MovePlan::Send {
-                confirmed: mode.confirmed(),
-            });
+            return Ok(MovePlan::Send);
         }
         if actor != Actor::Human {
             return Err(CliError::TaskInBacklog { id });
@@ -115,7 +98,6 @@ pub fn plan_move(
         if card.draft == Some(Draft::Human) {
             return Err(CliError::TaskIsDraft { id });
         }
-        checks.open_questions = true;
     }
     if to == Column::Backlog && card.status != Column::Backlog {
         if actor == Actor::Ai {

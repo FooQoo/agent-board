@@ -136,10 +136,10 @@ fn a_send_of_one_card_plans_an_unplanned_card_for_the_release_version() {
     assert_eq!(f.planned(unplanned.id), None);
 
     f.store
-        .send_task(&f.project, unplanned.id, &person(), false, at(2))
+        .send_task(&f.project, unplanned.id, &person(), at(2))
         .unwrap();
     f.store
-        .send_task(&f.project, planned.id, &person(), false, at(2))
+        .send_task(&f.project, planned.id, &person(), at(2))
         .unwrap();
     assert_eq!(f.planned(unplanned.id).as_deref(), Some("v2.0.0"));
     assert!(f.md(unplanned.id).contains("plannedVersion: v2.0.0"));
@@ -157,7 +157,7 @@ fn a_send_of_one_card_plans_an_unplanned_card_for_the_release_version() {
     let before = f.history_len(unplanned.id);
     let retry = f
         .store
-        .send_task(&f.project, unplanned.id, &person(), false, at(3))
+        .send_task(&f.project, unplanned.id, &person(), at(3))
         .unwrap();
     assert!(!retry.changed);
     assert_eq!(f.history_len(unplanned.id), before);
@@ -203,7 +203,7 @@ fn without_a_release_version_cards_enter_todo_unplanned() {
     let f = fixture();
     let card = f.backlog("Card");
     f.store
-        .send_task(&f.project, card.id, &person(), false, at(2))
+        .send_task(&f.project, card.id, &person(), at(2))
         .unwrap();
     assert_eq!(f.planned(card.id), None);
     assert!(!f.md(card.id).contains("plannedVersion"));
@@ -227,7 +227,7 @@ fn a_person_send_of_a_selection_and_an_epic_send_plan_only_unplanned_cards() {
     let alone = f.backlog("Alone");
     let sent = f
         .store
-        .send_tasks_with_epics(&f.project, &[a.id, alone.id], false, at(2))
+        .send_tasks_with_epics(&f.project, &[a.id, alone.id], at(2))
         .unwrap();
     assert_eq!(sent.value.sent.len(), 3);
     assert_eq!(f.planned(a.id).as_deref(), Some("v1.0.0"));
@@ -244,7 +244,7 @@ fn a_person_send_of_a_selection_and_an_epic_send_plan_only_unplanned_cards() {
     );
     f.release(Some("v1.1.0"));
     f.store
-        .send_epic(&f.project, &later, None, Actor::Human, false, "", at(3))
+        .send_epic(&f.project, &later, None, Actor::Human, "", at(3))
         .unwrap();
     assert_eq!(f.planned(c.id).as_deref(), Some("v1.1.0"));
     assert_eq!(f.planned(d.id).as_deref(), Some("v0.9.0"));
@@ -279,7 +279,7 @@ fn a_refused_send_plans_nothing() {
     let other = f.create("Other", Column::Backlog, Some(&epic), None);
     assert!(
         f.store
-            .send_epic(&f.project, &epic, None, Actor::Human, false, "", at(2))
+            .send_epic(&f.project, &epic, None, Actor::Human, "", at(2))
             .is_err()
     );
     assert_eq!(f.planned(draft.id), None);

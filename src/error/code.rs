@@ -31,7 +31,6 @@ impl CliError {
             CliError::TaskIsDraft { .. } => "task_is_draft",
             CliError::TaskInBacklog { .. } => "task_in_backlog",
             CliError::EpicIsDraft { .. } => "epic_is_draft",
-            CliError::SendWithOpenQuestions { .. } => "send_with_open_questions",
             CliError::HumanOnly { .. } => "human_only",
             CliError::TaskIsDone { .. } => "task_is_done",
             CliError::AcceptanceUnmet { .. } => "acceptance_unmet",

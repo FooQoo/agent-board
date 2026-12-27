@@ -65,7 +65,6 @@ fn access(command: &Command) -> Access {
         | Command::Mv(_)
         | Command::State(_)
         | Command::History(_)
-        | Command::Decision(_)
         | Command::Inventory(_)
         | Command::Rm(_) => Access::ChangeProject,
         Command::Progress(_) | Command::Open(_) => Access::ReadBoundProject,
@@ -140,7 +139,6 @@ fn dispatch(ctx: &mut Context, command: &Command) -> Result<Outcome, CliError> {
         Command::Mv(args) => commands::mv::run(ctx, args),
         Command::State(args) => commands::state::run(ctx, args),
         Command::History(args) => commands::history::run(ctx, args),
-        Command::Decision(args) => commands::decision::run(ctx, args),
         Command::Inventory(args) => commands::inventory::run(ctx, args),
         Command::Rm(args) => commands::rm::run(ctx, args),
         Command::Ls(args) => commands::ls::run(ctx, args),

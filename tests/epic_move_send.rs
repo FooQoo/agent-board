@@ -343,9 +343,7 @@ fn a_draft_epic_and_a_draft_card_do_not_come_along() {
     );
     let (c, d) = (card(&drafted, None), card(&drafted, None));
 
-    let sent = store
-        .send_tasks_with_epics(&project, &[a, c], false, at)
-        .unwrap();
+    let sent = store.send_tasks_with_epics(&project, &[a, c], at).unwrap();
     assert!(sent.changed);
     // The open epic brings its other card, but not the one a person is editing; the draft epic
     // brings nothing, so only the card that was asked for goes.
@@ -360,7 +358,7 @@ fn a_draft_epic_and_a_draft_card_do_not_come_along() {
     );
 
     // Asking for the card a person is editing is refused and nothing moves.
-    let refused = store.send_tasks_with_epics(&project, &[d, editing], false, at);
+    let refused = store.send_tasks_with_epics(&project, &[d, editing], at);
     assert!(refused.is_err());
     assert_eq!(
         store.task(&project, d).unwrap().task_status.as_str(),

@@ -65,10 +65,6 @@ impl CliError {
             CliError::EpicIsDraft { .. } => {
                 "Wait for the user to finalize it, then try again.".into()
             }
-            CliError::SendWithOpenQuestions { .. } => {
-                "Check the questions, then send again with --force (the API takes ack: true)."
-                    .into()
-            }
             CliError::HumanOnly { .. } => {
                 "Ask the user to do this in the web UI or run it with --actor human.".into()
             }

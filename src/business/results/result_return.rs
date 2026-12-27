@@ -4,8 +4,8 @@
 //! The return is recorded as an ordinary result, with the same history line and the same retry
 //! key. It is a report that changes nothing else (a progress result bound to no plan) unless the
 //! caller asks to finish and the card is ready for its final result: every acceptance condition
-//! met, every other planned result delivered, no final result yet, and no run in progress or
-//! paused. Only then is it the final result, handed to the ordinary final-result path,
+//! met, every other planned result delivered, no final result yet, and the reported run state
+//! idle (not running or paused). Only then is it the final result, handed to the ordinary final-result path,
 //! and the card goes through the ordinary automatic Done. Every check is made again under the
 //! project lock, against the files as they are.
 //!

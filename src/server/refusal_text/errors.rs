@@ -84,10 +84,6 @@ pub(super) const ENTRIES: &[(&str, &str)] = &[
         "Send it to Todo first (agboard mv <id> todo --actor human), then try again.",
         "先に Todo に送ってから(agboard mv <id> todo --actor human)、もう一度試してください。",
     ),
-    (
-        "Check the questions, then send again with --force (the API takes ack: true).",
-        "質問を確かめてから、--force を付けてもう一度送ってください(API では ack: true)。",
-    ),
     ("Choose another name.", "別の名前を選んでください。"),
     (
         "Ask the user to do this in the web UI or run it with --actor human.",

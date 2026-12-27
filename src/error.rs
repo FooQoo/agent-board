@@ -134,10 +134,6 @@ pub enum CliError {
     EpicIsDraft {
         id: String,
     },
-    /// A person sends a plan that has open questions; they confirm with `ack`.
-    SendWithOpenQuestions {
-        ids: Vec<String>,
-    },
     /// An agent asked for something only a person may do.
     HumanOnly {
         action: String,

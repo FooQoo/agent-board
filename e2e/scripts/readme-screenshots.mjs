@@ -32,7 +32,7 @@ try {
       const progress = cli(home, ['progress']);
       expect(progress.project.id).toBe(id);
       expect(progress.epics.find((epic) => epic.id === 'LAUNCH').tasks.map((task) => task.id))
-        .toEqual([4, 7, 5]);
+        .toEqual([3, 4, 7, 5]);
       context = await newPinnedContext(browser, { viewport: { width: 1600, height: 1000 } });
       // The language and theme are saved on the board, as the settings screen does.
       await setPreferences(origin, { locale, theme: { mode: 'light', accent: 'blue' } });
@@ -44,10 +44,7 @@ try {
       await page.goto(`${origin}/?project=${id}`);
       const task = page.getByRole('button', { name: /^#3(?!\d)/ });
       await task.click();
-      await expect(page.getByRole('tab')).toHaveCount(5);
-      // The waiting card shows only its answer button; the question is read in the answer dialog.
-      const answerLabel = locale === 'ja' ? '質問に回答する' : 'Answer the question';
-      await expect(page.locator('[data-decision-answer][data-task-id="3"]')).toHaveText(answerLabel);
+      await expect(page.getByRole('tab', { name: text.tab, exact: true })).toBeVisible();
       await settle(page);
       await page.screenshot({ path: path.join(output, `board${suffix}.png`) });
 
@@ -68,10 +65,9 @@ try {
       // `open` shrinks the page to phone width; the tablet keeps its own width, so it unlocks the page itself.
       await tablet.goto(`${remote}/?project=${id}`);
       await server.unlockPage(tablet);
-      await expect(tablet.locator('[data-decision-answer][data-task-id="3"]')).toHaveText(answerLabel);
       // Select the same card as the desktop board, then scroll the lanes so Doing and Done are fully in view.
       await tablet.getByRole('button', { name: /^#3(?!\d)/ }).click();
-      await expect(tablet.getByRole('tab')).toHaveCount(5);
+      await expect(tablet.getByRole('tab', { name: text.tab, exact: true })).toBeVisible();
       await tablet.locator('.board__lanes').evaluate((element) => { element.scrollLeft = element.scrollWidth; });
       await settle(tablet);
       await tablet.screenshot({ path: path.join(output, `tablet${suffix}.png`) });
@@ -84,7 +80,7 @@ try {
       await server.open(phone, `${remote}/?project=${id}`);
       await expect(phone.getByRole('status')).toContainText(text.ready);
       const waiting = phone.getByRole('article', { name: /^#3(?!\d)/ });
-      // The monitor shows one lane at a time: open Doing, which holds the waiting question's card.
+      // The monitor shows one lane at a time: open Doing, which holds the sample work in progress.
       // The lanes slide when the tab changes: measure and capture only after they stopped moving.
       const stable = async (locator) => {
         let last = '';
@@ -122,21 +118,10 @@ try {
       await expect(swipeCard).toHaveAttribute('data-revealed', 'right');
       await settle(phone);
       await phone.screenshot({ path: path.join(output, `mobile-swipe${suffix}.png`) });
-      track.at('mobile-question');
-      // The question of the waiting card opens in the messages sheet, with the first choice picked and not yet sent.
-      await waiting.getByRole('button', { name: answerLabel, exact: true }).scrollIntoViewIfNeeded();
-      await waiting.getByRole('button', { name: answerLabel, exact: true }).click();
-      const sheet = phone.getByRole('dialog', { name: locale === 'ja' ? 'メッセージ' : 'Messages', exact: true });
-      await expect(sheet.getByText(text.question, { exact: true })).toBeVisible();
-      await sheet.getByRole('radio', { name: text.choices[0], exact: true }).click();
-      await settle(phone);
-      await phone.screenshot({ path: path.join(output, `mobile-question${suffix}.png`) });
       track.at('mobile');
-      // Later closes the sheet and leaves the question open.
-      await sheet.getByRole('button', { name: locale === 'ja' ? 'あとでやる' : 'Later', exact: true }).click();
-      await expect(sheet).toHaveCount(0);
+      // Open card #3 in the bottom drawer, on its Conditions tab.
       await phone.getByRole('article', { name: /^#3(?!\d)/ }).getByRole('button', { name: text.titles[2], exact: true }).click();
-      await expect(phone.getByRole('tab')).toHaveCount(5);
+      await expect(phone.getByRole('tab', { name: text.tab, exact: true })).toBeVisible();
       await phone.getByRole('tab', { name: text.tab, exact: true }).click();
       const panel = phone.getByRole('tabpanel', { name: text.tab, exact: true });
       await expect(panel).toBeVisible();
@@ -150,7 +135,7 @@ try {
       await settle(phone);
       await phone.screenshot({ path: path.join(output, `mobile${suffix}.png`) });
       expect(errors).toEqual([]);
-      console.log(`${locale}: captured board, epic progress, the tablet board, the mobile lane, swipe buttons, question, and drawer; no browser errors.`);
+      console.log(`${locale}: captured board, epic progress, the tablet board, the mobile lane, swipe buttons, and drawer; no browser errors.`);
     } catch (error) {
       throw track.fail(error);
     } finally {

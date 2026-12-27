@@ -47,9 +47,6 @@ pub(super) fn all_errors() -> Vec<CliError> {
         CliError::TaskIsDraft { id: 5 },
         CliError::TaskInBacklog { id: 5 },
         CliError::EpicIsDraft { id: "E".into() },
-        CliError::SendWithOpenQuestions {
-            ids: vec!["Q-1".into()],
-        },
         CliError::HumanOnly {
             action: "start".into(),
         },

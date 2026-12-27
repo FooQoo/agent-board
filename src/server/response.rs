@@ -35,7 +35,6 @@ pub(crate) fn status_of(error: &CliError) -> StatusCode {
         | CliError::TaskIsDraft { .. }
         | CliError::TaskInBacklog { .. }
         | CliError::EpicIsDraft { .. }
-        | CliError::SendWithOpenQuestions { .. }
         | CliError::TaskIsDone { .. }
         | CliError::AcceptanceRequired { .. }
         | CliError::TaskNotDraft { .. }

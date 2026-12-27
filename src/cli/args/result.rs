@@ -23,7 +23,7 @@ pub enum ResultCommand {
     Add(ResultAddArgs),
     /// Return the outcome of work done off the board to an existing task, as one result
     #[command(
-        after_help = "A return is a report that changes nothing else, unless --final is given and the task is ready: --checked says what was checked, every acceptance condition is met, every other planned result is delivered, and no run is in progress. Then it is the final result and the task completes as usual. Running the same command again finds the result already saved.\n\nExamples:\n  agboard --project demo result return 42 --summary \"Fixed the date format\" --checked \"Unit tests pass\" --link https://github.com/example/app/pull/7\n  agboard --project demo result return 42 --summary \"Fixed the date format\" --checked \"Unit tests pass\" --link https://github.com/example/app/pull/7 --final --key fix-date-1"
+        after_help = "A return is a report that changes nothing else, unless --final is given and the task is ready: --checked says what was checked, every acceptance condition is met, every other planned result is delivered, and the task's reported run state is idle (a task reported running or paused takes a report only). Then it is the final result and the task completes as usual. Running the same command again finds the result already saved.\n\nExamples:\n  agboard --project demo result return 42 --summary \"Fixed the date format\" --checked \"Unit tests pass\" --link https://github.com/example/app/pull/7\n  agboard --project demo result return 42 --summary \"Fixed the date format\" --checked \"Unit tests pass\" --link https://github.com/example/app/pull/7 --final --key fix-date-1"
     )]
     Return(ResultReturnArgs),
 }

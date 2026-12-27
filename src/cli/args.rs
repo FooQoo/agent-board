@@ -5,7 +5,6 @@ mod agent;
 mod attachment;
 mod command;
 mod dash_hint;
-mod decision;
 mod enums;
 mod epic;
 mod help;
@@ -23,7 +22,6 @@ mod version;
 pub use self::acceptance::*;
 pub use self::agent::*;
 pub use self::attachment::*;
-pub use self::decision::*;
 pub use self::enums::*;
 pub use self::epic::*;
 pub use self::history::*;
@@ -81,8 +79,6 @@ pub enum Command {
     State(StateArgs),
     /// Append a work note to a task history
     History(HistoryArgs),
-    /// Record a decision that a subagent made in the user's place
-    Decision(DecisionArgs),
     /// Delete a task (humans only; asks for confirmation)
     Rm(RmArgs),
     /// List tasks

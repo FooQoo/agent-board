@@ -81,7 +81,7 @@ pub struct EditArgs {
 
 #[derive(Args, Debug)]
 #[command(
-    after_help = "A task a person is editing (draft: human) is read-only here: mv fails with task_is_draft (exit code 1). Wait for the user to finalize it.\n\nMoving a Backlog task to todo is how a plan is handed over to be worked on; saving, answering, and checking conditions never do. A person does it, or an agent when the user told it to, with that stated in --reason; never on the agent's own judgment. When a question about the task is still open, it is refused with send_with_open_questions until a person confirms with --force (an agent is refused with human_only). A task that is not in the Backlog is moved like any other.\n\nExamples:\n  agboard --project demo mv 12 doing --actor ai --reason \"Starting\"\n  agboard --project demo mv 12 done --actor ai --reason \"Finished\"\n  agboard --project demo mv 12 todo --actor ai --reason \"The user said to start it\"\n  agboard --project demo mv 12 todo --actor human\n  agboard --project demo mv 12 todo --actor human --force"
+    after_help = "A task a person is editing (draft: human) is read-only here: mv fails with task_is_draft (exit code 1). Wait for the user to finalize it.\n\nMoving a Backlog task to todo is how a plan is handed over to be worked on; saving and checking conditions never do. A person does it, or an agent when the user told it to, with that stated in --reason; never on the agent's own judgment. A task that is not in the Backlog is moved like any other.\n\nExamples:\n  agboard --project demo mv 12 doing --actor ai --reason \"Starting\"\n  agboard --project demo mv 12 done --actor ai --reason \"Finished\"\n  agboard --project demo mv 12 todo --actor ai --reason \"The user said to start it\"\n  agboard --project demo mv 12 todo --actor human"
 )]
 pub struct MvArgs {
     /// ID of the task
@@ -90,9 +90,6 @@ pub struct MvArgs {
     pub column: ColumnArg,
     #[command(flatten)]
     pub change: ChangeArgs,
-    /// Hand over a Backlog task even though a question about it is open (a person only)
-    #[arg(long)]
-    pub force: bool,
 }
 
 #[derive(Args, Debug)]
@@ -160,7 +157,7 @@ pub struct ShowArgs {
 pub enum ShowCommand {
     /// Show the saved remote settings and the connection state; with --project and a ready connection, also the phone URL and passcode
     #[command(
-        after_help = "Without --project it prints the saved settings (enabled, fixed domain, whether a token is saved in the keychain, whether the keychain is available) and the connection state of the running server. The token is never shown.\nWith --project NAME it is what you give a person who wants to open that project on a phone: the URL and the 4-digit passcode of the ready connection. Nothing is started: without a ready connection it prints the reason and exits 1 as remote_unavailable.\nThe passcode is printed only here, on this computer. Anyone who gets it can open the board while the connection is up.\nChange the settings with \"agboard setup remote\".\n\nExamples:\n  agboard show remote\n  agboard show remote --json\n  agboard --project \"My project\" show remote\n  agboard --project \"My project\" show remote --json"
+        after_help = "Remote access goes through Tailscale Serve: the board is shared inside your tailnet at the address Tailscale gives this computer, and a phone opens it with the 4-digit passcode and a registered device.\nWithout --project it prints the saved settings (enabled, provider tailscale) and the connection state of the running server.\nWith --project NAME it is what you give a person who wants to open that project on a phone: the Tailscale URL and the 4-digit passcode of the ready connection. Nothing is started: without a ready connection it prints the reason and exits 1 as remote_unavailable.\nThe passcode is printed only here, on this computer. Anyone who gets it can open the board while the connection is up.\nChange the settings with \"agboard setup remote\".\n\nExamples:\n  agboard show remote\n  agboard show remote --json\n  agboard --project \"My project\" show remote\n  agboard --project \"My project\" show remote --json"
     )]
     Remote,
 }
