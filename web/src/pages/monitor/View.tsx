@@ -123,7 +123,7 @@ export function MonitorView(props: MonitorViewProps) {
               lane={lane}
               onLaneChange={setLane}
               onMove={(item, target) =>
-                // A Backlog card goes to Todo through the send, which confirms an open question first.
+                // A Backlog card goes to Todo through the send.
                 writes && item.task.taskStatus === 'backlog' && target === 'todo'
                   ? backlogMove.request(item.task.id)
                   : void moveNow(item, target)

@@ -155,38 +155,6 @@ export function createMonitorFixture(): MonitorFixture {
       },
       version: 'sv1',
       tasks: [...tasks.values()].map((task) => task.summary),
-      // Each waiting card's request stands for one open question.
-      questions: [...tasks.values()].flatMap(({ summary }) =>
-        summary.pendingRequestId
-          ? [
-              {
-                id: summary.pendingRequestId,
-                title: summary.pendingReason ?? '',
-                recommendedChoiceId: null,
-                referencedBy: [summary.id],
-                createdAt: summary.agentStatusChangedAt,
-              },
-            ]
-          : [],
-      ),
-      // Each waiting card's question is one message waiting on the person.
-      messages: [...tasks.values()].flatMap(({ summary }) =>
-        summary.pendingRequestId
-          ? [
-              {
-                id: summary.pendingRequestId,
-                type: 'question' as const,
-                from: 'ai' as const,
-                to: 'human' as const,
-                turn: 'human' as const,
-                title: summary.pendingReason ?? '',
-                createdAt: summary.agentStatusChangedAt,
-                tasks: [summary.id],
-                epicId: null,
-              },
-            ]
-          : [],
-      ),
       epics: [epic],
       problems: [],
     },

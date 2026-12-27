@@ -1,7 +1,7 @@
 import { Suspense, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { preloadable } from '../../../shared/lib/lazy/preloadable';
-import type { AttachmentResolver, RelativeImageResolver } from '../../../shared/markdown/model';
+import type { AttachmentResolver } from '../../../shared/markdown/model';
 import { formatDateTime } from '../../../shared/lib/time/formatTime';
 import { historyItems } from './model/history';
 import type { HistoryEvent } from '../../../shared/model/types';
@@ -15,11 +15,9 @@ const blocksView = preloadable(() =>
 function HistoryReason({
   reason,
   resolveAttachment,
-  resolveImage,
 }: {
   reason: string;
   resolveAttachment?: AttachmentResolver;
-  resolveImage?: RelativeImageResolver;
 }) {
   const blocks = useMemo(
     () => [{ id: 'reason', kind: 'markdown' as const, source: reason }],
@@ -27,12 +25,7 @@ function HistoryReason({
   );
   return (
     <Suspense fallback={<p className="history__plain">{reason}</p>}>
-      <blocksView.Component
-        blocks={blocks}
-        resolveAttachment={resolveAttachment}
-        resolveImage={resolveImage}
-        chapterHeadings
-      />
+      <blocksView.Component blocks={blocks} resolveAttachment={resolveAttachment} chapterHeadings />
     </Suspense>
   );
 }
@@ -40,13 +33,10 @@ function HistoryReason({
 export function HistoryTimeline({
   events,
   resolveAttachment,
-  resolveImage,
 }: {
   events: HistoryEvent[];
   /** Turns an `attachment:<id>` image into its URL. */
   resolveAttachment?: AttachmentResolver;
-  /** Turns an `attachments/<Q-n>/<name>` image copied from a question into its URL. */
-  resolveImage?: RelativeImageResolver;
 }) {
   const { t } = useTranslation();
   const items = historyItems(events);
@@ -61,11 +51,7 @@ export function HistoryTimeline({
               <span className="history__by">{t('orchestrator.badge')}</span>
             ) : null}
             <div className="history__reason">
-              <HistoryReason
-                reason={item.reason}
-                resolveAttachment={resolveAttachment}
-                resolveImage={resolveImage}
-              />
+              <HistoryReason reason={item.reason} resolveAttachment={resolveAttachment} />
             </div>
           </div>
         </li>

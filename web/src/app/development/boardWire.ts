@@ -1,11 +1,6 @@
 import type { Board, Epic, EpicTaskCounts, Task } from '../../shared/model/types.ts';
 import { waitingForByTask } from './waitingFor.ts';
-import type {
-  DetailEvent,
-  DetailSection,
-  Summary,
-  SummaryQuestion,
-} from '../../shared/data/api/contracts.ts';
+import type { DetailEvent, DetailSection, Summary } from '../../shared/data/api/contracts.ts';
 
 /**
  * Sample-data and test helpers: the Summary and the Detail streams a server would write for a
@@ -26,19 +21,10 @@ const historyVersion = (task: Pick<Task, 'history'>) => digest(task.history);
 const epicVersion = (epic: Pick<Epic, 'body' | 'attachments'>) =>
   digest({ body: epic.body, attachments: epic.attachments });
 
-/**
- * The sample data has no question files: a card's decision request stands for one open question,
- * with the request's ID and the first line of its reason as the title.
- */
-export function questionOf(task: Task): SummaryQuestion | null {
+/** The sample data has no question files: a card's decision request stands for the question it refers to. */
+function openQuestionOf(task: Task): string | null {
   if (!task.awaitingAnswer || !task.pendingRequestId || task.archivedAt) return null;
-  return {
-    id: task.pendingRequestId,
-    title: (task.pendingReason ?? '').split('\n')[0]?.slice(0, 200) ?? '',
-    recommendedChoiceId: null,
-    referencedBy: [task.id],
-    createdAt: task.agentStatusChangedAt,
-  };
+  return task.pendingRequestId;
 }
 
 export function summaryOfBoard(board: Board): Summary {
@@ -81,35 +67,12 @@ export function summaryOfBoard(board: Board): Summary {
       };
       const blocker = waiting.get(task.id);
       if (blocker !== undefined) entry.waitingFor = blocker;
-      const asked = questionOf(task);
+      const asked = openQuestionOf(task);
       if (asked) {
-        entry.questionIds = [asked.id];
-        entry.openQuestionIds = [asked.id];
+        entry.questionIds = [asked];
+        entry.openQuestionIds = [asked];
       }
       return entry;
-    }),
-    questions: board.tasks.flatMap((task) => {
-      const asked = questionOf(task);
-      return asked ? [asked] : [];
-    }),
-    // Each open question is one message waiting on the person.
-    messages: board.tasks.flatMap((task) => {
-      const asked = questionOf(task);
-      return asked
-        ? [
-            {
-              id: asked.id,
-              type: 'question' as const,
-              from: 'ai' as const,
-              to: 'human' as const,
-              turn: 'human' as const,
-              title: asked.title,
-              createdAt: asked.createdAt,
-              tasks: asked.referencedBy,
-              epicId: task.epic?.id ?? null,
-            },
-          ]
-        : [];
     }),
     epics: board.epics.map((epic) => ({
       id: epic.id,

@@ -8,7 +8,7 @@ import './monitor-lanes.css';
 export type LaneCounts = Record<MonitorSection, number | '—'>;
 
 /**
- * The tab bar under the header and the questions band: one tab for each lane with its count. A
+ * The tab bar under the header: one tab for each lane with its count. A
  * marker sits under the current lane and slides with the lanes while a finger moves them (the
  * carousel writes `--lane-progress` through `ref`); a tap switches lanes. Each tab is a 44px
  * touch target.

@@ -7,7 +7,6 @@ import type { EpicRef, Problem, ProjectId, TaskSummary } from '../../../shared/m
 import type { SectionSnapshot } from '../../../shared/data/core';
 import { AssigneeLabel } from '../assignee/AssigneeLabel';
 import { CardAgent } from '../../../shared/ui/agent/CardAgent';
-import { resolveHistoryImage } from '../../../shared/model/messageAttachment';
 import { HistoryTimeline } from '../history/HistoryTimeline';
 import { Button } from '@/shared/ui/button';
 import { IconLabel } from '@/shared/ui/icon-label';
@@ -180,13 +179,7 @@ export function TaskDetailView({
       case 'history':
         return (
           <DetailSectionView snapshot={history} onRetry={() => onRetryHistory?.()}>
-            {(data) => (
-              <HistoryTimeline
-                events={data.items}
-                resolveAttachment={attachmentUrl}
-                resolveImage={(src) => resolveHistoryImage(projectId, src)}
-              />
-            )}
+            {(data) => <HistoryTimeline events={data.items} resolveAttachment={attachmentUrl} />}
           </DetailSectionView>
         );
       case 'acceptance':

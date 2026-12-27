@@ -4,7 +4,7 @@
  * this file mirrors them for the screen.
  */
 
-export const KIND_KEYS = ['results', 'questions', 'history', 'summary'] as const;
+export const KIND_KEYS = ['results', 'history', 'summary'] as const;
 export type KindKey = (typeof KIND_KEYS)[number];
 
 /** The minutes between periodic summaries; 0 records none. */
@@ -21,7 +21,7 @@ export interface NotificationSettings {
 export type NotificationSettingsPatch = Partial<Omit<NotificationSettings, 'revision'>>;
 
 export const DEFAULT_NOTIFICATION_SETTINGS: NotificationSettings = {
-  kinds: { results: true, questions: false, history: false, summary: true },
+  kinds: { results: true, history: false, summary: true },
   summary: { intervalMinutes: 60 },
   revision: 0,
 };
@@ -41,7 +41,10 @@ function flags<K extends string>(value: unknown, keys: readonly K[]): Record<K, 
   return result;
 }
 
-/** Checks the shape the server sends. Anything else is null, never a partial value. */
+/**
+ * Checks the shape the server sends. Anything else is null, never a partial value. A kind this
+ * screen does not know (one an older server still sends) is ignored.
+ */
 export function parseNotificationSettings(value: unknown): NotificationSettings | null {
   if (!isRecord(value)) return null;
   const kinds = flags(value.kinds, KIND_KEYS);

@@ -1,6 +1,5 @@
 import { AcceptanceTabView, HistoryTimeline, ResultsTab } from '@/features/tasks';
 import type { Problem } from '../../../shared/model/types';
-import { resolveHistoryImage } from '../../../shared/model/messageAttachment';
 import { useTaskDetail } from '../../../shared/data/react';
 import { useWrite } from '../../../shared/data/react/use-write';
 import type { MonitorReadResolvers, MonitorTask } from '../contracts';
@@ -92,7 +91,6 @@ export function TaskHistoryTab({
           resolveAttachment={attachmentResolver((id) =>
             resolvers.attachmentUrl(item.projectId, item.task.id, id),
           )}
-          resolveImage={(src) => resolveHistoryImage(item.projectId, src)}
         />
       )}
     </MonitorSection>

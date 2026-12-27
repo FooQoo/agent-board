@@ -103,6 +103,5 @@
       "field": "acceptance",
       "reason": "The list is not valid YAML."
     }
-  ],
-  "questions": []
+  ]
 }

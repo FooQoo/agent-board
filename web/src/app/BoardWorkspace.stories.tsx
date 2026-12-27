@@ -2,7 +2,6 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useLayoutEffect } from 'react';
 import { expect, within } from 'storybook/test';
 import { makeEpic, makeProject, makeTask } from '../../.storybook/support/fixtures';
-import type { Message } from '../shared/data/api/contracts';
 import { initSession } from './model/projectSession';
 import type { AppControllerModel, AppView } from './contracts';
 import { detailFixtureOf, withDetailFixture } from '@/features/tasks';
@@ -82,7 +81,6 @@ const boardData = {
   epics: [epic],
   problems: [],
   epicTaskCounts: { release: { todo: 0, doing: 1, done: 0 } },
-  messages: [] as Message[],
 };
 
 function makeModel(viewMode: 'board' | 'archive' | 'epics' | 'lamp' = 'board'): AppControllerModel {

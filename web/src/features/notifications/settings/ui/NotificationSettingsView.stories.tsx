@@ -23,12 +23,12 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 const custom: NotificationSettings = {
-  kinds: { results: true, questions: false, history: true, summary: true },
+  kinds: { results: false, history: true, summary: true },
   summary: { intervalMinutes: 120 },
   revision: 7,
 };
 
-/** Results on, questions and history off. */
+/** Results on, history off. */
 export const Defaults: Story = {
   play: async ({ canvasElement, args }) => {
     const view = within(canvasElement);
@@ -39,12 +39,12 @@ export const Defaults: Story = {
   },
 };
 
-/** Questions off, results and history on. */
+/** Results off, history on. */
 export const CustomChoices: Story = {
   args: { state: { status: 'ready', settings: custom, saveFailed: false } },
   play: async ({ canvasElement }) => {
     const view = within(canvasElement);
-    await expect(view.getByRole('checkbox', { name: /^Questions that need/ })).not.toBeChecked();
+    await expect(view.getByRole('checkbox', { name: /^Results/ })).not.toBeChecked();
     await expect(view.getByRole('checkbox', { name: /^History additions/ })).toBeChecked();
   },
 };
@@ -56,7 +56,7 @@ export const AllOff: Story = {
       status: 'ready',
       settings: {
         ...DEFAULT_NOTIFICATION_SETTINGS,
-        kinds: { results: false, questions: false, history: false, summary: false },
+        kinds: { results: false, history: false, summary: false },
         summary: { intervalMinutes: 0 },
       },
       saveFailed: false,

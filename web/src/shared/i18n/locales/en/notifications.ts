@@ -24,10 +24,6 @@ export const notificationsEn = {
         label: 'Results',
         hint: 'Intermediate drafts and finals',
       },
-      questions: {
-        label: 'Questions that need my decision',
-        hint: 'A decision request is waiting for you',
-      },
       history: {
         label: 'History additions',
         hint: "A new entry in a card's history",

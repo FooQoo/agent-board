@@ -40,7 +40,7 @@
 
 /*
  * A finger needs 44px. On touch screens the S and M buttons grow to the L size through the tokens,
- * so every control built on them (the header, the detail toolbar, the questions band) follows.
+ * so every control built on them (the header, the detail toolbar) follows.
  * The desktop mouse layout keeps the compact sizes.
  */
 @media (pointer: coarse) {

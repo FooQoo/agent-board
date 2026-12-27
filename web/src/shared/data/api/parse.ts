@@ -7,9 +7,6 @@ import type {
   Summary,
   SummaryEpic,
   SummaryProblem,
-  Message,
-  MessagePlan,
-  SummaryQuestion,
   SummaryTask,
 } from './contracts';
 import { bool, exact, fail, int, list, nullableStr, oneOf, str } from './guards';
@@ -168,64 +165,9 @@ function parseProblem(value: unknown, path: string): SummaryProblem {
   };
 }
 
-const MESSAGE_TYPES = ['question', 'request'] as const;
-const PARTIES = ['ai', 'human'] as const;
-const PLAN_STATES = ['planning', 'awaiting', 'done', 'failed'] as const;
-const PLAN_FAILURES = ['error', 'stopped', 'empty'] as const;
-
-function parsePlan(value: unknown, path: string): MessagePlan {
-  const o = exact(value, path, ['state', 'endedAt', 'cards', 'epicId', 'failure']);
-  return {
-    state: oneOf(o.state, `${path}.state`, PLAN_STATES),
-    endedAt: nullableStr(o.endedAt, `${path}.endedAt`),
-    cards: list(o.cards, `${path}.cards`, (v, q) => int(v, q, 1)),
-    epicId: nullableStr(o.epicId, `${path}.epicId`),
-    failure: o.failure === null ? null : oneOf(o.failure, `${path}.failure`, PLAN_FAILURES),
-  };
-}
-
-function parseMessage(value: unknown, path: string): Message {
-  const o = exact(
-    value,
-    path,
-    ['id', 'type', 'from', 'to', 'turn', 'title', 'createdAt', 'tasks', 'epicId'],
-    ['plan', 'notice', 'requestId'],
-  );
-  return {
-    id: str(o.id, `${path}.id`),
-    type: oneOf(o.type, `${path}.type`, MESSAGE_TYPES),
-    from: oneOf(o.from, `${path}.from`, PARTIES),
-    to: oneOf(o.to, `${path}.to`, PARTIES),
-    turn: o.turn === null ? null : oneOf(o.turn, `${path}.turn`, PARTIES),
-    title: str(o.title, `${path}.title`),
-    createdAt: str(o.createdAt, `${path}.createdAt`),
-    tasks: list(o.tasks, `${path}.tasks`, (v, q) => int(v, q, 1)),
-    epicId: nullableStr(o.epicId, `${path}.epicId`),
-    ...(o.plan === undefined ? {} : { plan: parsePlan(o.plan, `${path}.plan`) }),
-    ...(o.notice === undefined ? {} : { notice: bool(o.notice, `${path}.notice`) }),
-    ...(o.requestId === undefined ? {} : { requestId: str(o.requestId, `${path}.requestId`) }),
-  };
-}
-
-function parseQuestion(value: unknown, path: string): SummaryQuestion {
-  const o = exact(value, path, ['id', 'title', 'recommendedChoiceId', 'referencedBy', 'createdAt']);
-  return {
-    id: str(o.id, `${path}.id`),
-    title: str(o.title, `${path}.title`),
-    recommendedChoiceId: nullableStr(o.recommendedChoiceId, `${path}.recommendedChoiceId`),
-    referencedBy: list(o.referencedBy, `${path}.referencedBy`, (v, q) => int(v, q, 1)),
-    createdAt: str(o.createdAt, `${path}.createdAt`),
-  };
-}
-
 /** The Summary response body, or a `ContractError`. */
 export function parseSummary(value: unknown): Summary {
-  const o = exact(
-    value,
-    'summary',
-    ['project', 'version', 'tasks', 'epics', 'problems'],
-    ['questions', 'messages'],
-  );
+  const o = exact(value, 'summary', ['project', 'version', 'tasks', 'epics', 'problems']);
   const project = exact(o.project, 'summary.project', ['id', 'name', 'versions', 'releaseVersion']);
   const summary: Summary = {
     project: {
@@ -239,12 +181,6 @@ export function parseSummary(value: unknown): Summary {
     epics: list(o.epics, 'summary.epics', parseEpic),
     problems: list(o.problems, 'summary.problems', parseProblem),
   };
-  if (o.questions !== undefined) {
-    summary.questions = list(o.questions, 'summary.questions', parseQuestion);
-  }
-  if (o.messages !== undefined) {
-    summary.messages = list(o.messages, 'summary.messages', parseMessage);
-  }
   return summary;
 }
 
