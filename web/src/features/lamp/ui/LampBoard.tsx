@@ -1,5 +1,8 @@
 import { useLayoutEffect, useRef, useState } from 'react';
+import { useHiddenCards } from '../hidden';
+import { XIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { Button } from '@/shared/ui/button';
 import {
   type Duration,
   duration,
@@ -53,9 +56,10 @@ function useSize<T extends HTMLElement>() {
  * dark blue ones work. Stopped cards dim after five minutes. The cards fill the space, and the
  * text of each card is as large as its box allows.
  */
-export function LampBoard({ sessions, now, variant, connection }: LampBoardProps) {
+export function LampBoard({ sessions: all, now, variant, connection }: LampBoardProps) {
   const { t } = useTranslation();
   const [ref, size] = useSize<HTMLDivElement>();
+  const { visible: sessions, hiddenCount, hideCard, showAll } = useHiddenCards(all);
   const lines = layout(sessions, now, size.width || 1, size.height || 1);
   const mixed = new Set(sessions.map((s) => s.source)).size > 1;
   const empty = sessions.length === 0;
@@ -74,12 +78,23 @@ export function LampBoard({ sessions, now, variant, connection }: LampBoardProps
               style={{ flexGrow: line.weight }}
             >
               {line.cards.map((s) => (
-                <LampCard key={sessionKey(s)} session={s} now={now} mixed={mixed} />
+                <LampCard
+                  key={sessionKey(s)}
+                  session={s}
+                  now={now}
+                  mixed={mixed}
+                  onHide={() => hideCard(sessionKey(s))}
+                />
               ))}
             </div>
           ))
         )}
       </div>
+      {hiddenCount > 0 ? (
+        <Button variant="ghost" size="s" className="lamp__hidden" onClick={showAll}>
+          {t('lamp.hidden', { count: hiddenCount })}
+        </Button>
+      ) : null}
       {!empty && connection !== 'live' ? (
         <p className="lamp__connection" role="status">
           {t(`lamp.${connection}`)}
@@ -102,10 +117,12 @@ function LampCard({
   session: s,
   now,
   mixed,
+  onHide,
 }: {
   session: LampSession;
   now: number;
   mixed: boolean;
+  onHide: () => void;
 }) {
   const { t } = useTranslation();
   const time = useDurationText();
@@ -140,15 +157,32 @@ function LampCard({
             .join(t('lamp.separator')),
         });
   const aged = isAged(s, now);
+  // The card melts away first, then leaves the board.
+  const [leaving, setLeaving] = useState(false);
+  const leave = () => {
+    if (leaving) return;
+    setLeaving(true);
+    window.setTimeout(onHide, 260);
+  };
 
   useFitText(ref, boxRef, nameRef, working, name);
 
   return (
     <div
       ref={ref}
-      className={`lamp-card lamp-card--${s.state}${aged ? ' lamp-card--aged' : ''}`}
+      className={`lamp-card lamp-card--${s.state}${aged ? ' lamp-card--aged' : ''}${leaving ? ' lamp-card--leaving' : ''}`}
       data-state={s.state}
     >
+      <Button
+        variant="ghost"
+        size="l"
+        iconOnly
+        className="lamp-card__close"
+        aria-label={`${t('lamp.dismiss')}: ${name}`}
+        onClick={leave}
+      >
+        <XIcon aria-hidden />
+      </Button>
       {working ? null : (
         <div className="lamp-card__label">
           <span className="lamp-card__state">{t(`lamp.state.${s.state}`)}</span>

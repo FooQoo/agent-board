@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { AGED_DONE, BOARD, NOW, WAITING, WORKING } from '../fixtures';
 import { LampBoard } from './LampBoard';
 
@@ -40,6 +40,23 @@ export const Phone: Story = {
   globals: { width: 'phone-375' },
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).getByText('Fix the checkout page')).toBeVisible();
+  },
+};
+
+/** The × hides a card on this device until its chat changes; the button below brings them back. */
+export const HideCard: Story = {
+  beforeEach: () => {
+    window.localStorage.removeItem('agboard.lamp.hidden');
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Hide until something changes: Fix the checkout page' }),
+    );
+    await waitFor(() => expect(canvas.queryByText('Fix the checkout page')).toBeNull());
+    await userEvent.click(canvas.getByRole('button', { name: 'Show 1 hidden' }));
+    await expect(canvas.getByText('Fix the checkout page')).toBeVisible();
+    window.localStorage.removeItem('agboard.lamp.hidden');
   },
 };
 

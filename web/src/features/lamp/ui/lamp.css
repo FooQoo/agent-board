@@ -87,6 +87,7 @@
 }
 
 .lamp-card {
+  position: relative;
   flex: 1 1 0;
   min-width: 0;
   min-height: 0;
@@ -241,8 +242,51 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Hiding a card: the × sits in the top right corner; the card melts away before it leaves. */
+.lamp-card__close {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  color: inherit;
+  opacity: 0.5;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.lamp-card__close:hover,
+.lamp-card__close:focus-visible {
+  opacity: 1;
+}
+
+/* The label's text stops short of the ×. */
+.lamp-card__label {
+  padding-right: 36px;
+}
+
+.lamp-card--leaving {
+  opacity: 0;
+  transform: scale(0.94);
+  filter: blur(12px);
+  transition:
+    opacity 0.26s ease-in,
+    transform 0.26s ease-in,
+    filter 0.26s ease-in;
+}
+
+.lamp__hidden {
+  align-self: flex-start;
+  flex: none;
+  margin-top: var(--lamp-gap);
+  color: var(--r-muted);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .lamp-card {
+  .lamp-card,
+  .lamp-card--leaving {
     transition: none;
+  }
+  .lamp-card--leaving {
+    transform: none;
+    filter: none;
   }
 }

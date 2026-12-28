@@ -54,6 +54,14 @@ A subagent that sends no news for 30 minutes is no longer counted.
 
 The board keeps its cards in memory. When the server stops, it saves them to `lamp-board.json` in the data area, and the next server reads them back if they were saved within the last ten minutes.
 
+## Hide a card
+
+Press the **×** in the top right corner of a card. The card is hidden on this device only, until the chat's state changes, so a chat that needs you always comes back. To see the hidden cards again, press **Show 1 hidden** below the cards.
+
+A chat that was closed by force cannot report that it ended. Hide its card with **×**; it leaves by itself six hours after its last news.
+
+Hidden cards are kept in this browser's storage and never sent to the server.
+
 ## Privacy {#privacy}
 
 | Reaches the board | Never leaves the hook |
