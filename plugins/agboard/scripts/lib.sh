@@ -78,9 +78,11 @@ fetch() (
   allowed='=https'
   [ -n "$AGBOARD_RELEASE_URL" ] && allowed='=https,http,file'
   from="${AGBOARD_RELEASE_URL:-$releases/download/v$version}"
+  # The shell writes the file, not curl: the curl of Git for Windows cannot open a path
+  # that has characters outside the system code page, such as a Japanese user name.
   get() {
     curl -fsSL --proto "$allowed" --connect-timeout 10 --max-time 300 \
-      -o "$work/$1" "$from/$1" </dev/null 2>"$work/curl" ||
+      "$from/$1" </dev/null >"$work/$1" 2>"$work/curl" ||
       fail "download of $1 failed: $(tail -n 1 "$work/curl")"
   }
 
