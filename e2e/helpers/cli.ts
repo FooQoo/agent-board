@@ -308,9 +308,6 @@ function taskFilesFor(item: FixtureTask): { task: Record<string, unknown>; markd
     createdAt: item.createdAt,
     updatedAt: item.updatedAt,
     attachments: [],
-    agentId: null,
-    assignmentGeneration: 1,
-    runConnectionId: null,
   };
   // An AI card in Todo or Doing needs an acceptance condition, so a fixture card that gives none gets one.
   const needsCondition = item.assignee === 'ai' && (item.taskStatus === 'todo' || item.taskStatus === 'doing');
