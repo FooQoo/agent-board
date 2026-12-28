@@ -94,7 +94,7 @@ pnpm --dir e2e test:demo
 このスイート（`e2e/playwright.demo.config.ts`と`e2e/demo/`）は、`docs/.vitepress/dist/`を`vitepress preview`でポート8446（または`AGBOARD_DEMO_E2E_PORT`）から配信し、Chromiumで`/agent-board/demo/`を開きます。ドキュメントサイトのスイートと同じく、カンバンがページの中にあるので、Rustのビルドも`AGBOARD_HOME`も要りません。PlaywrightはService Workerを既定で許可し、デモはワーカーがページを制御するまでカンバンを描画しないので、テストに追加の待機は要りません。Playwrightの設定に`serviceWorkers`を入れないでください。確かめる内容は次のとおりです。
 
 - PC幅でもスマホ幅でも、カードを別のレーンにドラッグで移動できる
-- 稼働中のカードの完了条件は押せず、エージェントが作業していないカードで最後の完了条件をチェックすると、自動でDoneに移る
+- 成果のそろったカードで最後の完了条件をチェックすると、自動でDoneに移る
 - Docsボタンとリモート接続がなく、再読み込みするとサンプルデータから始まる
 - `ja-JP`のブラウザでは、画面とサンプルのカードが日本語で始まる
 - 設定で選んだ言語は再読み込みまで続き、再読み込みするとブラウザの言語で始まる

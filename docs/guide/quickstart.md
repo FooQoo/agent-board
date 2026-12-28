@@ -32,7 +32,7 @@ If you ask for the plan only ("plan it on the board, but do not start"), the tas
 
 ## 3. Watch it work
 
-The agent works through the tasks in order. A task moves to **Doing** and shows **Running** while the agent works on it. Select a task and open the **History** tab to read what the agent decided and why, and the **Conditions** tab for how many acceptance conditions are done.
+The agent works through the tasks in order. A task moves to **Doing** while the agent works on it. Select a task and open the **History** tab to read what the agent decided and why, and the **Conditions** tab for how many acceptance conditions are done.
 
 When the agent needs you, it asks in the chat: when your intent is unclear, your preference decides it, an action cannot be undone, or the work grows bigger than you asked. Answer it there. With several chats open, the [Lamp](./watch/lamp) shows which one is waiting for you.
 
@@ -46,7 +46,7 @@ When the agent has delivered the results it planned for a task and every accepta
 
 - You ask in the chat, and the agent puts the plan on the board; you do not write it.
 - A plan in the Backlog waits until you send it to Todo.
-- Tasks move through **Todo → Doing → Done**, and a task in Doing shows the run state the agent reported: **Idle**, **Running**, or **Paused**.
+- Tasks move through **Todo → Doing → Done**; the lane is the task's whole status.
 - Every change is recorded in the task's history with a reason.
 - The agent asks you in its chat, and the Lamp shows which chat is waiting.
 - When the planned results have arrived and all acceptance conditions are checked, an AI-owned task finishes by itself.

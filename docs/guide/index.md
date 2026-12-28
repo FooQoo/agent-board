@@ -26,7 +26,7 @@ The board never starts, stops, or supervises an agent. The agent reads the board
 
 - **A plan in order.** The goal is broken into epics and tasks. Epics group the work and set its order, and the agent reads the order to know what to do next.
 - **A definition of done.** Each task says up front what has to be true for it to be finished (its acceptance conditions) and what it will deliver (its planned results). The task moves to Done by itself once the results have arrived and every condition is checked.
-- **What is going on now.** Each task sits in a lane (Backlog, Todo, Doing, or Done) and shows the run state the agent last reported: Idle, Running, or Paused.
+- **What is going on now.** Each task sits in a lane (Backlog, Todo, Doing, or Done), and a task in Doing is being worked on. The [Lamp](./watch/lamp) shows which chats are working or waiting for you.
 - **A record of what was done and decided.** Moves, decisions, and checks are kept as history with their reasons, and results record the outcome, so a new session can continue where the last one stopped.
 
 Everything stays in a data folder on your machine, and plans are Markdown files (`TASK.md` and `EPIC.md`) that you and the agent both read. See [The work model](./work-model) for the elements, the states, and what Agent Board guarantees.
@@ -35,7 +35,7 @@ Everything stays in a data folder on your machine, and plans are Markdown files 
 
 1. **Ask in the chat.** Open Claude Code or Codex in your project folder and ask for what you want, in your own words.
 2. **The agent plans.** It puts an epic and its tasks on the board, each with acceptance conditions. A request for the plan only waits in the Backlog until you send it to Todo.
-3. **The agent works and reports.** It moves a task to Doing, reports Running, writes down its decisions, and records results. When it needs you, it asks in its chat.
+3. **The agent works and reports.** It moves a task to Doing, writes down its decisions, and records results. When it needs you, it asks in its chat.
 4. **You receive the result.** When the planned results of a task have arrived and every condition is checked, the task moves to Done by itself, and its history and results stay.
 
 ```mermaid

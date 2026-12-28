@@ -25,7 +25,6 @@ The JSON that agents receive. The pieces are explained in [Agent integration](..
           "title": "Clean up after the merge",
           "assignee": "ai",
           "taskStatus": "todo",
-          "agentStatus": "idle",
           "draft": null,
           "plannedVersion": "v1.8.0",
           "acceptance": { "done": 0, "total": 3 },
@@ -41,7 +40,6 @@ The JSON that agents receive. The pieces are explained in [Agent integration](..
       "title": "Clean up after the merge",
       "epicId": "SPEC-MIGRATION",
       "taskPath": "…/tasks/98/TASK.md",
-      "agentStatus": "idle",
       "why": "next_in_epic"
     }
   ],
@@ -51,18 +49,17 @@ The JSON that agents receive. The pieces are explained in [Agent integration](..
 
 - Only Todo and Doing tasks appear. Tasks are grouped by epic in `waves` order; tasks without an epic are in `unassigned`.
 - Each task carries `plannedVersion`, the version it is planned for; the field is left out when the task has none. `progress --version VERSION`, `--release-version`, or `--unplanned` (not the hook) narrows `epics`, `unassigned`, `nextTasks`, `finalResultMissing`, and `done` to the tasks of one version. The filter only hides: readiness is decided on the whole board first, so `nextTasks` never gains a task because its blockers are hidden, and it holds the first three ready tasks the filter keeps. An epic with no remaining task is dropped; `epicsToClose` and `reminders` are not narrowed.
-- `agentStatus` is the run state the agent last reported with `agboard state` (`idle`, `running`, or `paused`). The board stores it as reported and never derives it. Moving a task to Todo or Done resets it to `idle`.
-- `nextTasks` is always present and holds at most three AI tasks to pick up now: `{ "id", "title", "epicId", "taskPath", "agentStatus", "why" }`. `epicId` is `null` for a task without an epic.
+- `taskStatus` is the task's lane, `todo` or `doing`, and is its whole status: there is no separate run state.
+- `nextTasks` is always present and holds at most three AI tasks to pick up now: `{ "id", "title", "epicId", "taskPath", "why" }`. `epicId` is `null` for a task without an epic.
 - `why` is a stable value:
-  - `stalled`: a Running AI task in Doing with no history entry for 30 minutes (`STALE_RUNNING_MINUTES`).
-  - `resume`: a Doing task that is Idle or Paused.
-  - `next_in_epic`: an Idle Todo task.
-- Stalled tasks come first, then the other Doing tasks, then Todo. Within each group the order is the progress table's: epics in table order, each epic's `waves` order, and tasks without an epic last.
-- Backlog tasks, a person's drafts, Running tasks that are not stalled, human-owned tasks, and Done or archived tasks are never listed in `nextTasks`; the array is empty when none qualifies. A Todo task is not listed while a non-archived task of an earlier wave of its epic is not Done; the tasks of one wave are listed together. The cards of the `BUG` and `ENHANCEMENT` epics keep no order and are never held back. Other dependencies between tasks are prose in `EPIC.md` and are not evaluated, so an agent reads the epic document before starting one.
+  - `resume`: an AI task in Doing.
+  - `next_in_epic`: an AI task in Todo.
+- Doing tasks come first, then Todo. Within each group the order is the progress table's: epics in table order, each epic's `waves` order, and tasks without an epic last.
+- Backlog tasks, a person's drafts, human-owned tasks, and Done or archived tasks are never listed in `nextTasks`; the array is empty when none qualifies. A Todo task is not listed while a non-archived task of an earlier wave of its epic is not Done; the tasks of one wave are listed together. The cards of the `BUG` and `ENHANCEMENT` epics keep no order and are never held back. Other dependencies between tasks are prose in `EPIC.md` and are not evaluated, so an agent reads the epic document before starting one.
 - With `--include-done COUNT` (on `progress` and `hook`), the table also has a `done` array: the `COUNT` most recently completed tasks, newest first, limited to epics that still have a Todo or Doing task. Without the option the field is absent.
 - When an AI task has at least one acceptance condition, all of them done, and no `--final` result, the table has a `finalResultMissing` array in ID order, at most five entries: `{"id":21,"title":"…","taskPath":"…/tasks/21/TASK.md"}`. A Backlog task is never a candidate. A task is listed while it is still in Todo or Doing, and for 24 hours after its lane changed to Done, which covers automatic Done happening before the agent writes the result. Drafts, human tasks, archived tasks, and tasks with invalid conditions are never listed. The agent records `result add --final` for each entry, and recording it removes the entry. Nothing is blocked or delayed: automatic Done does not wait for the result. Without such a task the field is absent.
 - `epicsToClose` lists epics (other than `BUG` and `ENHANCEMENT`) whose unarchived tasks are all Done and whose `EPIC.md` body still has an unchecked `- [ ]`, in ID order: `[{"id":"SPEC-MIGRATION","name":"…","documentPath":"…/epics/SPEC-MIGRATION/EPIC.md"}]`. It is left out when none qualifies.
-- A running AI task carries `lastActivityAt`, the time of its latest history entry or, when it has none, of its last run-state change: `{"id":98,…,"agentStatus":"running","lastActivityAt":"2026-11-20T03:12:00Z"}`. An AI task in Doing with a `--final` result carries `"hasFinalResult": true`. Both are left out otherwise. The `stale-running` and `conditions` rules read them.
+- An AI task in Doing with a `--final` result carries `"hasFinalResult": true`; it is left out otherwise. The `conditions` rule reads it.
 - An AI task in Todo or Doing that has [result plans](./files.md#result-plans) not yet delivered carries `resultPlans`: `[{"id":"RP-2","content":"The working endpoint","condition":"When the endpoint answers its first request","final":false}]`. It lists only the plans with no saved result (`deliveredResultVersion` null in `show`), in plan order, with `content` and `condition` cut to 300 characters; `show` has the full text.
   - Delivering one with `result add <id> --plan RP-<n>` removes it from the next table, so the remaining plans are the ones still to deliver. An agent that resumes from another session reads the same list from a fresh `progress` or the hook, with no extra command.
   - The field is left out when nothing is undelivered, for a task with no plans or unreadable plans, and for human, Backlog, Done, and archived tasks.

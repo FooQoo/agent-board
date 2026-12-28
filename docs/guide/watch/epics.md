@@ -113,9 +113,9 @@ agboard --project "My project" progress --json
 
 The progress table is what agents read to choose their next task. It groups Todo and Doing tasks under their epics, with a separate group for work without an epic. Backlog, Done, and archived tasks are left out. User-owned tasks and drafts stay in the table for context, but agents skip them when choosing work.
 
-Each entry lists the task ID, title, owner, column, run state, acceptance counts, and the path of its `TASK.md`. Epic entries include the path of `EPIC.md` (`documentPath` in JSON). Bodies, history, and images are not included: the agent reads only the files it needs for the work it chose. Hooks give agents this same table.
+Each entry lists the task ID, title, owner, column, acceptance counts, and the path of its `TASK.md`. Epic entries include the path of `EPIC.md` (`documentPath` in JSON). Bodies, history, and images are not included: the agent reads only the files it needs for the work it chose. Hooks give agents this same table.
 
-The table also has a `nextTasks` list (`Next tasks` in the text output) of up to three recommended tasks: a Running AI task in Doing with no history entry for 30 minutes comes first (`why: stalled`), then AI-owned Doing tasks that are idle or paused (`why: resume`, work to pick up again), then AI-owned Todo tasks (`why: next_in_epic`), each in the table's order. Each entry also shows the task's run state (`agentStatus`). Drafts, Running tasks that are not stalled, and your own tasks are never listed. Dependencies between tasks are written in the epic details and are not evaluated, so agents read the `EPIC.md` before they start one.
+The table also has a `nextTasks` list (`Next tasks` in the text output) of up to three recommended tasks: AI-owned Doing tasks come first (`why: resume`, work to pick up again), then AI-owned Todo tasks (`why: next_in_epic`), each in the table's order. Drafts and your own tasks are never listed. Dependencies between tasks are written in the epic details and are not evaluated, so agents read the `EPIC.md` before they start one.
 
 By default the table leaves out finished tasks. Add the most recent ones when you need them for context:
 

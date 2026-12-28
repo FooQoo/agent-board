@@ -1,6 +1,6 @@
 # タスクと状態
 
-プロジェクトとタスクの構造、有効なレーンと稼働状態の組み合わせ、エピック・下書き・アーカイブとの関係を説明します。各項目の詳細は[共有ファイル](../reference/files.md)にあります。
+プロジェクトとタスクの構造、タスクのレーン間の移り方、エピック・下書き・アーカイブとの関係を説明します。各項目の詳細は[共有ファイル](../reference/files.md)にあります。
 
 ## プロジェクト
 
@@ -14,30 +14,19 @@
 
 変更の検知には三つの値を使います。`version`は1プロジェクトの正本ファイルから計算し、順序を持ちません。`catalogVersion`は、同じ方法でプロジェクト一覧の変更を識別します。`cursor`（`f1:<ProjectId>:<version>`）はスナップショットが1プロジェクトについて返す値で、名前変更後も同じProjectIdを追い、別のプロジェクトへは移りません。
 
-## レーンと稼働状態
+## レーン
 
-レーンは作業がどこにあるかを、稼働状態はエージェントがそれについて何を報告したかを表します。有効な組み合わせは限られます。
+タスクの状態はレーンだけで表し、作業がどこにあるかを示します。別の稼働状態はありません。Doingにあるタスクは作業中で、カンバンはエージェントが生きているかを確かめません。
 
-| 担当 | レーン | 有効な稼働状態 |
-| --- | --- | --- |
-| ai | backlog | idleのみ |
-| ai | todo | idleのみ |
-| ai | doing | idle、running、paused |
-| ai | done | idleのみ |
-| human | すべて（backlogを含む） | idleのみ |
-
-- 稼働状態は、エージェントが最後に`agboard state <id> idle|running|paused`で報告した値で、タスクの記録にそのまま保存します。カンバンはこれを導き出すことも、期限切れにすることも、エージェントが生きているか確かめることもしません。カードの稼働状態はエージェント自身の報告で、生存確認ではありません。
-- **待機**（Idle）は、どのエージェントも作業中と報告していない状態です。**稼働中**（Running）は、エージェントが作業中と報告した状態です。**停止中**（Paused）は、Doingにあるタスクについて、エージェントが止まったと報告した状態です。スキルはエージェントに、作業が終わる前に止まるとき、また進行表の止まったタスクの知らせが稼働中のタスクを示し、実際には作業していないときに停止中にするよう指示しています。
-- `running`と`paused`はDoingにあるAIタスクだけのもので、それ以外のタスクはすべて`idle`です。ほかの値が保存されていると、未知の値と同じく記録は不正になります。
-- **Backlog**（`taskStatus: backlog`）は、まだ始めてはいけない確定済みの計画を置く場所です。Backlogのタスクは常に待機で、`nextTasks`、Hook、自動完了はTodoとDoingだけを見ます。[バックログと送信](#バックログと送信)を参照してください。
-- 無効な組み合わせは保存されません。下書きのタスクはどのレーンでも待機です。
+- **Backlog**（`taskStatus: backlog`）は、まだ始めてはいけない確定済みの計画を置く場所です。`nextTasks`、Hook、自動完了はTodoとDoingだけを見ます。[バックログと送信](#バックログと送信)を参照してください。
+- エージェントのチャットがいま動いているかどうかは、タスクではなく[ランプ](../../guide/watch/lamp)が示します。
+- 以前のバージョンが書いた記録には`agentStatus`と`agentStatusChangedAt`が残っていることがあります。読み込むときは無視し、次にその記録を保存するときに落とします。
 
 操作によるタスクの状態の変わり方は次のとおりです。
 
-- **作成**は、タスクをTodo（`--backlog`ならBacklog）の末尾に待機で置き、作成の履歴を残します。本文がなければ空の`acceptance`と空の本文を書き、本文を渡したときはfrontmatterの検証を通る必要があります。`agboard add --batch <FILE|->`は、計画済みの多数のタスクを同じ作成処理で順に作ります。最初の書き込みの前にJSON全体を検査し、断られたタスクでそこから先は止まり、エラーはその前に作ったタスクを示します（[計画の登録と棚卸し](../../guide/delegate/inventory)を参照）。
-- **レーンの移動**には`actor`が必要で、`reason`は任意です。タスクは移動先のレーンの末尾に置かれます。実際の移動では稼働状態を待機に戻すので、Doingに入ったタスクは待機から始まり、TodoやDoneに移したタスクは待機です。実際の移動は履歴を追加し、`taskStatusChangedAt`を更新します。同じレーンへの移動では何も変わりません。自動完了も待機にします。
-- **稼働状態の変更**には`actor`が必要で、レーンは変わりません。`state`はDoingにあるAIタスクに使います。許される変化は待機から稼働中、稼働中から停止中、停止中から稼働中だけで、それ以外（稼働中から待機、待機から停止中など）は`invalid_state_change`で断ります。同じ状態の報告は変化になりません。実装は`src/domain/rules/run_report.rs`の`check_run_report`で、`src/business/store/ops/run_state.rs`の`set_agent_status`が呼びます。
-- **棚卸し。** `agboard inventory --file <FILE|->`は、`edit`、`history add`、`mv`、`state`と同じ操作で、多数の更新を1回で適用します。1つの項目の中では、文面・予定バージョン・履歴のメモが先で、次にレーン、最後に稼働状態です。Doneへの移動は一番最後で、稼働状態は受け取りません。何かを書く前にすべてのタスクが存在することを確かめ、断られた項目でそこから先は止まります。実装は`src/cli/commands/inventory.rs`です。
+- **作成**は、タスクをTodo（`--backlog`ならBacklog）の末尾に置き、作成の履歴を残します。本文がなければ空の`acceptance`と空の本文を書き、本文を渡したときはfrontmatterの検証を通る必要があります。`agboard add --batch <FILE|->`は、計画済みの多数のタスクを同じ作成処理で順に作ります。最初の書き込みの前にJSON全体を検査し、断られたタスクでそこから先は止まり、エラーはその前に作ったタスクを示します（[計画の登録と棚卸し](../../guide/delegate/inventory)を参照）。
+- **レーンの移動**には`actor`が必要で、`reason`は任意です。タスクは移動先のレーンの末尾に置かれます。実際の移動は履歴を追加し、`taskStatusChangedAt`を更新します。同じレーンへの移動では何も変わりません。
+- **棚卸し。** `agboard inventory --file <FILE|->`は、`edit`、`history add`、`mv`と同じ操作で、多数の更新を1回で適用します。1つの項目の中では、文面・予定バージョン・履歴のメモが先で、次にレーンです。Doneへの移動は一番最後です。以前の`state`のようにほかの項目を持つ項目は、未知の項目として断ります。何かを書く前にすべてのタスクが存在することを確かめ、断られた項目でそこから先は止まります。実装は`src/cli/commands/inventory.rs`です。
 - **DoingからTodoへ戻す。** エージェントはDoingのタスクをTodoへ戻せません。Doingのタスクへの`mv <id> todo --actor ai`は`human_only`で断ります。人は戻せます。エージェントはタスクをDoneに移して終えます。
 - **編集**で変わるのは、タイトル、本文、受け入れ条件だけで、担当は変わりません。CLIの`--desc`と`--desc-file`はファイル全体を受け取りますが、保存済みの最新の`TASK.md`の履歴は残し、入力の`history`キーは無視します。`epic edit --document-file`は`EPIC.md`の全文を置き換えます。Web画面は`body`と`acceptance`を送り、ロックの中で最新のファイルに適用します。
 - **エピックへの所属**は`epicId`を設定または解除します。実際に変わったときだけ履歴を追加します。人は、下書きやアーカイブ済みのタスクでも変更できます。
@@ -72,8 +61,8 @@
 下書きは、人がまだ書いているタスクやエピックです。`draft`は`null`（通常のタスク）か`"human"`（人がブラウザで書いている。編集ロック）です。保存される項目は[共有ファイル](../reference/files.md)にあります。下書きに期限はなく、自動完了はすべての下書きを飛ばします。AIの下書きはありません。エージェントが提案する計画はBacklogのタスクです（[バックログと送信](#バックログと送信)を参照）。
 
 - エージェントが作ったタスクとエピック（CLIの`add`と`epic add`）は`draft: null`です。人が作ったものは`null`で、ブラウザで下書きとして作ると`human`です。
-- プレビューは、最初の実際の変更で人の下書きに入ります。タスクは`PUT /tasks/{id}/draft`で`draft: "human"`を送り、エピックは`PATCH /epics/{id}`で`draft: "human"`を送ります。下書きにできるのは稼働中でないタスクだけで、稼働中は`invalid_state_for_draft`で拒否します。実際の変更は履歴を追加しますが、`updatedAt`は変えません。エピックの下書きに入る・出るときも`updatedAt`は変わりません。
-- `human`の下書きでは、CLIの`edit`・`mv`・`state`・`history add`が書き込みロックの中で`draft`を確かめ、`task_is_draft`で失敗し、CLIの`epic edit`と`epic edit --waves`は`epic_is_draft`で失敗します。読み取り、`add`、`epic attachment`、所属の変更には影響しません。エピックへのWebの`PATCH`は下書きを拒否しません。
+- プレビューは、最初の実際の変更で人の下書きに入ります。タスクは`PUT /tasks/{id}/draft`で`draft: "human"`を送り、エピックは`PATCH /epics/{id}`で`draft: "human"`を送ります。実際の変更は履歴を追加しますが、`updatedAt`は変えません。エピックの下書きに入る・出るときも`updatedAt`は変わりません。
+- `human`の下書きでは、CLIの`edit`・`mv`・`history add`が書き込みロックの中で`draft`を確かめ、`task_is_draft`で失敗し、CLIの`epic edit`と`epic edit --waves`は`epic_is_draft`で失敗します。読み取り、`add`、`epic attachment`、所属の変更には影響しません。エピックへのWebの`PATCH`は下書きを拒否しません。
 - Webの編集は下書きのタスクだけを受け付けます。`finalize`を指定すると、本文・タイトル・`draft: null`・履歴を一組で確定します。破棄は、`draft: null`と`discard: true`を送り、履歴に`Discarded draft changes.`を残します。エピックに履歴はないので、破棄は`PATCH /epics/{id}`の`draft: null`だけです。
 - 下書きの`TASK.md`の直接編集は製品では止められず、READMEとエージェントのスキルで編集しないよう伝えます。
 
@@ -86,14 +75,14 @@ Backlogのレーンは、まだ始めてはいけない確定済みの計画を�
 - **1枚は単独で移る。** カード1枚の送信は、そのカードだけを動かします。カンバンから（ドラッグ、スワイプ、詳細のボタン。`POST /tasks/{id}/send`、`FileStore::send_task`）でも、`agboard mv <id> todo`（移動を通る）でも同じで、どちらも`src/business/tasks/send.rs`の`FileStore::send_task_locked`に行き着きます。
 - **選んだカードはエピックごと移る。** 人がカンバンで選んだBacklogのカードをTodoへ送ると、同じエピックのBacklogのほかのカードも同じ保存で一緒に移ります。`POST /tasks/send`がカードIDを受け取り、移ったすべてのカードを返します。エピックのないカードは単独で移ります。下書きのエピック、編集中のカード、アーカイブ済みのカード、DoingとDoneのカードは巻き込みません。一緒に移ったカードには履歴を1件ずつ残し（`It moved to Todo as part of the epic's series.`）、Todoの末尾にBacklogの順で並びます。エピックの送信ルートは、指定したカードだけを動かします。実装は`src/business/tasks/send_group.rs`の`send_tasks_with_epics`です。
 - **AI担当のカードに要るもの。** AI担当のカードは、Backlogを出る前、または着手する前に、受け入れ条件が1つ以上要ります。Todoへの送信、Doingへの移動（Doneからの再開を含む）、Todoへの直接の作成は、`acceptance_required`（409）で断られ、何も書きません。最終成果の予定がないカードには、同じ保存で既定の予定（`RP-<n>`、「何ができたかの報告(1〜3 行)」、最終）がカードの言語で足されます。受け入れ条件は決して補いません。Backlogでは、どちらがなくても保存と編集ができ、人が担当のカードはどちらも要りません。すでにTodoかDoingにある条件のないカードは直さず、次にDoingへ移すときに断られます。判定は`src/business/tasks/ready.rs`の`ready_text`で、`send_task_locked`・`send_epic`・`send_tasks_with_epics`・`move_task`・`create_task_locked`が呼びます。画面は、足りない受け入れ条件を示す通知で断りを伝えます（[カンバン](../../guide/watch/board.md)を参照）。
-- **移動。** Backlogのカードへのエージェントの`mv`と`state`は`task_in_backlog`で失敗します。人によるCLIやWebでのTodoへの移動は送信で、DoingやDoneへの移動も人なら行え、送信と同じ規則に従います。エージェントがBacklogのカードをDoingやDoneへ動かすことはなく、Backlogを出る道は送信だけです。`agboard mv <id> backlog --actor human`は、まだ始めていないTodoのカード（待機で成果なし）をBacklogへ戻します。エージェントが行うと`human_only`です。
+- **移動。** Backlogのカードへのエージェントの`mv`は`task_in_backlog`で失敗します。人によるCLIやWebでのTodoへの移動は送信で、DoingやDoneへの移動も人なら行え、送信と同じ規則に従います。エージェントがBacklogのカードをDoingやDoneへ動かすことはなく、Backlogを出る道は送信だけです。`agboard mv <id> backlog --actor human`は、まだ始めていないTodoのカード（成果なし）をBacklogへ戻します。エージェントが行うと`human_only`です。
 - **エージェント向けの出力。** `nextTasks`、Hook、自動完了、進行表の候補は、Backlogを見ません。エピックの中のBacklogのカードは、Doneではないので、あとのウェーブを待たせ続けます。エピックの`progress`には任意の`backlog`の件数があり、0のときは省きます。
 - **規則の置き場所。** 送信の規則は`src/business/tasks/send.rs`にあり、CLIの`mv <id> todo`とWebの送信ルートはどちらも`send_task_locked`に行き着きます。
 
 ## アーカイブ
 
-- アーカイブでは、レーン・`draft`・`epicId`・positionを保ち、稼働状態は`idle`にし、`updatedAt`を更新します。レーンと`taskStatusChangedAt`は変わりません。Web画面のアーカイブと復元は、固定の理由`Archived by user.`と`Restored by user.`を記録します。
-- 復元したタスクは、アーカイブしたときのレーンの末尾に置きます。稼働状態は`idle`のままなので、レーンと状態の組み合わせは常に有効です。スマホのアーカイブ一覧も、PCと同じ`POST …/tasks/{id}/restore`で復元します。
+- アーカイブでは、レーン・`draft`・`epicId`・positionを保ち、`updatedAt`を更新します。レーンと`taskStatusChangedAt`は変わりません。Web画面のアーカイブと復元は、固定の理由`Archived by user.`と`Restored by user.`を記録します。
+- 復元したタスクは、アーカイブしたときのレーンの末尾に置きます。スマホのアーカイブ一覧も、PCと同じ`POST …/tasks/{id}/restore`で復元します。
 - 通常のスナップショット・`ls`・Hookは未アーカイブのタスクだけを返し、`show ID`はアーカイブ済みも表示します。アーカイブ済みへの書き込みは`task_archived`で失敗しますが、画像は読めます。アーカイブ一覧は`archivedAt`の新しい順で、同じ時刻ならタスクIDの大きいほうが先、読み取れる`archivedAt`のないタスクは最後です。`GET …/archive`は`sort_archived_newest_first`（`src/business/store/reader/snapshot.rs`）で並べ、Web画面も`sortArchivedNewestFirst`（`web/src/features/tasks/api/read.ts`）で同じ順に並べ直すため、PCの一覧とスマホの一覧は同じ順序になります。
 
 ## リリース予定のバージョン
@@ -104,7 +93,7 @@ Backlogのレーンは、まだ始めてはいけない確定済みの計画を�
 - リリースバージョンを割り当てると、その時点のバージョンの名前を保存します。あとでプロジェクトのリリースバージョンを変えても、タスクは動きません。
 - 予定のないタスクがTodoに入ると、移動や作成と同じ保存で、その時点のリリースバージョンが予定になります。1枚の送信、人による複数選択の送信、エピックの送信（`send_task_locked`、`send_tasks_with_epics`、`send_epic`）、Todoへの移動（`move_task`）、Todoへの直接作成（`create_task_locked_with`）が対象です。作成時に予定を外した場合（`--unplanned`）と、本文で予定を指定した場合は付けません。予定のあるタスクはそのままで、リリースバージョンがなければ未定のままです。拒否された操作や、すでにTodoにあるタスクへの再試行では何も付けません。処理は`src/business/versions/names.rs`の`current_release`と`plan_release_in`です。
 - 変更は、同じ保存で通常の履歴を1件追加し、前後のバージョンと時刻を記録するので、あとから「どのタスクがいつバージョンから外れたか」を読めます。すでにあるバージョンを設定し直しても何も変わらないため、再試行で履歴は増えません。
-- 操作（`set_task_planned_version`・`set_epic_planned_version`・`add_version`・`set_release_version`）は、ほかの書き込みと同じくプロジェクトの書き込みロックの下で動きます。バージョンの設定で担当・レーン・稼働状態・位置・受け入れ条件が変わることはありません。DoneまたはアーカイブされたタスクでもAIと人のどちらも設定できる、唯一開いたままの項目です（Doneのタスクのそのほかの編集はエージェントには読み取り専用のままで、Doneのタスクでバージョンの変更とほかの変更を組み合わせた編集は全体が拒否されます）。AIは人の下書きを変更できません。エピック一括の操作は、アーカイブ済みとDoneのタスクを引き続き飛ばします。
+- 操作（`set_task_planned_version`・`set_epic_planned_version`・`add_version`・`set_release_version`）は、ほかの書き込みと同じくプロジェクトの書き込みロックの下で動きます。バージョンの設定で担当・レーン・位置・受け入れ条件が変わることはありません。DoneまたはアーカイブされたタスクでもAIと人のどちらも設定できる、唯一開いたままの項目です（Doneのタスクのそのほかの編集はエージェントには読み取り専用のままで、Doneのタスクでバージョンの変更とほかの変更を組み合わせた編集は全体が拒否されます）。AIは人の下書きを変更できません。エピック一括の操作は、アーカイブ済みとDoneのタスクを引き続き飛ばします。
 - Summaryは`project.versions`、`project.releaseVersion`、各タスクの`plannedVersion`を持ちます（[Web API](../reference/web-api.md#summaryとdetail)を参照）。バージョンのファイルを手で追加・削除したり、`TASK.md`の`plannedVersion`を編集したりしても、ほかのファイルの変更と同じようにカンバンへ届きます。
 
 ## 並び順と日時

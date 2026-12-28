@@ -36,12 +36,11 @@ Your first change to a task's title, description, conditions, or images, or to a
 
 To drop your changes, choose **Cancel** and then **Discard and close**. The text returns to the saved version and the draft is released. A draft that was already there before you opened the preview stays. If you type the original text back, the item stays a draft until you close the preview.
 
-The preview cannot save in these cases. Your text stays, and the bottom left says why:
+The preview cannot save in this case. Your text stays, and the bottom left says why:
 
-- An agent reported the task as Running after your first change. It may now be working on it.
 - The task or epic changed while the preview was open, so saving would overwrite the newer content. Choose **Cancel** and then **Discard and close**, and open the preview again to see the latest content.
 
-A running task opens read-only, with a **Running** chip and the reason **Read-only while an agent is working.** Its fields and image attachments are disabled. When the agent reports another state, the preview becomes editable again. If a save fails because of a connection error, the dialog keeps your text and you can try again.
+If a save fails because of a connection error, the dialog keeps your text and you can try again.
 
 ## Add images
 
@@ -63,7 +62,7 @@ On the PC board, a task's planned version is edited in its preview dialog (**Ope
 
 A card that enters Todo without a planned version is planned for the project's release version of that moment. This happens when you send one card or a selection of cards from the Backlog, when you send an epic, when you move a card back to Todo from another lane, and when you create a card straight in Todo without choosing a version. The card's history records the change, and the card keeps that version name when the release version changes later. A card that already has a version keeps it. When the project has no release version, the card enters Todo unplanned. Creating a card in the Backlog, or moving it to any other lane, never plans it.
 
-Only this task changes; the project's release version stays as it is. The choice is saved with the dialog's **Save**, which is enabled when only this field changed. It does not make the task a draft. The field cannot be changed while an agent is working on the task; on an archived task it can. On the phone, the plan is changed from the tag in the task's details; see [Planned versions on the board](./board#planned-versions).
+Only this task changes; the project's release version stays as it is. The choice is saved with the dialog's **Save**, which is enabled when only this field changed. It does not make the task a draft. It can be changed on an archived task too. On the phone, the plan is changed from the tag in the task's details; see [Planned versions on the board](./board#planned-versions).
 
 The save carries the planned version the field showed. If the task was planned differently in the meantime, for example from the CLI, nothing is overwritten: the field says that another change set the version first, the board is read again, and your choice is not saved. Choose again and save to replace it.
 

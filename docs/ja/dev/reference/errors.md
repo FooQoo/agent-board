@@ -48,17 +48,14 @@ Lamp Hookが送る`POST /api/lamp/events`は、本文なしのステータスだ
 | `epic_is_draft` | CLIの`epic edit`、または`epic edit --waves`が人の下書きのエピックを対象にした。または、人の下書きのエピックを送ろうとした。 | 1 | 409 |
 | `result_plan_not_found` | `result add --plan`（またはAPIの`plan`）が、タスクにない予定のIDを指定した。存在しないIDや、別のタスクの予定のID。何も書きません。 | 3 | 404 |
 | `result_plan_delivered` | `result add --plan`が、保存済みの成果がすでに届けている予定を指定し、その配信がその成果の再送ではない。何も書かず、メッセージに届けた成果のバージョンを示します。 | 1 | 409 |
-| `task_is_draft` | AIの`edit`・`history add`・`mv`・`state`が人の下書き（`human`）を対象にした。または人の`mv`による未着手への移動・`epic send`・カンバンからの送信が下書きを対象にした。`reason`は、ユーザーが確定するのを待つよう案内します。 | 1 | 409 |
+| `task_is_draft` | AIの`edit`・`history add`・`mv`が人の下書き（`human`）を対象にした。または人の`mv`による未着手への移動・`epic send`・カンバンからの送信が下書きを対象にした。`reason`は、ユーザーが確定するのを待つよう案内します。 | 1 | 409 |
 | `no_release_version` | リリースバージョンがないプロジェクトで、`add`・`edit`・`ls`・`progress`に`--release-version`を付けた。何も保存しません。`version release VERSION`で設定するか、バージョンの名前を指定します。サーバーのAPIは422を返します。 | 1 | 422 |
-| `task_in_backlog` | エージェントの`mv`・`state`が、バックログのタスクを対象にした。エージェントのDoingやDoneへの移動は拒否され、バックログを出るのは未着手への送信だけです。 | 1 | 409 |
+| `task_in_backlog` | エージェントの`mv`が、バックログのタスクを対象にした。エージェントのDoingやDoneへの移動は拒否され、バックログを出るのは未着手への送信だけです。 | 1 | 409 |
 | `human_only` | エージェントが`mv ... backlog`、DoingのタスクのTodoへの差し戻し（「moving a task from Doing back to Todo is for a person only.」）を行おうとした。これを行えるのは人だけ。 | 1 | 403 |
 | `task_not_draft` | 下書きでないタスクへのWebの編集。 | 1 | 409 |
 | `task_is_done` | DoneのタスクへのAIの変更。許可されるのは、最終の成果がまだないDoneのタスクへの最初の`result add --final`と、公開の記録（`result add --published`）です。 | 1 | 409 |
 | `acceptance_required` | 完了条件のないAI担当のカードを、未着手へ送る（`mv <id> todo`、`epic send`、カンバンからの送信）、進行中へ移す、または未着手に直接作る（`--backlog`なしの`add`、`"backlog": true`のない`add --batch`のタスク、カンバンからの作成、簡易な依頼）。何も保存しません。`reason`は、完了条件を1つ以上足すよう案内します。人が担当のカードには要りません。バックログのカードは、完了条件がなくても保存・編集できます。 | 1 | 409 |
 | `acceptance_unmet` | 条件が未達成、またはfrontmatterが不正なタスクを、AIがDoneへ移そうとした。または、条件をすべて満たしていない未着手・進行中のAIカードに、最終成果（`result add --final`）を記録しようとした。何も記録しません。条件を満たすか、ユーザーと条件を調整してから、もう一度実行します。 | 2 | なし |
-| `invalid_state_change` | 許されない稼働状態の変更。Doingで許されるのは、IdleからRunning、RunningからPaused、PausedからRunningだけ（たとえばRunningからIdle、IdleからPausedは拒否します）。`idle`・`running`・`paused`以外の値（`ran`など）は`invalid_value`で拒否します。 | 2 | 422 |
-| `invalid_state_for_assignee` | 人のタスク、または進行中以外のAIタスクに、Idle以外の稼働状態を設定した。 | 2 | 422 |
-| `invalid_state_for_draft` | 稼働中のタスクを下書きにした。 | 1 | 409 |
 | `archive_targets_changed` | 確認を開いた後に、一括アーカイブの対象が移動または削除された。 | 1 | 409 |
 | `task_document_changed` | 人が確認した後にタスク文書が変わった。確認は保存されない。現在の文書を読み、もう一度確認する。 | 1 | 409 |
 
@@ -66,7 +63,7 @@ Lamp Hookが送る`POST /api/lamp/events`は、本文なしのステータスだ
 
 | コード | 発生条件 | 終了コード | HTTP |
 | --- | --- | --- | --- |
-| `content_language_mismatch` | Agent Boardに保存した言語（`ja`または`en`）があり、エージェントが書いた新しい文章（`--actor ai`の`add`・`add --batch`・`edit`・`history add`・`inventory`・`epic edit`・`result add`、`mv`と`state`の理由）に別の言語の行がある。何も書き込まず、理由には保存した言語と問題の行を示す。エージェントは引用・名前・コード・識別子を残したまま、新しい文章をその言語で書き直し、同じコマンドをもう一度実行する。検査するのは新しく書いた行か変えた行だけで、Web APIと`--actor human`は検査しない。[エージェント連携](../concepts/agents.md#language-of-agent-text)を参照。 | 2 | 422 |
+| `content_language_mismatch` | Agent Boardに保存した言語（`ja`または`en`）があり、エージェントが書いた新しい文章（`--actor ai`の`add`・`add --batch`・`edit`・`history add`・`inventory`・`epic edit`・`result add`、`mv`の理由）に別の言語の行がある。何も書き込まず、理由には保存した言語と問題の行を示す。エージェントは引用・名前・コード・識別子を残したまま、新しい文章をその言語で書き直し、同じコマンドをもう一度実行する。検査するのは新しく書いた行か変えた行だけで、Web APIと`--actor human`は検査しない。[エージェント連携](../concepts/agents.md#language-of-agent-text)を参照。 | 2 | 422 |
 | `task_status_changed` | 移動が元の状態（`fromStatus`）を指定したが、タスクがもうその状態にいない。何も書かず、本文に`currentStatus`を加える。 | 1 | 409 |
 | `planned_version_changed` | 予定のバージョンの変更が、画面が表示していたバージョン（`expectedPlannedVersion`）を指定したが、タスクがもう別のバージョンを持っている。何も書かず、本文に`currentPlannedVersion`を加える。 | 1 | 409 |
 

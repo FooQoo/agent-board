@@ -9,7 +9,7 @@
 | `main.rs` | `cli::run()`を呼ぶ。 |
 | `cli` | 引数、コマンド、出力の整形、エラーの表示。 |
 | `business` | 事業の層。カードと、人やエージェントがカードに対して行うこと。`store/`は共有領域のデータ形式と読み書き全般で、ほかのモジュールは仕事の部分ごとの操作と規則を持つ（`tasks/`・`epics/`・`results/`・`completion/`・`versions/`・`specs/`・`docs/`・`progress/`）。[`business`の中](#inside-business)を参照。 |
-| `domain` | 作業モデルの型（レーン、稼働状態、担当、下書き、成果、プロジェクト、バージョン）、入力の上限、カードの操作の規則（`rules/`：移動、送付、稼働状態の報告、Doneのカードにエージェントが変えられること）、ランプのボード（`lamp/`：チャット、チャットを変えるイベント、カードが消える時機）。<br>I/Oなし。 |
+| `domain` | 作業モデルの型（レーン、担当、下書き、成果、プロジェクト、バージョン）、入力の上限、カードの操作の規則（`rules/`：移動、送付、Doneのカードにエージェントが変えられること）、ランプのボード（`lamp/`：チャット、チャットを変えるイベント、カードが消える時機）。<br>I/Oなし。 |
 | `foundation` | どの層にも属さない部品。Agent Boardが自分で書く文の言語と保存した言語（`lang.rs`）、保存した表示の設定（`preferences/`）、アプリ自身のファイルを本人だけが読める形で書く補助（`storage.rs`）、すべての層が使う`agboard.db`を開く処理（`database/`：1つだけのスキーマ`schema.sql`、`SCHEMA_VERSION`、スタンプの確認、接続の設定、読み書きの補助、`documents.rs`の`app_documents`にあるアプリの設定の行、`hook_sessions.rs`の`app_hook_sessions`にあるHookの行、`lease.rs`の書き込みの貸し出し。ビジーは`database_busy`に対応させる）、ファイルのロック（`lock.rs`：`lifecycle.lock`・`autostart.lock`）、プロセスの扱い（`process/`：IDを再利用した後のプロセスとの区別、子プロセスを切り離した起動、プロセスツリーの停止、コマンドから動いているサーバーへ送る停止とアイドル時間の要求（`control.rs`）。unixのシグナルは`unix.rs`、Windowsのプロセスハンドルと名前付きイベントは`windows.rs`）、ローカルのサーバーとそこへつなぐコマンドが共有するもの（`local_server.rs`）、文字列の補助（`text/`：本文のトップレベルのMarkdownブロック、平文のタイトル、成果のタイトル）。 |
 | `server` | axumのアプリ、API、SSE、書き込みの保護、埋め込んだWeb資産、Tailscale Serveを通るリモートの入口（`monitor_connection/`）、Web Push（`push_delivery/`）、ランプ（`lamp/`）。 |
 | `agent` | エージェントが実行するHook。進行表のHook（`hook.rs`。`AGBOARD_PROGRESS`の文脈は`board_context.rs`、Hookがすでに渡したものは`hook_state.rs`、出力は`hook_output.rs`）、30分ごとの棚卸しのリマインダー（`inventory.rs`）、ランプのHook（`lamp/`）。 |
@@ -42,8 +42,6 @@ flowchart LR
 
 3つの入口は、同じやり方で下の層に届きます。`server`はリクエストを読み、`business`の操作を呼び、応答を書きます。`cli`は引数を解析して同じ操作を呼ぶか、動いているサーバーが必要なコマンドではサーバーのクライアントの補助を呼びます。`agent`はHookです。進行表のHookは`business::progress`が組み立てる進行表を読み、ランプのHookはエージェントのイベントを`domain::lamp`のイベントに変えてサーバーへ送ります。3つとも、自分だけの規則や保存する記録を持ちません。どの入口もどの層も、パス、ロック、本人だけが読める書き込み、時刻、言語、`CliError`には基盤を使い、基盤はほかの何も使いません。
 
-カードの稼働状態は、エージェントが`agboard state`で報告したもの（または人がボードで設定したもの）です。`business::store::ops::run_state`は受け取ったとおりに保存するので、どの読み手（サーバー、`agboard ls`・`show`・`snapshot`・`progress`、Hook）も、カードをファイルにあるとおりに読みます。
-
 入口同士は使い合いません。例外は次のとおりで、テストに列挙しています。
 
 - `cli`は`server`と`agent`を使う。コマンドラインはサーバーを起動し（`serve`）、そのクライアントの補助を呼び、Hookを実行する。
@@ -51,7 +49,7 @@ flowchart LR
 
 同じ層の中では、`business::docs`はパスと読み込みのエラーに`business::store`の`layout`と`io`を使い、`business::store`は新しい`docs/`フォルダのREADMEを選ぶために`business::docs`から`DocsLocale`だけを受け取ります。`interact::browser`は`agboard`のコマンドラインで動いているかを`autostart`に尋ね、`server`はドキュメントのルートでOSごとに開くプログラムに`interact::browser`を使います。`cli`に依存するモジュールはありません。すべてのコマンドを確かめるリマインダーの対応表は、`cli`の中のテスト（`src/cli/nudge_coverage.rs`）です。
 
-`domain`はI/Oを行わず、基盤だけを使います。`error`はレーンと稼働状態を文字列として扱うので、`domain`に依存しません。`business`の操作と入口は`domain::rules`の規則を呼び、自分では読み込み、ロック、保存だけを持ちます。
+`domain`はI/Oを行わず、基盤だけを使います。`error`はレーンを文字列として扱うので、`domain`に依存しません。`business`の操作と入口は`domain::rules`の規則を呼び、自分では読み込み、ロック、保存だけを持ちます。
 
 ### `business`の中 {#inside-business}
 
@@ -59,7 +57,7 @@ flowchart LR
 
 | モジュール | 責務 |
 | --- | --- |
-| `store/` | 共有領域のデータ形式と読み書き全般。パス、保存、検証、索引、監視。`ops/`は、操作が共有するもの（プロジェクトのロック、`save.rs`のタスクの組の保存、`history_event.rs`の履歴の項目、`text.rs`の本文の書き込み）、稼働状態（`run_state.rs`）、画像（`attachment.rs`）、初回のガイドを見たかどうか（`onboarding/`）を持つ。`write_lease.rs`は、プロジェクトごとに1つと、フォルダの紐付けに1つの、ボードの書き込みの貸し出しを持つ。 |
+| `store/` | 共有領域のデータ形式と読み書き全般。パス、保存、検証、索引、監視。`ops/`は、操作が共有するもの（プロジェクトのロック、`save.rs`のタスクの組の保存、`history_event.rs`の履歴の項目、`text.rs`の本文の書き込み）、画像（`attachment.rs`）、初回のガイドを見たかどうか（`onboarding/`）を持つ。`write_lease.rs`は、プロジェクトごとに1つと、フォルダの紐付けに1つの、ボードの書き込みの貸し出しを持つ。 |
 | `tasks/` | カードの作成・編集・アーカイブ・戻し・削除と、エージェントが加える履歴（`mod.rs`・`create.rs`・`edit.rs`・`archive.rs`・`delete.rs`）。下書きの印（`draft.rs`）。レーンの間の移動（`move_card.rs`）。人によるバックログのタスクの未着手への送信。1件かエピック全体（`send.rs`）、選んだ一部（`send_group.rs`）を一回の保存で行い、CLIのバックログのタスクへの`mv <id> todo`も同じコードに行き着く。AIのカードがバックログを出る前や開始の前に必要なもの（`ready.rs`）。シンプルな依頼のAPIによる一括の作成（`request_create.rs`）。 |
 | `epics/` | エピックの作成・編集・削除、タスクが属するエピック（`membership.rs`）、プロジェクトに一度だけ提案する既定のエピック（`seed.rs`）。 |
 | `results/` | 成果の登録（`result.rs`・`result_record.rs`・`result_text.rs`）、ボードの外でした作業の既存カードへの返却（`result_return.rs`・`result_return_rules.rs`）、人による完了条件のチェック（`acceptance.rs`）、エージェントがDoneへ移す前に通る完了条件の検査（`acceptance_check.rs`）、完了条件が満たされるまで最終の成果を断る関門（`final_gate.rs`）。 |
@@ -160,8 +158,7 @@ flowchart LR
 - `src/agent/inventory.rs`: `AGBOARD_INVENTORY`のリマインダー。Doingにタスクがあるプロジェクトでは、プロジェクトごとに約30分おきに、Hookがエージェントにそのタスクを1回の`agboard inventory`で棚卸しするよう頼みます。時刻はプロジェクトごとに`app_hook_sessions`の1行で、すべてのセッションが共有します。
 - `src/agent/lamp/`: `agboard lamp hook --agent claude|codex`。`mod.rs`は標準入力のイベントを読んで`POST /api/lamp/events`へ送り、何も出力せず、常に終了コード0で終わります。`contract.rs`はどのエージェントも翻訳される共通の信号、`shared.rs`はClaude CodeとCodexが共有するペイロードの形式の読み取り、`claude.rs`と`codex.rs`は各エージェント固有の部分、`records.rs`はエージェント自身のファイルからチャットの名前を読む処理です。Hookの外へ出るのは、チャットの名前、フォルダ、ツール名、サブエージェントの種類、状態だけです。引数は`src/cli/args/lamp.rs`にあり、`src/cli/run.rs`がほかの何よりも先にこのHookを実行します。
 - `src/cli/commands/add.rs`（`src/cli/args/task.rs`を含む）: `agboard add`と`add --batch`。`--batch`は、1つのJSONファイル全体を確かめてから、計画済みの多数のタスクを順に作ります。
-- `src/cli/commands/inventory.rs`（`src/cli/args/inventory.rs`を含む）: `agboard inventory`。すべての項目を確かめてから、`mv`・`state`・`edit`・`history`と同じ操作で多数のタスクの更新を1回で反映します。[計画の登録と棚卸し](../../guide/delegate/inventory.md)を参照してください。
-- `src/cli/commands/state.rs`と`src/business/store/ops/run_state.rs`: `agboard state <id> idle|running|paused`。ボードは報告された状態を受け取ったとおりに保存します。
+- `src/cli/commands/inventory.rs`（`src/cli/args/inventory.rs`を含む）: `agboard inventory`。すべての項目を確かめてから、`mv`・`edit`・`history`と同じ操作で多数のタスクの更新を1回で反映します。[計画の登録と棚卸し](../../guide/delegate/inventory.md)を参照してください。
 
 ### プロジェクトのドキュメント
 

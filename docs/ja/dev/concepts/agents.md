@@ -26,9 +26,9 @@ flowchart LR
 | 棚卸しのリマインダー | `src/agent/inventory.rs` | 約30分ごとに、Doingのタスクを`agboard inventory`の1回の呼び出しで棚卸しするよう頼む。 |
 | ランプのHook | `agboard lamp hook`（`src/agent/lamp/`） | 各チャットの状態を[ランプ](./server-and-ui.md#lamp)へ送る。何も出力しない。 |
 
-典型的な流れは次のとおりです。Hookが進行表を見せ、エージェントは必要な`EPIC.md`と`TASK.md`だけを読みます。タイトルが分かりにくければ、元の依頼を残したまま`agboard edit --title`で直します。タスクをDoingへ移してRunningを報告し、後で効く判断を記録し、受け入れ条件にチェックを付け、最終成果を記録します。すると自動Doneがタスクを完了させます。ユーザーが必要なときは、エージェントは自分のチャットで聞きます。CLIのヘルプも規則としてそう書いています（「The board takes no questions: ask the user in your chat.」）。タイトルの手直しはSkillの指示で、サーバーの機能ではありません。
+典型的な流れは次のとおりです。Hookが進行表を見せ、エージェントは必要な`EPIC.md`と`TASK.md`だけを読みます。タイトルが分かりにくければ、元の依頼を残したまま`agboard edit --title`で直します。タスクをDoingへ移し、後で効く判断を記録し、受け入れ条件にチェックを付け、最終成果を記録します。すると自動Doneがタスクを完了させます。ユーザーが必要なときは、エージェントは自分のチャットで聞きます。CLIのヘルプも規則としてそう書いています（「The board takes no questions: ask the user in your chat.」）。タイトルの手直しはSkillの指示で、サーバーの機能ではありません。
 
-履歴には判断と根拠を残します。状態を変える判断は`mv`や`state`の`--reason`に書き、状態は変えないが後で効く判断は`history add`で一度だけ追加します。一覧を読んだだけのときと`result add`では何も追加しません。本文には計画と簡潔な確認結果を残し、見た目の証拠が役立つときは画像を添付できます。
+履歴には判断と根拠を残します。レーンを変える判断は`mv`の`--reason`に書き、レーンは変えないが後で効く判断は`history add`で一度だけ追加します。一覧を読んだだけのときと`result add`では何も追加しません。本文には計画と簡潔な確認結果を残し、見た目の証拠が役立つときは画像を添付できます。
 
 タスクが多い依頼は計画になります。計画だけを求める依頼なら、SkillはエピックとタスクをBacklogに作ります。計画全体は`agboard add --batch`の1回の呼び出しで作れます（[計画の登録と棚卸し](../../guide/delegate/inventory.md)を参照）。BacklogのタスクがTodoに入るのは送ったときだけです。送るのは人か、ユーザーに指示されたエージェントです。作業そのものを求める依頼なら、Skillは通常のTodoのタスクを作り、エピックの順に進めます。Backlogの囲いと、エージェントが強制して送るときの`human_only`を除き、CLIはこれらのSkillの規則を強制しません。
 
@@ -36,13 +36,12 @@ Skillでは、`BUG`と`ENHANCEMENT`の本文を固定します。これらは機
 
 ## 進行表とHook {#progress-table-and-hook}
 
-進行表は、TodoとDoingのタスクを、エピックごとに`waves`の順で並べた一覧です。各タスクのID、タイトル、担当、稼働状態、受け入れ条件の件数と、`EPIC.md`と`TASK.md`のパスを含みます。本文や履歴は含みません。
+進行表は、TodoとDoingのタスクを、エピックごとに`waves`の順で並べた一覧です。各タスクのID、タイトル、担当、レーン、受け入れ条件の件数と、`EPIC.md`と`TASK.md`のパスを含みます。本文や履歴は含みません。
 
 `nextTasks`（`src/business/progress/next.rs`の`next_tasks`）は、いま着手するAIのタスクを最大3件示します。
 
-1. 止まっているタスク（`why: stalled`）。DoingでRunningのAIタスクで、最新の履歴か稼働状態の変更が30分より前のもの（`STALE_RUNNING_MINUTES`）。
-2. ほかの着手できるDoingのタスク（`resume`）。
-3. 着手できるTodoのタスク（`next_in_epic`）。
+1. 着手できるDoingのタスク（`resume`）。
+2. 着手できるTodoのタスク（`next_in_epic`）。
 
 Todoのタスクは、同じエピックの前のウェーブにDoneでないタスクがある間は後回しになります（アーカイブしたタスクは数えません）。ただし、カードに順序のない`BUG`と`ENHANCEMENT`のエピックは例外です。ほかの依存関係は`EPIC.md`の文章で、評価しません。Backlogのタスク、下書き、アーカイブしたタスクは`nextTasks`に入りません。`--include-done <COUNT>`は、最近完了したタスクを加えます（`src/business/progress/types.rs`の`Include`）。既定では何も加えません。
 
@@ -77,7 +76,7 @@ Hookは、入力の`cwd`（なければプロセスのフォルダ）から最�
 | フィールド | 値 |
 | --- | --- |
 | `id` | 変わらないケバブケースの名前。ルールが出すすべてのリマインダーの`rule`になります。 |
-| `area` | ルールが扱う領域。`Record`、`Acceptance`、`RunState`、`Epic`のいずれかです。 |
+| `area` | ルールが扱う領域。`Record`、`Acceptance`、`Flow`（カードのレーン間の移り方と次のタスク）、`Epic`のいずれかです。 |
 | `kind` | ルールが確かめた違反は`Definite`、エージェントが判断する引き金は`Check`です。 |
 | `check` | `Facts`（進行表、時計、言語）を受け取り、0個以上の`Finding`を返す関数。`Finding`は本文と、当てはまるときの`task_id`か`epic_id`です。 |
 
@@ -88,9 +87,8 @@ Hookは、入力の`cwd`（なければプロセスのフォルダ）から最�
 - **`final-result`**（Record、Definite）。`finalResultMissing`にあるタスク（条件はすべて満たし、最終成果がない）ごとに、`result add <id> --final`を求めます。
 - **`conditions`**（Acceptance、Check）。DoingのAIタスクに最終成果が記録されているのに、完了した条件が総数に満たない場合です。確認結果を記録し、`TASK.md`で条件を完了にするよう求めます。
 - **`epic-close`**（Epic、Definite）。`epicsToClose`の項目（`BUG`と`ENHANCEMENT`以外で、タスクがすべてDoneなのに、`EPIC.md`の本文に未チェックの`- [ ]`が残るエピック）について、参照条件を確かめて結果を記録するよう求めます。
-- **`stale-running`**（RunState、Check）。AIタスクが30分間、履歴も稼働状態の変更もないままRunningの場合です。作業しているなら続け、`agboard history add`で進捗を記録します。作業していないなら`agboard state <id> paused`で一時停止にします。エージェントがタスクを一時停止にするのはこのときだけです。定期的な進捗メモの役目も兼ね、先に記録したメモで30分は数え直しになります。
-- **`lane-review`**（RunState、Check）。30分間どのカードもレーンを移らず（`src/business/progress/nudge/state_rules.rs`の`LANE_REVIEW_MINUTES`）、DoingにRunningでないカードがあるか、TodoにAIのカードがある場合です。1つのリマインダーがカードを挙げ、グループごとにすることを伝えます。最新の履歴が最後のレーン移動より新しいカードは見直し済みとみなし、次のレーン移動まで外します。下書きとBacklogのカードは数えません。
-- **`next-task`**（RunState、Check）。`nextTasks`に止まっていない項目があり、RunningのAIタスクがない場合に、先頭に着手するよう求めます。
+- **`lane-review`**（Flow、Check）。30分間どのカードもレーンを移らず（`src/business/progress/nudge/state_rules.rs`の`LANE_REVIEW_MINUTES`）、Doingにカードがあるか、TodoにAIのカードがある場合です。1つのリマインダーがカードを挙げ、グループごとにすることを伝えます。Doingについては「Doing に、最後の移動から記録のないカードがあります: …」と挙げ、続けられるものは再開し、順番待ちのカードは本人に確認し、完了条件を満たしたカードは完了を確認するよう求めます。最新の履歴が最後のレーン移動より新しいカードは見直し済みとみなし、次のレーン移動まで外します。下書きとBacklogのカードは数えません。
+- **`next-task`**（Flow、Check）。`nextTasks`に項目があり、下書きでないAIタスクがDoingにない場合に、先頭に着手するよう求めます（エピックと`TASK.md`を読み、`mv <id> doing --actor ai`を実行します）。
 
 #### ルールを足す
 
@@ -160,13 +158,13 @@ Hookがすることは次のとおりです。
 設定で保存した言語が、エージェントがカンバンに書くすべての文章の言語を決めます。タイトル、本文、受け入れ条件、エピック、履歴の理由、成果のタイトルと要約です。チャットの返答はユーザーの言語に従います。これを2つの部分が支えます。
 
 - **進行表。** 言語が保存されていれば`locale`があり、呼び出しのたびに読むので、変更は次の書き込みから効きます。Skillのトピック`agboard skills language`は、`locale`が会話の言語、タスク本文の言語、ツールの出力の言語より優先すると伝えます。
-- **書き込み時の検査。** CLIは、AIの書き込みの新しい文を、保存の前に検査します。対象は`add`（`--batch`を含む）、`edit`、`epic add`と`epic edit`、理由付きの送り、`history add`、`mv`と`state`の理由、`result add`と`result return`、`inventory`です。もう一方の言語の文は`content_language_mismatch`で失敗し、何も変えません。エージェントは書き直して、コマンドを実行し直します。Web API、`--actor human`、製品自身が作る文は検査しません。
+- **書き込み時の検査。** CLIは、AIの書き込みの新しい文を、保存の前に検査します。対象は`add`（`--batch`を含む）、`edit`、`epic add`と`epic edit`、理由付きの送り、`history add`、`mv`の理由、`result add`と`result return`、`inventory`です。もう一方の言語の文は`content_language_mismatch`で失敗し、何も変えません。エージェントは書き直して、コマンドを実行し直します。Web API、`--actor human`、製品自身が作る文は検査しません。
 
 検査は`src/content_language.rs`の経験則で、1行ずつ働きます。まず、フェンスのコード、インラインのコード、URL、ファイルパス、引用（`「…」`、`『…』`、直線と曲線の二重引用符、`>`で始まる行）、frontmatterのYAMLのキーを除きます。`ja`が保存されていれば、ラテン文字の単語が4つ以上あり、日本語の文字がない行を断ります。そのため、日本語の文の中の製品名や識別子は通ります。`en`が保存されていれば、日本語の文字が2つ以上残る行を断ります。本文や文書の編集では、前の文にない行だけを検査します。言語が保存されていなければ何も検査しません。
 
 ## 初回案内のサンプルカード {#sample-cards-of-the-first-run-guide}
 
-以前の初回案内が作ったカードには、`onboardingSample`の識別が付いています。進行表とHookは、この識別のあるカードを、レーンや稼働状態に関係なく除外するので、エージェントがこのカードに着手することはありません。作成と編集の要求には識別のフィールドがなく、移動、履歴の更新、アーカイブ、復元のあいだも識別は保たれます。
+以前の初回案内が作ったカードには、`onboardingSample`の識別が付いています。進行表とHookは、この識別のあるカードを、レーンに関係なく除外するので、エージェントがこのカードに着手することはありません。作成と編集の要求には識別のフィールドがなく、移動、履歴の更新、アーカイブ、復元のあいだも識別は保たれます。
 
 ## プラグイン
 

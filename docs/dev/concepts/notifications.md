@@ -54,7 +54,7 @@ flowchart LR
 
 | Facet | Meaning |
 | --- | --- |
-| `summary` | Title, lane, run state, position, epic, and acceptance counts. |
+| `summary` | Title, lane, position, epic, and acceptance counts. |
 | `document` | The body and the acceptance condition text. |
 | `history` | The history. |
 | `deleted` | The resource is gone. A project has only `summary` or `deleted`. |

@@ -18,14 +18,13 @@ A task is one unit of work on the board. A task's state is one row of the `board
 | `epicId` | An EPIC-ID in the same project, or `null`. |
 | `taskStatus` | The lane: `backlog`, `todo`, `doing`, or `done`. The Backlog holds settled plans that must not be started yet; a card goes to Todo only by a send, from a person or from an agent the user told to. |
 | `position` | Positive integer, unique among unarchived tasks in the same lane. |
-| `agentStatus` | The run state the agent reported with `agboard state`: `idle`, `running`, or `paused`. It is stored as reported and never derived. Any other value makes the task record invalid. `running` and `paused` appear only on an AI task in Doing; every other task holds `idle`, and a move to Todo or Done resets it to `idle`. |
 | `draft` | `null` or `"human"`. `human` is a draft a person is writing in the browser, an edit lock. Files of earlier versions hold `isDraft`: `true` reads as `human` and `false` as `null`; writing uses `draft` only. For an epic, the CLI `epic edit` refuses a `human` draft with `epic_is_draft`. |
 | `plannedVersion` | In `TASK.md` frontmatter: the version the task is planned for, such as `v1.8.0`. Absent means unplanned. See [Planned versions](#planned-versions). |
 | `archivedAt` | `null`, or the archive time. |
 | `attachments` | ID, name, size, MIME type, and creation time of each image. |
 | `results` | The results delivered to the requester, oldest first (`[]` when none). See [Results](#results). |
 | `createdAt`, `updatedAt` | Creation time; when read, the later of the record's `updatedAt` and the `TASK.md` modification time. |
-| `agentStatusChangedAt`, `taskStatusChangedAt` | Last run-state change and last real lane change. Body edits, progress records, and same-lane operations do not change `taskStatusChangedAt`. |
+| `taskStatusChangedAt` | Last real lane change. Body edits, progress records, and same-lane operations do not change `taskStatusChangedAt`. |
 | `history` | Read from `TASK.md`; stored and returned oldest first. |
 
 The record also carries `requestAnswers`, `simpleRequest`, `agentId`, `assignmentGeneration`, `runConnectionId`, and `planRequestId`, and `TASK.md` may hold `questions`. They belong to the record format and are read and kept as stored; the board does not act on them (see [Task records](#task-records)).
@@ -117,14 +116,12 @@ A task record looks like this:
   "assignee": "ai",
   "epicId": null,
   "taskStatus": "todo",
-  "agentStatus": "idle",
   "position": 1,
   "draft": null,
   "archivedAt": null,
   "requestAnswers": [],
   "createdAt": "2026-10-10T00:00:00Z",
   "updatedAt": "2026-10-10T00:00:00Z",
-  "agentStatusChangedAt": "2026-10-10T00:00:00Z",
   "taskStatusChangedAt": "2026-10-10T00:00:00Z",
   "attachments": [],
   "agentId": null,
@@ -136,6 +133,7 @@ A task record looks like this:
 - `results` is written only when the task has at least one result, so a file from before results existed is unchanged and reads as `results: []`. The task format version is 3.
 - `contentDigest` and `acceptanceDigest` identify the stored Markdown bytes and the last valid acceptance list. `externalEdit` indicates that a direct change to the list is awaiting review. See [Saving and recovery](../concepts/saving-and-recovery.md).
 - Each `requestAnswers` item is `{requestId, actor, choiceId, choiceLabel, text, at}`. `choiceId` and `choiceLabel` are both `null` or both set; `text` is `null` or a valid answer; at least one of choice or text is present.
+- Records written by earlier versions may hold `agentStatus` and `agentStatusChangedAt`. The reader accepts and ignores them, and the next write of the record leaves them out; the format version stays 3.
 - `requestAnswers`, `simpleRequest`, `agentId`, `assignmentGeneration`, `runConnectionId`, and `planRequestId` belong to the record format. The reader checks and keeps them; a new task writes `requestAnswers: []`, `agentId: null`, `assignmentGeneration: 1`, and `runConnectionId: null`, and leaves the others out. The board does not act on them.
 
 In `TASK.md`, `history` is required (`history: []` is valid). New-task input may omit it or pass an empty list; non-empty history in creation input is rejected. Body and acceptance edits keep the latest history, and `edit --desc-file` never appends. `edit --desc-file` also keeps a stored `questions` list and ignores `history` and `questions` in its input. A direct append may add only `at`/`reason` entries while keeping everything else; the CLI is preferred because it handles time and atomicity.
@@ -235,7 +233,7 @@ A result is something the requester can look at, delivered by an agent with `agb
 
 A plan counts as delivered while a saved result carries its `planId`; nothing is stored in the plan itself, and `show --json` and the API return it as `deliveredResultVersion` on each plan: the `version` of the result that delivers it, or `null` while it is undelivered. A plan is delivered by at most one result: a second, different result against it is refused with `result_plan_delivered`, and repeating the same delivery finds the first one. Editing the plans afterwards does not change a stored `planId`.
 
-Recording a result changes neither `taskStatus` nor `agentStatus`. Under one project lock it writes the images (if any, in order), then saves the task's record and `TASK.md` together with one history entry. If an image is refused or the save fails, the image files written so far are removed and no entry exists, so a failed save is never something to deliver. If the key already exists with the same content, nothing is written and the existing entry is returned. A task holds at most 100 results.
+Recording a result does not change `taskStatus`. Under one project lock it writes the images (if any, in order), then saves the task's record and `TASK.md` together with one history entry. If an image is refused or the save fails, the image files written so far are removed and no entry exists, so a failed save is never something to deliver. If the key already exists with the same content, nothing is written and the existing entry is returned. A task holds at most 100 results.
 
 ## The database {#runtime-database}
 
@@ -432,7 +430,7 @@ A save changes only the fields it sends; the others keep their saved values. The
 
 ## Task records and snapshots {#task-records-and-snapshots}
 
-The CLI, web API, and hook share one camelCase task representation: the task record's metadata (including `results`, always present as an array) plus `history`, `description`, `body`, `acceptance`, `acceptanceError`, the displayed `updatedAt`, `resultPlans` and `resultPlansError`, and `epic` (`{id, name, color}` or `null`). `agentStatus` is the stored run state as the agent reported it. The `questions` list of an older `TASK.md` is kept in the file but not shown in the task representation. `requestAnswers` never appears in history.
+The CLI, web API, and hook share one camelCase task representation: the task record's metadata (including `results`, always present as an array) plus `history`, `description`, `body`, `acceptance`, `acceptanceError`, the displayed `updatedAt`, `resultPlans` and `resultPlansError`, and `epic` (`{id, name, color}` or `null`). `taskStatus`, the lane, is the task's whole status. The `questions` list of an older `TASK.md` is kept in the file but not shown in the task representation. `requestAnswers` never appears in history.
 
 - A snapshot returns `project`, `version`, `cursor`, `epics`, `tasks` (each with full history), and `problems` from a single read. The CLI snapshot also includes `nextTaskId`; CLI snapshots and the hook include `fetchedAt`.
 - The project list returns `projects` (id, name, createdAt) and `catalogVersion`, without tasks.

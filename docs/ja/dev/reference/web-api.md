@@ -14,10 +14,10 @@
 | --- | --- |
 | `GET /` | 書き込み用トークンを`meta[name=agboard-token]`に埋め込んだHTML。 |
 | `GET /api/projects` | `projects`（id・name・createdAt）と`catalogVersion`。タスクは含まない。0件でも200。 |
-| `POST /api/projects/{projectId}/tasks` | title・body・acceptance・`resultPlans`・assigneeと任意の`draft: "human"`から未着手・Idleのタスクを作る（`"ai"`は422 `invalid_value`）。任意で`epicId`と`plannedVersion`も受け取る。サーバーがfrontmatterを組み立てて検証し、`agboard add`と同じ関数で、エピックとバージョンを含めて1回で保存する。知らないエピックは404 `epic_not_found`、登録されていないバージョンは拒否し、どちらも何も作らない。201。 |
+| `POST /api/projects/{projectId}/tasks` | title・body・acceptance・`resultPlans`・assigneeと任意の`draft: "human"`から未着手のタスクを作る（`"ai"`は422 `invalid_value`）。任意で`epicId`と`plannedVersion`も受け取る。サーバーがfrontmatterを組み立てて検証し、`agboard add`と同じ関数で、エピックとバージョンを含めて1回で保存する。知らないエピックは404 `epic_not_found`、登録されていないバージョンは拒否し、どちらも何も作らない。201。 |
 | `POST /api/projects/{projectId}/tasks/multipart` | 画像付きの通常タスク、または依頼本文・任意のエピック・画像をまとめた簡易依頼タスクを作る。下記を参照。 |
 | `PATCH /api/projects/{projectId}/tasks/{id}` | **下書き**のタスクのtitle・body・acceptance・`resultPlans`と任意の`finalize: true`を更新する。`draft`は`"human"`または`null`で、それ以外の値は、以前のバージョンの`"ai"`も含めて拒否する（multipartフォームも同じ）。bodyだけならfrontmatterを、acceptanceだけなら本文を保つ。`description`と`body`の同時指定は422 `invalid_value`。後から保存した内容が優先される。下書きでなければ409 `task_not_draft`。画像を添える同じ更新は`PATCH …/tasks/{id}/multipart`で、`PATCH …/tasks/{id}/attachments`でも受け付ける。 |
-| `PUT /api/projects/{projectId}/tasks/{id}/draft` | `draft`（必須）を設定する。`"human"`で人の下書きにし、`null`で確定する。それ以外の値は、`"ai"`も含めて拒否し、何も書き込まない。`discard: true`（`null`と一緒の場合だけ）を付けると、確定せずに下書きを取り消し、履歴に`Discarded draft changes.`を残す。Runningのタスクは409 `invalid_state_for_draft`。 |
+| `PUT /api/projects/{projectId}/tasks/{id}/draft` | `draft`（必須）を設定する。`"human"`で人の下書きにし、`null`で確定する。それ以外の値は、`"ai"`も含めて拒否し、何も書き込まない。`discard: true`（`null`と一緒の場合だけ）を付けると、確定せずに下書きを取り消し、履歴に`Discarded draft changes.`を残す。 |
 | `POST /api/projects/{projectId}/tasks/send` | `{"taskIds": [int]}`。人として、`taskIds`のバックログのカードを1回の保存で未着手に送る。各カードは、そのエピックのほかのバックログのカードと一緒に送られる（エピックのないカードは単独。下書きのエピック、人が編集中のカード、アーカイブ済みのカード、DoingやDoneのカードは連れて行かない）。`{sent, epics, changed}`を返す。`sent`は動いたすべてのカード（指定したものと一緒に来たもの）をバックログの順に並べ、`epics`はエピックごとの`{epicId, count}`をカードの多い順に並べる。一緒に来た各カードの履歴に`It moved to Todo as part of the epic's series.`を1件記録する。空の`taskIds`は422 `invalid_value`。指定したカードに人が編集中のものがあれば409 `task_is_draft`で、何も動かない。次の経路や`agboard mv`による1枚の送り出しは、同じエピックのカードを連れて行かない。 |
 | `POST /api/projects/{projectId}/tasks/{id}/send` | 人として、このバックログのタスクだけを未着手の末尾に送る（同じエピックのほかのバックログのカードは残る）。`{task, sent, changed}`を返し、`sent`はタスクが動いたとき`[id]`、それ以外は`[]`。すでにバックログにないタスクは`changed: false`で何も書かないので、再試行しても安全。人の下書きは409 `task_is_draft`、アーカイブ済みは409 `task_archived`。履歴には`A person sent the task to Todo.`を記録する。CLIに送り出しのコマンドはなく、`agboard mv <id> todo --actor human`が同じ関数（`FileStore::send_task_locked`）で同じ規則を適用する。 |
 | `POST /api/projects/{projectId}/epics/{epicId}/send` | `{"taskIds"?: [int], "reason"?: string}`。人として、エピックのバックログのタスク（または`taskIds`のものだけ）を、すべてか何もしないかの1回の保存で送り、`{epic, sent, changed}`を返す。`sent`は動いたタスクのID。空白でない`reason`は各カードの履歴に加わり、`agboard epic send --reason`と同じ関数`FileStore::send_epic`が検査する。10,000文字を超えると422 `invalid_value`。エピックの未完了のカードでない`taskId`は422 `invalid_value`。人の下書きのエピックは409 `epic_is_draft`、下書きのタスクは409 `task_is_draft`。 |
@@ -30,7 +30,6 @@
 | `POST /api/projects/{projectId}/epics/{epicId}/planned-version` | 利用者がチェックを残したエピックのタスクに予定のバージョンを設定する。`dryRun`なら設定せずに結果だけ返す。`{changed, unchanged, skipped, skippedReasons, dryRun}`を返す。[予定のバージョン](#planned-versions)を参照。 |
 | `PUT /api/projects/{projectId}/tasks/{id}/epic` | `{epicId: string \| null}`。未知のEPIC-IDは404 `epic_not_found`。 |
 | `POST /api/projects/{projectId}/tasks/{id}/move` | `taskStatus`、任意の`reason`、任意の`fromStatus`（利用者が移動を選んだときに画面が表示していた状態）。`fromStatus`を付けると、タスクがもうその状態でなければ409 `task_status_changed`で何も書かず、本文にタスクの今の状態`currentStatus`を加える。画面はそれを表示し、利用者はそこからもう一度動かせる。人がバックログのタスクを未着手に動かすのは送り出しで（この経路はエピックの残りを連れて行かない。カンバンは送り出しの経路で送る）、DoingやDoneへの移動はほかのカードと同じく動かしたうえで送り出しの規則に従う。編集中のカードは422 `task_is_draft`。エージェントの移動はこの経路を通らず、CLIが`human_only`（未着手へ）または`task_in_backlog`（DoingやDoneへ）で拒否する。カンバンとスマホの画面は`reason`を送らないのでサーバーが生成し、常に`fromStatus`を送る。拒否された移動ではカードはそのままで、画面に短いお知らせが出る。 |
-| `POST /api/projects/{projectId}/tasks/{id}/agent-status` | 状態の規則の範囲で稼働状態を変える。Doingで許されるのはIdleからRunning、RunningからPaused、PausedからRunningだけ。それ以外の変更は422 `invalid_state_change`、`idle`・`running`・`paused`以外の値は422 `invalid_value`。Webのエンドポイントは常に人として動き、渡された`actor`は無視する。エージェント向けの拒否（PausedとDoingから未着手への移動は`human_only`、403）は、CLIの`--actor ai`に適用される。画面からの入口はない。`agboard state`は同じ関数で同じ変更をする。カンバンのデータベースを読めないときは`database_error`（500）または`database_busy`（503）を返し、何も変えない。 |
 | `POST /api/projects/{projectId}/tasks/{id}/reorder` | `{"beforeId": int \| null}`で、同じレーンの別のタスクの前に置く。`null`ならレーンの末尾に置く。`{task, changed}`を返す。 |
 | `DELETE /api/projects/{projectId}/tasks/{id}` | アーカイブ済みのタスクだけを削除する。それ以外は409 `task_not_archived`。204、すでにないときは404。 |
 | `GET …/tasks/{id}/results` | タスクの成果を古いものから返します。`{taskId, results, resultPlans}`（各予定は`deliveredResultVersion`を持ち、成果が届けるまでは`null`）で、各成果のフィールド（`title`を含む）は[成果](./files.md#results)のとおりです。読み取り専用で、存在しないタスクは404 `task_not_found`です。成果は、APIが返すすべてのタスクオブジェクトの`results`配列にも入ります。SummaryとDetailのストリームには載せません。 |
@@ -79,7 +78,7 @@
 
 | 項目 | フィールド |
 | --- | --- |
-| タスク | `id`（整数）、`title`、`taskStatus`、`agentStatus`（エージェントが報告した稼働状態）、`assignee`、`draft`、`position`、`epicId`（または`null`）、`acceptance`（`done`、`total`）、`acceptanceError`、`plannedVersion`（または`null`）、`createdAt`、`updatedAt`、`taskStatusChangedAt`、`agentStatusChangedAt`、`waitingFor`（順序のあるエピックの未着手のカードで、まだ始められないときだけ。`src/server/epic_order.rs`の`order_blockers`が判断する、自分より前のウェーブで最初の未完了のカード）、`canReturnToBacklog`（人がカードをバックログに戻せるか。移動と同じ規則で、Idleで成果のない未着手のカード）、`onboardingSample`（以前のリリースの案内が書いたカードだけ）、`detailVersions`（`document`、`history`）。名前はカンバンの`Task`と同じ。 |
+| タスク | `id`（整数）、`title`、`taskStatus`（レーン。タスクの状態のすべて）、`assignee`、`draft`、`position`、`epicId`（または`null`）、`acceptance`（`done`、`total`）、`acceptanceError`、`plannedVersion`（または`null`）、`createdAt`、`updatedAt`、`taskStatusChangedAt`、`waitingFor`（順序のあるエピックの未着手のカードで、まだ始められないときだけ。`src/server/epic_order.rs`の`order_blockers`が判断する、自分より前のウェーブで最初の未完了のカード）、`canReturnToBacklog`（人がカードをバックログに戻せるか。移動と同じ規則で、成果のない未着手のカード）、`onboardingSample`（以前のリリースの案内が書いたカードだけ）、`detailVersions`（`document`、`history`）。名前はカンバンの`Task`と同じ。 |
 | エピック | `id`（文字列）、`name`、`color`、`draft`、`waves`（ウェーブごとにまとめたタスクID。例: `[[566],[572],[569,570,571]]`。定めなければ空）、`wavesError`（保存された順序を読めないため、`waves`は無視する）、`progress`（`todo`・`doing`・`done`・`archived`・`total`。0でなければ`backlog`も）、`detailVersions`（`document`）。 |
 | Problem | `file`・`field`・`reason`。カンバンと同じ。 |
 
@@ -282,7 +281,7 @@ Web UIは、PCの一覧とスマートフォンのシートの両方で、一つ
 | 400 | 壊れたJSON、不正な`sections`クエリ（`invalid_sections`）、または不正なドキュメントのパス（`docs_path_invalid`）。 |
 | 403 | 保護に失敗した。 |
 | 404 | プロジェクト・タスク・エピック・定期サマリーがない。またはドキュメントのファイルがない。 |
-| 409 | `task_status_changed`・`planned_version_changed`・`task_not_draft`・`invalid_state_for_draft`・`task_in_backlog`・`acceptance_required`・`task_is_draft`・`epic_is_draft`・`epic_in_use`・`epic_open_ended`・`epic_id_taken`・`task_not_archived`・`archive_targets_changed`。 |
+| 409 | `task_status_changed`・`planned_version_changed`・`task_not_draft`・`task_in_backlog`・`acceptance_required`・`task_is_draft`・`epic_is_draft`・`epic_in_use`・`epic_open_ended`・`epic_id_taken`・`task_not_archived`・`archive_targets_changed`。 |
 | 413 | 1 MiBを超える本文。または、上限を超えるドキュメントのファイル（`docs_too_large`）。 |
 | 415 | Markdownでないドキュメントのファイル、または提供しない形式の画像（`docs_not_markdown`・`docs_asset_type`）。 |
 | 422 | ID構文・入力・状態の規則の違反。UTF-8でないドキュメントのファイル（`docs_not_utf8`）。または、パス・項目・理由つきの正本ファイルの不備（`file_invalid`）。 |

@@ -47,18 +47,15 @@ The tables below give the status of each code.
 | `task_not_archived` | A delete or restore targets a task that is not archived. | 1 | 409 |
 | `result_plan_not_found` | `result add --plan` (or the API's `plan`) names a plan ID the task does not have: an unknown ID, or the ID of another task's plan. Nothing is written. | 3 | 404 |
 | `result_plan_delivered` | `result add --plan` names a plan that a saved result already delivers, and the delivery is not a repeat of that result. Nothing is written; the message names the delivering result's version. | 1 | 409 |
-| `task_is_draft` | An AI `edit`, `history add`, `mv`, or `state` targets a person's draft (`human`); or a person's `mv` to Todo, `epic send`, or send from the board targets one. The `reason` says to wait for the user to finalize it. | 1 | 409 |
+| `task_is_draft` | An AI `edit`, `history add`, or `mv` targets a person's draft (`human`); or a person's `mv` to Todo, `epic send`, or send from the board targets one. The `reason` says to wait for the user to finalize it. | 1 | 409 |
 | `no_release_version` | `add`, `edit`, `ls`, or `progress` with `--release-version` runs in a project that has no release version. Nothing is saved. Set one with `version release VERSION`, or name a version. The board API answers 422. | 1 | 422 |
-| `task_in_backlog` | An agent's `mv` or `state` targets a Backlog task. `mv` to Doing or Done is refused for an agent; it leaves the Backlog only by a send to Todo. | 1 | 409 |
+| `task_in_backlog` | An agent's `mv` targets a Backlog task. `mv` to Doing or Done is refused for an agent; it leaves the Backlog only by a send to Todo. | 1 | 409 |
 | `epic_is_draft` | A CLI `epic edit`, or `epic edit --waves`, targets a person's draft epic; or a person sends an epic in a person's draft. | 1 | 409 |
 | `human_only` | An agent runs `mv ... backlog`, or moves a task from Doing back to Todo ("moving a task from Doing back to Todo is for a person only."). Only a person can. | 1 | 403 |
 | `task_not_draft` | A web edit targets a task that is not a draft. | 1 | 409 |
 | `task_is_done` | An AI change targets a Done task. Two changes are allowed: the first `result add --final` on a Done task with no final result, and a publication record (`result add --published`). | 1 | 409 |
 | `acceptance_required` | An AI card with no acceptance condition is sent to Todo (`mv <id> todo`, `epic send`, a board send), is moved to Doing, or is created straight in Todo (`add` without `--backlog`, an `add --batch` task without `"backlog": true`, the board's create, a simple request). Nothing is saved; the `reason` says to add at least one condition. A person's card needs none, and a card in the Backlog can be saved and edited without one. | 1 | 409 |
 | `acceptance_unmet` | An AI moves a task to Done while a condition is unmet or the frontmatter is invalid, or records a final result (`result add --final`) on an AI card in Todo or Doing whose conditions are not all met. Nothing is recorded; meet the conditions, or settle them with the user, and run the command again. | 2 | n/a |
-| `invalid_state_change` | A run-state change that is not allowed. In Doing only Idle to Running, Running to Paused, and Paused to Running are allowed (for example Running to Idle and Idle to Paused are refused). A value other than `idle`, `running`, or `paused`, such as `ran`, is refused as `invalid_value`. | 2 | 422 |
-| `invalid_state_for_assignee` | A run state other than Idle is given to a human task, or to an AI task outside Doing. | 2 | 422 |
-| `invalid_state_for_draft` | A running task is made a draft. | 1 | 409 |
 | `archive_targets_changed` | A bulk archive target moved or was deleted since the confirmation opened. | 1 | 409 |
 | `task_document_changed` | The task document changed after the person reviewed it. Nothing is confirmed; read the current document and confirm again. | 1 | 409 |
 
@@ -66,7 +63,7 @@ The tables below give the status of each code.
 
 | Code | When | Exit | HTTP |
 | --- | --- | --- | --- |
-| `content_language_mismatch` | The board has a saved language (`ja` or `en`), and a line of the new text an agent wrote (`--actor ai`: `add`, `add --batch`, `edit`, `history add`, `inventory`, `epic edit`, `result add`, and the reasons of `mv` and `state`) is in the other language. Nothing is written; the reason names the saved language and the offending line. The agent rewrites the new text in that language, keeping quotes, names, code, and identifiers, and runs the command again. Only new or changed lines are checked, and the web API and `--actor human` are not. See [Agents](../concepts/agents.md#language-of-agent-text). | 2 | 422 |
+| `content_language_mismatch` | The board has a saved language (`ja` or `en`), and a line of the new text an agent wrote (`--actor ai`: `add`, `add --batch`, `edit`, `history add`, `inventory`, `epic edit`, `result add`, and the reasons of `mv`) is in the other language. Nothing is written; the reason names the saved language and the offending line. The agent rewrites the new text in that language, keeping quotes, names, code, and identifiers, and runs the command again. Only new or changed lines are checked, and the web API and `--actor human` are not. See [Agents](../concepts/agents.md#language-of-agent-text). | 2 | 422 |
 | `task_status_changed` | A move named the status it started from (`fromStatus`), and the task is no longer in it. Nothing is written; the body adds `currentStatus`. | 1 | 409 |
 | `planned_version_changed` | A planned-version change named the version the page showed (`expectedPlannedVersion`), and the task has another one now. Nothing is written; the body adds `currentPlannedVersion`. | 1 | 409 |
 

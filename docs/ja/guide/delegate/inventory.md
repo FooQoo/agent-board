@@ -10,7 +10,7 @@ title: 計画の登録と棚卸し
 
 1. `agboard add --batch` で、計画したタスクを登録します。
 2. `agboard ls` で、タスクを読みます。
-3. `agboard inventory` で、レーン、稼働状態、本文、予定バージョン、作業メモをまとめて更新します。
+3. `agboard inventory` で、レーン、本文、予定バージョン、作業メモをまとめて更新します。
 
 プラグインのHookが、およそ30分ごとにエージェントへ棚卸しを促します。
 
@@ -57,7 +57,7 @@ agboard --project "My project" ls --column doing
 agboard --project "My project" ls --release-version
 ```
 
-`ls` は、レーン（`--column`）、稼働状態（`--state`）、エピック（`--epic`）、予定バージョン（`--version`、`--release-version`、`--unplanned`）で絞り込めます。すべてのオプションは[CLIリファレンス](../reference/cli)を参照してください。
+`ls` は、レーン（`--column`）、エピック（`--epic`）、予定バージョン（`--version`、`--release-version`、`--unplanned`）で絞り込めます。すべてのオプションは[CLIリファレンス](../reference/cli)を参照してください。
 
 ## 棚卸しする {#inventory}
 
@@ -73,7 +73,6 @@ echo '{"items":[{"id":12,"lane":"done","history":"Merged."}]}' | agboard --proje
 | 項目 | 値 |
 | --- | --- |
 | `lane` | `backlog`、`todo`、`doing`、`done` のいずれか |
-| `state` | `idle`、`running`、`paused` のいずれか |
 | `title` | 新しいタイトル |
 | `description` | TASK.mdの全文 |
 | `plannedVersion` | バージョン名。予定を外すときは `null` |
@@ -82,8 +81,8 @@ echo '{"items":[{"id":12,"lane":"done","history":"Merged."}]}' | agboard --proje
 項目は次のように適用されます。
 
 - 項目は書いた順に適用します。
-- 1つの項目の中では、本文・予定バージョン・作業メモを先に、次にレーン、最後に稼働状態を適用します。
-- Doneへの移動は最後に行い、稼働状態は指定できません。移動したタスクは未稼働になるためです。
+- 1つの項目の中では、本文・予定バージョン・作業メモを先に、次にレーンを適用します。
+- Doneへの移動は最後に行います。
 - 書き込む前に、JSONとタスクIDを検査します。途中の項目が拒否された場合はそこで止まり、それまでに適用した内容を報告します。
 
 通常の規則はそのまま適用されます。エージェントは下書きやDoneのタスクを変更できず、タスクがDoneになるのは完了条件を満たしたときだけです（[カードが完了するとき](./agents#when-a-card-is-done)を参照）。

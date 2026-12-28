@@ -147,7 +147,7 @@ The server keeps nothing of the board in memory that the files and `agboard.db` 
 3. Runs the automatic completion pass for every project (`auto_complete_all` in `src/business/completion/mod.rs`), so a task that became eligible while no server ran is moved to Done.
 4. Reads back the Lamp cards from `lamp-board.json` when the earlier server saved them within the last 10 minutes.
 
-Pending file write intents need no start-up step: they are rolled forward before the project's next save (see [the next section](#file-intents)). Run states are not touched by a restart: `running` stays as the agent reported it.
+Pending file write intents need no start-up step: they are rolled forward before the project's next save (see [the next section](#file-intents)).
 
 ## The database commit point and file write intents {#file-intents}
 
@@ -185,7 +185,7 @@ A reader that finds a pending intent for a file uses the intent's bytes as the f
 | The OS drops events and asks for a rescan | Every project is reloaded. |
 | An editor overwrites a file in place without a temporary file | A half-written body may appear briefly in `problems`, until the event for the finished write triggers a reload. |
 | The project lock is busy for more than 5 seconds | `database_busy`; nothing changes; retry. |
-| An agent crashes while its task is Running | The task stays Running; the board never derives a run state. The progress table's stalled-task reminder flags it, and the agent or a person reports it again (see [Tasks and states](./tasks-and-states.md)). |
+| An agent crashes while its task is in Doing | The task stays in Doing; the board never checks that an agent is alive. The progress table's lane-review reminder lists it once no card has moved for 30 minutes, and the agent or a person moves it or records why it waits (see [Tasks and states](./tasks-and-states.md)). |
 | The data area is on a network drive or in a sync tool's folder | Not supported: OS events may not arrive, and the database can be damaged (see [Where the state lives](#where-the-state-lives)). |
 
 Browser-side failures (lost responses, retries, disconnects) are covered in [Server and web UI](./server-and-ui.md#behavior-on-failure-in-the-ui).

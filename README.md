@@ -31,7 +31,7 @@ Agent Board keeps that outside the chat. The board never starts, stops, or super
 
 - **A plan in order.** The goal is broken into epics and tasks, and the progress table tells the agent what can move next.
 - **A definition of done.** Each task has acceptance conditions and planned results, set before the work starts. A task moves to Done by itself once the planned results have arrived and every condition is checked.
-- **What is going on now.** Each task sits in a lane (Backlog, Todo, Doing, Done) and shows the run state the agent last reported.
+- **What is going on now.** Each task sits in a lane (Backlog, Todo, Doing, Done), and a task in Doing is being worked on.
 - **A record.** History and results keep what the agent did and decided, so the next session starts from there.
 
 It is built for people building a product alone with Codex or Claude Code. Everything stays on your machine, with no account or hosted service.
@@ -50,7 +50,7 @@ To see it for yourself, [try the demo](https://fooqoo.github.io/agent-board/demo
 
 1. **Ask in the chat.** Open Claude Code or Codex in your project folder and ask for what you want, in your own words.
 2. **The agent plans.** It puts an epic and its tasks on the board, each with acceptance conditions. A request for the plan only waits in the Backlog until you send it to Todo or tell the agent to start.
-3. **The agent works and reports.** It moves a task to Doing, reports Running, writes down its decisions, and records results. About every 30 minutes the plugin reminds it to take stock of the tasks in progress. When it needs you, it asks in its chat.
+3. **The agent works and reports.** It moves a task to Doing, writes down its decisions, and records results. About every 30 minutes the plugin reminds it to take stock of the tasks in progress. When it needs you, it asks in its chat.
 4. **You receive the result.** When the planned results of a task have arrived and every condition is checked, the task moves to Done by itself, and its history and results stay.
 
 See [The work model](https://fooqoo.github.io/agent-board/guide/work-model) and the [Quickstart](https://fooqoo.github.io/agent-board/guide/quickstart).

@@ -94,7 +94,7 @@ pnpm --dir e2e test:demo
 The suite (`e2e/playwright.demo.config.ts` and `e2e/demo/`) serves `docs/.vitepress/dist/` with `vitepress preview` on port 8446, or on `AGBOARD_DEMO_E2E_PORT`, and opens `/agent-board/demo/` in Chromium. Like the documentation site suite, it needs no Rust build and no `AGBOARD_HOME`, because the board lives in the page. Playwright allows Service Workers by default, and the demo does not render its board until the worker controls the page, so the tests need no extra wait; keep `serviceWorkers` out of the Playwright config. It checks that:
 
 - a card can be dragged to another lane, at desktop width and at phone width
-- a running card's acceptance conditions are disabled, and checking the last condition of a card no agent is working on moves it to Done automatically
+- checking the last condition of a card that has its results moves it to Done automatically
 - the Docs button and the remote connection are absent, and a reload starts again from the sample data
 - in a `ja-JP` browser, the screens and the sample cards start in Japanese
 - a language chosen in the settings lasts until the page is reloaded, and a reload starts in the browser's language again

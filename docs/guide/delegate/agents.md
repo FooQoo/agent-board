@@ -11,7 +11,7 @@ The board never starts, stops, or supervises an agent, and it never touches what
 ```mermaid
 flowchart LR
     U["You: ask in the chat"] --> A["Agent in your chat"]
-    A -- "agboard: add, mv, state, history, result" --> B[("Board")]
+    A -- "agboard: add, mv, history, result" --> B[("Board")]
     B -- "progress table (Hook)" --> A
     B --> W["You: watch the board and the Lamp"]
 ```
@@ -74,7 +74,7 @@ agboard update --yes
 
 | Skill | What it does |
 | --- | --- |
-| `agboard` | How to work with the board: read the progress table, plan tasks, report lanes and run states, record decisions and results. The instructions come from `agboard skills`, so they always match your `agboard`. |
+| `agboard` | How to work with the board: read the progress table, plan tasks, move tasks between lanes, record decisions and results. The instructions come from `agboard skills`, so they always match your `agboard`. |
 | `return` | Puts the outcome of an ordinary chat on an existing card (see [Return work from an ordinary chat](#return-from-chat)). |
 | `reverse-spec` | Writes the current spec of a feature from its code (see [below](#reverse-spec)). |
 | `remote` | Gives you the phone address and passcode of [remote access](../watch/remote-access). |
@@ -87,7 +87,7 @@ You do not call them by name: ask in your own words, and the agent picks the Ski
 
 - **Folder resolution.** The command has no project name or session ID. It reads `cwd` from its input and uses the nearest registered ancestor folder. In a folder with no binding it prints nothing and exits normally, so it does not disturb work in other folders. A broken binding, a deleted project, or an unreadable `cwd` gives `AGBOARD_ERROR`; it never guesses another project.
 - **When it adds context.** At the start of a session it adds the table and the working rules. After that it adds the table again only when the board changed since the last one that session got, or when a reminder is due.
-- **What the table holds.** Epics in order and the tasks that are not Done or archived, with their lane, run state, owner, and acceptance count; no bodies or history (see [Epics and progress](../watch/epics)). If the table exceeds 256 KiB or cannot be read, the agent gets `AGBOARD_ERROR` and makes no board-dependent change.
+- **What the table holds.** Epics in order and the tasks that are not Done or archived, with their lane, owner, and acceptance count; no bodies or history (see [Epics and progress](../watch/epics)). If the table exceeds 256 KiB or cannot be read, the agent gets `AGBOARD_ERROR` and makes no board-dependent change.
 
 When no server is running, the Hook starts one in the background without waiting, so that automatic Done works while an agent only uses the CLI. Set `AGBOARD_AUTOSTART=0` to turn this off.
 
@@ -107,8 +107,8 @@ Ask in the chat in your own words. The agent follows the `agboard` Skill:
 
 1. **Plan.** For a request that needs more than one task, the agent registers an epic and its tasks in order, each with at least one acceptance condition. When the plan is settled in the chat, it registers all of it at once with `add --batch` (see [Planned tasks and inventory](./inventory)). A request for the plan only goes to the Backlog, which means "do not start yet"; a request for the work itself goes to Todo. When it is unclear which you mean, the agent asks.
 2. **Choose.** It reads the progress table and picks a ready task of its own, following the epic's order, then reads only that task's `TASK.md` and its epic's `EPIC.md`.
-3. **Start.** It moves the task to Doing and reports that it is working on it.
-4. **Work and record.** The reason of each move or state change is the record of that decision. A decision that changes nothing on the card but matters later is written once with `history add`. As soon as there is something you can look at, it records a result.
+3. **Start.** It moves the task to Doing.
+4. **Work and record.** The reason of each move is the record of that decision. A decision that changes nothing on the card but matters later is written once with `history add`. As soon as there is something you can look at, it records a result.
 5. **Check and finish.** It checks each acceptance condition after verifying it, delivers the planned results, and records the final result, one to three lines on what was made. The task then moves to Done by itself.
 
 These are the commands it runs, with your project's name:
@@ -116,21 +116,14 @@ These are the commands it runs, with your project's name:
 ```sh
 agboard progress --json
 agboard --project "My project" mv 12 doing --actor ai --reason "Start"
-agboard --project "My project" state 12 running --actor ai --reason "Working"
 agboard --project "My project" history add 12 --reason "Kept the old API: the mobile app still calls it"
 agboard --project "My project" acceptance check 12 AC-1
 agboard --project "My project" result add 12 --summary "Dark mode is on the settings page" --final --actor ai
 ```
 
-### Run states {#run-states}
+### The lane is the status {#run-states}
 
-The run state on a card is what the agent last reported with `agboard state`. The board stores it as it is and does not work it out from anything else.
-
-- **Idle**: not being worked on.
-- **Running**: the agent is working on it. Only an AI task in Doing can be Running.
-- **Paused**: the agent stopped working on it before it was finished. An agent sets this only when the stalled-task reminder flags a Running task with no history for 30 minutes and the agent is not working on it.
-
-Moving a task to Todo or Done resets it to Idle. A Running task means "the agent said so last", not a live check; the [Lamp](../watch/lamp) shows whether the chat itself is working.
+A card's lane is its whole status: a card in Doing is being worked on. The board stores each move as the agent reports it and does not check whether the agent is still working; the [Lamp](../watch/lamp) shows whether the chat itself is working. When a card stays in Doing with nothing recorded since the last move, the progress table's lane-review reminder asks the agent to look at it.
 
 ### When a card is done {#when-a-card-is-done}
 
@@ -151,8 +144,8 @@ The board takes no questions. The agent asks you in its own chat, with choices a
 
 - Agents edit only a non-draft task's `TASK.md` and an epic's `EPIC.md`. For a task in Doing or later they use `agboard edit` and `agboard acceptance check` instead of editing the file.
 - A task's metadata is in the board's database and changes only through the CLI. `TASK.md` holds the body, the acceptance conditions, and the history.
-- A draft you are writing (`draft: "human"`) is read-only for agents: `edit`, `mv`, `state`, and `history add` fail with `task_is_draft`.
-- A Backlog card is never started by an agent: `mv` and `state` fail with `task_in_backlog`. It reaches Todo only when you send it, or when you tell the agent to.
+- A draft you are writing (`draft: "human"`) is read-only for agents: `edit`, `mv`, and `history add` fail with `task_is_draft`.
+- A Backlog card is never started by an agent: `mv` fails with `task_in_backlog`. It reaches Todo only when you send it, or when you tell the agent to.
 - Agents never delete tasks, epics, or projects, never move a Doing task back to Todo, and never put machine-specific absolute paths in shared files.
 
 The format is in [Markdown file format](../reference/file-format).

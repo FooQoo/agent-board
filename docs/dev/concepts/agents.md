@@ -26,9 +26,9 @@ flowchart LR
 | Inventory reminder | `src/agent/inventory.rs` | About every 30 minutes, asks the agent to take stock of the tasks in Doing with one `agboard inventory` call. |
 | Lamp hook | `agboard lamp hook` (`src/agent/lamp/`) | Sends the state of each chat to the [Lamp](./server-and-ui.md#lamp). Prints nothing. |
 
-A typical loop: the hook shows the progress table, the agent reads only the `EPIC.md` and `TASK.md` it needs, clarifies an unclear title with `agboard edit --title` while keeping the original request, moves the task to Doing and reports Running, records a decision that matters later, checks the acceptance conditions off, and records the final result, after which automatic Done finishes the task. When the agent needs the user, it asks in its chat; the CLI help says so in its rules ("The board takes no questions: ask the user in your chat."). Title refinement is a Skill instruction, not a server feature.
+A typical loop: the hook shows the progress table, the agent reads only the `EPIC.md` and `TASK.md` it needs, clarifies an unclear title with `agboard edit --title` while keeping the original request, moves the task to Doing, records a decision that matters later, checks the acceptance conditions off, and records the final result, after which automatic Done finishes the task. When the agent needs the user, it asks in its chat; the CLI help says so in its rules ("The board takes no questions: ask the user in your chat."). Title refinement is a Skill instruction, not a server feature.
 
-History keeps decisions and their grounds. A state change carries its decision in the `--reason` of `mv` or `state`; a decision that changes no state but matters later is added once with `history add`. Reading the list and `result add` add nothing. The body keeps the plan and concise verification results, and images can be attached when visual proof helps.
+History keeps decisions and their grounds. A lane move carries its decision in the `--reason` of `mv`; a decision that changes no lane but matters later is added once with `history add`. Reading the list and `result add` add nothing. The body keeps the plan and concise verification results, and images can be attached when visual proof helps.
 
 A request for many tasks becomes a plan. For a request for the plan only, the Skill creates the epic and its tasks in the Backlog; a whole plan can be created in one call with `agboard add --batch` (see [Planned tasks and inventory](../../guide/delegate/inventory.md)). Backlog tasks reach Todo only by a send: a person sends them, or the agent does when the user told it to. For a request to carry out the work, the Skill creates ordinary Todo tasks and works in the epic's order. Apart from the Backlog fence and `human_only` on an agent's forced send, the CLI does not enforce these Skill rules.
 
@@ -36,13 +36,12 @@ The Skill gives `BUG` and `ENHANCEMENT` a fixed body: they are ongoing classific
 
 ## The progress table and the hook {#progress-table-and-hook}
 
-The progress table lists Todo and Doing tasks, grouped by epic in `waves` order, with each task's ID, title, owner, run state, acceptance counts, and the paths of its `EPIC.md` and `TASK.md`. It never includes bodies or history.
+The progress table lists Todo and Doing tasks, grouped by epic in `waves` order, with each task's ID, title, owner, lane, acceptance counts, and the paths of its `EPIC.md` and `TASK.md`. It never includes bodies or history.
 
 `nextTasks` (`next_tasks` in `src/business/progress/next.rs`) names up to three AI tasks to pick up now:
 
-1. Stalled tasks (`why: stalled`): a Running AI task in Doing whose latest history entry, or run-state change, is older than 30 minutes (`STALE_RUNNING_MINUTES`).
-2. The other startable Doing tasks (`resume`).
-3. Startable Todo tasks (`next_in_epic`).
+1. Startable Doing tasks (`resume`).
+2. Startable Todo tasks (`next_in_epic`).
 
 A Todo task is held back while a task of an earlier wave of its epic is not Done (archived tasks are ignored), except in the open-ended `BUG` and `ENHANCEMENT` epics, whose cards keep no order. Other dependencies are prose in `EPIC.md` and are not evaluated. Backlog tasks, drafts, and archived tasks are never listed in `nextTasks`. `--include-done <COUNT>` adds the most recently completed tasks (`Include` in `src/business/progress/types.rs`); the default adds nothing.
 
@@ -77,7 +76,7 @@ A nudge reminds an agent of something it tends to forget. One registry, `RULES` 
 | Field | Values |
 | --- | --- |
 | `id` | A stable kebab-case name. It is the `rule` of every reminder the rule gives. |
-| `area` | What the rule is about: `Record`, `Acceptance`, `RunState`, or `Epic`. |
+| `area` | What the rule is about: `Record`, `Acceptance`, `Flow` (how cards move between the lanes and which task comes next), or `Epic`. |
 | `kind` | `Definite` for a violation the rule verified, `Check` for a trigger the agent judges. |
 | `check` | A function over `Facts` (the progress table, the clock, and the language) that returns zero or more `Finding`s: a text and, when it applies, a `task_id` or `epic_id`. |
 
@@ -88,9 +87,8 @@ The rules:
 - **`final-result`** (Record, Definite). A task listed in `finalResultMissing` (all conditions met, no final result) gives a reminder asking for `result add <id> --final`.
 - **`conditions`** (Acceptance, Check). An AI task in Doing has a recorded final result but fewer conditions done than it has: record the verification and set the conditions done in `TASK.md`.
 - **`epic-close`** (Epic, Definite). An entry of `epicsToClose` (an epic other than `BUG` and `ENHANCEMENT` whose tasks are all Done and whose `EPIC.md` body still has an unchecked `- [ ]`): verify the reference conditions and record the outcome.
-- **`stale-running`** (RunState, Check). An AI task has been Running with no history entry or run-state change for 30 minutes. If the agent is working on it, it continues and records progress with `agboard history add`; if not, it pauses the task with `agboard state <id> paused`. This is the only case where an agent pauses a task, and it doubles as the periodic progress note: a note recorded earlier restarts the 30 minutes.
-- **`lane-review`** (RunState, Check). No card has changed lane for 30 minutes (`LANE_REVIEW_MINUTES` in `src/business/progress/nudge/state_rules.rs`), and Doing holds a card that is not Running or Todo holds an AI card. One reminder lists the cards and says what to do with each group. A card whose latest history entry is later than the last lane move counts as reviewed and is left out until the next lane move. Drafts and Backlog cards never count.
-- **`next-task`** (RunState, Check). `nextTasks` has an entry that is not stalled and no AI task is Running: pick up the first one.
+- **`lane-review`** (Flow, Check). No card has changed lane for 30 minutes (`LANE_REVIEW_MINUTES` in `src/business/progress/nudge/state_rules.rs`), and Doing holds a card or Todo holds an AI card. One reminder lists the cards and says what to do with each group: for Doing, "Doing holds cards with nothing recorded since the last move: …", resume the ones that can continue, ask the person about a card waiting its turn, and confirm the completion of a card whose conditions are met. A card whose latest history entry is later than the last lane move counts as reviewed and is left out until the next lane move. Drafts and Backlog cards never count.
+- **`next-task`** (Flow, Check). `nextTasks` has an entry and no AI task that is not a draft is in Doing: pick up the first one (read its epic and `TASK.md`, then `mv <id> doing --actor ai`).
 
 #### Add a rule
 
@@ -160,13 +158,13 @@ Saving is the last step, and only on the user's word. `spec save` (`src/business
 The language saved in the settings decides the language of everything an agent writes onto the board: titles, bodies, acceptance conditions, epics, history reasons, and result titles and summaries. Chat replies follow the user's language. Two parts carry this:
 
 - **The progress table.** `locale` is present whenever a language is saved and read on every call, so a change applies to the next write. The Skill topic `agboard skills language` says that `locale` overrides the conversation language, the task body's language, and the language of tool output.
-- **A check at write time.** The CLI checks the new text of an AI write before anything is saved: `add` (including `--batch`), `edit`, `epic add` and `epic edit`, sends with a reason, `history add`, the reasons of `mv` and `state`, `result add` and `result return`, and `inventory`. Text in the other language fails with `content_language_mismatch` and changes nothing; the agent rewrites it and runs the command again. The web API, `--actor human`, and the product's own generated text are not checked.
+- **A check at write time.** The CLI checks the new text of an AI write before anything is saved: `add` (including `--batch`), `edit`, `epic add` and `epic edit`, sends with a reason, `history add`, the reasons of `mv`, `result add` and `result return`, and `inventory`. Text in the other language fails with `content_language_mismatch` and changes nothing; the agent rewrites it and runs the command again. The web API, `--actor human`, and the product's own generated text are not checked.
 
 The check is a heuristic in `src/content_language.rs` and works line by line. It first drops fenced code, inline code, URLs, file paths, quoted passages (`「…」`, `『…』`, straight and curly double quotes, and lines starting with `>`), and the YAML keys of the frontmatter. With `ja` saved, a line is refused when it has at least four Latin-letter words and no Japanese character, so product names and identifiers inside Japanese prose pass. With `en` saved, a line is refused when two or more Japanese characters remain. For a body or document edit, only lines that are not in the previous text are checked. Nothing is checked when no language is saved.
 
 ## Sample cards of the first-run guide
 
-Cards that an earlier first-run guide created carry an `onboardingSample` identity. The progress table and the hook leave out every card with this identity, whatever its lane or run state, so an agent never picks one up. Create and edit requests have no field for it, and moves, history updates, archiving, and restoring keep it.
+Cards that an earlier first-run guide created carry an `onboardingSample` identity. The progress table and the hook leave out every card with this identity, whatever its lane, so an agent never picks one up. Create and edit requests have no field for it, and moves, history updates, archiving, and restoring keep it.
 
 ## The plugin
 

@@ -32,7 +32,7 @@ The header of the details reads from top to bottom:
 - **Title.**
 - **Bottom row.** The state. For a task you own, a person icon follows it.
 
-The bottom row shows one state. A task in progress shows the run state its agent reported, such as **Running** or **Paused**; any other task shows the task's own state, such as **Backlog**, **Todo**, or **Done**. The header shows no robot icon and no "AI" label. The phone's task drawer uses the same rows.
+The bottom row shows one state: the task's lane, such as **Backlog**, **Todo**, **Doing**, or **Done**. The header shows no robot icon and no "AI" label. The phone's task drawer uses the same rows.
 
 The panel on the right shows the selected task. The Conditions tab lists the task's own acceptance conditions with a progress bar. Each condition is drawn as Markdown, like the task body, so it can hold links, code, and images. An epic's own reference conditions stay in its Markdown details.
 
@@ -41,8 +41,6 @@ You can check and uncheck a condition in the Conditions tab. The change shows at
 - Checking conditions alone does not complete an AI-owned task. It moves to Done by itself once its final result is recorded, every planned result is delivered, and every condition is checked, so checking the last condition completes a task that already has its results (see [Automatic Done](#automatic-done)).
 - Unchecking a condition of a task in Done leaves it in Done. Move it yourself if work should continue.
 - An archived task's conditions cannot be changed. To change a condition's text, restore the task and open its preview.
-
-While an agent reports that it is working on a task (**Running**), the details do not let you change it. The condition checkboxes and the archive button are greyed out and disabled, and pointing at them says why. The full-screen preview still opens, read-only. As soon as the agent reports another state, the controls work again without reopening the panel. A task that is paused or idle can be changed as before. This is the same on the PC board and on a phone.
 
 On a touch screen, swipe the panel sideways to move to the next or previous tab. The next tab follows your finger, as the tabs of a task do on a phone. A mouse does not drag the panel, so you can still select text with it. A swipe that starts on a button, a link, code, an image, or a table that scrolls sideways is left to that element.
 
@@ -76,7 +74,7 @@ When you open a result from a notification, the box that holds it is shown and t
 
 ### History {#history}
 
-The **History** tab is the task's record of what happened: every move, every change of run state, every condition checked or unchecked, and the work notes the agent adds with `agboard history` as it goes. Each entry has a time and a reason, newest first. Entries are only added; nothing in the history is edited or removed. Read it to see where the work stands and why, without asking the agent.
+The **History** tab is the task's record of what happened: every move, every condition checked or unchecked, and the work notes the agent adds with `agboard history` as it goes. Each entry has a time and a reason, newest first. Entries are only added; nothing in the history is edited or removed. Read it to see where the work stands and why, without asking the agent.
 
 ## Move a task
 
@@ -100,12 +98,12 @@ The columns mean:
 | --- | --- |
 | Backlog | Settled plans that must not start yet. See [Backlog plans](#backlog-plans). |
 | Todo | Work that has not started. |
-| Doing | Work in progress. AI-owned tasks also show a run state. |
+| Doing | Work in progress. |
 | Done | Completed work. |
 
-AI-owned tasks in Doing show one of three run states: **Idle**, **Running**, or **Paused**. The state is what the agent last reported with `agboard state`, stored as it is; the board never works it out. An agent reports **Paused** only for a task it is no longer working on, after the stalled-task reminder flags it and records the reason in the history. Tasks in Todo and Done, and tasks you own, show no state label. Cards and the task detail show these labels on the PC board and on the phone. Next to its number, every card shows who owns it, on the PC board and on the phone: a robot icon for an AI task and a person icon for yours.
+The lane is a task's whole status: a task in Doing is being worked on, and the board does not show a separate state for it. Whether an agent's chat is working right now is shown on the [Lamp](./lamp). Next to its number, every card shows who owns it, on the PC board and on the phone: a robot icon for an AI task and a person icon for yours.
 
-Moving a task to Todo or Done resets its run state to Idle; reordering inside Doing keeps it. Every change and its reason stay in the history.
+Every move and its reason stay in the history.
 
 ### Automatic Done {#automatic-done}
 
@@ -121,7 +119,6 @@ A draft is a task that agents must leave alone while you write it. Agents cannot
 
 - To change an existing task, open its preview. Your first change makes it a draft, and **Save** releases it, so agents can work on the task again. The editor has no Draft checkbox.
 - To drop your changes, choose **Cancel** and then **Discard and close**. The text returns to the saved version, and the history records `Discarded draft changes.`
-- A running task opens read-only and cannot become a draft.
 
 A draft is marked with a **Draft** chip on its card. If you forget to finalize, the agent cannot move or update the task.
 
@@ -169,7 +166,7 @@ You can also send a plan from the command line: `agboard mv <id> todo --actor hu
 
 Archive finished tasks to clear the board without deleting anything.
 
-- Archive one task from its details (not while an agent is working on it), or choose **Archive completed tasks** in the Done header to archive several at once.
+- Archive one task from its details, or choose **Archive completed tasks** in the Done header to archive several at once.
 - **Archive several.** The button in the Done header starts the selection mode with every done card already picked. A circle appears at the left of each card; choose a circle, or click the card (on the phone, tap it), to unpick a card you want to keep. On the board, a bar under the lane shows the count with **Cancel** and **Archive (N)**, in two buttons of the same size. On the phone, choose **Select and archive** at the bottom of the Done lane, or swipe the lane left past its end; the same short drawer as the Backlog's selection rises from the bottom, with the same two buttons. It does not cover or dim the cards. **Archive (N)** archives only the picked cards, in one save, and ends the selection mode. **Cancel** changes nothing. The drawer also closes, and the selection ends, when you pull it down by its handle, press Escape, leave the Done tab, or when the cards have been archived. **Archive (N)** is disabled when no card is picked. The archive is all or nothing: if a card moved or was deleted meanwhile, none are archived and a notice says so; pick again and retry. Dragging the selection is not supported for the archive.
 - Open **Archive** from the header menu to review archived tasks, restore them to their original column, or delete them permanently. Permanent deletion is possible only from Archive.
 
@@ -189,7 +186,7 @@ A task can be planned for a version of the project, such as `v1.8.0`. The board 
 
 On the phone, the top bar shows the logo alone, with the project switcher and the same version button beside it. The three are spaced evenly, with the same gap between each pair and the same room on the left and right, and the project takes the width the others leave. When the bar is short of room, a long project name is cut with an ellipsis; the version button keeps its size. Opening the button shows a bottom sheet with the same **All** row, the versions newest first with the release version marked by a ★, and the top row for typing a new version. The filter works as on the PC: it starts on the release version, keeps the cards with no planned version, never filters the Backlog, and changes only this screen. The lane tabs count the cards that are shown. At the bottom of the sheet, **Make the shown vX the release version** works as on the PC: it appears only while a version other than the release version is shown.
 
-To change a task's plan on the phone, open the task. Its header has four rows: the number and the epic, the title, the state, and then the planned-version tag on a row of its own, just above the tabs. The tag stays in that fourth row whether it shows a version or **Unplanned**, however wide the screen is and however the title wraps. It is the same tag as on the card, with no button frame or down arrow around it, so the release version and **Unplanned** look the same as on the card. Tap the tag to close the task's drawer and open a bottom sheet with the project's versions, newest first, the release version marked with a ★, and **Unplanned** at the end. Choosing a row saves it at once, and the card's tag on the board shows the new version; choose **Unplanned** to take the plan off. Choosing the version the task already has changes nothing. Closing the sheet, with or without a choice, returns to the board; the task's drawer does not open again. The plan can be changed in every lane, including Done, but not while an agent is working on the task, the same as on the PC. If the save fails, or the plan was changed elsewhere in the meantime, nothing is overwritten: a notice at the top of the screen says so and names the version the task has now, and you open the task to choose again. For the PC, see [Planned versions](./editing#planned-versions); to plan the tasks of an epic together, use the PC and see [Plan an epic at once](./epics#plan-an-epic).
+To change a task's plan on the phone, open the task. Its header has four rows: the number and the epic, the title, the state, and then the planned-version tag on a row of its own, just above the tabs. The tag stays in that fourth row whether it shows a version or **Unplanned**, however wide the screen is and however the title wraps. It is the same tag as on the card, with no button frame or down arrow around it, so the release version and **Unplanned** look the same as on the card. Tap the tag to close the task's drawer and open a bottom sheet with the project's versions, newest first, the release version marked with a ★, and **Unplanned** at the end. Choosing a row saves it at once, and the card's tag on the board shows the new version; choose **Unplanned** to take the plan off. Choosing the version the task already has changes nothing. Closing the sheet, with or without a choice, returns to the board; the task's drawer does not open again. The plan can be changed in every lane, including Done, the same as on the PC. If the save fails, or the plan was changed elsewhere in the meantime, nothing is overwritten: a notice at the top of the screen says so and names the version the task has now, and you open the task to choose again. For the PC, see [Planned versions](./editing#planned-versions); to plan the tasks of an epic together, use the PC and see [Plan an epic at once](./epics#plan-an-epic).
 
 ## Narrow windows and phones {#narrow-windows-and-phones}
 

@@ -15,7 +15,7 @@ Agent Boardがエージェントを起動したり、止めたり、見張った
 | タスクを追加する | `add` |
 | 計画済みのタスクを1回でまとめて追加する | `add --batch` |
 | タスクやプロジェクトの情報を読む | `show`、`ls`、`snapshot` |
-| タスクを移す、エージェントの状態を報告する | `mv`、`state` |
+| タスクを移す | `mv` |
 | 複数のタスクを1回で棚卸しする | `inventory` |
 | 後で効く判断を記録する | `history add` |
 | 検証済みの完了条件を達成にする | `acceptance check` |
@@ -48,7 +48,7 @@ agboard --project "My project" snapshot --json
 
 `--assignee`は担当を指します。`--actor`は変更を行う主体を指し、権限を決めます。人には`human`、エージェントには`ai`を使います。`snapshot`は、エピックとファイルの問題を含む、プロジェクトの全体像と履歴を返します。
 
-`add`と`edit`は、タイトルや本文と一緒に、エピック（`--epic`）と予定のバージョン（`--planned-version`）も設定できます。変更はまとめて保存されるか、まったく保存されないかのどちらかで、エピックやバージョンが間違っていればカンバンは元のままです。タスクを変えるコマンド（`add`、`edit`、`rm`、`state`、`epic send`）は、カンバンでの同じ操作と同じ規則に従います。
+`add`と`edit`は、タイトルや本文と一緒に、エピック（`--epic`）と予定のバージョン（`--planned-version`）も設定できます。変更はまとめて保存されるか、まったく保存されないかのどちらかで、エピックやバージョンが間違っていればカンバンは元のままです。タスクを変えるコマンド（`add`、`edit`、`rm`、`mv`、`epic send`）は、カンバンでの同じ操作と同じ規則に従います。
 
 ### 計画済みのタスクをまとめて追加する {#add-batch}
 
@@ -93,16 +93,15 @@ agboard --project "My project" add --batch tasks.json --actor ai
 
 ```sh
 agboard --project "My project" mv 1 doing --actor ai --reason "Start implementation"
-agboard --project "My project" state 1 running --actor ai --reason "Writing and checking the guide"
 ```
 
-`state`には`idle`・`running`・`paused`を指定します。Agent Boardは、エージェントが報告した状態をそのまま保存します。タスクを実行することも、状態を自分で判断することもありません。エージェントが`paused`を使うのは、止まりを指摘するリマインダーが、作業していないタスクを示したときだけで、`running`からだけ移せます。タスクをTodoかDoneに移すと`idle`に戻ります。
+タスクの状態はレーンだけで表します。Doingにあるタスクは作業中です。Agent Boardはタスクを実行することも、エージェントを見張ることもありません。
 
-列の移動や状態の変更では、`--reason`で理由を指定できます。指定は任意で、上限は10,000 Unicode文字です。理由を省略するか空白にすると、現在の状態から生成します。これらの操作は履歴を自動で追加するので、同じ操作の履歴を重複して追加しないでください。
+列の移動では、`--reason`で理由を指定できます。指定は任意で、上限は10,000 Unicode文字です。理由を省略するか空白にすると、現在の状態から生成します。移動は履歴を自動で追加するので、同じ操作の履歴を重複して追加しないでください。
 
 Agent Boardは質問を受け付けません。ユーザーの答えが必要なエージェントは自分のチャットで尋ねます。
 
-列や状態を変えないが、後で効く判断（カードをTODOに据え置くなど）を記録します。
+列を変えないが、後で効く判断（カードをTODOに据え置くなど）を記録します。
 
 ```sh
 agboard --project "My project" history add 1 --reason "公開文面は実機確認の結果で変わるため、確認が終わるまでTODOに置く"
@@ -134,7 +133,7 @@ agboard --project "My project" result ls 1
 
 エージェントがタスクに着手・再開するとき、進捗表（`agboard progress`、およびフックがエージェントに渡す内容）には、そのタスクのまだ届けていない予定が`resultPlans`として、予定のID・内容・届ける条件つきで並びます（テキスト出力ではタスクの下に`undelivered RP-n: … - deliver when: …`の行が出ます）。専用のコマンドは要りません。条件に達したら`result add <id> --plan RP-<n>`でその予定を届けます。次の進捗表には残りの予定だけが並び、エージェントは返事を待たずに作業を続けます。予定のないタスクや、予定がすべて登録済みのタスクには`resultPlans`は出ず、成果はこれまでどおり記録できます。
 
-成果には、タスクごとに次のバージョン番号（1、2、……）が付きます。記録しても列と稼働状態は変わらず、履歴が1件増えます。同じ成果を繰り返し送っても安全です。すでに記録した成果を見つけて`created: false`を返し、何も書きません。`--key`を省くと、内容（種別・要約・リンク・画像のバイト列）で同じ成果かを判断します。`--key <key>`で自分で名前を付けることもでき、別の内容に同じキーを使うと`invalid_value`で失敗します。`--title`を省くと、タイトルは要約の最初の1文を80文字までに切ったものになります（切ったときは最後が`…`）。タイトルは同じ成果かどうかの判断にも含まれるため、別のタイトルで送り直すと、同じ`--key`を使わない限り別の成果になります（同じ`--key`では`invalid_value`で失敗します）。要約とリンクは1〜2,000文字、1つのタスクに残せる成果は100件までです。AIは、人の下書き・アーカイブ済み・完了のタスクには成果を記録できません。ただし、すでに記録した成果の再送は成功します。`--published バージョン名`は公開の記録です。`--link`が必須で、`--final`とは併用できず、バージョン名は`version add`と同じ規則で検証され、要約の先頭に`Published: バージョン名`の行が付きます。Doneのタスクが受け付ける唯一の成果で、最終成果がすでにあっても、AIでも人でも追加できます。
+成果には、タスクごとに次のバージョン番号（1、2、……）が付きます。記録しても列は変わらず、履歴が1件増えます。同じ成果を繰り返し送っても安全です。すでに記録した成果を見つけて`created: false`を返し、何も書きません。`--key`を省くと、内容（種別・要約・リンク・画像のバイト列）で同じ成果かを判断します。`--key <key>`で自分で名前を付けることもでき、別の内容に同じキーを使うと`invalid_value`で失敗します。`--title`を省くと、タイトルは要約の最初の1文を80文字までに切ったものになります（切ったときは最後が`…`）。タイトルは同じ成果かどうかの判断にも含まれるため、別のタイトルで送り直すと、同じ`--key`を使わない限り別の成果になります（同じ`--key`では`invalid_value`で失敗します）。要約とリンクは1〜2,000文字、1つのタスクに残せる成果は100件までです。AIは、人の下書き・アーカイブ済み・完了のタスクには成果を記録できません。ただし、すでに記録した成果の再送は成功します。`--published バージョン名`は公開の記録です。`--link`が必須で、`--final`とは併用できず、バージョン名は`version add`と同じ規則で検証され、要約の先頭に`Published: バージョン名`の行が付きます。Doneのタスクが受け付ける唯一の成果で、最終成果がすでにあっても、AIでも人でも追加できます。
 
 ### ボードの外でした作業を戻す {#return-a-result}
 
@@ -145,14 +144,13 @@ agboard --project "My project" result return 42 --summary "日付の書式を直
 agboard --project "My project" result return 42 --summary "日付の書式を直した" --checked "単体テストが通る" --link https://github.com/example/app/pull/7 --final
 ```
 
-既定では報告だけです。成果計画に結び付かない途中の成果として残り、完了条件・成果計画・稼働状態は変わりません。`--final`を付けたときだけ、タスクの準備が整っていれば最終成果になります。保存するときに、ボードはロックの中で次の点を確かめ直します。
+既定では報告だけです。成果計画に結び付かない途中の成果として残り、完了条件・成果計画・レーンは変わりません。`--final`を付けたときだけ、タスクの準備が整っていれば最終成果になります。保存するときに、ボードはロックの中で次の点を確かめ直します。
 
 - `--checked`で確認した内容が示されている。
 - AIのタスクでTodoかDoingにあり、ファイルに確認待ちの直接編集がない。
-- タスクの稼働状態が`idle`で、`running`でも`paused`でもない。
 - 完了条件がすべて満たされ、ほかの予定の成果がすべて届いていて、最終成果がまだない。
 
-揃っていれば、通常の最終成果の登録と自動のDoneを通ります。揃っていなければ報告として保存し、理由を`reportOnly`で返します。理由は`not_requested`、`no_evidence`、`not_completable`、`running`、`waiting`（タスクが一時停止中）、`acceptance_unmet`、`plans_pending`、`final_recorded`のいずれかです。JSONの応答は`{taskId, title, outcome, result, created, reportOnly, done, taskStatus}`で、`outcome`は`final`か`report`です。`done`は、戻したあとにタスクを読み直してDoneだった場合だけ`true`になります。
+揃っていれば、通常の最終成果の登録と自動のDoneを通ります。揃っていなければ報告として保存し、理由を`reportOnly`で返します。理由は`not_requested`、`no_evidence`、`not_completable`、`acceptance_unmet`、`plans_pending`、`final_recorded`のいずれかです。JSONの応答は`{taskId, title, outcome, result, created, reportOnly, done, taskStatus}`で、`outcome`は`final`か`report`です。`done`は、戻したあとにタスクを読み直してDoneだった場合だけ`true`になります。
 
 同じ報告を送り直しても安全です。`--key`を省くと内容（要約・確認した内容・リンク・`--final`の有無）で同じ報告かを判断し、記録済みの成果を`created: false`で返します。その間にタスクが完了していても同じです。同じ`--key`で別の内容を送ると`invalid_value`で失敗します。Done（`task_is_done`）、下書き（`task_is_draft`）、アーカイブ済み（`task_archived`）のタスクには新しく戻せません。タスク番号は`--project`のプロジェクトの中で探すため、別のプロジェクトの同じ番号は別のタスクです。
 
@@ -166,7 +164,7 @@ agboard --project "My project" result return 42 --summary "日付の書式を直
 
 ## 複数のタスクを棚卸しする {#inventory}
 
-`inventory`は、複数のタスクの更新を1回で送ります。レーン、稼働状態、本文、予定のバージョン、作業メモを変えられます。エージェントは、Hookの`AGBOARD_INVENTORY`リマインダーがDoingのタスクの棚卸しを求めたときに、作業を止めず、次の区切りで使います。
+`inventory`は、複数のタスクの更新を1回で送ります。レーン、本文、予定のバージョン、作業メモを変えられます。エージェントは、Hookの`AGBOARD_INVENTORY`リマインダーがDoingのタスクの棚卸しを求めたときに、作業を止めず、次の区切りで使います。
 
 ```sh
 agboard --project "My project" ls --column doing --json
@@ -179,13 +177,12 @@ echo '{"items":[{"id":12,"lane":"done","history":"Merged."}]}' | agboard --proje
 | 項目 | 意味 |
 | --- | --- |
 | `lane` | `backlog`、`todo`、`doing`、`done`のいずれか。 |
-| `state` | `idle`、`running`、`paused`のいずれか。 |
 | `title` | 新しいタイトル。 |
 | `description` | `TASK.md`の全文。 |
 | `plannedVersion` | バージョンの名前。`null`で割り当てを外します。 |
 | `history` | 追加する作業メモ。 |
 
-項目は書いた順に適用します。1つの項目の中では、本文・予定・作業メモを先に、次にレーン、最後に稼働状態を変えます。Doneへの移動は最後に行い、稼働状態は受け付けません。Doneに移ったタスクは`idle`だからです。何かを書き込む前にJSONとタスクIDを確かめます。途中の項目が断られると、そこで止まり、それまでに適用したものを報告します。`--actor`の既定は`ai`で、各変更は単独のコマンド（`edit`、`mv`、`state`、`history add`）と同じ規則に従います。
+項目は書いた順に適用します。1つの項目の中では、本文・予定・作業メモを先に、次にレーンを変えます。Doneへの移動は最後に行います。何かを書き込む前にJSONとタスクIDを確かめます。途中の項目が断られると、そこで止まり、それまでに適用したものを報告します。`--actor`の既定は`ai`で、各変更は単独のコマンド（`edit`、`mv`、`history add`）と同じ規則に従います。
 
 `inventory`を実行すると、プロジェクトの30分のリマインダーが数え直しになります。リマインダーとエージェントの使い方は[計画の登録と棚卸し](../delegate/inventory)を参照してください。
 
@@ -199,7 +196,7 @@ agboard --project "My project" edit 1 --desc-file task.md
 
 説明は50,000文字まで、エピックの詳細（`EPIC.md`）は100,000文字まで使えます。ファイルは[Markdownファイルの形式](./file-format)に従う必要があります。標準入力から説明を読むには、`--desc -`を使います。
 
-`edit --desc-file`は、本文・完了条件・成果の予定（`resultPlans`。タスクが届けるものと、その条件。[成果の予定](../../dev/reference/files.md#result-plans)を参照）を置き換え、`TASK.md`の最新の履歴を保ちます。入力ファイルの`history`は無視されます。CLIや画面からの移動・状態の変更などの操作は、`TASK.md`に履歴を追加し、`show`・`snapshot`・ブラウザは同じ履歴を読みます。
+`edit --desc-file`は、本文・完了条件・成果の予定（`resultPlans`。タスクが届けるものと、その条件。[成果の予定](../../dev/reference/files.md#result-plans)を参照）を置き換え、`TASK.md`の最新の履歴を保ちます。入力ファイルの`history`は無視されます。CLIや画面からの移動などの操作は、`TASK.md`に履歴を追加し、`show`・`snapshot`・ブラウザは同じ履歴を読みます。
 
 ## エピックの詳細を編集する
 
@@ -221,7 +218,7 @@ agboard --project "My project" epic edit LAUNCH --waves 3 1,2
 agboard --project "My project" add "Plan the launch" --assignee ai --actor ai --backlog --epic LAUNCH
 ```
 
-バックログは、まだ始めてはいけない確定済みの計画を置く場所です。エージェントは始めず、バックログのカードへのエージェントの`mv`と`state`は`task_in_backlog`（終了コード1）で失敗します。カードは人が未着手の末尾へ送ります。エージェントが送るのは、ユーザーに指示されたときだけで、`--reason`にそのことを書きます。コマンドラインでは、1枚のカードは`todo`へ移して、エピックのカードは`epic send`で送ります。
+バックログは、まだ始めてはいけない確定済みの計画を置く場所です。エージェントは始めず、バックログのカードへのエージェントの`mv`は`task_in_backlog`（終了コード1）で失敗します。カードは人が未着手の末尾へ送ります。エージェントが送るのは、ユーザーに指示されたときだけで、`--reason`にそのことを書きます。コマンドラインでは、1枚のカードは`todo`へ移して、エピックのカードは`epic send`で送ります。
 
 ```sh
 agboard --project "My project" mv 12 todo --actor human
@@ -230,9 +227,9 @@ agboard --project "My project" epic send LAUNCH --actor human --tasks 1,2
 agboard --project "My project" epic send LAUNCH --actor ai --reason "The user said to start the plan"
 ```
 
-`mv <id> todo`は1枚のカードを送ります。バックログのカードをDoingやDoneへ移すのは人の操作で、エージェントは`task_in_backlog`になります。`epic send`は、エピック全体、または`--tasks`で指定したカードだけを、全部移すか何も移さないかの一回の保存で送ります。エージェントはどちらも、ユーザーに指示されたときだけ実行できます。DoingのタスクをTodoに戻す（DoingのタスクへのAIの`mv <id> todo`）ことは人だけの操作で、エージェントが実行すると`human_only`になります。エージェントは自分の稼働中のタスクを`state <id> paused --actor ai --reason "<理由>"`で一時停止できますが、止まりを指摘するリマインダーを受け、作業していないときにだけ使います。エージェントはタスクをDoneに移しません。対象のタスクは自動でDoneに移ります（「タスクを終える」を参照）。すでにバックログを出たカードは、ほかのカードと同じように移ります。ブラウザで人が編集中のカード（`draft: human`）は送れません（`task_is_draft`）。履歴には「人が Todo へ送りました。」または「エージェントが Todo へ送りました。」と残り、エージェントの場合は続けて`--reason`の内容が入ります。
+`mv <id> todo`は1枚のカードを送ります。バックログのカードをDoingやDoneへ移すのは人の操作で、エージェントは`task_in_backlog`になります。`epic send`は、エピック全体、または`--tasks`で指定したカードだけを、全部移すか何も移さないかの一回の保存で送ります。エージェントはどちらも、ユーザーに指示されたときだけ実行できます。DoingのタスクをTodoに戻す（DoingのタスクへのAIの`mv <id> todo`）ことは人だけの操作で、エージェントが実行すると`human_only`になります。エージェントはタスクをDoneに移しません。対象のタスクは自動でDoneに移ります（「タスクを終える」を参照）。すでにバックログを出たカードは、ほかのカードと同じように移ります。ブラウザで人が編集中のカード（`draft: human`）は送れません（`task_is_draft`）。履歴には「人が Todo へ送りました。」または「エージェントが Todo へ送りました。」と残り、エージェントの場合は続けて`--reason`の内容が入ります。
 
-人は、未着手のカード（Idleで成果なし）をバックログへ戻せます。エージェントが行うと`human_only`です。
+人は、未着手のカード（成果なし）をバックログへ戻せます。エージェントが行うと`human_only`です。
 
 ```sh
 agboard --project "My project" mv 12 backlog --actor human
@@ -245,7 +242,6 @@ agboard --project "My project" mv 12 backlog --actor human
 ```sh
 agboard --project "My project" ls --column doing --json
 agboard --project "My project" ls --column backlog --json
-agboard --project "My project" ls --state running --json
 agboard --project "My project" ls --epic LAUNCH
 agboard ls --all-projects --json
 ```
@@ -253,7 +249,6 @@ agboard ls --all-projects --json
 | オプション | 一覧に出すもの |
 | --- | --- |
 | `--column backlog\|todo\|doing\|done` | そのレーンのタスク。 |
-| `--state idle\|running\|paused` | その稼働状態のタスク。 |
 | `--epic EPIC-ID` | そのエピックのタスク。 |
 | `--version VERSION` | そのバージョンに割り当てたタスク。 |
 | `--release-version` | プロジェクトのリリースバージョンに割り当てたタスク。 |

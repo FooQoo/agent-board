@@ -25,7 +25,6 @@
           "title": "Clean up after the merge",
           "assignee": "ai",
           "taskStatus": "todo",
-          "agentStatus": "idle",
           "draft": null,
           "plannedVersion": "v1.8.0",
           "acceptance": { "done": 0, "total": 3 },
@@ -41,7 +40,6 @@
       "title": "Clean up after the merge",
       "epicId": "SPEC-MIGRATION",
       "taskPath": "…/tasks/98/TASK.md",
-      "agentStatus": "idle",
       "why": "next_in_epic"
     }
   ],
@@ -51,18 +49,17 @@
 
 - 載るのは未着手と進行中のタスクだけです。タスクはエピックごとに`waves`の順で並び、エピックのないタスクは`unassigned`に入ります。
 - 各タスクには割り当て先のバージョンを示す`plannedVersion`が付きます。割り当てがなければ省かれます。`progress --version VERSION`、`--release-version`、`--unplanned`（Hookには付きません）を付けると、`epics`・`unassigned`・`nextTasks`・`finalResultMissing`・`done`を1つのバージョンのタスクに絞ります。絞り込みは隠すだけです。着手できるかどうかはカンバン全体で先に決めるため、前のタスクが隠れても`nextTasks`にタスクが加わることはなく、絞り込みに合う着手可能なタスクの先頭3件が入ります。タスクがなくなったエピックは省かれ、`epicsToClose`と`reminders`は絞り込みません。
-- `agentStatus`は、エージェントが`agboard state`で最後に報告した稼働状態（`idle`・`running`・`paused`）です。カンバンは報告をそのまま保存し、ほかから導き出すことはありません。タスクを未着手かDoneに動かすと`idle`に戻ります。
-- `nextTasks`は常に含まれ、今すぐ着手できるAI担当のタスクを最大3件並べます。各要素は`{ "id", "title", "epicId", "taskPath", "agentStatus", "why" }`で、エピックのないタスクの`epicId`は`null`です。
+- `taskStatus`はタスクのレーン（`todo`か`doing`）で、これがタスクの状態のすべてです。別の稼働状態はありません。
+- `nextTasks`は常に含まれ、今すぐ着手できるAI担当のタスクを最大3件並べます。各要素は`{ "id", "title", "epicId", "taskPath", "why" }`で、エピックのないタスクの`epicId`は`null`です。
 - `why`は安定した値です。
-  - `stalled`: DoingのRunningのAI担当のタスクで、30分（`STALE_RUNNING_MINUTES`）履歴が増えていないもの。
-  - `resume`: IdleまたはPausedのDoingのタスク。
-  - `next_in_epic`: Idleの未着手タスク。
-- `stalled`が先、次にそのほかのDoing、最後に未着手です。それぞれの中は進行表の順（エピックは表の順、エピック内は`waves`の順、エピックのないタスクは最後）です。
-- バックログのタスク、人の下書き、止まっていないRunningのタスク、人が担当のタスク、Doneやアーカイブのタスクは`nextTasks`に載らず、該当がなければ空配列です。同じエピックの前のウェーブに、アーカイブされておらずDoneでないタスクが残っている間は、その未着手のタスクは載りません。同じウェーブのタスクはまとめて載ります。`BUG`と`ENHANCEMENT`のエピックのカードには順序がなく、待たされません。それ以外の依存関係は`EPIC.md`の文章で書かれ、評価されないため、エージェントは着手前にエピックの文書を読みます。
+  - `resume`: DoingのAI担当のタスク。
+  - `next_in_epic`: 未着手のAI担当のタスク。
+- Doingが先、次に未着手です。それぞれの中は進行表の順（エピックは表の順、エピック内は`waves`の順、エピックのないタスクは最後）です。
+- バックログのタスク、人の下書き、人が担当のタスク、Doneやアーカイブのタスクは`nextTasks`に載らず、該当がなければ空配列です。同じエピックの前のウェーブに、アーカイブされておらずDoneでないタスクが残っている間は、その未着手のタスクは載りません。同じウェーブのタスクはまとめて載ります。`BUG`と`ENHANCEMENT`のエピックのカードには順序がなく、待たされません。それ以外の依存関係は`EPIC.md`の文章で書かれ、評価されないため、エージェントは着手前にエピックの文書を読みます。
 - `progress`と`hook`に`--include-done COUNT`を付けると、表に`done`配列が加わります。直近に完了したタスクを新しい順に`COUNT`件並べ、対象は未着手または進行中のタスクがまだあるエピックに限ります。オプションがなければこのフィールドはありません。
 - AIタスクに受け入れ条件が1件以上あり、そのすべてが完了していて、`--final`の成果がないとき、表に`finalResultMissing`配列がID順で加わります。最大5件で、各要素は`{"id":21,"title":"…","taskPath":"…/tasks/21/TASK.md"}`です。タスクが未着手または進行中にあるあいだと、レーンがDoneに変わってから24時間は一覧に残ります。エージェントが成果を書く前に自動Doneが起きても促せるようにするためです。バックログ、人の下書き、人のタスク、アーカイブ済み、条件が不正なタスクは含みません。エージェントは各要素について`result add --final`を記録し、記録すると要素は消えます。何かを止めたり遅らせたりはしません。自動Doneは成果を待ちません。該当するタスクがなければフィールドはありません。
 - `epicsToClose`は、未アーカイブのタスクがすべてDoneで、`EPIC.md`の本文に未チェックの`- [ ]`が残るエピック（`BUG`と`ENHANCEMENT`を除く）をID順に並べます。`[{"id":"SPEC-MIGRATION","name":"…","documentPath":"…/epics/SPEC-MIGRATION/EPIC.md"}]`の形で、該当がなければ出力されません。
-- 実行中のAIタスクには`lastActivityAt`（最新の履歴の時刻。履歴がなければ最後の稼働状態の変更の時刻）が付きます。`{"id":98,…,"agentStatus":"running","lastActivityAt":"2026-11-20T03:12:00Z"}`のような形です。`--final`の成果があるDoingのAIタスクには`"hasFinalResult": true`が付きます。どちらも該当しなければ出力されません。`stale-running`と`conditions`のルールが読みます。
+- `--final`の成果があるDoingのAIタスクには`"hasFinalResult": true`が付きます。該当しなければ出力されません。`conditions`のルールが読みます。
 - TodoまたはDoingのAIタスクに、まだ届けていない[成果の予定](./files.md#result-plans)があるときは、タスクのエントリーに`resultPlans`が付きます。`[{"id":"RP-2","content":"The working endpoint","condition":"When the endpoint answers its first request","final":false}]`のように、保存済みの成果がない予定（`show`で`deliveredResultVersion`が`null`のもの）だけを予定の順に並べ、`content`と`condition`は300文字までに切ります。全文は`show`で読みます。
   - `result add <id> --plan RP-<n>`で届けると、次の表からその予定が消え、残りが「まだ届けるもの」になります。別のセッションで再開するエージェントも、`progress`をもう一度呼ぶか、Hookの出力を読むだけで同じ一覧を得られ、専用のコマンドは要りません。
   - 未届けの予定がないとき、予定のないタスクや読めない予定のタスク、人のタスク、Backlog、Done、アーカイブ済みのタスクでは、このフィールドは出ません。

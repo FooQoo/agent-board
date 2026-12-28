@@ -34,7 +34,7 @@ Features that are GA show no notice.
 
 | Feature | Supported range | Known limits | Guide |
 | --- | --- | --- | --- |
-| Tasks and run states | macOS, the board in a PC browser, viewing on remote access | An agent cannot change a task that is Done, a draft, or archived. A run state is what the agent last reported; the board does not work it out. | [The board](./watch/board) |
+| Tasks and lanes | macOS, the board in a PC browser, viewing on remote access | An agent cannot change a task that is Done, a draft, or archived. The lane is what the agent or a person last moved it to; the board does not check whether an agent is still working. | [The board](./watch/board) |
 | Acceptance conditions and history | Same | A history entry has only a time (`at`) and a reason (`reason`). | [The board](./watch/board), [Markdown file format](./reference/file-format) |
 | Editing text and images | PC browser | Image size limits apply. | [Editing and image attachments](./watch/editing) |
 | Archive and delete | PC browser | Only a person deletes. | [Archive](./watch/board#archive) |

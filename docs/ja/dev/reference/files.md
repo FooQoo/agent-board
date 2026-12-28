@@ -18,14 +18,13 @@ Agent Boardが保存するすべてのファイルを、項目と例とともに
 | `epicId` | 同じプロジェクトのEPIC-ID、または`null`。 |
 | `taskStatus` | レーン。`backlog`・`todo`・`doing`・`done`。バックログは、まだ始めてはいけない確定済みの計画を置くレーンで、未着手へは送信でだけ移り、送るのは人か、ユーザーに指示されたエージェントです。 |
 | `position` | 正の整数。同じレーンの未アーカイブのタスク内で一意。 |
-| `agentStatus` | エージェントが`agboard state`で報告した稼働状態で、`idle`・`running`・`paused`のどれかです。報告どおりに保存し、ほかから導き出すことはありません。それ以外の値があるとタスクの記録は不正になります。`running`と`paused`があるのはDoingにあるAI担当のタスクだけで、ほかのタスクはすべて`idle`です。未着手かDoneへ移すと`idle`に戻ります。 |
 | `draft` | `null`または`"human"`。`human`は人がブラウザで書いている下書きで、編集ロックです。以前のバージョンのファイルは`isDraft`を持ち、`true`は`human`、`false`は`null`として読む。書き込みは`draft`だけを使う。エピックの場合、CLIの`epic edit`は`human`の下書きを`epic_is_draft`で拒否する。 |
 | `plannedVersion` | `TASK.md`のフロントマター。タスクがリリースを予定しているバージョンで、たとえば`v1.8.0`です。キーがなければ予定なしです。[リリース予定のバージョン](#planned-versions)を参照。 |
 | `archivedAt` | `null`、またはアーカイブ日時。 |
 | `attachments` | 画像のID・名前・サイズ・MIME型・作成日時。 |
 | `results` | 依頼者に届けた成果。古いものから順に並び、ない場合は`[]`。[成果](#results)を参照。 |
 | `createdAt`・`updatedAt` | 作成日時と、取得時に記録の`updatedAt`と`TASK.md`の更新日時の新しい方。 |
-| `agentStatusChangedAt`・`taskStatusChangedAt` | 稼働状態の最後の変更と、レーンの最後の実際の変更。本文の編集・進捗の記録・同じレーンへの操作では`taskStatusChangedAt`は変わらない。 |
+| `taskStatusChangedAt` | レーンの最後の実際の変更。本文の編集・進捗の記録・同じレーンへの操作では`taskStatusChangedAt`は変わらない。 |
 | `history` | `TASK.md`から読む。保存と応答は古い順。 |
 
 記録は`requestAnswers`・`simpleRequest`・`agentId`・`assignmentGeneration`・`runConnectionId`・`planRequestId`も持ち、`TASK.md`は`questions`を持つことがあります。これらは記録の形式に含まれる項目で、保存されたとおりに読んで保ちますが、ボードはこれらに基づいて動作しません（[タスクの記録](#task-records)を参照）。
@@ -117,14 +116,12 @@ waves:
   "assignee": "ai",
   "epicId": null,
   "taskStatus": "todo",
-  "agentStatus": "idle",
   "position": 1,
   "draft": null,
   "archivedAt": null,
   "requestAnswers": [],
   "createdAt": "2026-10-10T00:00:00Z",
   "updatedAt": "2026-10-10T00:00:00Z",
-  "agentStatusChangedAt": "2026-10-10T00:00:00Z",
   "taskStatusChangedAt": "2026-10-10T00:00:00Z",
   "attachments": [],
   "agentId": null,
@@ -136,6 +133,7 @@ waves:
 - `results`は、成果が1件以上あるタスクにだけ書きます。成果の仕組みができる前のファイルはそのままで、`results: []`として読みます。タスクの形式バージョンは3です。
 - `contentDigest`と`acceptanceDigest`は、保存されたMarkdownのバイト列と、最後に読み取れた有効な完了条件の一覧を識別します。`externalEdit`は、一覧の直接編集が確認待ちであることを示します。詳しくは[保存と復旧](../concepts/saving-and-recovery.md)を参照してください。
 - `requestAnswers`の各項目は`{requestId, actor, choiceId, choiceLabel, text, at}`です。`choiceId`と`choiceLabel`は両方`null`か両方設定、`text`は`null`か有効な回答で、選択と文の少なくとも一方があります。
+- 以前のバージョンが書いた記録には`agentStatus`と`agentStatusChangedAt`が残っていることがあります。読み取りはこれらを受け入れて無視し、次に記録を書くときに落とします。形式のバージョンは3のままです。
 - `requestAnswers`・`simpleRequest`・`agentId`・`assignmentGeneration`・`runConnectionId`・`planRequestId`は記録の形式に含まれる項目です。読み取りはこれらを検証して保ちます。新しいタスクは`requestAnswers: []`・`agentId: null`・`assignmentGeneration: 1`・`runConnectionId: null`を書き、ほかは書きません。ボードはこれらに基づいて動作しません。
 
 `TASK.md`では`history`が必須です（`history: []`も有効）。新規タスクの入力では省略するか空のリストにでき、作成の入力に空でない履歴があれば拒否します。本文と完了条件の編集は最新の履歴を保ち、`edit --desc-file`は履歴を追加しません。また、保存済みの`questions`の一覧を保ち、入力の`history`と`questions`は無視します。直接編集で履歴を追記する場合は、既存の内容を保ち、`at`/`reason`の項目だけを追加します。ただし、日時の付与と原子的な追記を行うCLIの利用を推奨します。
@@ -235,7 +233,7 @@ history:
 
 予定は、`planId`を持つ成果が保存されている間「登録済み」とみなします。予定そのものには何も書かず、`show --json`とAPIが各予定の`deliveredResultVersion`として返します。届けた成果の`version`で、未届けの間は`null`です。1つの予定を届ける成果は1件までで、同じ予定に別の成果を届けると`result_plan_delivered`で拒否し、同じ配信の再送は最初の成果を見つけて何も書きません。あとから予定を編集しても、保存した`planId`は変わりません。
 
-成果を記録しても、`taskStatus`と`agentStatus`は変わりません。プロジェクトのロックの下で、画像があれば順に先に書き、そのあとタスクの記録と`TASK.md`を、履歴1件と一緒に保存します。画像が拒否されたときや保存に失敗したときは、それまでに書いた画像ファイルを消し、項目も残らないため、失敗した保存が届ける対象になることはありません。同じキーが同じ内容ですでにあるときは、何も書かず、既存の項目を返します。1つのタスクに残せる成果は100件までです。
+成果を記録しても、`taskStatus`は変わりません。プロジェクトのロックの下で、画像があれば順に先に書き、そのあとタスクの記録と`TASK.md`を、履歴1件と一緒に保存します。画像が拒否されたときや保存に失敗したときは、それまでに書いた画像ファイルを消し、項目も残らないため、失敗した保存が届ける対象になることはありません。同じキーが同じ内容ですでにあるときは、何も書かず、既存の項目を返します。1つのタスクに残せる成果は100件までです。
 
 ## データベース {#runtime-database}
 
@@ -432,7 +430,7 @@ Tailscale Serveによるリモートアクセスは、秘密ではない設定�
 
 ## タスクの記録とスナップショット {#task-records-and-snapshots}
 
-CLI・Web API・Hookは、camelCaseの同じタスクの表現を使います。タスクの記録のメタデータ（`results`を含み、常に配列として入ります）に、`history`・`description`・`body`・`acceptance`・`acceptanceError`・`resultPlans`・`resultPlansError`、表示用の`updatedAt`、`epic`（`{id, name, color}`または`null`）を加えたものです。`agentStatus`は、エージェントが報告したとおりに保存した稼働状態です。古い`TASK.md`の`questions`の一覧はファイルに残りますが、タスクの表現には出ません。`requestAnswers`は履歴には出ません。
+CLI・Web API・Hookは、camelCaseの同じタスクの表現を使います。タスクの記録のメタデータ（`results`を含み、常に配列として入ります）に、`history`・`description`・`body`・`acceptance`・`acceptanceError`・`resultPlans`・`resultPlansError`、表示用の`updatedAt`、`epic`（`{id, name, color}`または`null`）を加えたものです。レーンを表す`taskStatus`が、タスクの状態のすべてです。古い`TASK.md`の`questions`の一覧はファイルに残りますが、タスクの表現には出ません。`requestAnswers`は履歴には出ません。
 
 - スナップショットは、`project`・`version`・`cursor`・`epics`・`tasks`（それぞれ全履歴を持つ）・`problems`を一度の読み込みから返します。CLIのスナップショットは`nextTaskId`も含み、CLIのスナップショットとHookは`fetchedAt`を含みます。
 - プロジェクト一覧は`projects`（id・name・createdAt）と`catalogVersion`を返し、タスクは含みません。

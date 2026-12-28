@@ -88,7 +88,6 @@ Started the Agent Board server at http://127.0.0.1:7420/ in the background. It s
 | 追加 | `FileStore::create_task_with`（`TaskCreate`） | レーン（CLIの`--backlog`）と、タスクと一緒に1回で保存するエピックと予定のバージョン。 |
 | 編集 | `FileStore::edit_task_with`（`TaskEdit`、`EditTarget`） | カンバンが人の下書きを編集するときは`EditTarget::Draft`、CLIの編集とカンバンのエピックの変更は`EditTarget::Card`。 |
 | 削除 | `FileStore::delete_task`（`DeleteScope`） | カンバンは`DeleteScope::Archived`（アーカイブしたカードだけ）、`agboard rm`は人が確かめたあとの`DeleteScope::Confirmed`。 |
-| 稼働状態 | `FileStore::set_agent_status`（`src/business/store/ops/run_state.rs`） | 報告するのは誰か。人かエージェントのどちらか。値は報告どおりに保存します。 |
 | 1枚の送付 | `FileStore::send_task` | ほかには何も渡しません。そのカードだけが動きます。 |
 | エピックの送付 | `FileStore::send_epic` | 任意の理由。どちらの入口でも同じ検査をします。 |
 
@@ -155,7 +154,7 @@ UI部品のStory、焦点を絞ったテスト、専用CSS、Story対応台帳�
 
 PCのカンバン、スマホ画面、タスクの詳細は、カードについて表示するものを同じ少数の場所から取ります。そのため、画面ごとに食い違いません。
 
-- `cardStatusOf`（`web/src/shared/model/cardStatus.ts`）が、カードに出す状態を1つに決めます。DoingのAIのカードは実行状態を、それ以外はレーンを出します。辞書のキー（`column.*`か`runState.*`）を返し、`StatusLabel`（`web/src/features/tasks/status/`）が色とアイコンを付けて描きます。エピックの進み具合の行も、同じモジュールの`laneStatus`と`runStatus`で状態を作ります。
+- `cardStatusOf`（`web/src/shared/model/cardStatus.ts`）が、カードに出す状態を1つに決めます。出すのはレーンです。辞書のキー（`column.*`）を返し、`StatusLabel`（`web/src/features/tasks/status/`）が色とアイコンを付けて描きます。エピックの進み具合の行も、同じモジュールの`laneStatus`で状態を作ります。
 - `LANES`・`compareInLane`・`groupByLane`（`web/src/shared/model/lanes.ts`）が、レーンの順とレーンの中の並びを持ちます。データ層の契約の検査、PCのカンバン、スマホのレーンとその上書きは、どれもこれを使います。
 - `toTaskSummary`（`web/src/shared/data/api/card.ts`）が、Summaryのタスクからカードへの唯一の変換で、PCのカンバンとスマホ画面が共有します。
 - サーバーが判断する値はそのまま使います。`waitingFor`（Todoのカードが待っているカード）と`canReturnToBacklog`はSummaryに入っていて（[Web API](../reference/web-api.md#summaryとdetail)を参照）、画面ではどちらも導きません。サンプルデータのサーバーは、自分のSummaryのためにこれらを計算します（`web/src/app/development/`）。
@@ -230,7 +229,7 @@ Detailは、表示する画面がなくなってから5分キャッシュに残�
 - **ヘッダー。** `Header`（`web/src/shared/ui/app-header/Header.tsx`）は、製品名、プロジェクトの切り替え、バージョンのスロットを保ち、`menu`を指定すると、Docs、Epics、Archive、Lamp、Settingsを右端の一つのメニューボタンにまとめます（`headermenu.tsx`。共有のドロップダウンメニューを使います）。項目は`header__docs`、`header__epics`、`header__archive`、`header__settings`のクラスを持ち、タッチ画面では高さが44 px以上です。メニューの項目は、カンバン、エピック、アーカイブ、ランプのどの画面でも同じです。`Header`が開いている画面を`current`として`HeaderMenu`に渡すと、その項目は残したまま無効にし、`aria-current="page"`を付けます。`switchDisabled`のとき、またはカンバンの読み込みが終わるまでは、移動先の項目も無効です。スマホ幅の画面は`menu`を指定しないので、今までどおりの設定ボタンのままです。`useBoardVersions`がPCカンバンのヘッダーの`versionSlot`、つまり`HeaderReleaseVersion`が配線した`ReleaseVersionMenu`を渡します。このメニューはリリースバージョンではなくレーンの絞り込みです。`useBoardVersions`が選ばれた絞り込みを画面の状態として持ち（最初はプロジェクトのリリースバージョン、なければすべて。別のプロジェクトに切り替えると最初に戻ります）、`filterByVersion`（`versions/model/versionFilter.ts`）が`Board`に渡すタスクを、選んだバージョン、予定のないタスク、バックログ全体に絞ります。バージョンやすべてを選んでも、何も書き込みません。一覧の下のボタンは表示中のバージョンについて`PUT .../versions/release`を呼び、入力したバージョンの確定は`POST .../versions`だけを呼びます。どちらもすぐにSummaryを読み直します。スマホも`MonitorScreen`を通して同じことをします。絞り込みは、共有の`useVersionFilter`（`versions/model/useVersionFilter.ts`。`useBoardVersions`も使います）が持ち、レーンに分ける前に`filterByVersion`でタスクを絞り、ヘッダーには`phone`を指定した`HeaderReleaseVersion`を`versionSlot`として渡します。このメニューは下から出るシート（`kind="sheet"`の`ReleaseVersionMenu`を`Surface`が描きます）で開き、リリースバージョンのボタンも持ち、`ReleaseVersionMenu`がシートのフッターに描きます。スマホのヘッダーは`logoOnly`を指定し、製品名は読み上げ用にだけ残します。
 - **フィールドの取り決め。** 予定バージョンフィールドを載せるエディターは、`PlanFieldArgs`（`disabled`と`onPending`）を受け取る関数`renderPlan`を取ります。フィールドは変更を`PendingSave`（何も変えていないときは`null`）として報告します。`usePendingPlan`が`EditDialog`と`useEpicEditor`のためにそれを保持し、各エディターは自分の保存の最後の手順として実行します。この変更だけで保存は押せて未保存として数えますが、カードやエピックが下書きになることはなく、この変更だけで保存したエピックは書き換えません。`ActionDialog`がフィールドを渡すのはPCカンバンだけです。
 - **タスクのフィールド。** `PlannedVersionPicker`は、表示していた値を`expectedPlannedVersion`にして保存します。`planned_version_changed`のときは新しい値を表示し、カンバンの読み直しを求め、保存を拒否します。そのためエディターは失敗を報告し、選択が黙って書かれることはありません。表示している値が変わると、保留中の変更は新しい値のもとで作り直されるので、もう一度保存するのは明示的な上書きです。
-- **スマホの詳細。** スマホにはエディターがないので、カードの詳細でタグから予定を変えます。`MonitorDetailDrawer`は、状態と担当の行の下にある見出しの4段目（`monitor-detail-drawer__plan`）に、`PlanTagPicker`（`versions/ui/PlanTagPicker.tsx`）だけを置きます。ピッカーが何も描かないときは、この段も出ません。同じ`PlanContext`からバージョンを読むので、タグが出ない場面では何も描かず、PCのフィールドと同じく、タスクのエージェントが実行中の間は押せません。タグはボタンで、PCの選択と同じ行（`PlannedVersionPicker`と共有する`planOptions`と`choiceOf`）の`ChoiceSurface`のシートを開きます。選ぶとすぐに、表示していた値を`expectedPlannedVersion`に入れて`PUT .../tasks/{id}/planned-version`で保存し、保存できても拒否されても、要求のあとにSummaryを読み直します。`planned_version_changed`のときは新しい値を示し、利用者が選び直すのを待ちます。このルートはローカルのサーバーと同じく入口のルーターにもあるので、リモートアクセス側の変更は要りません。スマホはアーカイブ済みのタスクを開けないため、予定を変えられるのはレーンにあるタスクです。
+- **スマホの詳細。** スマホにはエディターがないので、カードの詳細でタグから予定を変えます。`MonitorDetailDrawer`は、状態と担当の行の下にある見出しの4段目（`monitor-detail-drawer__plan`）に、`PlanTagPicker`（`versions/ui/PlanTagPicker.tsx`）だけを置きます。ピッカーが何も描かないときは、この段も出ません。同じ`PlanContext`からバージョンを読むので、タグが出ない場面では何も描かず。タグはボタンで、PCの選択と同じ行（`PlannedVersionPicker`と共有する`planOptions`と`choiceOf`）の`ChoiceSurface`のシートを開きます。選ぶとすぐに、表示していた値を`expectedPlannedVersion`に入れて`PUT .../tasks/{id}/planned-version`で保存し、保存できても拒否されても、要求のあとにSummaryを読み直します。`planned_version_changed`のときは新しい値を示し、利用者が選び直すのを待ちます。このルートはローカルのサーバーと同じく入口のルーターにもあるので、リモートアクセス側の変更は要りません。スマホはアーカイブ済みのタスクを開けないため、予定を変えられるのはレーンにあるタスクです。
 - **エピックのフィールド。** `EpicPlanField`は、1つのドロップダウン（ポップオーバー内のラジオ一覧。変更しない、リリースバージョン、各バージョン、未定）です。選ぶと、選んだ時点の選択を持つ保留中の変更を報告します。つなぎ込み側の`EpicPlan`が、保存の時点でエピックの完了していないタスクを数え、そのIDで`scope: 'all'`、`dryRun: false`のリクエストをエピックのルートに1回送ります。サーバーは、何を送っても完了済みとアーカイブ済みのタスクを飛ばします。リクエストが失敗するとその手順は失敗として扱われ、エディターはダイアログを開いたままエラーを表示します。
 
 ## 画面での失敗時の振る舞い
@@ -243,9 +242,9 @@ Detailは、表示する画面がなくなってから5分キャッシュに残�
 
 **下書きと編集**
 
-- タスクとエピックのプレビュー（`web/src/app/dialogs/TaskPreviewDialog.tsx`のタスク用と、エピック用のプレビュー）は、最初の変更で下書きに入ります。下書きに入る前に、開いたときの内容とサーバーが返す内容を比べます。違うときは保存を止め、入力を残します。比較では、エージェントの状態変更でも動く`updatedAt`を使いません。`invalid_state_for_draft`は稼働中として扱います。
+- タスクとエピックのプレビュー（`web/src/app/dialogs/TaskPreviewDialog.tsx`のタスク用と、エピック用のプレビュー）は、最初の変更で下書きに入ります。下書きに入る前に、開いたときの内容とサーバーが返す内容を比べます。違うときは保存を止め、入力を残します。比較では`updatedAt`を使いません。
 - それ以外のWeb編集は保存時の競合検出を行わず、後から保存した内容を優先します。下書きになる前に読んだ内容でエージェントがタスクを上書きすることや、複数のタブでの編集は防げません。
-- 変更のないプレビューは、カードに追従します。`useStreamSubscriptions`（`web/src/app/model/useStreamSubscriptions.ts`）は、アクティブなプロジェクトの変更通知をすべてプレビューに渡し、プレビューはカードかエピックを読み直して比べます。カードが稼働中になるか、アーカイブされると読み取り専用になり、稼働が止まると戻ります。追従は、カンバンの更新の遅延を待ちません。
+- 変更のないプレビューは、カードに追従します。`useStreamSubscriptions`（`web/src/app/model/useStreamSubscriptions.ts`）は、アクティブなプロジェクトの変更通知をすべてプレビューに渡し、プレビューはカードかエピックを読み直して比べます。カードがアーカイブされると読み取り専用になり、復元されると戻ります。追従は、カンバンの更新の遅延を待ちません。
 - 人が下書きの確定を忘れると、エージェントはそのタスクを動かせません。画面とJSONの`draft`で分かります。
 - 読み込めない外部の画像は「No image」を表示し、ほかを妨げません。
 

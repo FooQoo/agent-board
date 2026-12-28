@@ -10,7 +10,7 @@ The flow has three commands:
 
 1. `agboard add --batch` registers the tasks that were planned.
 2. `agboard ls` reads the tasks.
-3. `agboard inventory` updates many tasks at once: lanes, run states, text, planned versions, and work notes.
+3. `agboard inventory` updates many tasks at once: lanes, text, planned versions, and work notes.
 
 The plugin's hook reminds the agent to take stock about every 30 minutes.
 
@@ -57,7 +57,7 @@ agboard --project "My project" ls --column doing
 agboard --project "My project" ls --release-version
 ```
 
-`ls` filters by lane (`--column`), run state (`--state`), epic (`--epic`), and planned version (`--version`, `--release-version`, `--unplanned`). See the [CLI reference](../reference/cli) for every option.
+`ls` filters by lane (`--column`), epic (`--epic`), and planned version (`--version`, `--release-version`, `--unplanned`). See the [CLI reference](../reference/cli) for every option.
 
 ## Take stock {#inventory}
 
@@ -73,7 +73,6 @@ The file holds `{"items": [...]}` or a bare array. Each item names a task by `id
 | Field | Value |
 | --- | --- |
 | `lane` | `backlog`, `todo`, `doing`, or `done` |
-| `state` | `idle`, `running`, or `paused` |
 | `title` | The new title |
 | `description` | The whole TASK.md text |
 | `plannedVersion` | A version name, or `null` to remove the plan |
@@ -82,8 +81,8 @@ The file holds `{"items": [...]}` or a bare array. Each item names a task by `id
 How the board applies the items:
 
 - The items are applied in order.
-- Within an item, the text, planned version, and work note come first, then the lane, then the run state.
-- A move to Done comes last and takes no run state, because a task that moves is idle.
+- Within an item, the text, planned version, and work note come first, then the lane.
+- A move to Done comes last.
 - The JSON and the task IDs are checked before anything is written. If one item is refused, the board stops there and reports what it applied before it.
 
 The usual rules still apply: an agent cannot change a draft or a Done task, and a task reaches Done only when its acceptance conditions are met (see [When a card is done](./agents#when-a-card-is-done)).

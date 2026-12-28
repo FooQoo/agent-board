@@ -15,7 +15,7 @@ The board never starts, stops, or supervises an agent. Agents read their tasks w
 | Add a task | `add` |
 | Add many planned tasks in one call | `add --batch` |
 | Read a task or the board | `show`, `ls`, `snapshot` |
-| Move a task or report what an agent is doing | `mv`, `state` |
+| Move a task | `mv` |
 | Take stock of many tasks in one call | `inventory` |
 | Record a decision that matters later | `history add` |
 | Mark an acceptance condition as verified | `acceptance check` |
@@ -48,7 +48,7 @@ agboard --project "My project" snapshot --json
 
 `--assignee` names the owner. `--actor` names who makes the change and controls permissions: use `human` for a person and `ai` for an agent. `snapshot` returns the complete board and history, including epics and any file problems.
 
-`add` and `edit` can set the epic (`--epic`) and the planned version (`--planned-version`) together with the title and the text. The change is saved at once or not at all: a wrong epic or version leaves the board as it was. The commands that change a task (`add`, `edit`, `rm`, `state`, `epic send`) follow the same rules as the same operation on the board.
+`add` and `edit` can set the epic (`--epic`) and the planned version (`--planned-version`) together with the title and the text. The change is saved at once or not at all: a wrong epic or version leaves the board as it was. The commands that change a task (`add`, `edit`, `rm`, `mv`, `epic send`) follow the same rules as the same operation on the board.
 
 ### Add planned tasks in one call {#add-batch}
 
@@ -93,16 +93,15 @@ Report the start of work:
 
 ```sh
 agboard --project "My project" mv 1 doing --actor ai --reason "Start implementation"
-agboard --project "My project" state 1 running --actor ai --reason "Writing and checking the guide"
 ```
 
-`state` takes `idle`, `running`, or `paused`. The board stores the state the agent reports as it is; it never runs the task or works out the state by itself. An agent uses `paused` only when the stalled-task reminder flags a task it is not working on, and only from `running`. Moving a task to Todo or Done resets it to `idle`.
+The lane is the task's whole status: a task in Doing is being worked on. The board never runs the task and never watches the agent.
 
-Moves and state changes accept an optional `--reason` of up to 10,000 Unicode characters. A missing or blank reason is generated from the current state. These operations add history by themselves; do not add a second entry for the same change.
+Moves accept an optional `--reason` of up to 10,000 Unicode characters. A missing or blank reason is generated from the current state. A move adds history by itself; do not add a second entry for the same change.
 
 The board takes no questions. An agent that needs the user's answer asks in its own chat.
 
-Record a decision that does not change the column or state but matters later, such as keeping a card in Todo:
+Record a decision that does not change the column but matters later, such as keeping a card in Todo:
 
 ```sh
 agboard --project "My project" history add 1 --reason "The public wording depends on the result of checking on a real device, so the card stays in Todo until that check is done."
@@ -134,7 +133,7 @@ agboard --project "My project" result ls 1
 
 When an agent starts or resumes a task, the progress table (`agboard progress`, and what the hook gives the agent) lists the plans of that task that are not delivered yet, as `resultPlans` with each plan's ID, content, and delivery condition (the text output prints an `undelivered RP-n: … - deliver when: …` line under the task). The agent needs no extra command for this. When it reaches a condition it delivers that plan with `result add <id> --plan RP-<n>`, and the next table lists only the plans that remain; it keeps working without waiting for a reply. A task with no plans, or with every plan delivered, shows no `resultPlans`, and results work as before.
 
-Each result gets the next version number of the task (1, 2, and so on). Recording one changes neither the column nor the run state, and adds one history entry. Repeating the same delivery is safe: the command finds the result it already recorded, reports `created: false`, and writes nothing. Without `--key` the delivery is recognized by its content (kind, summary, link, and the image's bytes); give `--key <key>` to name it yourself. Reusing a key for different content fails with `invalid_value`. Without `--title`, the title is the first sentence of the summary, cut to 80 characters (the last one is `…` when it was cut); the title is part of what makes a delivery the same one, so repeating a delivery with another title is a different result unless you pass the same `--key` (which then fails with `invalid_value`). The summary and the link are 1 to 2,000 characters, and a task keeps up to 100 results. An AI cannot record a result on a person's draft, an archived task, or a Done task, except that repeating a result that was already recorded succeeds. `--published VERSION` records a publication: it needs `--link`, cannot be combined with `--final`, validates the version name like `version add`, and starts the summary with a `Published: VERSION` line. It is the one result a Done task takes, even when the task already has a final result, from an AI or a person.
+Each result gets the next version number of the task (1, 2, and so on). Recording one does not change the column, and adds one history entry. Repeating the same delivery is safe: the command finds the result it already recorded, reports `created: false`, and writes nothing. Without `--key` the delivery is recognized by its content (kind, summary, link, and the image's bytes); give `--key <key>` to name it yourself. Reusing a key for different content fails with `invalid_value`. Without `--title`, the title is the first sentence of the summary, cut to 80 characters (the last one is `…` when it was cut); the title is part of what makes a delivery the same one, so repeating a delivery with another title is a different result unless you pass the same `--key` (which then fails with `invalid_value`). The summary and the link are 1 to 2,000 characters, and a task keeps up to 100 results. An AI cannot record a result on a person's draft, an archived task, or a Done task, except that repeating a result that was already recorded succeeds. `--published VERSION` records a publication: it needs `--link`, cannot be combined with `--final`, validates the version name like `version add`, and starts the summary with a `Published: VERSION` line. It is the one result a Done task takes, even when the task already has a final result, from an AI or a person.
 
 ### Return work done off the board {#return-a-result}
 
@@ -145,14 +144,13 @@ agboard --project "My project" result return 42 --summary "Fixed the date format
 agboard --project "My project" result return 42 --summary "Fixed the date format" --checked "Unit tests pass" --link https://github.com/example/app/pull/7 --final
 ```
 
-A return is a report by default: a progress result tied to no planned result, which changes no condition, plan, or run state. With `--final` it becomes the task's final result only when the task is ready for it, and the board checks that again under its lock when it saves:
+A return is a report by default: a progress result tied to no planned result, which changes no condition, plan, or lane. With `--final` it becomes the task's final result only when the task is ready for it, and the board checks that again under its lock when it saves:
 
 - `--checked` says what was checked.
 - The task is an AI task in Todo or Doing, and its file has no direct edit waiting for review.
-- The task's run state is `idle`: it is neither `running` nor `paused`.
 - Every acceptance condition is met, every other planned result is delivered, and the task has no final result yet.
 
-The final result then goes through the ordinary final-result path and automatic Done. Otherwise the return is still saved, as a report, and the answer says why in `reportOnly`: `not_requested`, `no_evidence`, `not_completable`, `running`, `waiting` (the task is paused), `acceptance_unmet`, `plans_pending`, or `final_recorded`. The JSON answer is `{taskId, title, outcome, result, created, reportOnly, done, taskStatus}`, where `outcome` is `final` or `report` and `done` is `true` only when the task was read again after the return and is Done.
+The final result then goes through the ordinary final-result path and automatic Done. Otherwise the return is still saved, as a report, and the answer says why in `reportOnly`: `not_requested`, `no_evidence`, `not_completable`, `acceptance_unmet`, `plans_pending`, or `final_recorded`. The JSON answer is `{taskId, title, outcome, result, created, reportOnly, done, taskStatus}`, where `outcome` is `final` or `report` and `done` is `true` only when the task was read again after the return and is Done.
 
 Sending the same return again is safe. Without `--key` it is recognized by its content (summary, checked text, link, and `--final`), and the answer is the result that was recorded, with `created: false`, even when the task has completed since. The same `--key` with a different content fails with `invalid_value`. A task that is Done (`task_is_done`), a draft (`task_is_draft`), or archived (`task_archived`) takes no new return. The task number is looked up in the project of `--project`, so the same number in another project is another task.
 
@@ -166,7 +164,7 @@ A running server moves eligible AI tasks to Done automatically once the final re
 
 ## Take stock of many tasks {#inventory}
 
-`inventory` sends the updates of many tasks in one call: lanes, run states, text, planned versions, and work notes. An agent uses it when the hook's `AGBOARD_INVENTORY` reminder asks it to take stock of the tasks in Doing, at its next natural pause and without stopping its work:
+`inventory` sends the updates of many tasks in one call: lanes, text, planned versions, and work notes. An agent uses it when the hook's `AGBOARD_INVENTORY` reminder asks it to take stock of the tasks in Doing, at its next natural pause and without stopping its work:
 
 ```sh
 agboard --project "My project" ls --column doing --json
@@ -179,13 +177,12 @@ The file (`-` for standard input) holds `{"items": [...]}` or a bare array. Each
 | Field | Meaning |
 | --- | --- |
 | `lane` | `backlog`, `todo`, `doing`, or `done`. |
-| `state` | `idle`, `running`, or `paused`. |
 | `title` | The new title. |
 | `description` | The whole `TASK.md` text. |
 | `plannedVersion` | A version name, or `null` to remove the plan. |
 | `history` | A work note to append. |
 
-The items are applied in order. Within an item the text, the plan, and the work note come first, then the lane, then the run state. A move to Done comes last and takes no run state, since a task that moves to Done is idle. The JSON and the task IDs are checked before anything is written; when the board refuses one item, the command stops there and reports what it applied before it. `--actor` defaults to `ai`, and each change follows the same rules as the single command (`edit`, `mv`, `state`, `history add`).
+The items are applied in order. Within an item the text, the plan, and the work note come first, then the lane. A move to Done comes last. The JSON and the task IDs are checked before anything is written; when the board refuses one item, the command stops there and reports what it applied before it. `--actor` defaults to `ai`, and each change follows the same rules as the single command (`edit`, `mv`, `history add`).
 
 An `inventory` call restarts the project's 30-minute reminder. See [Planned tasks and inventory](../delegate/inventory) for the reminder and how agents use it.
 
@@ -199,7 +196,7 @@ agboard --project "My project" edit 1 --desc-file task.md
 
 Descriptions allow up to 50,000 characters and epic details (`EPIC.md`) up to 100,000, and the file must follow the [Markdown file format](./file-format). Use `--desc -` to read a description from standard input.
 
-`edit --desc-file` replaces the body, the acceptance conditions, and the result plans (`resultPlans`: what the task will deliver and the condition for delivering it; see [Result plans](../../dev/reference/files.md#result-plans)), and keeps the latest history from `TASK.md`; `history` in the input file is ignored. Moves, state changes, and other operations from the CLI or the UI append history to `TASK.md`, and `show`, `snapshot`, and the browser read that same history.
+`edit --desc-file` replaces the body, the acceptance conditions, and the result plans (`resultPlans`: what the task will deliver and the condition for delivering it; see [Result plans](../../dev/reference/files.md#result-plans)), and keeps the latest history from `TASK.md`; `history` in the input file is ignored. Moves and other operations from the CLI or the UI append history to `TASK.md`, and `show`, `snapshot`, and the browser read that same history.
 
 ## Edit epic details
 
@@ -221,7 +218,7 @@ An agent's `add` creates an ordinary Todo task. For a request for the plan only,
 agboard --project "My project" add "Plan the launch" --assignee ai --actor ai --backlog --epic LAUNCH
 ```
 
-The Backlog holds settled plans that must not be started yet. An agent never starts them, and its `mv` and `state` on a Backlog card fail with `task_in_backlog` (exit code 1). A person sends a card to Todo, at the end of the lane; an agent does so only when the user told it to, and says so in `--reason`. From the command line, send one card by moving it to `todo`, or the cards of an epic with `epic send`:
+The Backlog holds settled plans that must not be started yet. An agent never starts them, and its `mv` on a Backlog card fails with `task_in_backlog` (exit code 1). A person sends a card to Todo, at the end of the lane; an agent does so only when the user told it to, and says so in `--reason`. From the command line, send one card by moving it to `todo`, or the cards of an epic with `epic send`:
 
 ```sh
 agboard --project "My project" mv 12 todo --actor human
@@ -230,9 +227,9 @@ agboard --project "My project" epic send LAUNCH --actor human --tasks 1,2
 agboard --project "My project" epic send LAUNCH --actor ai --reason "The user said to start the plan"
 ```
 
-`mv <id> todo` sends one card; moving a card that is in the Backlog to Doing or Done is a person's move; an agent gets `task_in_backlog`. `epic send` sends the whole epic, or only the cards given with `--tasks`, in one save that either moves all of them or none. An agent may run either one only when the user told it to. An agent that moves a task from Doing back to Todo (`mv <id> todo` on a Doing task) gets `human_only`; only a person does that. An agent may pause its own Running task with `state <id> paused --actor ai --reason "<why>"`, which it does only when the stalled-task reminder flags the task and it is not working on it. An agent does not move a task to Done; eligible tasks move there automatically (see Finish a task). A card that is already out of the Backlog is moved like any other card, and a card a person is editing in the browser (`draft: human`) cannot be sent (`task_is_draft`). The history records "A person sent the task to Todo." or "An agent sent the task to Todo." followed by the `--reason` the agent gave.
+`mv <id> todo` sends one card; moving a card that is in the Backlog to Doing or Done is a person's move; an agent gets `task_in_backlog`. `epic send` sends the whole epic, or only the cards given with `--tasks`, in one save that either moves all of them or none. An agent may run either one only when the user told it to. An agent that moves a task from Doing back to Todo (`mv <id> todo` on a Doing task) gets `human_only`; only a person does that. An agent does not move a task to Done; eligible tasks move there automatically (see Finish a task). A card that is already out of the Backlog is moved like any other card, and a card a person is editing in the browser (`draft: human`) cannot be sent (`task_is_draft`). The history records "A person sent the task to Todo." or "An agent sent the task to Todo." followed by the `--reason` the agent gave.
 
-A person can take an unstarted Todo card (Idle, no results) back to the Backlog; an agent gets `human_only`:
+A person can take an unstarted Todo card (no results) back to the Backlog; an agent gets `human_only`:
 
 ```sh
 agboard --project "My project" mv 12 backlog --actor human
@@ -245,7 +242,6 @@ While a person has an epic in draft in the browser, `epic edit` fails with `epic
 ```sh
 agboard --project "My project" ls --column doing --json
 agboard --project "My project" ls --column backlog --json
-agboard --project "My project" ls --state running --json
 agboard --project "My project" ls --epic LAUNCH
 agboard ls --all-projects --json
 ```
@@ -253,7 +249,6 @@ agboard ls --all-projects --json
 | Option | Lists only |
 | --- | --- |
 | `--column backlog\|todo\|doing\|done` | The tasks in that lane. |
-| `--state idle\|running\|paused` | The tasks with that run state. |
 | `--epic EPIC-ID` | The tasks of that epic. |
 | `--version VERSION` | The tasks planned for that version. |
 | `--release-version` | The tasks planned for the project's release version. |

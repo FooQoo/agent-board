@@ -15,7 +15,6 @@ Agent Board is built around a model of the work, not around a screen. The model 
 | **Task** | One piece of work that can be reviewed on its own, owned by **AI** or **User**. The owner is fixed when the task is created. | Sets the unit of work and who does it. |
 | **Acceptance conditions** | A checklist on each task that says what the finished behavior is. | Is the test for being finished. |
 | **Planned results** | What the task will deliver, decided at planning time. One of them is the final result, a report of what was made. | Says what to hand back. The task is complete when they have arrived. |
-| **Run state** | What the agent last reported about a task in Doing: Idle, Running, or Paused. | Tells you, and the next session, whether someone is on it. |
 | **History** | A time-ordered list of what happened, each entry with a time and a reason. | Lets a new session continue from where the last one stopped. |
 | **Draft** | A task or epic you are still writing in the browser. | Keeps agents from working on it. |
 | **Backlog** | A lane for settled plans that must not be started yet. | Means "do not start": it reaches Todo only when you send it, or tell the agent to. |
@@ -27,20 +26,10 @@ The board keeps its data in a folder on your machine (by default `~/.agent-board
 
 ## States
 
-A task is in one of four **lanes**: **Backlog** for plans that must not start yet, **Todo** for work that has not started, **Doing** for work in progress, and **Done** for finished work. An AI-owned task in Doing also shows its **run state**.
+A task is in one of four **lanes**: **Backlog** for plans that must not start yet, **Todo** for work that has not started, **Doing** for work in progress, and **Done** for finished work. The lane is the task's whole status: a task in Doing is being worked on, whoever owns it.
 
-| Owner | Backlog | Todo | Doing | Done |
-| --- | --- | --- | --- | --- |
-| **AI** | Idle | Idle | Idle, Running, Paused | Idle |
-| **User** | Idle | Idle | Idle | Idle |
-
-- The run state is what the agent reported with `agboard state`. The board stores it as it is and never works it out from anything else, so Running means "the agent said so last", not a live check.
-- **Idle** means nobody is working on the task.
-- **Running** means the agent is working on it.
-- **Paused** means the agent stopped working on it before it was finished. An agent sets it only when the stalled-task reminder flags a Running task with no history for 30 minutes and the agent is not working on it.
-- In Doing, the state changes only from Idle to Running, from Running to Paused, and from Paused to Running; anything else is refused.
-- Moving a task into or out of Doing resets it to Idle. Reordering a task inside Doing keeps its state.
-- Tasks you own are always Idle.
+- An agent moves an AI-owned task to Doing when it starts it. The board stores the move; it never checks whether the agent is still working.
+- Whether the chat itself is working right now is shown on the [Lamp](./watch/lamp), not on the card.
 
 ## Completion: planned results and automatic Done {#completion}
 
@@ -54,18 +43,18 @@ An epic is a management unit that groups tasks. It has a name, a color, details 
 
 ## History
 
-Every change adds an entry to the task's history: moves, state changes, checked conditions, results, and the decisions agents write down. Each entry has only a time and a reason. An agent records a decision in the reason of the move or state change it leads to, and writes a separate note only for a decision that changes nothing but matters later. The History tab shows it, newest first.
+Every change adds an entry to the task's history: moves, checked conditions, results, and the decisions agents write down. Each entry has only a time and a reason. An agent records a decision in the reason of the move it leads to, and writes a separate note only for a decision that changes nothing but matters later. The History tab shows it, newest first.
 
 ## What Agent Board guarantees
 
 These rules are kept by Agent Board itself, not left to the agent's good manners:
 
 - **Who owns a task never changes.** The owner is fixed when the task is created.
-- **Only valid states exist.** A lane and a run state that do not go together are refused. In Doing, only Idle to Running, Running to Paused, and Paused to Running are allowed. An agent cannot move a task from Doing back to Todo; you can.
+- **Only valid moves happen.** An agent cannot move a task from Doing back to Todo; you can.
 - **Done means the planned results arrived.** An AI-owned task needs its final result recorded, every planned result delivered, and every condition checked. The check is made again on the latest data at the moment it moves, and the reason goes into the history.
 - **Finished work stays finished.** An agent cannot change a Done task, except to add a missing final result or set its planned version. If you move it back, it can be worked on again. A Done task does not go back by itself when you uncheck a condition.
 - **Drafts, the Backlog, and archives are fenced off.** An agent cannot touch your drafts, cannot start a Backlog task, and nobody can write to an archived task.
-- **Everything leaves a reason.** Changes to lanes, states, conditions, and results are recorded in the history with their reasons. Task numbers are never reused.
+- **Everything leaves a reason.** Changes to lanes, conditions, and results are recorded in the history with their reasons. Task numbers are never reused.
 - **A broken record is not guessed at.** A malformed history is reported as an error rather than read loosely.
 - **Rewriting a plan keeps the record.** Replacing a task's body and conditions keeps its history.
 
@@ -79,7 +68,7 @@ On the board you can move a card back or to Done, check a condition, rewrite a b
 
 Some things are not enforced by Agent Board. They depend on the agent following its Skill, so know where they are:
 
-- **Reporting at all.** The board shows only what the agent reports. A Running task can look active when its agent has stopped; the stalled-task reminder and the [inventory reminder](./delegate/agents#inventory-reminder) ask the agent to catch up.
+- **Reporting at all.** The board shows only what the agent reports. A task in Doing can look active when its agent has stopped; the lane-review reminder and the [inventory reminder](./delegate/agents#inventory-reminder) ask the agent to catch up.
 - **Pull requests.** The board does not check whether a pull request was merged. When a planned result says merged, the agent checks before it records the result.
 - **Editing the files directly.** OS write access can still change `TASK.md` without these checks or automatic history. For Doing and later tasks, the agent uses `agboard edit` for the body and `agboard acceptance check <id> <AC-n>` for verified conditions.
 - **Automatic Done needs the server.** It happens only while `agboard serve` is running, so a finished task can wait in Doing until it is.

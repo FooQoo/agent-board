@@ -25,7 +25,7 @@ The board, the phone, and the `agboard` command read and write the same data thr
 
 Agent Board is a single Rust executable, `agboard`. It is the CLI that agents and people run, and the web server (`agboard serve`) that shows the board in a browser.
 
-The data area (`.agent-board/` in the user's home directory, or `AGBOARD_HOME`) holds one SQLite database, `agboard.db`, and the shared folder `shared/`. The database keeps the state the board manages: projects, each task's lane and run state, epics, settings, and folder bindings. The files keep what people and agents write: `TASK.md` (body, acceptance conditions, history), `EPIC.md`, attachments, and each project's `docs/`. Agents may edit `TASK.md` and `EPIC.md` directly, and the server notices. See [Saving and recovery](./saving-and-recovery.md#where-the-state-lives).
+The data area (`.agent-board/` in the user's home directory, or `AGBOARD_HOME`) holds one SQLite database, `agboard.db`, and the shared folder `shared/`. The database keeps the state the board manages: projects, each task's lane, epics, settings, and folder bindings. The files keep what people and agents write: `TASK.md` (body, acceptance conditions, history), `EPIC.md`, attachments, and each project's `docs/`. Agents may edit `TASK.md` and `EPIC.md` directly, and the server notices. See [Saving and recovery](./saving-and-recovery.md#where-the-state-lives).
 
 ### Reading and writing data
 
@@ -36,7 +36,7 @@ flowchart LR
     Serve <--> Browser["Browser"]
 ```
 
-Agents use commands such as `agboard add`, `mv`, `state`, and `inventory`; people work in the browser or the CLI. Deletion and resets (`rm`, `init`) are for people. Every save takes the project's write lease and commits the database rows and the file writes as one change.
+Agents use commands such as `agboard add`, `mv`, `history add`, and `inventory`; people work in the browser or the CLI. Deletion and resets (`rm`, `init`) are for people. Every save takes the project's write lease and commits the database rows and the file writes as one change.
 
 ### Change notifications
 

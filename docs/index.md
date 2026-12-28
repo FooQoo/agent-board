@@ -46,10 +46,10 @@ landing:
         - { text: Edit docs/release-notes.md }
     board:
       label: With Agent Board
-      caption: Every task shows its lane, its run state, and its acceptance count.
+      caption: Every task shows its lane, its owner, and its acceptance count.
       alt: The board with tasks in the Backlog, Todo, Doing, and Done lanes
     questions:
-      - { title: "What is going on?", text: Each task shows the run state the agent last reported. }
+      - { title: "What is going on?", text: Each task sits in a lane, Backlog, Todo, Doing, or Done, and a task in Doing is being worked on. }
       - { title: "Which chat needs me?", text: "The Lamp shows every Claude Code and Codex chat on your computer, and turns the ones waiting for you yellow." }
       - { title: "How far along is it?", text: Each task keeps its acceptance count and its history. }
   loop:
@@ -67,7 +67,7 @@ landing:
           - { actor: human, title: Send it to Todo, text: When the plan waits in the Backlog, send it to Todo, or tell the agent to start. Until then the agent leaves it alone. }
       - title: Work
         steps:
-          - { actor: ai, title: Work and report, text: "Works through the tasks in order, moves each one, reports Running, and records its decisions and results." }
+          - { actor: ai, title: Work and report, text: "Works through the tasks in order, moves each one through the lanes, and records its decisions and results." }
           - { actor: human, title: Answer in the chat, text: "The agent asks you in its chat when your intent is unclear, your preference decides, an action cannot be undone, or the work grows. The Lamp shows which chat is waiting." }
       - title: Result
         steps:
