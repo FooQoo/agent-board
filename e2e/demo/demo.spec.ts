@@ -2,23 +2,19 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { openHeaderItem, openHeaderMenu } from '../helpers/ui';
 
 // The browser demo as GitHub Pages publishes it: the documentation site with the demo build in
-// its demo/ folder. The board lives in the page, so every test starts from the sample data and
-// the first-run guide.
+// its demo/ folder. The board lives in the page, so every test starts from the sample data.
 
 const lane = (page: Page, name: 'Todo' | 'Doing' | 'Done'): Locator => page.getByRole('region', { name });
 const task = (scope: Page | Locator, id: number): Locator =>
   scope.getByRole('button', { name: new RegExp(`^#${id}(?!\\d)`) });
 const details = (page: Page): Locator => page.getByRole('complementary', { name: 'Task details' });
 
-/**
- * Opens the demo and waits for the first-run guide, which starts on every page load. Returns the
- * uncaught page errors, which each test expects to stay empty.
- */
+/** Opens the demo and waits for the sample board. Returns the uncaught page errors, which each test expects to stay empty. */
 async function openDemo(page: Page): Promise<string[]> {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('./');
-  await expect(page.getByText('Try Agent Board')).toBeVisible();
+  await expect(task(page, 15)).toBeVisible();
   return errors;
 }
 
@@ -39,59 +35,14 @@ async function dragTaskTo(page: Page, id: number, to: 'Todo' | 'Doing' | 'Done')
 test.describe('in an English browser', () => {
   test.use({ locale: 'en-US' });
 
-  test('DEMO-01: the guide runs to the end, then a card moves and a checked condition completes another', async ({
-    page,
-  }) => {
+  test('DEMO-01: a card moves, and a checked condition completes another', async ({ page }) => {
     const errors = await openDemo(page);
 
-    // AC-1: the guide plays the AI in the page. The visitor sends a sample request, the guide
-    // plans it, asks a question, and finishes the cards after the answer; none of it is part of the board.
-    await page.getByRole('button', { name: 'Start guide' }).click();
-    await expect(page.getByText('Guide 1 / 5')).toBeVisible();
-    const ask = page.getByRole('dialog', { name: 'Ask AI' });
-    await expect(ask.getByRole('textbox')).toHaveValue(/monthly report/);
-    await ask.getByRole('button', { name: 'Send request' }).click();
-
-    await expect(page.getByText('Guide 2 / 5')).toBeVisible();
-    await expect(page.getByText('The agent made a plan')).toBeVisible();
-    await page.getByRole('button', { name: 'Next' }).click();
-
-    await expect(page.getByText('Guide 3 / 5')).toBeVisible();
-    await expect(page.locator('.onboarding-panel__badge')).toHaveText('Waiting for you');
-    const stage = page.getByRole('dialog', { name: 'Guide' });
-    await stage.getByRole('button', { name: 'Answer the question' }).click();
-    const guideAnswer = page.getByRole('dialog').filter({ has: page.getByRole('textbox', { name: 'Note' }) });
-    await guideAnswer.getByLabel('This month only').check();
-    await guideAnswer.getByRole('button', { name: 'Send answer', exact: true }).click();
-
-    await expect(page.getByText('Guide 4 / 5')).toBeVisible();
-    await page.getByRole('button', { name: 'Next' }).click({ timeout: 15_000 });
-    await expect(page.getByText('Guide 5 / 5')).toBeVisible();
-    await page.getByRole('button', { name: 'Next' }).click();
-    await expect(page.getByText('You have completed the guide')).toBeVisible({ timeout: 15_000 });
-    await page.getByRole('button', { name: 'Finish and get started' }).click();
-    await expect(page.getByRole('dialog', { name: 'Guide' })).toHaveCount(0);
-    await expect(page.locator('main .card').filter({ hasText: "Gather this month's numbers" })).toHaveCount(0);
-
-    // AC-2: after the guide the board is free to use. A card moves from Todo to Doing.
+    // A card moves from Todo to Doing.
     await expect(task(lane(page, 'Todo'), 15)).toBeVisible();
     await dragTaskTo(page, 15, 'Doing');
     await expect(task(lane(page, 'Doing'), 15)).toBeVisible();
     await expect(task(lane(page, 'Todo'), 15)).toHaveCount(0);
-
-    // The demo starts with one open question, on card #12. Answering it leaves the band empty.
-    await expect(page.locator('main [data-decision-answer]')).toHaveCount(1);
-    const card12 = page.locator('.card__item').filter({ has: task(page, 12) });
-    await card12.getByRole('button', { name: 'Answer the question' }).click();
-    const answer = page.getByRole('dialog').filter({ has: page.getByRole('textbox', { name: 'Note' }) });
-    await answer.getByLabel('Keep the data').check();
-    await answer.getByRole('button', { name: 'Send answer', exact: true }).click();
-    // The question leaves the dialog; the list of the other messages may stay open in its place.
-    await expect(page.getByRole('region', { name: 'Your answer' })).toHaveCount(0);
-    if (await page.getByRole('dialog').isVisible()) await page.keyboard.press('Escape');
-    await expect(page.getByRole('dialog')).toHaveCount(0);
-    await expect(task(page, 12)).not.toContainText('Pending');
-    await expect(page.locator('main [data-decision-answer]')).toHaveCount(0);
 
     // Card 11 is running, so its conditions cannot be checked.
     await task(page, 11).click();
@@ -114,38 +65,10 @@ test.describe('in an English browser', () => {
     expect(errors).toEqual([]);
   });
 
-  test('DEMO-01P: at phone width the guide runs to the end, with the answer given in the sheet', async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    const errors = await openDemo(page);
-    await page.getByRole('button', { name: 'Start guide' }).click();
-    await expect(page.getByText('Guide 1 / 5')).toBeVisible();
-    await page.getByRole('dialog', { name: 'Ask AI' }).getByRole('button', { name: 'Send request' }).click();
-    await expect(page.getByText('Guide 2 / 5')).toBeVisible();
-    await page.getByRole('button', { name: 'Next' }).click();
-    await expect(page.getByText('Guide 3 / 5')).toBeVisible();
-    await page.getByRole('dialog', { name: 'Guide' }).getByRole('button', { name: 'Answer the question' }).click();
-    const sheet = page.getByRole('dialog').filter({ has: page.getByRole('textbox', { name: 'Note' }) });
-    await sheet.getByLabel('This month only').check();
-    await sheet.getByRole('button', { name: 'Send answer', exact: true }).click();
-    await expect(page.getByText('Guide 4 / 5')).toBeVisible();
-    await page.getByRole('button', { name: 'Next' }).click({ timeout: 15_000 });
-    await expect(page.getByText('Guide 5 / 5')).toBeVisible();
-    await page.getByRole('button', { name: 'Next' }).click();
-    await expect(page.getByText('You have completed the guide')).toBeVisible({ timeout: 15_000 });
-    await page.getByRole('button', { name: 'Finish and get started' }).click();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
-    expect(errors).toEqual([]);
-  });
-
-  test('DEMO-02: skipping the guide shows the board without the features a static site cannot offer', async ({
+  test('DEMO-02: the board hides the features a static site cannot offer, and a reload starts afresh', async ({
     page,
   }) => {
     const errors = await openDemo(page);
-    await page.getByRole('button', { name: 'Skip' }).click();
-    await expect(page.getByText('Try Agent Board')).toBeHidden();
-    await expect(task(lane(page, 'Todo'), 15)).toBeVisible();
 
     // No project Docs: the demo has no files on a computer to open.
     const menu = await openHeaderMenu(page);
@@ -155,49 +78,77 @@ test.describe('in an English browser', () => {
     // No remote connection: there is no `agboard serve` for a phone to reach.
     await menu.getByRole('menuitem', { name: 'Settings' }).click();
     const settings = page.getByRole('dialog', { name: 'Settings' });
-    await expect(settings.getByRole('region', { name: 'Tutorial' })).toBeVisible();
+    await expect(settings).toBeVisible();
     await expect(settings.getByText('Remote connection')).toHaveCount(0);
     await settings.getByRole('button', { name: 'Close' }).click();
 
-    // A reload starts again from the sample data, with the guide offered again.
+    // A reload starts again from the sample data.
     await dragTaskTo(page, 15, 'Doing');
     await expect(task(lane(page, 'Doing'), 15)).toBeVisible();
     await page.reload();
-    await expect(page.getByText('Try Agent Board')).toBeVisible();
-    await page.getByRole('button', { name: 'Skip' }).click();
     await expect(task(lane(page, 'Todo'), 15)).toBeVisible();
     expect(errors).toEqual([]);
   });
 });
 
-// A Japanese browser starts the demo in Japanese: the screens, the guide, and the sample data.
-test.describe('in a Japanese browser', () => {
-  test.use({ locale: 'ja-JP' });
+// At phone width the demo shows the phone screen: one lane at a time, and a card held and slid open for its buttons.
+test.describe('at phone width in an English browser', () => {
+  test.use({ locale: 'en-US', viewport: { width: 390, height: 844 }, hasTouch: true });
 
-  test('DEMO-03: the screens, the guide and the sample cards start in Japanese', async ({ page }) => {
+  test('DEMO-01P: a held card slides open and moves to another lane', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto('./');
-    const welcome = page.getByRole('dialog', { name: 'Agent Board を体験しましょう' });
-    await expect(welcome).toBeVisible();
+    await page.getByRole('tab', { name: /^Todo/ }).click();
+    const card = page.locator('[data-swipe-card]').filter({ has: page.getByRole('article', { name: /^#15(?!\d)/ }) });
+    await expect(card).toBeVisible();
+    // The lanes slide when the tab changes: measure the card only after it stopped moving.
+    let last = '';
+    await expect.poll(async () => {
+      const now = JSON.stringify(await card.boundingBox());
+      const still = now === last;
+      last = now;
+      return still;
+    }).toBe(true);
+    // Hold the card until it is chosen, then slide it to the left without lifting (Chrome DevTools Protocol touch).
+    const box = await card.boundingBox();
+    if (!box) throw new Error('Could not measure the card.');
+    const y = box.y + box.height / 2;
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: box.x + box.width * 0.8, y }] });
+    await expect(card).toHaveAttribute('data-armed', 'true');
+    for (let step = 1; step <= 12; step += 1) {
+      await cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: [{ x: box.x + box.width * (0.8 - 0.6 * (step / 12)), y }],
+      });
+    }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await cdp.detach();
+    await expect(card).toHaveAttribute('data-revealed', 'right');
+    await page.getByRole('button', { name: 'Move #15 to Doing' }).tap();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await page.getByRole('tab', { name: /^Doing/ }).click();
+    await expect(page.locator('[role="tabpanel"]:not([inert])').getByRole('article', { name: /^#15(?!\d)/ })).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+});
+
+// A Japanese browser starts the demo in Japanese: the screens and the sample data.
+test.describe('in a Japanese browser', () => {
+  test.use({ locale: 'ja-JP' });
+
+  test('DEMO-03: the screens and the sample cards start in Japanese', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto('./');
+    await expect(page.getByRole('region', { name: '未着手' })).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('lang', 'ja');
 
-    // The sample board behind the guide is in Japanese too.
     const cards = page.locator('main .card');
     await expect(cards.filter({ hasText: 'タスクの移動を実装する' })).toHaveCount(1);
     await expect(cards.filter({ hasText: 'セットアップガイドを書く' })).toHaveCount(1);
     await expect(cards.filter({ hasText: 'Implement task moves' })).toHaveCount(0);
-
-    // The guide speaks Japanese and its plan is in Japanese. It is drawn over the board.
-    await welcome.getByRole('button', { name: 'ガイドを始める' }).click();
-    await expect(page.getByText('使い方ガイド 1 / 5')).toBeVisible();
-    const ask = page.getByRole('dialog', { name: 'AI に依頼' });
-    await expect(ask.getByRole('textbox')).toHaveValue(/月次レポート/);
-    await ask.getByRole('button', { name: '依頼する' }).click();
-    await expect(page.getByText('使い方ガイド 2 / 5')).toBeVisible();
-    await expect(page.getByRole('dialog', { name: '使い方ガイド', exact: true }).getByText('今月の数値を集める')).toBeVisible();
-    await expect(cards.filter({ hasText: '今月の数値を集める' })).toHaveCount(0);
-
     expect(errors).toEqual([]);
   });
 
@@ -205,7 +156,6 @@ test.describe('in a Japanese browser', () => {
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto('./');
-    await page.getByRole('button', { name: 'スキップ' }).click();
     await expect(page.getByRole('region', { name: '未着手' })).toBeVisible();
 
     // A sample card's details and acceptance conditions are in Japanese.
@@ -224,12 +174,10 @@ test.describe('in a Japanese browser', () => {
     await expect(lane(page, 'Todo')).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 
-    // A reload starts afresh in the browser's language, with the guide in Japanese again.
+    // A reload starts afresh in the browser's language.
     await page.reload();
-    await expect(page.getByRole('dialog', { name: 'Agent Board を体験しましょう' })).toBeVisible();
-    await expect(page.locator('html')).toHaveAttribute('lang', 'ja');
-    await page.getByRole('button', { name: 'スキップ' }).click();
     await expect(page.getByRole('region', { name: '未着手' })).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'ja');
     expect(errors).toEqual([]);
   });
 });

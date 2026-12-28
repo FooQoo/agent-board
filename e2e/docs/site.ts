@@ -61,6 +61,7 @@ export const guideScreenshots: Record<string, GuideFile> = {
   'board-dark': 'watch/board',
   editor: 'watch/editing',
   docs: 'watch/docs',
+  lamp: 'watch/lamp',
 };
 
 export function screenshotFile(name: string, lang: Lang): string {

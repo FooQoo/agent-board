@@ -8,6 +8,8 @@ Lamp shows what the Claude Code and Codex chats on this computer are doing right
 
 Lamp only watches. It never starts, stops, or answers a chat.
 
+![Lamp with two chats waiting for you in yellow, one done in green, and two at work in dark blue](../../images/guide/lamp.png){.screenshot}
+
 ## Open Lamp
 
 - **On the PC:** choose **Lamp** in the header menu of the board.
