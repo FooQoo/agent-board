@@ -79,7 +79,7 @@ flowchart LR
 
 ## インストール
 
-Agent Boardは、Claude CodeとCodexのプラグインとして提供します。macOS 15以降（Apple SiliconとIntel）、Windows（x86-64。ARMのWindowsではエミュレーションで動きます）、Linux（x86-64、glibc 2.35以降。Ubuntu 22.04以降やDebian 12以降など）で動きます。ARM64のLinuxには対応していません。RustやNode.jsは不要で、手作業でダウンロードやビルドをすることもありません。
+Agent Boardは、Claude CodeとCodexのプラグインとして提供します。macOS 15以降（Apple SiliconとIntel）、Windows（x86-64。ARMのWindowsではエミュレーションで動きます）、Linux（x86-64またはARM64、glibc 2.35以降。Ubuntu 22.04以降やDebian 12以降など）で動きます。RustやNode.jsは不要で、手作業でダウンロードやビルドをすることもありません。
 
 **Claude Code。** マーケットプレイスを追加してプラグインを入れ、新しいセッションを始めます（または`/reload-plugins`を実行します）。
 

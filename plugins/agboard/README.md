@@ -55,7 +55,7 @@ The plugin does not contain the `agboard` program, and it names no version of it
 
 - The first command downloads the program. After that, the session-start Hook looks for a newer release once a day and moves to it only after its checksum matched; the other Hooks and commands never use the network.
 
-- Targets: `aarch64-apple-darwin`, `x86_64-apple-darwin`, `x86_64-unknown-linux-gnu`, and `x86_64-pc-windows-msvc` (Windows on ARM runs it emulated). Linux on ARM64 is not supported.
+- Targets: `aarch64-apple-darwin`, `x86_64-apple-darwin`, `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`, and `x86_64-pc-windows-msvc` (Windows on ARM runs it emulated).
 - A failed download is written to `fetch.log` in that folder. The session-start Hook tries again at most every 30 minutes; until then every other Hook does nothing.
 - After a download or a check, other versions older than 14 days are deleted.
 - Hooks and Skills call the launcher, never `agboard` from `PATH`. `agboard` is not put on `PATH`; when the agent shows the user a command, it writes it with the launcher's full path. With `AGBOARD_LAUNCHER` set by the launcher, `agboard skills` adds that note to the instructions it prints.

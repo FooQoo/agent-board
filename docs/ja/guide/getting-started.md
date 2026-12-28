@@ -13,9 +13,7 @@ title: インストールと起動
 - 次のいずれかのコンピューターで動くClaude CodeまたはCodex。
   - macOS 15以降を搭載した、Apple SiliconまたはIntelのMac。
   - x86-64（IntelまたはAMD）プロセッサーを搭載した、64ビットのWindows PC。ARMのWindowsでは、x86-64版がエミュレーションで動きます。
-  - x86-64プロセッサーとglibc 2.35以降を備えたLinux。Ubuntu 22.04以降やDebian 12以降などです。
-
-  ARM64のLinuxには対応していません。
+  - x86-64またはARM64のプロセッサーとglibc 2.35以降を備えたLinux。Ubuntu 22.04以降やDebian 12以降などです。
 - 最初のセッションで使う、GitHubへのネットワーク接続。
 
 手作業でビルドやダウンロードをする必要はありません。Rust、Node.js、pnpmも不要です。ソースからビルドする場合は、[開発環境のセットアップ](../dev/getting-started/setup)を参照してください。

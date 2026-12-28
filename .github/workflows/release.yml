@@ -3,9 +3,9 @@ name: Release build
 # Two separate paths share this file.
 #
 # 1. CANDIDATE path (every trigger): the `version`, `build` and `candidates`
-#    jobs build and check the per-CPU macOS archives and the GNU/Linux x86_64
-#    archive and the Windows x86_64 ZIP with no secrets, no notarization and no write access,
-#    `linux-clean` runs the Linux archive in clean containers, and `windows-clean` runs
+#    jobs build and check the per-CPU macOS archives, the GNU/Linux x86_64 and AArch64
+#    archives and the Windows x86_64 ZIP with no secrets, no notarization and no write access,
+#    `linux-clean` runs each Linux archive in clean containers on its own CPU, and `windows-clean` runs
 #    the Windows ZIP unzipped into a folder whose name has a space and Japanese characters. Their output is an UNSIGNED CANDIDATE
 #    (candidate.json says signed:false). The macOS candidates are never release assets; the
 #    Linux and Windows ones are, byte for byte, once the formal path accepts the whole set.
@@ -17,9 +17,9 @@ name: Release build
 #    an App Store Connect API key, and waits for Accepted. No secret value is
 #    ever passed on a command line. Every action is pinned to a commit SHA. The very same bytes are then packed into the tar.gz.
 #    A single Mach-O cannot be stapled, so there is no stapler step.
-#    `release-gate` passes only when BOTH CPUs succeeded and the unsigned Linux tar.gz and Windows
+#    `release-gate` passes only when BOTH CPUs succeeded and the unsigned Linux tar.gz files and Windows
 #    ZIP of the same version, commit and run are present (`check-candidates.mjs`), and only then does
-#    `release-draft` create a DRAFT Release with all four assets and a SHA256SUMS that lists
+#    `release-draft` create a DRAFT Release with all five assets and a SHA256SUMS that lists
 #    them. Publishing it is a separate human decision; the Agent Board plugin's launcher then
 #    takes the newest published Release, whose SHA256SUMS names the version. A missing certificate, a rejected
 #    or timed-out notarization, or one failing CPU stops the run; an unsigned
@@ -94,6 +94,8 @@ jobs:
           # The oldest supported Ubuntu, so the binary asks for glibc 2.35 at most.
           - target: x86_64-unknown-linux-gnu
             runner: ubuntu-22.04
+          - target: aarch64-unknown-linux-gnu
+            runner: ubuntu-22.04-arm
           # Unsigned: the ZIP is a candidate only, and no signing job lists this target.
           - target: x86_64-pc-windows-msvc
             runner: windows-latest
@@ -157,10 +159,10 @@ jobs:
           retention-days: 14
 
   linux-clean:
-    # Runs the Linux candidate where it was not built: unpacked in clean containers of the oldest
-    # supported systems, which add nothing to their base image. Node is the runner's, mounted read
-    # only, to run the board smoke test: it starts the server, writes cards from the command line
-    # and the board's API, and restarts it.
+    # Runs each Linux candidate where it was not built: unpacked in clean containers of the oldest
+    # supported systems, which add nothing to their base image, on a runner of its own CPU. Node is
+    # the runner's, mounted read only, to run the board smoke test: it starts the server, writes
+    # cards from the command line and the board's API, and restarts it.
     needs: [version, build]
     strategy:
       fail-fast: false
@@ -168,7 +170,15 @@ jobs:
         image:
           - debian:12-slim
           - ubuntu:22.04
-    runs-on: ubuntu-latest
+        target:
+          - x86_64-unknown-linux-gnu
+          - aarch64-unknown-linux-gnu
+        include:
+          - target: x86_64-unknown-linux-gnu
+            runner: ubuntu-latest
+          - target: aarch64-unknown-linux-gnu
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -176,11 +186,11 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
       - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
         with:
-          name: candidate-x86_64-unknown-linux-gnu
+          name: candidate-${{ matrix.target }}
           path: candidate
       - name: Unpack and run in ${{ matrix.image }}
         env:
-          ARCHIVE: agboard-${{ needs.version.outputs.version }}-x86_64-unknown-linux-gnu.tar.gz
+          ARCHIVE: agboard-${{ needs.version.outputs.version }}-${{ matrix.target }}.tar.gz
           VERSION: ${{ needs.version.outputs.version }}
         run: |
           mkdir unpacked
@@ -345,13 +355,18 @@ jobs:
           path: candidates/candidate-x86_64-unknown-linux-gnu
       - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
         with:
+          name: candidate-aarch64-unknown-linux-gnu
+          path: candidates/candidate-aarch64-unknown-linux-gnu
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
+        with:
           name: candidate-x86_64-pc-windows-msvc
           path: candidates/candidate-x86_64-pc-windows-msvc
       - name: Gate on every target
         run: |
           node scripts/release/check-candidates.mjs --candidates candidates \
             --version "${{ needs.version.outputs.version }}" --sha "${GITHUB_SHA}" --run-id "${GITHUB_RUN_ID}" \
-            --target x86_64-unknown-linux-gnu --target x86_64-pc-windows-msvc --out extra
+            --target x86_64-unknown-linux-gnu --target aarch64-unknown-linux-gnu \
+            --target x86_64-pc-windows-msvc --out extra
           mkdir evidence
           for target in aarch64-apple-darwin x86_64-apple-darwin; do
             if [ -d "signed/signed-${target}" ]; then mv "signed/signed-${target}" "evidence/${target}"; fi

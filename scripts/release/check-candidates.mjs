@@ -5,8 +5,8 @@
 //                             [--target TARGET ...] [--out DIR]
 //
 // DIR holds one candidate-<target> directory per target, as downloaded from the workflow
-// artifacts. Without --target the set must be exactly the four release targets (both macOS
-// CPUs, Linux x86_64 and Windows x86_64); with --target, only those. For every target the
+// artifacts. Without --target the set must be exactly the five release targets (both macOS
+// CPUs, Linux x86_64 and AArch64, and Windows x86_64); with --target, only those. For every target the
 // directory must hold exactly:
 //
 //   * agboard-<version>-<target>.tar.gz (.zip for Windows), a readable archive whose members
@@ -27,6 +27,7 @@ const TARGETS = [
   'aarch64-apple-darwin',
   'x86_64-apple-darwin',
   'x86_64-unknown-linux-gnu',
+  'aarch64-unknown-linux-gnu',
   'x86_64-pc-windows-msvc',
 ];
 const NOTICES = ['LICENSE', 'THIRD_PARTY_NOTICES.txt'];

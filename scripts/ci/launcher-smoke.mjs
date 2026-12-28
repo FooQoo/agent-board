@@ -54,7 +54,9 @@ function release(name, tamper, label = version) {
   copyFileSync(binary, join(stage, program));
   const archives = windows
     ? [`agboard-${label}-x86_64-pc-windows-msvc.zip`]
-    : ['aarch64-apple-darwin', 'x86_64-apple-darwin', 'x86_64-unknown-linux-gnu'].map((t) => `agboard-${label}-${t}.tar.gz`);
+    : ['aarch64-apple-darwin', 'x86_64-apple-darwin', 'x86_64-unknown-linux-gnu', 'aarch64-unknown-linux-gnu'].map(
+        (t) => `agboard-${label}-${t}.tar.gz`,
+      );
   let sums = '';
   for (const archive of archives) {
     const out = join(folder, archive);

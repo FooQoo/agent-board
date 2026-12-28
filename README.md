@@ -79,7 +79,7 @@ See the [usage guide](https://fooqoo.github.io/agent-board/guide/) for editing, 
 
 ## Install
 
-Agent Board comes as a plugin for Claude Code and Codex. It runs on macOS 15 or later (Apple Silicon and Intel), on Windows (x86-64; Windows on ARM runs it emulated), and on Linux (x86-64, glibc 2.35 or later, such as Ubuntu 22.04 or later and Debian 12 or later). Linux on ARM64 is not supported. You do not need Rust or Node.js, and you do not download or build anything by hand.
+Agent Board comes as a plugin for Claude Code and Codex. It runs on macOS 15 or later (Apple Silicon and Intel), on Windows (x86-64; Windows on ARM runs it emulated), and on Linux (x86-64 or ARM64, glibc 2.35 or later, such as Ubuntu 22.04 or later and Debian 12 or later). You do not need Rust or Node.js, and you do not download or build anything by hand.
 
 **Claude Code.** Add the marketplace and install the plugin, then start a new session (or run `/reload-plugins`):
 

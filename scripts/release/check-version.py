@@ -3,9 +3,9 @@
 
 Usage: check-version.py --tag v1.0.0 [--root DIR] [--assets DIR]
 
-With --assets, DIR must also hold exactly the four release archives of that
-version (macOS aarch64 and x86_64, Linux x86_64 and Windows x86_64) and nothing
-else, so a missing target, a stray file, or an archive of another version fails
+With --assets, DIR must also hold exactly the five release archives of that
+version (macOS aarch64 and x86_64, Linux x86_64 and aarch64, and Windows x86_64)
+and nothing else, so a missing target, a stray file, or an archive of another version fails
 the check.
 
 The Agent Board plugin is not part of a release: its launcher downloads the
@@ -77,7 +77,8 @@ def check_hooks(root):
 
 
 def check_assets(directory, version):
-    expected = {f"agboard-{version}-{t}.tar.gz" for t in ("aarch64-apple-darwin", "x86_64-apple-darwin", "x86_64-unknown-linux-gnu")}
+    unix = ("aarch64-apple-darwin", "x86_64-apple-darwin", "x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu")
+    expected = {f"agboard-{version}-{t}.tar.gz" for t in unix}
     expected.add(f"agboard-{version}-x86_64-pc-windows-msvc.zip")
     found = {p.name for p in Path(directory).iterdir()} if Path(directory).is_dir() else set()
     if found != expected:
@@ -87,7 +88,7 @@ def check_assets(directory, version):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--tag", required=True, help="release tag, e.g. v1.0.0")
-    parser.add_argument("--assets", help="directory that must hold the four archives")
+    parser.add_argument("--assets", help="directory that must hold the five archives")
     parser.add_argument("--root", default=str(Path(__file__).resolve().parents[2]))
     args = parser.parse_args()
     root = Path(args.root)

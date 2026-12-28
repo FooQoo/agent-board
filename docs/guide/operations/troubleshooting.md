@@ -65,7 +65,7 @@ Until the plugin has downloaded its program, its hooks do nothing and the chat w
 | No progress table and no Lamp card in the first session | The program is still being downloaded in the background. | Wait a moment and start a new session. |
 | `agboard could not be set up: download of … failed` | No network connection to GitHub, or a proxy blocks it. The session-start hook tries again at most every 30 minutes. | Fix the connection, then start a new session or run any `agboard` command through the launcher; a command tries again at once. |
 | `the newest release has no build for this computer`, or the download of `SHA256SUMS` fails with 404 | The newest GitHub Release has no build for this computer, or GitHub cannot be reached. | Check that GitHub can be reached from this computer, then start a new session. |
-| `this system is not supported` | The computer is not one of macOS, Linux on x86-64, or Windows on x86-64. Linux on ARM64 is not supported. | Use a supported computer. |
+| `this system is not supported` | The computer is not one of macOS, Linux on x86-64 or ARM64, or Windows on x86-64. | Use a supported computer. |
 | `the download does not match its checksum and was not used` | The download is incomplete or is not the official file. | Start a new session to download it again. If it keeps failing, [open an issue](https://github.com/FooQoo/agent-board/issues). |
 | `cannot write to …` | The programs folder is not writable. | Make the folder writable for your user, or set `XDG_DATA_HOME` to a writable folder. |
 | The Codex hooks never run | Codex has not trusted the plugin's hooks, which it asks again after every plugin update. | Run `/hooks` in Codex and trust the Agent Board hooks. |

@@ -13,9 +13,7 @@ The steps are: install the plugin, create or bind a project, and open the board.
 - Claude Code or Codex on one of these computers:
   - A Mac running macOS 15 or later, with Apple Silicon or an Intel processor.
   - A 64-bit Windows PC with an x86-64 (Intel or AMD) processor. Windows on ARM runs the x86-64 build emulated.
-  - A Linux computer with an x86-64 processor and glibc 2.35 or later, such as Ubuntu 22.04 or later and Debian 12 or later.
-
-  Linux on ARM64 is not supported.
+  - A Linux computer with an x86-64 or ARM64 processor and glibc 2.35 or later, such as Ubuntu 22.04 or later and Debian 12 or later.
 - A network connection to GitHub for the first session.
 
 You do not build or download anything by hand, and you do not need Rust, Node.js, or pnpm. To build from source, see [Set up and run](../dev/getting-started/setup).

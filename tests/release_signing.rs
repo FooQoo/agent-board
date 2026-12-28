@@ -1099,6 +1099,7 @@ fn the_scripts_parse() {
 // ---- check-candidates.mjs and the extra assets of the gate -----------------
 
 const T_LINUX: &str = "x86_64-unknown-linux-gnu";
+const T_LINUX_ARM: &str = "aarch64-unknown-linux-gnu";
 const T_WIN: &str = "x86_64-pc-windows-msvc";
 const SHA: &str = "0123456789abcdef0123456789abcdef01234567";
 const RUN: &str = "424242";
@@ -1108,12 +1109,12 @@ struct Candidates {
 }
 
 impl Candidates {
-    /// A complete, matching set of four candidates.
+    /// A complete, matching set of five candidates.
     fn new() -> Candidates {
         let c = Candidates {
             dir: tempfile::tempdir().unwrap(),
         };
-        for target in [T_ARM, T_X86, T_LINUX, T_WIN] {
+        for target in [T_ARM, T_X86, T_LINUX, T_LINUX_ARM, T_WIN] {
             c.write(target);
         }
         c
@@ -1205,7 +1206,7 @@ fn candidates_pass_for_the_full_set_and_copy_every_archive() {
     let c = Candidates::new();
     let out = c.check(&[]);
     assert_eq!(out.status.code(), Some(0), "{}", text(&out));
-    for target in [T_ARM, T_X86, T_LINUX, T_WIN] {
+    for target in [T_ARM, T_X86, T_LINUX, T_LINUX_ARM, T_WIN] {
         assert!(
             c.dir
                 .path()
@@ -1228,7 +1229,7 @@ fn candidates_pass_for_the_full_set_and_copy_every_archive() {
 
 #[test]
 fn candidates_fail_when_a_target_is_missing() {
-    for missing in [T_ARM, T_X86, T_LINUX, T_WIN] {
+    for missing in [T_ARM, T_X86, T_LINUX, T_LINUX_ARM, T_WIN] {
         let c = Candidates::new();
         fs::remove_dir_all(c.target(missing)).unwrap();
         let out = c.check(&[]);
@@ -1265,7 +1266,7 @@ fn candidates_fail_on_a_different_version_commit_run_target_or_signed_state() {
         ("target", serde_json::json!("riscv64-unknown-linux-gnu")),
         ("signed", serde_json::json!(true)),
     ] {
-        for target in [T_ARM, T_LINUX, T_WIN] {
+        for target in [T_ARM, T_LINUX, T_LINUX_ARM, T_WIN] {
             let c = Candidates::new();
             c.edit(target, key, value.clone());
             let out = c.check(&[]);
@@ -1299,7 +1300,14 @@ fn candidates_check_only_the_targets_asked_for() {
     let c = Candidates::new();
     fs::remove_dir_all(c.target(T_ARM)).unwrap();
     fs::remove_dir_all(c.target(T_X86)).unwrap();
-    let out = c.check(&["--target", T_LINUX, "--target", T_WIN]);
+    let out = c.check(&[
+        "--target",
+        T_LINUX,
+        "--target",
+        T_LINUX_ARM,
+        "--target",
+        T_WIN,
+    ]);
     assert_eq!(out.status.code(), Some(0), "{}", text(&out));
 }
 
@@ -1309,15 +1317,15 @@ fn gate_adds_the_linux_and_windows_assets_to_the_release_and_the_checksums() {
     let c = Candidates::new();
     let extra = c.dir.path().join("extra");
     fs::create_dir_all(&extra).unwrap();
-    for target in [T_LINUX, T_WIN] {
+    for target in [T_LINUX, T_LINUX_ARM, T_WIN] {
         let name = Candidates::archive_name(target);
         fs::copy(c.target(target).join(&name), extra.join(&name)).unwrap();
     }
     let out = e.gate(&["--extra", extra.to_str().unwrap()]);
     assert_eq!(out.status.code(), Some(0), "{}", text(&out));
     let sums = fs::read_to_string(e.dir.path().join("out/assets/SHA256SUMS")).unwrap();
-    assert_eq!(sums.lines().count(), 4, "{sums}");
-    for target in [T_LINUX, T_WIN] {
+    assert_eq!(sums.lines().count(), 5, "{sums}");
+    for target in [T_LINUX, T_LINUX_ARM, T_WIN] {
         let name = Candidates::archive_name(target);
         let bytes = fs::read(e.dir.path().join("out/assets").join(&name)).unwrap();
         assert!(sums.contains(&format!("{}  {name}", sha256(&bytes))));

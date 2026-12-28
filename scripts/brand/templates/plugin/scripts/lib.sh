@@ -87,7 +87,10 @@ target() {
         x86_64) echo x86_64-apple-darwin.tar.gz ;;
       esac ;;
     Linux)
-      case "$machine" in x86_64 | amd64) echo x86_64-unknown-linux-gnu.tar.gz ;; esac ;;
+      case "$machine" in
+        aarch64 | arm64) echo aarch64-unknown-linux-gnu.tar.gz ;;
+        x86_64 | amd64) echo x86_64-unknown-linux-gnu.tar.gz ;;
+      esac ;;
     # Windows on ARM runs the x86_64 build emulated.
     MINGW* | MSYS* | CYGWIN*) echo x86_64-pc-windows-msvc.zip ;;
   esac

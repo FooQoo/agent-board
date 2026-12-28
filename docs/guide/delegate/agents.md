@@ -27,7 +27,7 @@ The plugin does not contain the program itself. At the first session after you i
 - **Updates** come by themselves: once a day, a new session looks for a newer release and moves to it after checking it. Nothing else uses the network.
 
 - **Until the program is there**, the Hooks do nothing and the chat works as without the plugin. A failed download is written to `fetch.log` in the programs folder and tried again at a later session, at most every 30 minutes.
-- **Supported computers:** macOS (Apple silicon and Intel), Linux on x86_64, and Windows on x86_64 (Windows on ARM runs the x86_64 program). Linux on ARM is not supported.
+- **Supported computers:** macOS (Apple silicon and Intel), Linux on x86_64 and ARM64, and Windows on x86_64 (Windows on ARM runs the x86_64 program).
 - **Old versions** older than 14 days are deleted after a download or a check.
 
 `agboard` is not put on your `PATH`. The agent runs it through the launcher, `sh "<plugin folder>/scripts/agboard"`, and shows you that full command when you need to run one yourself. In this guide, `agboard …` stands for it.
