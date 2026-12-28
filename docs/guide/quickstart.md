@@ -6,23 +6,22 @@ title: Quickstart
 
 In about ten minutes you hand your first piece of work to an agent: you ask for it in the chat, the agent puts a plan on the board, and you watch the tasks move until they reach Done.
 
-You need `agboard` installed and the plugin set up in Claude Code or Codex. If you have not done that yet, start with [Install and start](./getting-started).
+You need the Agent Board plugin installed in Claude Code or Codex. If you have not done that yet, start with [Install and start](./getting-started).
 
 ## 1. Open a project and the board
 
-Create a project for the folder you want the agent to work in, and open the board:
+Create a project for the folder you want the agent to work in, if it has none yet (the agent shows you the full command; see [Run `agboard` commands](./getting-started#run-agboard-commands)):
 
 ```sh
 cd path/to/your/project
 agboard project create "My project"
-agboard serve
 ```
 
-Open [http://127.0.0.1:7420/](http://127.0.0.1:7420/) and select **My project** in the header. The board is empty for now: the agent writes the plan, so you do not add tasks yourself.
+Then open Claude Code or Codex in that folder and run `/agboard:board` (`$board` in Codex). The board opens in your browser, at an address such as [http://127.0.0.1:7420/](http://127.0.0.1:7420/), with **My project** in the header. The board is empty for now: the agent writes the plan, so you do not add tasks yourself.
 
 ## 2. Ask in the chat
 
-Open Claude Code or Codex in the same folder (start a new session after `agboard setup` so the plugin is loaded). Ask for a piece of work that is more than one step, in your own words. For example:
+In the same chat, or a new session in the same folder, ask for a piece of work that is more than one step, in your own words. For example:
 
 > Plan this on the board and do it: add a dark mode to the settings page, and update the docs.
 

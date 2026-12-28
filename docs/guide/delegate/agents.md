@@ -18,55 +18,55 @@ flowchart LR
 
 ## Set up your agents {#set-up-your-agents}
 
-Run `agboard setup` once on your computer. It installs the **Agent Board plugin** for Claude Code, Codex, or both. The plugin holds the Skills (`agboard`, which tells the agent how to work with the board, and a few more for single jobs) and the Hooks (which hand the agent the progress table and send the chat's state to the [Lamp](../watch/lamp)).
+Install the **Agent Board plugin** in Claude Code, Codex, or both (see [Install and start](../getting-started#install-the-plugin)). The plugin holds the Skills (`agboard`, which tells the agent how to work with the board, and a few more for single jobs), the Hooks (which hand the agent the progress table and send the chat's state to the [Lamp](../watch/lamp)), and a small launcher that runs the `agboard` program.
+
+### The program {#the-program}
+
+The plugin does not contain the program itself. At the first session after you install the plugin, the launcher downloads the `agboard` program of the plugin's own version from the GitHub Release, checks it against the release's `SHA256SUMS`, and keeps it in a programs folder outside the data folder: `~/.local/share/agboard/bin/<version>/` (or `$XDG_DATA_HOME/agboard/bin/<version>/`) on macOS and Linux, `%LOCALAPPDATA%\agboard\bin\<version>\` on Windows. The plugin and the program always have the same version.
+
+- **Until the program is there**, the Hooks do nothing and the chat works as without the plugin. A failed download is written to `fetch.log` in the programs folder and tried again at a later session, at most every 30 minutes.
+- **Supported computers:** macOS (Apple silicon and Intel), Linux on x86_64, and Windows on x86_64 (Windows on ARM runs the x86_64 program). Linux on ARM is not supported.
+- **Old versions** older than 14 days are deleted when a new version is installed.
+
+`agboard` is not put on your `PATH`. The agent runs it through the launcher, `sh "<plugin folder>/scripts/agboard"`, and shows you that full command when you need to run one yourself. In this guide, `agboard …` stands for it.
+
+### Let the agents edit the shared files {#let-agents-edit}
+
+Planned tasks, results, and history live in the shared folder of the data folder, outside your project. Ask the agent for `/agboard:board access` (`$board access` in Codex). It runs `agboard setup` for that agent: first with `--dry-run` to show you the plan, then, when you agree, with `--yes`. You can run the same commands yourself:
 
 ```sh
-agboard setup
+agboard setup --agent claude --dry-run
+agboard setup --agent claude --yes
 ```
 
-`setup` works in any folder and needs no project. On a terminal it goes like this:
-
-1. **Agents.** It looks for `codex` and `claude` on your `PATH`. An agent it cannot find is named with the reason. When it finds both, choose **Codex**, **Claude Code**, or **Both** with the arrow keys and Enter. When it finds one, it uses that one.
-2. **Plan.** It shows, for each agent, how the plugin will be installed or updated, every settings file it will change, whether the Codex hooks will be trusted, and any step you have to take yourself.
-3. **Confirmation.** It asks **Apply these changes?** When Codex is in the plan, the question also says that the Agent Board hooks will be marked as trusted in Codex. Press `y` or Enter to go on. `n`, Esc, or Ctrl+C changes nothing.
-4. **Remote access (optional).** After the plugin is installed, it asks whether to set up the phone connection through Tailscale now; the default is no. If you answer yes, it checks that Tailscale is ready and says what to do next if it is not. This is the same step as [`agboard setup remote`](../reference/cli#save-the-remote-access-settings), which you can also run later.
-
-After the run, start a new agent session to load the plugin. Then create or bind a project in your working folder (see [Install and start](../getting-started#create-or-bind-a-project)).
-
-Without a terminal, or with `--json`, `setup` asks nothing. Name the agent with `--agent codex`, `--agent claude`, or `--agent all`, and add `--yes` to agree in advance or `--dry-run` to see the plan. `--dry-run` installs, creates, and changes nothing. The remote access step is skipped in these runs.
-
-### What setup changes
+`setup` works in any folder and needs no project. It changes these and nothing else:
 
 - **The data folder.** It creates the data folder and its `shared` folder (see [Data and backups](../operations/data)).
-- **The plugin.** It installs the plugin with the agent's own plugin command. The marketplace is the Agent Board repository at the tag of your `agboard` version, so the plugin always matches the command. Codex runs `codex plugin marketplace add https://github.com/FooQoo/agent-board.git --ref vX.Y.Z` and `codex plugin add agboard@agboard`. Claude Code runs `claude plugin marketplace add https://github.com/FooQoo/agent-board.git#vX.Y.Z` and `claude plugin install agboard@agboard`. When the plugin of this version is installed already, nothing is installed.
 - **Access to the shared folder.** For Claude Code it adds the data folder to `permissions.additionalDirectories` in `~/.claude/settings.json`. For Codex it adds it to `sandbox_workspace_write.writable_roots` in `~/.codex/config.toml`. This works only with `sandbox_mode = "workspace-write"`. With any other mode, or a permission profile, setup leaves the file as it is and shows the step to take yourself; it never changes the sandbox mode. With `danger-full-access` nothing is needed, so nothing is written.
-- **The agboard command in Codex.** It writes `~/.codex/rules/agboard.rules`, which lets Codex run `agboard` without asking each time: `prefix_rule(pattern=["agboard"], decision="allow")`. A file you already have is kept as it is. It is not written for `danger-full-access`.
-- **Codex hook trust.** Codex runs a plugin's hook only after you trust it. With your consent, setup trusts the Agent Board hooks through Codex itself. Other hooks are not touched.
 
-`CLAUDE_CONFIG_DIR` and `CODEX_HOME` move the Claude Code and Codex paths. Before it changes a settings file, setup copies it next to the original as `<name>.agboard-backup…`. It keeps your other settings and comments. If a settings file cannot be read, nothing is written and the file is named.
+`--agent` takes `claude`, `codex`, or `all`. On a terminal without `--yes` or `--dry-run`, setup shows the plan and asks **Apply these changes?**; `y` or Enter goes on, and `n`, Esc, or Ctrl+C changes nothing. Without a terminal, or with `--json`, it asks nothing, so name the agent and add `--yes` or `--dry-run`. After an interactive run it also offers to set up the phone connection through Tailscale, the same step as [`agboard setup remote`](../reference/cli#save-the-remote-access-settings).
 
-Exit codes: `0` for success, nothing to change, or a cancel; `1` when an agent failed or no agent could be set up; `2` for a bad command line, or when the needed options are missing without a terminal. An agent whose command is missing is skipped with the reason, and the other agent is still set up.
+`CLAUDE_CONFIG_DIR` and `CODEX_HOME` move the Claude Code and Codex paths. Before it changes a settings file, setup copies it next to the original as `<name>.agboard-backup…`. It keeps your other settings and comments. If a settings file cannot be read, nothing is written and the file is named. A new session loads the changed settings.
 
 ### Trust hooks
 
-Writing the files does not mean the agent has loaded them. Start a new Claude Code session, or restart Codex, after setup. In Claude Code, review the hooks with `/hooks`. In Codex, setup has trusted the Agent Board hooks when you agreed; you can review them with `/hooks`.
+In Claude Code, the plugin's hooks run once the plugin is installed and a new session (or `/reload-plugins`) has loaded it; you can review them with `/hooks`. Codex runs a plugin's hook only after you trust it: run `/hooks` in Codex and trust the Agent Board hooks. Codex asks again after every plugin update.
 
 ### Update the plugin {#update-the-plugin}
 
-After `brew upgrade fooqoo/tap/agboard`, the plugin updates itself. When a new agent session starts, the Hook compares the plugin the agent runs with the one your `agboard` ships. If they differ, it reinstalls the plugin from the tag of your `agboard` version in the background, and the agent tells you so; the new plugin applies from the next session. Nothing is asked. For Codex, the update also marks the Agent Board hooks as trusted, but only when the hook definition it installed is exactly the one your `agboard` ships. Run `agboard update` yourself in these cases:
-
-- **Codex, when the hook definition is not the one `agboard` ships.** Nothing is trusted and the agent tells you: run `agboard update` once (it asks the same question as `setup`).
-- **The automatic update could not finish**, for example with no network to GitHub. It is not tried again for six hours; run `agboard update` to try now.
-- **The plugin is broken or was changed by hand.** `agboard update` always reinstalls it.
-
-To turn the automatic update off, set `AGBOARD_NO_PLUGIN_AUTO_UPDATE=1` in the environment of the agent.
+To move to a new version, update the plugin. The launcher downloads the program of the new version at the next session.
 
 ```sh
-agboard update
-agboard update --yes
+claude plugin marketplace update agboard
+claude plugin update agboard@agboard
 ```
 
-`update` handles every agent that has the plugin; `--agent` limits it to one. It shows the plan and asks the same way `setup` does; `--yes` answers in advance and `--dry-run` shows the plan only. It changes no settings file. An agent without the plugin is skipped with a note to run `agboard setup`.
+```sh
+codex plugin marketplace upgrade agboard
+codex plugin add agboard@agboard
+```
+
+Then start a new session. In Codex, trust the updated hooks with `/hooks`. Nothing updates by itself.
 
 ## What the plugin adds to a chat {#what-the-plugin-adds}
 
@@ -74,12 +74,17 @@ agboard update --yes
 
 | Skill | What it does |
 | --- | --- |
-| `agboard` | How to work with the board: read the progress table, plan tasks, move tasks between lanes, record decisions and results. The instructions come from `agboard skills`, so they always match your `agboard`. |
+| `agboard` | How to work with the board: read the progress table, plan tasks, move tasks between lanes, record decisions and results. The instructions come from `agboard skills`, so they always match the program's version. |
 | `return` | Puts the outcome of an ordinary chat on an existing card (see [Return work from an ordinary chat](#return-from-chat)). |
 | `reverse-spec` | Writes the current spec of a feature from its code (see [below](#reverse-spec)). |
 | `remote` | Gives you the phone address and passcode of [remote access](../watch/remote-access). |
+| `board` | Opens the board in the browser, stops the local server, gives the phone address, or lets the agents edit the shared files: `/agboard:board [open\|stop\|phone\|access]` (`$board` in Codex). |
 
-You do not call them by name: ask in your own words, and the agent picks the Skill. To call one by name, use `/name` in Claude Code and `$name` in Codex.
+You do not call them by name: ask in your own words, and the agent picks the Skill. To call one by name, use `/agboard:name` in Claude Code and `$name` in Codex.
+
+### The program download {#session-start-hook}
+
+When a session starts, an asynchronous Hook runs the launcher's `session-start`. It downloads the program when it is missing (see [The program](#the-program)) and then sends the first Lamp event, which starts the local server. It never blocks the chat.
 
 ### The progress table {#progress-hook}
 
@@ -172,7 +177,7 @@ This feature is in public preview. Its behavior and specifications may change. S
 
 When a feature has no spec, or you want to compare its spec with what the code does now, ask a chat you opened yourself to write the current spec from the code and tests. The chat reads one commit of the repository and writes a draft for you to review. Every statement in the draft points to the lines it rests on and says whether it was confirmed. When you are satisfied, tell the chat to save it, and it becomes the feature's `SPEC.md` in the Docs.
 
-1. Ask in your own words, for example "write the current spec of PROJECT_DOCS" or "PROJECT_DOCS の現行仕様を起こして". The agent picks the `reverse-spec` skill. If it does not, call it by name: `/reverse-spec` in Claude Code, `$reverse-spec` in Codex.
+1. Ask in your own words, for example "write the current spec of PROJECT_DOCS" or "PROJECT_DOCS の現行仕様を起こして". The agent picks the `reverse-spec` skill. If it does not, call it by name: `/agboard:reverse-spec` in Claude Code, `$reverse-spec` in Codex.
 2. The agent shows the scope first, with [`spec scope`](../reference/cli#spec-scope): the feature from the Feature Catalog (or the name and entry you give), the commit it reads, how many files it leaves out and why, and the spec file that a later save would overwrite. Uncommitted changes are not read. Name a version or a commit to read another one.
 3. It reads the code and the tests of that commit with [`spec read`](../reference/cli#spec-read), which refuses files the scope leaves out, such as secrets, dependencies, and generated files. It traces the feature from where you meet it (a screen, a command, an API) through the processing to what you see, including the errors.
 4. It writes the draft under your system's temporary folder, in the board's language, with the headings of the existing spec, and checks it with [`spec check`](../reference/cli#spec-check).

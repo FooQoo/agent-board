@@ -31,7 +31,7 @@ Find the symptom, read the cause, and do what the last column says. Error codes 
 | --- | --- | --- |
 | `already_serving` | Another `serve` runs on the same data area. | Use that one, or stop it first. If it was started automatically, `agboard serve -d` keeps it running. |
 | `port_in_use` | The port given to `serve` is taken; the reason says whether another Agent Board server or another program holds it. | Pick another port with `--port`. Keep 7420 free for normal use; tests must use another port or port 0. |
-| `local_network_denied` | The OS or a sandbox does not let `agboard` use `127.0.0.1`. | In Codex, run `agboard setup`. Elsewhere, run the command outside the sandbox. |
+| `local_network_denied` | The OS or a sandbox does not let `agboard` use `127.0.0.1`. | Run the command outside the sandbox; in Codex, approve it when Codex asks. |
 | `board_unavailable` from `open` or the hook | Autostart is off, the server could not start, the server in `serve.json` does not answer, or the connection failed. | Read the reason. When it names `serve.log`, read that file. When it names a pid, run `agboard stop`. |
 | A test starts a server on 7420 | The test runs `agboard` without `AGBOARD_AUTOSTART=0`. | Set `AGBOARD_AUTOSTART=0`, or `AGBOARD_AUTOSTART_PORT=0` in a test of autostart itself. |
 | A test opens a browser window | The test runs `agboard` with autostart on and without `AGBOARD_OPEN_BROWSER=0`. | Set `AGBOARD_OPEN_BROWSER=0`. A test of opening sets `AGBOARD_BROWSER_OPENER` to a script that records the address instead. |
@@ -42,14 +42,14 @@ Find the symptom, read the cause, and do what the last column says. Error codes 
 | Symptom | Cause | What to do |
 | --- | --- | --- |
 | `AGBOARD_ERROR` with `context_too_large` | The progress table exceeds 256 KiB. | Make the table smaller (finish or split tasks). Do not make board-dependent changes until a table can be read. |
-| The hook does not run | The hook is not registered, or `agboard` is not on `PATH`. | See [Set up your agents](../guide/delegate/agents.md#set-up-your-agents) and check `command -v agboard`. |
+| The hook does not run | The plugin is not installed, Codex has not trusted its hooks, or the launcher has not downloaded the binary yet. | See [Set up your agents](../guide/delegate/agents.md#set-up-your-agents), run `/hooks`, and read `fetch.log` in `~/.local/share/agboard` (see [The plugin does nothing](../guide/operations/troubleshooting.md#the-plugin-does-nothing)). |
 
 ## Building and testing
 
 | Symptom | Cause | What to do |
 | --- | --- | --- |
 | `cargo build` stops with `Run "pnpm --dir web build" first.` | The Rust build embeds the web UI, which is not built. | Run `pnpm --dir web install` and `pnpm --dir web build`, then build again. |
-| A change does not show up through a hook | Hooks run the installed `agboard`, not your working tree. | Reinstall with `cargo install --path . --locked --force`. See [Set up and run](./getting-started/setup.md#install-from-source). |
+| A change does not show up through a hook | Hooks run the released binary of the plugin's version, not your working tree. | Set `AGBOARD_BIN` to your build before you start the agent. See [Run your build through the plugin](./getting-started/setup.md#install-from-source). |
 | A test failed on port 7420 or touched my board | A test used the default port or data area. | Tests must set `AGBOARD_HOME` to a temporary directory and use an available port or port 0. |
 | Times in a test differ by machine | A test reads the machine's time zone. | Format through a function that takes the zone, as `src/clock.rs` does. The web tests are already fixed to UTC. |
 | `pnpm --dir docs build` reports a dead link | A page moved or a heading changed. | Fix the link; the build fails on dead links by design. |

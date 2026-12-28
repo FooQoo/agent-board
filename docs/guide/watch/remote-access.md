@@ -73,7 +73,7 @@ The monitor updates itself when the PC saves a change. To read the latest data a
 
 The page and the data responses are never cached. The browser keeps the scripts and styles, so later visits download only the page and the data. The monitor has no offline snapshot cache or service worker.
 
-After you install a new version and restart `agboard serve`, an open monitor reloads itself to show the new UI. If a task drawer is open, it waits until you close the drawer. When disconnected, the page reports the connection state.
+After you update the plugin and the server restarts with the new version, an open monitor reloads itself to show the new UI. If a task drawer is open, it waits until you close the drawer. When disconnected, the page reports the connection state.
 
 ## Before you start
 

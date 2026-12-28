@@ -1,18 +1,26 @@
 # The Agent Board plugin
 
-This folder is the Agent Board plugin for Claude Code and Codex. It holds four Skills and two hooks:
+This folder is the Agent Board plugin for Claude Code and Codex. It holds five Skills, three hooks, and the launcher that runs the `agboard` program:
 
 - The `agboard` Skill: how to work with the board.
 - The `return` Skill: puts the outcome of an ordinary chat on an existing card.
 - The `reverse-spec` Skill: writes the current spec of a feature from its code.
 - The `remote` Skill: the phone address and passcode (`/agboard:remote` in Claude Code).
+- The `board` Skill: opens the board, stops the local server, gives the phone address, or lets the agents edit the shared files (`/agboard:board [open|stop|phone|access]` in Claude Code, `$board` in Codex).
+- The session-start Hook, `scripts/session-start`: downloads the program when it is missing, then sends the first Lamp event.
 - The progress Hook, `agboard hook`: hands the agent the progress table and the inventory reminder.
 - The Lamp Hook, `agboard lamp hook`: sends the chat's state to the Lamp board.
 
-The board never starts, stops, or supervises an agent; the agent reads the board with `agboard` and reports on it. Install the plugin with:
+The board never starts, stops, or supervises an agent; the agent reads the board with `agboard` and reports on it. Install the plugin with each agent's own plugin command:
 
 ```sh
-agboard setup
+# Claude Code
+claude plugin marketplace add FooQoo/agent-board
+claude plugin install agboard@agboard
+
+# Codex
+codex plugin marketplace add FooQoo/agent-board
+codex plugin add agboard@agboard
 ```
 
 For browser operations, CLI examples, and shared-file editing, see the [usage guide](https://fooqoo.github.io/agent-board/guide/), in particular [CLI reference](https://fooqoo.github.io/agent-board/guide/reference/cli) and [Editing and image attachments](https://fooqoo.github.io/agent-board/guide/watch/editing).
@@ -39,21 +47,17 @@ Image attachments follow the same project and task boundaries. Use `agboard --pr
 
 ## Install
 
-`agboard setup` installs this plugin with each agent's own plugin command. The repository is the marketplace of both agents, and setup adds it at the tag of the `agboard` version, so the plugin always matches the command. It also lets the agents use the shared folder and, with your consent, trusts the plugin's hooks in Codex. See [Working with agents](https://fooqoo.github.io/agent-board/guide/delegate/agents#set-up-your-agents) for what it asks and changes.
+The repository is the marketplace of both agents. Install the plugin with the commands above, then start a new Claude Code session (or run `/reload-plugins`), or, in Codex, trust the hooks with `/hooks`. The plugin is installed for your user, so it works in every folder. In a folder with no project, the Hook prints nothing and exits normally. See [Install and start](https://fooqoo.github.io/agent-board/guide/getting-started).
 
-To install the plugin by hand instead, run the same commands, with `X.Y.Z` replaced by the version that `agboard --version` prints:
+## The launcher
 
-```sh
-# Codex
-codex plugin marketplace add https://github.com/FooQoo/agent-board.git --ref vX.Y.Z
-codex plugin add agboard@agboard
+The plugin does not contain the `agboard` program. `scripts/agboard` (and `scripts/agboard.ps1` on Windows without `sh`) runs the program of the plugin's own version: the plugin version, the release tag, and the program version are always the same. When that version is missing, the launcher downloads `agboard-<version>-<target>.tar.gz` (or `.zip` on Windows) from the GitHub Release `v<version>`, checks it against the release's `SHA256SUMS`, and installs it into `${XDG_DATA_HOME:-~/.local/share}/agboard/bin/<version>/`, or `%LOCALAPPDATA%\agboard\bin\<version>\` on Windows. The folder is outside the data folder, because a sandboxed agent may write the data folder while hooks run outside the sandbox.
 
-# Claude Code
-claude plugin marketplace add https://github.com/FooQoo/agent-board.git#vX.Y.Z
-claude plugin install agboard@agboard
-```
-
-The plugin is installed for your user, so it works in every folder. In a folder with no project, the Hook prints nothing and exits normally. Hooks and the Skill run `agboard` from `PATH`, so they use the installed version. The Skill's instructions are embedded in `agboard`, so they always match it.
+- Targets: `aarch64-apple-darwin`, `x86_64-apple-darwin`, `x86_64-unknown-linux-gnu`, and `x86_64-pc-windows-msvc` (Windows on ARM runs it emulated). Linux on ARM64 is not supported.
+- A failed download is written to `fetch.log` in that folder. The session-start Hook tries again at most every 30 minutes; until then every other Hook does nothing.
+- When a new version is installed, other versions older than 14 days are deleted.
+- Hooks and Skills call the launcher, never `agboard` from `PATH`. `agboard` is not put on `PATH`; when the agent shows the user a command, it writes it with the launcher's full path. With `AGBOARD_LAUNCHER` set by the launcher, `agboard skills` adds that note to the instructions it prints.
+- For development only: `AGBOARD_BIN` runs a local build instead, and `AGBOARD_RELEASE_URL` points the download at another location (the checksum must still match).
 
 | Path | What it is |
 | --- | --- |
@@ -61,18 +65,36 @@ The plugin is installed for your user, so it works in every folder. In a folder 
 | `.claude-plugin/marketplace.json` | The Claude Code marketplace catalog, at the repository root |
 | `plugins/agboard/.codex-plugin/plugin.json` | The Codex plugin manifest |
 | `plugins/agboard/.claude-plugin/plugin.json` | The Claude Code plugin manifest |
+| `plugins/agboard/scripts/agboard`, `scripts/lib.sh` | The launcher: download, checksum, and run the program of the plugin's version |
+| `plugins/agboard/scripts/session-start` | The session-start Hook: download when missing, then the first Lamp event |
+| `plugins/agboard/scripts/agboard.ps1` | The launcher for Windows without `sh` |
 | `plugins/agboard/skills/agboard/SKILL.md` | A thin entry for the Skill, shared by both agents; the instructions themselves come from `agboard skills` |
 | `plugins/agboard/skills/return/`, `skills/reverse-spec/` | Thin entries for the `return` and `reverse-spec` Skills; their instructions come from `agboard skills return` and `agboard skills reverse-spec` |
 | `plugins/agboard/skills/remote/` | The Skill that gives the phone address and passcode, shared by both agents |
+| `plugins/agboard/skills/board/` | The Skill that opens or stops the board and runs `agboard setup` for folder access |
 | `plugins/agboard/hooks/codex.json`, `hooks/claude.json` | The Hook of each agent |
+
+## Let the agents edit the shared files
+
+`/agboard:board access` runs `agboard setup --agent claude|codex|all`, first with `--dry-run` and then, when the user agrees, with `--yes`. Setup creates the data folder and adds it to Claude Code's `permissions.additionalDirectories` or to Codex's `sandbox_workspace_write.writable_roots`; with another Codex sandbox mode it shows the step to take by hand. It changes nothing else.
 
 ## Trust hooks
 
-Codex runs a plugin's hook only after you trust it, and the trust is tied to the hook's content. `agboard setup` and `agboard update` trust the Agent Board hooks for you when you agree on their confirmation screen; other hooks are not touched. If you installed by hand, review and trust the hooks with `/hooks` in Codex. In Claude Code, review them with `/hooks` after you start a new session. Check the project binding from the working folder with `agboard progress --json`.
+Codex runs a plugin's hook only after you trust it, and the trust is tied to the hook's content: review and trust the Agent Board hooks with `/hooks` in Codex after you install the plugin and after every update. In Claude Code, review them with `/hooks` after you start a new session. Check the project binding from the working folder with `agboard progress --json`.
 
 ## Update the plugin
 
-After `brew upgrade fooqoo/tap/agboard`, the plugin updates itself: when a session starts, the Hook compares the plugin's files with the ones this `agboard` ships, and when they differ it reinstalls the plugin from the tag of the `agboard` version in the background. The new plugin applies from the next session. For Codex it also trusts the Agent Board hooks, but only when the installed hook definition is byte-identical to the one `agboard` ships (your consent in `agboard setup` covers Agent Board's own hook); a different definition is never trusted, and then you run `agboard update` yourself (or `agboard update --yes`, which answers the question in advance). `agboard update` also reinstalls and repairs the plugin in either agent. Set `AGBOARD_NO_PLUGIN_AUTO_UPDATE=1` to turn the automatic update off.
+Update the plugin with the agent's plugin command; the launcher downloads the program of the new version at the next session. Nothing updates by itself.
+
+```sh
+# Claude Code
+claude plugin marketplace update agboard
+claude plugin update agboard@agboard
+
+# Codex, then trust the hooks again with /hooks
+codex plugin marketplace upgrade agboard
+codex plugin add agboard@agboard
+```
 
 ## Rules for agents on the shared files
 
@@ -83,13 +105,13 @@ The project folder holds plain files that the CLI and the browser read. Agents m
 
 Use the `agboard` CLI for every change to a task, an epic, or a project. Never delete a task folder or an epic folder: ask a person to delete a task or an epic with the CLI. Do not put a machine-specific absolute path into a shared file.
 
-Keep your own settings. The plugin brings its own Hook, so your settings files keep your other hooks. `agboard setup` changes user-level agent settings only to add the data folder and, for Codex, to allow the `agboard` command. If `agboard` is not on the agent's `PATH`, fix your `PATH`; do not copy a machine-specific absolute path into a shared file.
+Keep your own settings. The plugin brings its own Hook, so your settings files keep your other hooks. `agboard setup` changes user-level agent settings only to add the data folder. Do not copy the launcher's absolute path, or any other machine-specific path, into a shared file.
 
 Done tasks are read-only for agents and do not return to progress unless a user reopens them.
 
 ## Claude Code
 
-`hooks/claude.json` registers `agboard hook --agent claude` for:
+Every command goes through the launcher, `sh "${CLAUDE_PLUGIN_ROOT}/scripts/agboard" …`, written so that it also runs `scripts/agboard.ps1` in PowerShell on Windows. `hooks/claude.json` registers `scripts/session-start claude` as an asynchronous `SessionStart` hook with a 180-second timeout. It registers `agboard hook --agent claude` for:
 
 - `SessionStart` (startup, resume, clear, compact): the first progress table and the table after compaction.
 - `PostToolUse`: a fresh progress table after each tool, when the board changed or a reminder is due.
@@ -101,7 +123,7 @@ Inspect `/hooks` and review the fixed commands. The `agboard` Skill does not reg
 
 ## Codex CLI and Codex App
 
-`hooks/codex.json` registers `agboard hook --agent codex` for `SessionStart` (startup, resume, clear, compact) and `PostToolUse`. Both handlers set `additionalContextLimit` to `0`, leaving the 256 KiB check in `agboard` as the limit on additional context. It registers `agboard lamp hook --agent codex` for `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `PermissionRequest`, `SubagentStart`, `SubagentStop`, `Stop`, `Interrupt`, and `SessionEnd`.
+Every command goes through the launcher, with `command` for `sh` and `commandWindows` for PowerShell. `hooks/codex.json` registers `scripts/session-start codex` as an asynchronous `SessionStart` hook with a 180-second timeout, and `agboard hook --agent codex` for `SessionStart` (startup, resume, clear, compact) and `PostToolUse`. Both handlers set `additionalContextLimit` to `0`, leaving the 256 KiB check in `agboard` as the limit on additional context. It registers `agboard lamp hook --agent codex` for `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `PermissionRequest`, `SubagentStart`, `SubagentStop`, `Stop`, `Interrupt`, and `SessionEnd`.
 
 ## After renaming a project
 

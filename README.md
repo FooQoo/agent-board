@@ -11,7 +11,8 @@
 Agent Board is a local task board you share with Codex or Claude Code when you build a product on your own. Ask the agent in its chat as usual; it plans the work as tasks, reports as it goes, and records what it delivered. You see the plan and its progress on the board, and the Lamp shows which chats are waiting for you.
 
 ```sh
-brew install fooqoo/tap/agboard
+claude plugin marketplace add FooQoo/agent-board
+claude plugin install agboard@agboard
 ```
 
 [日本語](README.ja.md) · [Try the demo](https://fooqoo.github.io/agent-board/demo/) · [Usage guide](https://fooqoo.github.io/agent-board/guide/) · [Contributing](CONTRIBUTING.md) · [GitHub repository](https://github.com/FooQoo/agent-board)
@@ -78,70 +79,51 @@ See the [usage guide](https://fooqoo.github.io/agent-board/guide/) for editing, 
 
 ## Install
 
-Agent Board runs on macOS 15 or later (Apple Silicon and Intel), on Windows (x86-64), and on Linux (x86-64, glibc 2.35 or later, such as Ubuntu 22.04 or later and Debian 12 or later). ARM64 builds for Windows and Linux are not provided. You do not need Rust or Node.js, and you do not build anything.
+Agent Board comes as a plugin for Claude Code and Codex. It runs on macOS 15 or later (Apple Silicon and Intel), on Windows (x86-64; Windows on ARM runs it emulated), and on Linux (x86-64, glibc 2.35 or later, such as Ubuntu 22.04 or later and Debian 12 or later). Linux on ARM64 is not supported. You do not need Rust or Node.js, and you do not download or build anything by hand.
 
-**macOS.** Install it with [Homebrew](https://brew.sh):
-
-```sh
-brew install fooqoo/tap/agboard
-agboard --version
-```
-
-Homebrew has its own requirements, such as the Command Line Tools on some Macs; see its documentation.
-
-**Windows and Linux.** Download `agboard-<version>-x86_64-pc-windows-msvc.zip` or `agboard-<version>-x86_64-unknown-linux-gnu.tar.gz` and `SHA256SUMS` from the [GitHub Releases page](https://github.com/FooQoo/agent-board/releases), check the SHA-256 of the file against `SHA256SUMS`, unpack it, and put `agboard.exe` or `agboard` on your `PATH`:
+**Claude Code.** Add the marketplace and install the plugin, then start a new session (or run `/reload-plugins`):
 
 ```sh
-# Linux
-sha256sum -c --ignore-missing SHA256SUMS
-tar -xzf agboard-<version>-x86_64-unknown-linux-gnu.tar.gz
-install -D -m 755 agboard ~/.local/bin/agboard
+claude plugin marketplace add FooQoo/agent-board
+claude plugin install agboard@agboard
 ```
 
-```powershell
-# Windows (PowerShell)
-(Get-FileHash .\agboard-<version>-x86_64-pc-windows-msvc.zip -Algorithm SHA256).Hash.ToLower()
-Unblock-File .\agboard-<version>-x86_64-pc-windows-msvc.zip
-Expand-Archive .\agboard-<version>-x86_64-pc-windows-msvc.zip -DestinationPath "$env:LOCALAPPDATA\Programs\agboard"
+**Codex.** Add the marketplace and install the plugin, then run `/hooks` in Codex and trust the Agent Board hooks:
+
+```sh
+codex plugin marketplace add FooQoo/agent-board
+codex plugin add agboard@agboard
 ```
 
-The Windows build is not signed with a code-signing certificate, so Windows may show "Windows protected your PC" or "Unknown publisher". Run it only after you confirm that the file came from the official GitHub Release and that its checksum matches `SHA256SUMS`. The [install guide](https://fooqoo.github.io/agent-board/guide/getting-started#windows-and-linux) has every step, including adding the folder to your `PATH`, and [Troubleshooting](https://fooqoo.github.io/agent-board/guide/operations/troubleshooting#windows-warns-about-agboard) explains the warning.
+At the first session, the plugin downloads the `agboard` program of its own version from the [GitHub Release](https://github.com/FooQoo/agent-board/releases), checks it against `SHA256SUMS`, and keeps it in `~/.local/share/agboard` (`%LOCALAPPDATA%\agboard` on Windows). `agboard` is not put on your `PATH`: the agent runs it through the plugin, and shows you the full command when you need to run one yourself. The [install guide](https://fooqoo.github.io/agent-board/guide/getting-started) has every step.
 
 To build from source, see the [developer guide](https://fooqoo.github.io/agent-board/dev/getting-started/setup).
 
 ## Set up
 
-Set up your agents once, then create a project for your working folder:
+Open Claude Code or Codex in your working folder and:
 
-```sh
-agboard setup
-cd my-project
-agboard project create "My project"
-```
+1. Ask the agent to set up Agent Board for the folder. It gives you the command that creates a project and binds the folder to it (`agboard project create "My project"`, or `agboard project bind "My project"` for an existing project).
+2. Run `/agboard:board access` (`$board access` in Codex). It lets the agent edit the board's shared files without asking each time, after it shows you the change to the agent's settings and you agree.
 
-`setup` creates the data folder and asks which agents you use (Codex, Claude Code, or both). It shows the plan, and after you answer `y` it installs the Agent Board plugin (its Skills and hooks) with each agent's own plugin command, lets the agents use the shared folder, and, for Codex, trusts the plugin's hooks. It works in any folder and needs no project. `project create` binds the current folder to a project; for an existing project, run `agboard project bind "My project"`. See [Working with agents](https://fooqoo.github.io/agent-board/guide/delegate/agents#set-up-your-agents).
+See [Working with agents](https://fooqoo.github.io/agent-board/guide/delegate/agents#set-up-your-agents).
 
 ## Start
 
-```sh
-agboard serve
-```
-
-Open [http://127.0.0.1:7420/](http://127.0.0.1:7420/) and select your project. Then open Claude Code or Codex in the project folder (start a new session after `setup`) and ask for work in the chat. You do not have to keep a server running yourself: when none is running, a command that needs it or the agent's Hook starts one in the background, and it stops by itself after 30 minutes without use. Tasks move to Done automatically only while a server runs. `agboard open` opens the project's board at any time. Most board commands use `--project NAME`; `agboard progress` and hooks resolve the project from the current folder unless explicitly overridden.
+Run `/agboard:board` in the chat, or say "open Agent Board". It opens the project's board in your browser, at an address such as [http://127.0.0.1:7420/](http://127.0.0.1:7420/). Then ask for work in the chat. You do not have to keep a server running yourself: when none is running, a session or a command that needs it starts one in the background, and it stops by itself after 30 minutes without use. Tasks move to Done automatically only while a server runs. Most board commands use `--project NAME`; `agboard progress` and hooks resolve the project from the current folder unless explicitly overridden.
 
 To check the board from your phone, open **Settings** → **Remote connection** and connect with Tailscale (a private address on your own Tailscale network), or run `agboard setup remote`. The phone has to enter a 4-digit passcode that the board shows on your computer and that changes each time the connection starts. A 4-digit passcode is weaker than an account sign-in, so keep the address private; the [remote access guide](https://fooqoo.github.io/agent-board/guide/watch/remote-access) explains the limits.
 
 ## Update
 
-Update the command. The Agent Board plugin follows it:
+Update the plugin. It downloads the matching `agboard` program at the next session:
 
 ```sh
-brew upgrade fooqoo/tap/agboard
+claude plugin marketplace update agboard
+claude plugin update agboard@agboard
 ```
 
-On Windows and Linux, download the new release, check it against its `SHA256SUMS`, and replace the command after `agboard stop`.
-
-The plugin updates itself: when a new agent session starts and the plugin differs from the one your `agboard` ships, it is reinstalled in the background and applies from the next session. Run `agboard update` yourself only when the automatic update could not finish, for example when Codex has to trust a changed hook definition, or to repair the plugin. It shows what will change and asks before it runs; `agboard update --yes` answers the question in advance. Restart `agboard serve` after an upgrade.
+In Codex, run `codex plugin marketplace upgrade agboard` and `codex plugin add agboard@agboard`, then trust the updated hooks with `/hooks`. Stop a running server with `/agboard:board stop` to use the new version at once.
 
 ## Feature stages
 
@@ -158,5 +140,5 @@ see [Third-party notices](THIRD_PARTY_NOTICES.txt).
 - [Usage guide](https://fooqoo.github.io/agent-board/guide/) — browser operations, CLI examples, agent workflow, shared files, and backups.
 - [Remote access](https://fooqoo.github.io/agent-board/guide/watch/remote-access) — connect a phone with Tailscale and a passcode, and what it shows.
 - [Releases](https://github.com/FooQoo/agent-board/releases) — what each published version changes.
-- [The Agent Board plugin](plugins/agboard/README.md) — what `setup` installs for Claude Code and Codex, and how the hooks work.
+- [The Agent Board plugin](plugins/agboard/README.md) — what it adds to Claude Code and Codex, and how the hooks work.
 - [Contributing](CONTRIBUTING.md) — development and verification.

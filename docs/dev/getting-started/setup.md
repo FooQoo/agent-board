@@ -1,6 +1,6 @@
 # Set up and run
 
-Prepare your machine, build Agent Board (users install it with Homebrew; building from source is for development), run it against a temporary board, and install your build so that agents use it. Run every command from the repository root.
+Prepare your machine, build Agent Board (users install it as a plugin of Claude Code or Codex; building from source is for development), run it against a temporary board, and let agents use your build. Run every command from the repository root.
 
 ## Before you start
 
@@ -127,11 +127,11 @@ A folder's `story-coverage.json` lists its source exports, the Stories that show
 
 ## Build release
 
-Users install Agent Board with Homebrew on macOS, or from a GitHub Release asset on macOS, Linux, and Windows (see [Install and start](../../guide/getting-started.md)). This section is for the people who build and publish a release. The workflow is `.github/workflows/release.yml` and the scripts are in `scripts/release/`.
+Users install the Agent Board plugin, and its launcher downloads the archive of its version from the GitHub Release (see [Install and start](../../guide/getting-started.md)). The archive names and `SHA256SUMS` are therefore a contract with the launcher: `agboard-<version>-<target>.tar.gz` for the macOS and Linux targets, `agboard-<version>-x86_64-pc-windows-msvc.zip` for Windows, each with the binary at its top level. This section is for the people who build and publish a release. The workflow is `.github/workflows/release.yml` and the scripts are in `scripts/release/`.
 
 ### Archive and checks
 
-- **Version.** `Cargo.toml` and `Cargo.lock` hold the version, and the tag is `v` plus that version. `scripts/release/check-version.py --tag vX.Y.Z` fails on any mismatch. The version on `main` is a development version; only a published GitHub Release is a released version.
+- **Version.** `Cargo.toml` and `Cargo.lock` hold the version, the plugin manifests, the marketplace catalogs, and the launcher carry the same version, and the tag is `v` plus that version. `scripts/release/check-version.py --tag vX.Y.Z` fails on any mismatch. The version on `main` is a development version; only a published GitHub Release is a released version.
 - **Build.** Each CPU builds on its own macOS runner (`macos-15` for Apple Silicon, `macos-15-intel` for Intel), web UI first, then `cargo build --release --locked`, with `MACOSX_DEPLOYMENT_TARGET=15.0`. The minimum supported macOS is 15 on both CPUs. Strip, if any, runs before signing. GNU/Linux x86_64 (`x86_64-unknown-linux-gnu`) builds on `ubuntu-22.04`, the oldest supported Ubuntu, so the binary needs glibc 2.35 or later (Ubuntu 22.04, Debian 12, and later systems) and no shared library outside the C library. Windows x86_64 (`x86_64-pc-windows-msvc`) builds on `windows-latest` with the same steps, in bash, and is never signed: there is no Authenticode step, and no signing job lists the target.
 - **Archive.** `package.sh` writes `agboard-<version>-<target>.tar.gz` holding exactly `agboard`, `LICENSE`, and `THIRD_PARTY_NOTICES.txt`; for Windows it writes `agboard-<version>-x86_64-pc-windows-msvc.zip` (with 7-Zip) holding `agboard.exe`, `LICENSE`, and `THIRD_PARTY_NOTICES.txt`; the web UI, Skill, and Hook templates are inside the binary. `verify-artifact.sh` checks the names, the two license files, the CPU, the deployment target, that only system libraries are linked (for Linux: only the C library's own libraries, at glibc 2.35 or older; for Windows: that `agboard.exe` is an x86-64 PE executable, read from its header), and, where it can run, `--version` and the embedded web UI. The `linux-clean` job unpacks the Linux candidate in clean `debian:12-slim` and `ubuntu:22.04` containers, which add nothing to their base image, and runs `--version` and the board smoke test (`scripts/ci/board-smoke.mjs`) there with the runner's Node mounted read-only. The `windows-clean` job unzips the Windows candidate into a folder whose name has a space and Japanese characters, checks the ZIP's contents, and runs `--version` and the same board smoke test on a runner without Rust, using only the extracted `agboard.exe` and Node.
 - **Notices.** `generate-notices.py` builds `THIRD_PARTY_NOTICES.txt`; `--check` fails when it is out of date. The MIT text is in `LICENSE`; its copyright line must hold the real holder and year before a release.
@@ -146,55 +146,33 @@ The formal path runs only for a pushed or re-run `v*` tag, in the protected `rel
 2. **Sign.** `sign-macos.sh` creates a temporary keychain under the job's temporary directory, imports the certificate, resolves exactly one Developer ID Application identity of the expected Team, and signs with `--options runtime --timestamp` and the fixed identifier `io.github.FooQoo.agent-board.agboard`. The certificate password never appears on a command line: `openssl` reads `MACOS_CERT_PASSWORD` from the environment, re-wraps the key and certificate into a temporary `.p12` protected by a random one-time passphrase, and only that passphrase is given to `security import -P`. The decrypted PEM is a 0600 file that is deleted right after re-wrapping. The first real run must confirm that macOS accepts the re-wrapped `.p12`. `verify-signature.sh` checks the Team ID, identifier, Hardened Runtime, secure timestamp, and that the designated requirement is the default one.
 3. **Notarize.** `notarize-macos.sh` zips the signed binary (notarytool does not take a tar.gz), submits it with the App Store Connect API key, waits, and passes only on status `Accepted`. The key is written to a 0600 file in a temporary folder and passed to `notarytool` as `--key <path> --key-id <id> --issuer <uuid>`; the file is removed on every exit, and no secret value is on a command line. Invalid, rejected, timed out, or in progress is a failure. A timed-out submission can be continued by its ID instead of submitting again.
 4. **Pack the same bytes.** The accepted binary goes into the tar.gz, and `release-gate.py` checks that the signed, notarized, and packed binaries are identical and that both CPUs share one Team ID. `release-gate` also depends on `candidates`, `linux-clean`, and `windows-clean`, checks the Linux and Windows candidates against this run once more, and passes them to `release-gate.py --extra`, which requires exactly those two archives. Only then does it write the four archives and a `SHA256SUMS` that lists all of them. The temporary keychain and key material are deleted in a step that always runs.
-5. **Draft.** Only when both CPUs pass and the Linux and Windows assets are complete does a job create a draft GitHub Release with the four archives and `SHA256SUMS`, and render the Formula candidate from the macOS archives. A missing target, a missing certificate, a rejected notarization, or one failing CPU stops the run; an unsigned macOS archive is never a fallback. Linux and Windows are unsigned by design (see [Install and start](../../guide/getting-started.md)).
+5. **Draft.** Only when both CPUs pass and the Linux and Windows assets are complete does a job create a draft GitHub Release with the four archives and `SHA256SUMS`. A missing target, a missing certificate, a rejected notarization, or one failing CPU stops the run; an unsigned macOS archive is never a fallback. Linux and Windows are unsigned by design (see [Install and start](../../guide/getting-started.md)).
 
 A single command-line binary cannot carry a stapled ticket, so macOS checks the notarization online on first launch. Do not turn off Gatekeeper as part of any install step. Keep the same Team ID and identifier from release to release. When the certificate expires or is revoked, or the Apple credentials change, create a new certificate or API key and replace the secrets; a signature alone does not guarantee that stored Keychain permissions carry over, so check an upgrade on a clean Mac.
 
-### Publish to Homebrew
+### Publish
 
-After the Release is published, `.github/workflows/homebrew-tap.yml` publishes the Formula by itself. `scripts/release/render-formula.py --tag vX.Y.Z --sums SHA256SUMS --assets <dir> --out Formula/agboard.rb` renders the Formula from the published files and refuses a missing CPU, a wrong version, or a hash mismatch. The Formula selects the archive by CPU in `on_macos`, requires macOS 15 (`depends_on macos: :sequoia`), declares MIT, installs `agboard` into `bin` and the two license files into `pkgshare`, and has a `test do` block that checks `--version` and uses a temporary `AGBOARD_HOME`.
+Publishing the draft Release is a person's decision, and it is what ships the version: the Agent Board plugin of that version downloads its program from the published Release. Agent Board has no other channel; there is no Homebrew formula or tap.
 
-The workflow runs when a Release is published, and skips drafts and prereleases. It does these steps in order:
+The plugin version follows the crate version. A version bump runs `node scripts/brand/generate.mjs`, which writes the version into the plugin manifests, the marketplace catalogs, and the launcher, and `scripts/release/check-version.py` refuses a mismatch. Once the bump is merged to `main`, the marketplace already offers the new plugin, but the plugin cannot download its program until the Release `v<version>` is published: a new install then fails with a clear message from the launcher, and the hooks of an updated plugin stay silent. So tag and publish the Release promptly after the bump is merged.
 
-1. Downloads the two macOS archives and `SHA256SUMS` of the tag with `gh release download`. The Formula uses only the macOS archives; `render-formula.py` ignores the Linux and Windows lines of `SHA256SUMS`.
-2. Renders the Formula, then runs `scripts/release/test-formula.sh` and `ruby -c` on macOS 15.
-3. Clones `FooQoo/homebrew-tap` over SSH, copies `Formula/agboard.rb`, and, only when the file changed, commits `agboard X.Y.Z` as `github-actions[bot]` and pushes it directly to the default branch.
+## Run your build through the plugin {#install-from-source}
 
-The job runs in the `homebrew-tap` Environment, which accepts only `v*` tags and holds the secret `HOMEBREW_TAP_DEPLOY_KEY`. The secret is a read-write deploy key of the tap repository; it is written to a temporary file with mode 0600 for the push and removed at the end of the job. SSH accepts only the pinned GitHub host key. The job has `contents: read` only, and no secret appears on a command line. `release.yml` does not take part.
-
-To run it again for a tag, for example after a failed push, start it on that tag; a run on a branch is skipped, and the Environment would refuse it anyway:
-
-```sh
-gh workflow run homebrew-tap.yml --ref vX.Y.Z
-```
-
-Running it again for a tag that is already in the tap pushes nothing.
-
-To rotate the key, generate a new pair with `ssh-keygen -t ed25519 -N "" -C homebrew-tap-deploy -f <file>`, add the public key to the tap repository as a deploy key with write access, replace the `HOMEBREW_TAP_DEPLOY_KEY` secret of the `homebrew-tap` Environment with the private key, run the workflow once for the latest tag to confirm, and then delete the old deploy key and the local key files. `scripts/release/test-formula.sh` replays the install and test locally.
-
-## Install from source
-
-Agents and hooks run `agboard` from your `PATH`, so to try a change through an agent, install your build:
+Agents and hooks run `agboard` through the plugin's launcher, which runs the released binary of the plugin's version. To try a change through an agent, point the launcher at your build with `AGBOARD_BIN`, set in the environment the agent starts from:
 
 ```sh
 pnpm --dir web install
 pnpm --dir web build
-cargo install --path . --locked --force
-command -v agboard
+cargo build
+export AGBOARD_BIN="$PWD/target/debug/agboard"
+export AGBOARD_HOME="$(mktemp -d)"
 ```
 
-`cargo install` writes to `~/.cargo/bin` (or `$CARGO_HOME/bin`), which must be on your `PATH`. If `command -v agboard` prints nothing, add it, for example `export PATH="$HOME/.cargo/bin:$PATH"`, and open a new shell.
+Start Claude Code or Codex from that shell. The hooks and the Skills then run your build, and `cargo build` is enough to pick up a change; no install step is needed. To also use the plugin files of your checkout, add the checkout as a marketplace with the agent's own plugin command (for example `claude plugin marketplace add "<path to your checkout>"` and `claude plugin install agboard@agboard`), or start Claude Code with `--plugin-dir plugins/agboard`. If the released plugin is installed, remove it first with the agent's plugin commands; otherwise Claude Code can report the new plugin as not found.
 
-The installed `agboard` and your development build are separate files. Hooks call the installed one, while `cargo build`, `cargo run`, and `target/debug/agboard` use the working tree. Reinstall before checking a change through a hook.
+`AGBOARD_RELEASE_URL` points the launcher's download at another location, such as a `file://` folder with archives and a `SHA256SUMS` of your own; the checksum must still match. `tests/plugin_launcher.rs` uses it.
 
-A build from source still installs the plugin of the latest release tag: `agboard setup` adds the marketplace at the tag `v<version>`, and the hook updates the plugin to that tag at each agent session. To use the plugin of your checkout before it is released, set both variables in your shell profile, then run `agboard setup --agent all --yes`:
-
-```sh
-export AGBOARD_PLUGIN_MARKETPLACE="<path to your checkout>"
-export AGBOARD_NO_PLUGIN_AUTO_UPDATE=1
-```
-
-If an earlier plugin or its marketplace is still installed, remove it with the agent's own plugin commands first; otherwise Claude Code can report the new plugin as not found.
+To use `agboard` from a terminal without the plugin, install your build with `cargo install --path . --locked --force`, which writes to `~/.cargo/bin` (or `$CARGO_HOME/bin`). The hooks never use that copy.
 
 ### Keep the Keychain grant on macOS
 

@@ -2,7 +2,7 @@
 
 Coding agents such as Claude Code and Codex use Agent Board through the Agent Board plugin: Skills that tell them how to work with the board, and hooks that run on the agent's own events. The board never starts, stops, or supervises an agent. An agent reads its tasks with the `agboard` command and reports on them itself, and it asks the user anything it needs in its own chat.
 
-This page explains each piece and how `agboard setup` installs it. The user-facing workflow is in [Working with agents](../../guide/delegate/agents.md), and the JSON an agent receives is in [Hook and progress output](../reference/agent-output.md).
+This page explains each piece, the launcher that runs the binary, and what `agboard setup` changes. The user-facing workflow is in [Working with agents](../../guide/delegate/agents.md), and the JSON an agent receives is in [Hook and progress output](../reference/agent-output.md).
 
 ## How the pieces fit together
 
@@ -19,6 +19,8 @@ flowchart LR
 | --- | --- | --- |
 | Skill `agboard` | `src/skills/main.md` and `src/skills/topics/`, printed by `agboard skills`; the plugin's `SKILL.md` only runs that command | Judgment: how to choose work, report progress and results, plan in the Backlog, and respect drafts and Done tasks. |
 | Skill `remote` | `plugins/agboard/skills/remote/SKILL.md` | Hands the user the phone address and passcode from `agboard --project "<name>" show remote --json`; starts nothing. |
+| Skill `board` | `plugins/agboard/skills/board/SKILL.md` | Opens the board (`open`), stops the server (`stop`), hands over to `remote` (`phone`), or runs `agboard setup` with a dry run first and `--yes` after the user agrees (`access`). |
+| Launcher | `plugins/agboard/scripts/` | Downloads and runs the binary of the plugin's version (see [The launcher](#the-launcher)). |
 | Skill `return` | `src/skills/topics/return.md`, printed by `agboard skills return` | Saves the outcome of an ordinary chat on an existing card as one result with `result return`, then goes back to the chat. |
 | Skill `reverse-spec` | `src/skills/topics/reverse-spec.md`, printed by `agboard skills reverse-spec` | Writes the current spec of one feature from its code and tests at one commit (public preview). |
 | Progress hook | `agboard hook` (`src/agent/hook.rs`) | Adds the current progress table to the agent's context at session start and after tool calls. |
@@ -49,14 +51,7 @@ The hook identifies the project from the nearest bound ancestor of the input `cw
 
 ### Where it is registered
 
-The plugin registers `agboard hook --agent <agent>` without a project name:
-
-| Agent | Events | File |
-| --- | --- | --- |
-| Claude Code | SessionStart (`startup`, `resume`, `clear`, `compact`), PostToolUse, PostToolUseFailure | `plugins/agboard/hooks/claude.json` |
-| Codex | SessionStart (`startup`, `resume`, `clear`, `compact`), PostToolUse | `plugins/agboard/hooks/codex.json` |
-
-Any other event name in the input makes the hook print nothing. Codex runs a plugin's hooks only once they are trusted; `agboard setup` and `agboard update` trust them (see [Setup and update](#setup-and-update)).
+The plugin registers `agboard hook --agent <agent>` without a project name, through the launcher; see [Hook registration](#hook-registration) for every hook.
 
 ### How it behaves
 
@@ -168,7 +163,7 @@ Cards that an earlier first-run guide created carry an `onboardingSample` identi
 
 ## The plugin
 
-The Skills and the hooks are distributed as one plugin, `agboard`, from a marketplace in this repository. Both agents install it with their own plugin commands, so agboard embeds no copy of the hook and manifest files. The text of the Skills is the exception: the binary embeds it (see [The Skill from the binary](#the-skill-from-the-binary)), so the plugin's Skills are only entries that ask `agboard` for it.
+Agent Board is distributed only as one plugin, `agboard`, from a marketplace in this repository; there is no Homebrew formula or manual install. Both agents install it with their own plugin commands, so agboard embeds no copy of the hook and manifest files. The plugin holds no binary either: its launcher downloads the binary of its version (see [The launcher](#the-launcher)). The text of the Skills is embedded in the binary (see [The Skill from the binary](#the-skill-from-the-binary)), so most of the plugin's Skills are only entries that ask `agboard` for it.
 
 | Path | Contents |
 | --- | --- |
@@ -177,10 +172,12 @@ The Skills and the hooks are distributed as one plugin, `agboard`, from a market
 | `plugins/agboard/.codex-plugin/plugin.json`<br>`plugins/agboard/.claude-plugin/plugin.json` | The plugin manifests. |
 | `plugins/agboard/skills/agboard/` | The entry of the `agboard` Skill: `SKILL.md` only. |
 | `plugins/agboard/skills/remote/` | The `remote` Skill: `SKILL.md` only. |
+| `plugins/agboard/skills/board/` | The `board` Skill: `SKILL.md` only. |
+| `plugins/agboard/scripts/` | The launcher: `agboard` and `lib.sh` for `sh`, `agboard.ps1` for PowerShell, and the `session-start` hook. |
 | `plugins/agboard/skills/return/`<br>`plugins/agboard/skills/reverse-spec/` | The entries of the `return` and `reverse-spec` Skills: `SKILL.md` only, which runs `agboard skills return` or `agboard skills reverse-spec`. |
-| `plugins/agboard/hooks/codex.json`<br>`plugins/agboard/hooks/claude.json` | The hooks of each agent: `agboard hook` and `agboard lamp hook`. |
+| `plugins/agboard/hooks/codex.json`<br>`plugins/agboard/hooks/claude.json` | The hooks of each agent: `session-start`, `agboard hook`, and `agboard lamp hook`, all through the launcher. |
 
-The plugin versions in both manifests equal the crate version, and the hook commands carry no version. `tests/plugin_layout.rs` and `scripts/release/check-version.py` check this, so a release tag always holds a plugin of the same version as the binary.
+The plugin versions in both manifests and the marketplace catalogs equal the crate version, and the hook commands carry no version; the launcher has it written into `lib.sh` and `agboard.ps1`. `tests/plugin_layout.rs` and `scripts/release/check-version.py` check this, so a release tag always holds a plugin of the same version as the binary.
 
 ## Hook skip and errors
 
@@ -199,7 +196,7 @@ The hook resolves the project with `FileStore::resolve_binding_among` (`src/busi
 | An explicit `--project` | The named project wins. A name that is not found is `project_not_found`. |
 | The table is over 256 KiB | `context_too_large`. |
 
-The hook never uses the network or writes settings. Its side effects are starting the server and, at session start, starting the [automatic plugin update](#automatic-plugin-update) in the background when the plugin differs. The only notice it adds is the one that update gives. Older plugins still run the hook with `--plugin-version <version>`; the option is accepted and ignored.
+The hook never uses the network or writes settings. Its only side effect is starting the server. Older plugins still run the hook with `--plugin-version <version>`; the option is accepted and ignored.
 
 ## The Skill from the binary
 
@@ -207,41 +204,45 @@ The `agboard` Skill text is embedded in `agboard` at build time, so it always ma
 
 The main text holds only the rules an agent follows every time, and each of its sections points to the topic with the procedure, command usage, and examples. Claude Code inlines a `!` command's output only up to about 30,000 characters, so a unit test keeps the main text and every topic at 28,000 characters or fewer; move situational sections into topics when it grows. The command reads and writes nothing, takes no lock, starts no server, uses no network, and always exits 0, even when no data area can be resolved.
 
-The plugin's `SKILL.md` keeps `name`, `description`, and `compatibility`, adds `allowed-tools: Bash(agboard *)`, and has one body line, `` !`agboard skills` ``. Claude Code replaces that line with the command's output when the Skill is invoked, and the `allowed-tools` rule lets the command and the agent's later `agboard` commands run without a prompt. Agents without command injection (Codex) read the sentence after it and run `agboard skills` themselves. The `remote` Skill stays static in the plugin. The repository's `.claude/skills/agboard` and `.claude/skills/remote` are symbolic links to the plugin's Skill folders, so this repository's own Claude Code sessions use the same entries and the `agboard` on `PATH`.
+The plugin's `SKILL.md` keeps `name`, `description`, and `compatibility`, adds `allowed-tools: Bash(sh *agboard*), PowerShell(powershell *agboard.ps1*)`, and runs `` !`sh "${CLAUDE_PLUGIN_ROOT}/scripts/agboard" skills` ``. Claude Code replaces that line with the command's output when the Skill is invoked, and the `allowed-tools` rule lets the command and the agent's later launcher commands run without a prompt. Agents without command injection (Codex) read the lines after it and run the launcher themselves; when `${CLAUDE_PLUGIN_ROOT}` is not replaced, the entry tells the agent to use the absolute path of the plugin folder. The `remote` and `board` Skills stay static in the plugin. The repository's `.claude/skills/agboard` and `.claude/skills/remote` are symbolic links to the plugin's Skill folders, so this repository's own Claude Code sessions use the same entries.
 
-## Automatic plugin update
+## The launcher {#the-launcher}
 
-Both agents keep the plugin as a copy of the marketplace at an installed tag, so a new `agboard` leaves the old plugin in place. The build script (`build.rs`) hashes every file under `plugins/agboard/` (a `.DS_Store` excluded) and embeds the file list and the hash (`src/plugin_hash.rs`, `src/setup/auto_update.rs`). The hash is FNV-1a over each relative path and file content. The plugin manifests hold the crate version, so every release changes the hash.
+The plugin is the only way Agent Board is distributed. It does not contain the binary: `plugins/agboard/scripts/agboard` (POSIX `sh`, with `lib.sh`) and `plugins/agboard/scripts/agboard.ps1` (PowerShell, for Windows without `sh`) run the binary of the plugin's own version. The plugin version, the release tag `v<version>`, and the crate version are the same: a version bump runs `node scripts/brand/generate.mjs`, which writes the version into the manifests, the marketplace catalogs, and the launcher, and `scripts/release/check-version.py` fails the build when they differ.
 
-At SessionStart, after the progress table, the hook finds the installed plugin from the root variable the agent sets (`CLAUDE_PLUGIN_ROOT` for Claude Code, `PLUGIN_ROOT` for Codex with `CLAUDE_PLUGIN_ROOT` as a fallback), hashes the same relative files there (files the agent added are ignored; a missing file is a difference), and compares. A match, a missing or empty root variable, another hook event, or `AGBOARD_NO_PLUGIN_AUTO_UPDATE` set to anything but `0` does nothing. On a difference it starts `agboard update --agent <agent> --yes --background` as a detached process with no input or output, so the hook returns within its time limit, and adds an `AGBOARD_NOTICE`: the plugin is being updated to the version of `agboard` and applies from the next session. The notice is also the whole output when the folder is unbound.
+When the binary of that version is missing, the launcher downloads `agboard-<version>-<target>.tar.gz` (`aarch64-apple-darwin`, `x86_64-apple-darwin`, `x86_64-unknown-linux-gnu`) or `agboard-<version>-x86_64-pc-windows-msvc.zip` from the GitHub Release `v<version>`, checks it against the release's `SHA256SUMS`, unpacks it into a temporary folder, and moves it to `${XDG_DATA_HOME:-~/.local/share}/agboard/bin/<version>/` or `%LOCALAPPDATA%\agboard\bin\<version>\`. Windows on ARM uses the x86_64 build; Linux on ARM64 is not supported. The programs folder is outside the data area on purpose: a sandboxed agent may write the data area, while hooks run outside the sandbox, so a binary there could be replaced by the agent.
 
-The background run does what `agboard update` does for that agent, with these differences:
+- **Failures.** A failed step writes one line to `fetch.log` in the programs folder and leaves no partial binary. A successful install removes the log and deletes other versions older than 14 days (a running board may still use one).
+- **Hooks never wait or fail.** For `hook` and `lamp hook`, a missing binary means exit 0 with no output. Only the `session-start` script downloads from a hook, and only when `fetch.log` is older than 30 minutes or absent. A command run by the agent or the user downloads at once and, on failure, prints `agboard could not be set up: <reason>` and exits 1.
+- **`AGBOARD_LAUNCHER`.** The launcher sets it to its own path. With it set, `agboard skills` starts every text with a note that tells the agent to run each `agboard` command as `sh "<launcher>" …`, because `agboard` is not on `PATH`.
+- **Development.** `AGBOARD_BIN` runs another binary, such as `target/debug/agboard`, instead of the downloaded one. `AGBOARD_RELEASE_URL` replaces the download location (also `file://`); the checksum must still match.
 
-- **Lock.** It takes `<data>/plugin-update/<agent>.lock` (created exclusively; a lock older than 15 minutes is stale and replaced). Concurrent sessions see a live lock and do nothing, so the plugin is reinstalled once.
-- **Record.** It writes `<data>/plugin-update/<agent>.json` (`hash`, `ok`, `at`, `version`) first with `ok: false` and again when it ends. For the same hash, a failed or unfinished attempt is not repeated for 6 hours, and the hook says instead that the automatic update did not complete and the user should run `agboard update`; a finished attempt that still leaves a different plugin (a build from a checkout) is not repeated for 24 hours and says nothing.
-- **Trust.** Codex keys trust on the hook definition. After the reinstall, the background run asks `plugin list --json` for the folder Codex installed the plugin into and trusts the Agent Board hooks, the way `agboard update --yes` does (`trust.rs`), only when the installed `hooks/codex.json` is byte-identical to the definition embedded in this binary. An unknown install folder, a definition that differs, or a failure to trust trusts nothing and records the attempt as failed; the user then runs `agboard update`. The notice says this only when the definition changed.
-- **Installed copies only.** The hook acts only when the plugin root lies inside a `plugins/cache` folder, which is where the agents keep marketplace installs; a checkout or `--plugin-dir` copy is left alone.
-- **Tag check.** With the default source, before any agent command, it runs `git ls-remote --exit-code --tags <repo> refs/tags/v<version>` (15 second limit) and goes on only when that exits 0. An absent tag, a network error, a timeout, or no `git` stops it and records a failed attempt, so it never removes a marketplace it cannot add again.
-- **Silence.** It prints nothing and the hook never waits for it.
+`tests/plugin_launcher.rs` runs the launcher against a local release folder, and the Windows CI job runs `scripts/ci/launcher-smoke.mjs` with the PowerShell launcher.
 
-`AGBOARD_PLUGIN_MARKETPLACE` replaces the source, as for `agboard update`; tests use it with the fake agent commands of `tests/support/fake_agents.rs`. For what users see, see [Update the plugin](../../guide/delegate/agents.md#update-the-plugin).
+### Hook registration {#hook-registration}
 
-## Setup and update
+Every hook command goes through the launcher. Claude Code has one `command` per hook, written as a polyglot that runs `scripts/agboard.ps1` in PowerShell and `scripts/agboard` in `sh`; Codex has `command` for `sh` and `commandWindows` for PowerShell.
 
-`agboard setup` and `agboard update` share `src/setup/`, and `src/cli/commands/setup.rs` handles both. They need no project and resolve the data area once through the shared path resolution. `agboard setup remote` sets up the phone access through Tailscale and is described in [Remote access](./remote-access.md). For what users see, see [Set up your agents](../../guide/delegate/agents.md#set-up-your-agents) and [Setup and update](../../guide/reference/cli.md#setup-and-update).
+| Agent | Events | File |
+| --- | --- | --- |
+| Claude Code | SessionStart: `session-start claude` (async, 180 seconds) and `agboard hook --agent claude` (`startup`, `resume`, `clear`, `compact`); PostToolUse, PostToolUseFailure: `agboard hook --agent claude` | `plugins/agboard/hooks/claude.json` |
+| Codex | SessionStart: `session-start codex` (async, 180 seconds) and `agboard hook --agent codex` (`startup`, `resume`, `clear`, `compact`); PostToolUse: `agboard hook --agent codex` | `plugins/agboard/hooks/codex.json` |
+
+`session-start` downloads the binary when it is missing and then runs `agboard lamp hook` with the same input, which starts the server. Any other event name in the input makes the progress hook print nothing. Codex runs a plugin's hooks only once the user trusts them with `/hooks`; the trust is tied to the hook content, so Codex asks again after every plugin update.
+
+## Setup {#setup}
+
+`agboard setup` lives in `src/setup/`, and `src/cli/commands/setup.rs` handles its command line. It installs, updates, and trusts nothing: the plugin is installed with each agent's own plugin command. Setup only prepares the data area and gives the agents access to the shared folder through their user settings. It needs no project, resolves the data area once through the shared path resolution, and does not look for the agents on `PATH`. The `board` Skill runs it for `/agboard:board access`. `agboard setup remote` sets up the phone access through Tailscale and is described in [Remote access](./remote-access.md). For what users see, see [Let the agents edit the shared files](../../guide/delegate/agents.md#let-agents-edit) and [Setup](../../guide/reference/cli.md#setup).
 
 A run has two phases:
 
-1. **Prepare (read-only).** `prepare.rs` finds each agent's command on `PATH`, reads the installed plugin with `plugin list --json` (its version and, when the listing names its folder, whether its files hash like the shipped plugin), and, for `setup`, reads and plans the settings files. An agent whose command is missing is skipped with the reason, and `update` skips an agent that has no plugin. A settings file that cannot be used stops the whole run before anything is written. A dry run stops after this phase, so it uses the same checks. `setup` plans an install when the plugin is missing or differs from the shipped one; `update` always reinstalls.
-2. **Execute.** After the user agrees, `execute.rs` creates the shared folder and writes the settings files, all or none. It then runs each agent's plugin commands and, for Codex, trusts the hooks. A failure in this step stops only that agent; the files already written stay, because they are correct on their own and the command can be run again.
+1. **Prepare (read-only).** `prepare.rs` reads and plans the settings files of the chosen agents. A settings file that cannot be used stops the whole run before anything is written. A dry run stops after this phase, so it uses the same checks.
+2. **Execute.** After the user agrees, `execute.rs` creates the shared folder and writes the settings files, all or none.
 
 The pieces:
 
-- **Agent commands.** `agent_cli.rs` finds `codex` and `claude` on `PATH` without a shell, runs them with no input and a time limit, and captures their output. Tests put fake commands first on `PATH` (`tests/support/fake_agents.rs`), so no test reaches a real agent or the network.
-- **Plugin install.** `plugin.rs` adds the marketplace at the tag `v<version>` of `https://github.com/FooQoo/agent-board.git`, then runs `codex plugin add agboard@agboard`, or `claude plugin install` and `claude plugin update`. When the marketplace was already added from another source, it removes the marketplace and adds it again; this is how both agents move a marketplace to a new tag. `AGBOARD_PLUGIN_MARKETPLACE` replaces the source with another location, such as a local checkout, for development.
-- **Settings files.** `plan.rs`, `codex.rs`, and `claude.rs` compute the new bytes of each file. Codex TOML is edited with `toml_edit`, preserving comments, other keys, and arrays; Claude Code JSON keeps unknown keys. Codex gets the data folder in `sandbox_workspace_write.writable_roots` and the rules file `$CODEX_HOME/rules/agboard.rules`; Claude Code gets it in `permissions.additionalDirectories`. `update` changes no settings file.
+- **Settings files.** `plan.rs`, `codex.rs`, and `claude.rs` compute the new bytes of each file. Codex TOML is edited with `toml_edit`, preserving comments, other keys, and arrays; Claude Code JSON keeps unknown keys. Codex gets the data folder in `sandbox_workspace_write.writable_roots` when `sandbox_mode` is `workspace-write` and no permission profile is set, otherwise a manual step; nothing with `danger-full-access`. Claude Code gets it in `permissions.additionalDirectories`.
 - **Writing.** `apply.rs` and `apply/files.rs` back up each existing file to `<file>.agboard-backup…` in the same folder, replace it through a temporary file and a rename, and undo what this run wrote when a later write fails. A file that changed after planning is never overwritten. Symbolic links are resolved and the real file is edited.
-- **Hook trust.** `trust.rs` starts `codex app-server`, lists the hooks with `hooks/list`, and stores the current hash of each Agent Board hook under `hooks.state` with `config/value/write`. Only the plugin's own hooks are touched. Codex ties trust to the plugin's content, so every install or update trusts the hooks again.
-- **Report.** `report.rs` gives each agent `updated`, `unchanged`, `planned`, `skipped`, or `failed`, as text or JSON. The exit code is 1 when an agent failed, or when `setup` could set up no agent.
+- **Report.** `report.rs` gives each agent `updated`, `unchanged`, or `planned`, with its files, `fullAccess`, and `manualSteps`, as text or JSON. The exit code is 0 on success, 2 for a bad command line, and 1 for another error such as a settings file that cannot be read.
 
 Setup never switches permission modes or managed settings. What it may and may not grant is part of the [Security model](./security.md#agent-access-setup).

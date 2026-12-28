@@ -165,13 +165,15 @@ The [Lamp](./server-and-ui.md#lamp) shows the Claude Code and Codex chats on thi
 
 ## Plugin installation
 
-`setup` and `update` install the Agent Board plugin and change the settings of other programs, so their boundary is stated here. The mechanics are in [Agent integration](./agents.md).
+The Agent Board plugin downloads and runs a binary, and `setup` changes the settings of other programs, so their boundary is stated here. The mechanics are in [Agent integration](./agents.md).
 
-- **Where the plugin comes from.** The marketplace is this repository over HTTPS, pinned to the tag of the running version. The agents' own plugin commands fetch it; agboard downloads nothing itself. The integrity of the plugin rests on the repository and its release tags, not on a signature that agboard checks.
+- **Where the plugin comes from.** The marketplace is this repository over HTTPS. The agents' own plugin commands fetch it, and the user updates it with them. The integrity of the plugin rests on the repository, not on a signature that agboard checks.
+- **Where the binary comes from.** The launcher downloads the archive of the plugin's version from the GitHub Release of this repository over HTTPS and runs it only when its SHA-256 matches the release's `SHA256SUMS`; a mismatch is never used. The checksum file comes from the same release, so this guards against a broken download, not against a compromised release. The macOS binary is also signed with a Developer ID and notarized; the Windows binary is not signed.
+- **Where the binary lives.** Outside the data area, in `~/.local/share/agboard/bin/<version>/` (or `%LOCALAPPDATA%\agboard\bin\<version>\`). A sandboxed agent can write the data area, and the hooks run the binary outside the sandbox, so keeping it there would let an agent replace what the hooks run. `AGBOARD_BIN` and `AGBOARD_RELEASE_URL` exist for development; they come from the agent's environment, which the user controls.
 - **What is protected.** The agent's existing settings and your own edits. Every settings file is validated before any write, backed up, and written through a temporary file and an atomic replace. A file that changed after planning is never overwritten, and a failed run undoes only what it wrote.
-- **What it adds.** The data folder as a writable or additional directory, and for Codex, `rules/agboard.rules` with one `prefix_rule` that allows commands starting with `agboard`. The rules file is written only when it does not exist, and not under full access. Permission modes, managed policies, and network settings are never changed, and a folder that cannot be added under the current scheme becomes a manual step instead.
-- **Hook trust needs consent.** Codex runs a plugin's hooks only after they are trusted. setup and update trust only the Agent Board plugin's hooks, through `codex app-server`, and only after the confirmation question, which names this step, or `--yes`.
-- **Fixed commands.** The hook commands, `agboard hook` and `agboard lamp hook`, are fixed in the plugin and are never built from task text or tool input.
+- **What setup adds.** The data folder as a writable or additional directory, nothing else. Permission modes, managed policies, and network settings are never changed, and a folder that cannot be added under the current scheme becomes a manual step instead. An agent runs setup only through the `board` Skill, after a dry run and the user's agreement.
+- **Hook trust stays with the user.** Codex runs a plugin's hooks only after the user trusts them with `/hooks`, and asks again after every update. agboard never trusts hooks itself.
+- **Fixed commands.** The hook commands, `session-start`, `agboard hook`, and `agboard lamp hook` through the launcher, are fixed in the plugin and are never built from task text or tool input.
 - **Backups hold your settings.** They keep the original file's access rights, and are never put in a shared folder for you.
 
 ## What is not prevented

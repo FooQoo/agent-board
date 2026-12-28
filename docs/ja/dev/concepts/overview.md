@@ -68,7 +68,7 @@ flowchart LR
 
 ### エージェントとプラグイン
 
-エージェントは、Agent Boardプラグインからカンバンの使い方を知ります。`agboard setup`がClaude CodeとCodexに導入します。プラグインのSkillは、作業の選び方と報告の仕方を伝えます。Hookはエージェント自身のイベントで動き、エージェントを止めることはありません。
+エージェントは、Agent Boardプラグインからカンバンの使い方を知ります。利用者がClaude CodeとCodexのプラグインコマンドで導入します。Agent Boardの配布はこのプラグインだけで、そのランチャーが、プラグインのバージョンの`agboard`バイナリをGitHub Releaseからダウンロードします。プラグインのSkillは、作業の選び方と報告の仕方を伝えます。Hookはエージェント自身のイベントで動き、エージェントを止めることはありません。
 
 ```mermaid
 flowchart LR

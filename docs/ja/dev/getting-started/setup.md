@@ -1,6 +1,6 @@
 # 開発環境のセットアップ
 
-Agent Boardの開発に必要な環境を用意し、ビルド・動作確認・ソースからのインストールまでを行います。動作確認には一時的なカンバンを使います。コマンドはすべてリポジトリのルートで実行します。
+Agent Boardの開発に必要な環境を用意し、ビルド・動作確認から、自分のビルドをエージェントで使うところまでを行います（利用者はClaude CodeかCodexのプラグインとして導入します。ソースからのビルドは開発のためのものです）。動作確認には一時的なカンバンを使います。コマンドはすべてリポジトリのルートで実行します。
 
 ## 始める前に
 
@@ -127,11 +127,11 @@ Storyで使う架空の画像は`web/.storybook/static/`にあります。Storyb
 
 ## リリースをビルドする {#build-release}
 
-利用者は、macOSではHomebrewで、macOS・Linux・WindowsではGitHub Releaseのアセットから、Agent Boardをインストールします（[インストールと起動](../../guide/getting-started.md)を参照）。この節は、リリースをビルドして公開する人のためのものです。ワークフローは`.github/workflows/release.yml`、スクリプトは`scripts/release/`にあります。
+利用者はAgent Boardプラグインを導入し、そのランチャーがGitHub Releaseからそのバージョンのアーカイブをダウンロードします（[インストールと起動](../../guide/getting-started.md)を参照）。そのため、アーカイブの名前と`SHA256SUMS`はランチャーとの約束です。macOSとLinuxは`agboard-<version>-<target>.tar.gz`、Windowsは`agboard-<version>-x86_64-pc-windows-msvc.zip`で、どれもバイナリを最上位に置きます。この節は、リリースをビルドして公開する人のためのものです。ワークフローは`.github/workflows/release.yml`、スクリプトは`scripts/release/`にあります。
 
 ### アーカイブと検査
 
-- **バージョン。** バージョンは`Cargo.toml`と`Cargo.lock`が持ち、タグは`v`にそのバージョンを付けたものです。`scripts/release/check-version.py --tag vX.Y.Z`が、食い違いを失敗にします。`main`のバージョンは開発中のバージョンで、公開済みのGitHub Releaseだけがリリース済みのバージョンです。
+- **バージョン。** バージョンは`Cargo.toml`と`Cargo.lock`が持ち、プラグインのマニフェスト、マーケットプレイスのカタログ、ランチャーも同じバージョンを持ちます。タグは`v`にそのバージョンを付けたものです。`scripts/release/check-version.py --tag vX.Y.Z`が、食い違いを失敗にします。`main`のバージョンは開発中のバージョンで、公開済みのGitHub Releaseだけがリリース済みのバージョンです。
 - **ビルド。** CPUごとに専用のmacOSランナー（Apple Siliconは`macos-15`、Intelは`macos-15-intel`）で、Web画面、`cargo build --release --locked`の順にビルドします。`MACOSX_DEPLOYMENT_TARGET=15.0`で、両CPUとも最低のmacOSは15です。stripをする場合は、署名の前に行います。GNU/Linux x86_64（`x86_64-unknown-linux-gnu`）は、サポートする最も古いUbuntuである`ubuntu-22.04`でビルドします。そのためバイナリが求めるのはglibc 2.35以降（Ubuntu 22.04、Debian 12とそれ以降）だけで、Cライブラリ以外の共有ライブラリは使いません。Windows x86_64（`x86_64-pc-windows-msvc`）は`windows-latest`で、同じ手順をbashで実行してビルドします。署名はしません。Authenticodeの手順はなく、署名のジョブにもこのターゲットは含まれません。
 - **アーカイブ。** `package.sh`が`agboard-<version>-<target>.tar.gz`を作ります。中身は`agboard`、`LICENSE`、`THIRD_PARTY_NOTICES.txt`だけです。Windowsでは`agboard-<version>-x86_64-pc-windows-msvc.zip`を7-Zipで作り、中身は`agboard.exe`、`LICENSE`、`THIRD_PARTY_NOTICES.txt`だけです。Web画面、Skill、Hookのテンプレートはバイナリの中にあります。`verify-artifact.sh`が、名前、2つのライセンスファイル、CPU、deployment target、システムライブラリだけにリンクしていること（Linuxでは、Cライブラリ自身のライブラリだけで、glibc 2.35以前のものだけを使うこと。Windowsでは、`agboard.exe`がx86-64のPE実行ファイルであることを、ヘッダーを読んで確かめること）、実行できる環境では`--version`と埋め込んだWeb画面を確認します。`linux-clean`のジョブは、Linuxの候補を、ベースイメージに何も足していない`debian:12-slim`と`ubuntu:22.04`のコンテナで展開し、ランナーのNodeを読み取り専用でマウントして、`--version`とボードのスモークテスト（`scripts/ci/board-smoke.mjs`）を実行します。`windows-clean`のジョブは、Windowsの候補を、名前に空白と日本語を含むフォルダーに展開し、ZIPの中身を確かめたうえで、Rustのないランナーで、展開した`agboard.exe`とNodeだけを使って`--version`と同じスモークテストを実行します。
 - **通知。** `generate-notices.py`が`THIRD_PARTY_NOTICES.txt`を作り、`--check`で古いと失敗します。MITの本文は`LICENSE`にあり、リリースの前に、著作権表示へ実際の権利者と年を入れる必要があります。
@@ -146,55 +146,33 @@ Storyで使う架空の画像は`web/.storybook/static/`にあります。Storyb
 2. **署名します。** `sign-macos.sh`が、ジョブの一時ディレクトリに一時キーチェーンを作り、証明書を取り込み、期待するTeamのDeveloper ID Applicationのidentityがちょうど1つに決まることを確かめて、`--options runtime --timestamp`と固定のidentifier `io.github.FooQoo.agent-board.agboard`で署名します。証明書のパスワードをコマンドラインに出すことはありません。`openssl`が環境変数の`MACOS_CERT_PASSWORD`を読んで復号し、鍵と証明書を、乱数のその場限りのパスフレーズで守った一時的な`.p12`に包み直し、そのパスフレーズだけを`security import -P`に渡します。復号したPEMは0600のファイルで、包み直した直後に削除します。包み直した`.p12`をmacOSが受け付けることは、最初の本番の実行で確認する必要があります。`verify-signature.sh`が、Team ID、identifier、Hardened Runtime、secure timestamp、designated requirementが既定のものであることを確認します。
 3. **公証します。** `notarize-macos.sh`が、署名したバイナリをZIPにし（notarytoolはtar.gzを受け付けません）、App Store ConnectのAPIキーで提出して待ち、状態が`Accepted`のときだけ成功にします。鍵は一時フォルダの0600のファイルに書き出し、`notarytool`には`--key <path> --key-id <id> --issuer <uuid>`で渡します。ファイルはどの終わり方でも削除し、秘密の値がコマンドラインに出ることはありません。Invalid、拒否、タイムアウト、処理中は失敗です。タイムアウトした提出は、再提出せずにIDで続きを確認できます。
 4. **同じバイト列を梱包します。** 公証に通ったバイナリをtar.gzへ入れ、`release-gate.py`が、署名したもの、公証したもの、梱包したものが同一であること、両CPUが同じTeam IDであることを確認します。`release-gate`は`candidates`、`linux-clean`、`windows-clean`にも依存し、LinuxとWindowsの候補をこの実行に照らしてもう一度確かめ、`release-gate.py --extra`に渡します。`--extra`はこの2つのアーカイブだけがあることを求めます。そのうえで初めて、4つのアーカイブと、そのすべてを載せた`SHA256SUMS`を作ります。一時キーチェーンと鍵の素材は、必ず実行されるステップで削除します。
-5. **ドラフト。** 両CPUが通り、LinuxとWindowsのアセットがそろったときだけ、ジョブが4つのアーカイブと`SHA256SUMS`を持つGitHub Releaseのドラフトを作り、macOSのアーカイブからFormulaの候補を作ります。対象が足りない、証明書がない、公証が拒否された、片方のCPUが失敗したときは、実行が止まります。署名なしのmacOSアーカイブへ切り替えることはありません。LinuxとWindowsは設計上、署名しません（[インストールと起動](../../guide/getting-started.md)を参照）。
+5. **ドラフト。** 両CPUが通り、LinuxとWindowsのアセットがそろったときだけ、ジョブが4つのアーカイブと`SHA256SUMS`を持つGitHub Releaseのドラフトを作ります。対象が足りない、証明書がない、公証が拒否された、片方のCPUが失敗したときは、実行が止まります。署名なしのmacOSアーカイブへ切り替えることはありません。LinuxとWindowsは設計上、署名しません（[インストールと起動](../../guide/getting-started.md)を参照）。
 
 単体のコマンドラインのバイナリにはstapleしたチケットを持たせられないため、macOSは初回の起動で、公証をオンラインで確認します。インストールの手順としてGatekeeperを無効にしないでください。Team IDとidentifierは、リリースをまたいで同じものを使い続けます。証明書の期限切れや失効、Appleの資格情報の変更があったときは、新しい証明書やAPIキーを作って、Secretsを入れ替えます。署名だけでは、保存したKeychainの許可が引き継がれるとは限らないので、更新は、きれいなMacで確認してください。
 
-### Homebrewへの公開
+### 公開する
 
-Releaseを公開すると、`.github/workflows/homebrew-tap.yml`がFormulaを自動で公開します。`scripts/release/render-formula.py --tag vX.Y.Z --sums SHA256SUMS --assets <dir> --out Formula/agboard.rb`は、公開したファイルからFormulaを作り、CPUの欠け、バージョンの違い、ハッシュの不一致を拒否します。Formulaは、`on_macos`でCPUごとにアーカイブを選び、macOS 15を要求し（`depends_on macos: :sequoia`）、MITを宣言し、`agboard`を`bin`へ、2つのライセンスファイルを`pkgshare`へインストールします。`test do`では、`--version`を確認し、一時的な`AGBOARD_HOME`を使います。
+ドラフトのReleaseを公開するのは人の判断で、それがそのバージョンを届けます。同じバージョンのAgent Boardプラグインは、公開されたReleaseからプログラムをダウンロードします。Agent Boardにほかの配布経路はなく、Homebrewのformulaやtapもありません。
 
-ワークフローはReleaseの公開時に動き、下書きとプレリリースは対象外です。次の順に進めます。
+プラグインのバージョンはクレートのバージョンに従います。バージョンを上げるときは`node scripts/brand/generate.mjs`を実行し、プラグインのマニフェスト、マーケットプレイスのカタログ、ランチャーにバージョンを書き込みます。`scripts/release/check-version.py`は食い違いを拒みます。バージョンを上げた変更が`main`に入ると、マーケットプレイスはすぐに新しいプラグインを提供しますが、Release `v<version>`が公開されるまで、プラグインはプログラムをダウンロードできません。その間、新しい導入はランチャーの分かりやすいメッセージで失敗し、更新したプラグインのHookは何もしません。バージョンを上げた変更を入れたら、速やかにタグを付けてReleaseを公開してください。
 
-1. `gh release download`で、そのタグのmacOSの2つのアーカイブと`SHA256SUMS`を取得します。FormulaはmacOSのアーカイブだけを使い、`render-formula.py`は`SHA256SUMS`のLinuxとWindowsの行を読み飛ばします。
-2. macOS 15でFormulaを作り、`scripts/release/test-formula.sh`と`ruby -c`で確認します。
-3. SSHで`FooQoo/homebrew-tap`をcloneし、`Formula/agboard.rb`をコピーします。ファイルが変わったときだけ、`github-actions[bot]`として`agboard X.Y.Z`をコミットし、既定ブランチへ直接pushします。
+## プラグインで自分のビルドを動かす {#ソースからインストール}
 
-ジョブは`homebrew-tap` Environmentで動きます。このEnvironmentは`v*`タグだけを受け付け、シークレット`HOMEBREW_TAP_DEPLOY_KEY`を持ちます。これはtapリポジトリの読み書きできるデプロイキーで、pushのあいだだけ権限0600の一時ファイルに書き、ジョブの最後に削除します。SSHは固定したGitHubのホスト鍵だけを受け入れます。権限は`contents: read`だけで、コマンドラインにシークレットは現れません。`release.yml`は関与しません。
-
-pushに失敗したときなど、あるタグでもう一度動かすには、そのタグを指定して起動します。ブランチでの実行はスキップされ、Environmentも拒否します。
-
-```sh
-gh workflow run homebrew-tap.yml --ref vX.Y.Z
-```
-
-すでにtapにあるタグで動かしても、pushされるものはありません。
-
-鍵を入れ替えるには、`ssh-keygen -t ed25519 -N "" -C homebrew-tap-deploy -f <file>`で新しい鍵を作り、公開鍵を書き込み権限つきのデプロイキーとしてtapリポジトリへ追加します。次に、`homebrew-tap` Environmentのシークレット`HOMEBREW_TAP_DEPLOY_KEY`を秘密鍵で置き換え、最新のタグでワークフローを一度動かして確認し、古いデプロイキーとローカルの鍵ファイルを削除します。`scripts/release/test-formula.sh`はインストールとテストをローカルで再現します。
-
-## ソースからインストール
-
-エージェントとHookは`PATH`の`agboard`を実行するので、変更をエージェント経由で試すには、ビルドした実行ファイルをインストールします。
+エージェントとHookは、プラグインのランチャーを通して`agboard`を実行し、ランチャーはプラグインのバージョンのリリース済みバイナリを実行します。変更をエージェント経由で試すには、エージェントを起動する環境で`AGBOARD_BIN`を設定し、ランチャーに自分のビルドを使わせます。
 
 ```sh
 pnpm --dir web install
 pnpm --dir web build
-cargo install --path . --locked --force
-command -v agboard
+cargo build
+export AGBOARD_BIN="$PWD/target/debug/agboard"
+export AGBOARD_HOME="$(mktemp -d)"
 ```
 
-`cargo install`は`~/.cargo/bin`（または`$CARGO_HOME/bin`）に書き込みます。そのディレクトリが`PATH`に入っている必要があります。`command -v agboard`が何も表示しなければ、例えば`export PATH="$HOME/.cargo/bin:$PATH"`で追加し、新しいシェルを開きます。
+そのシェルからClaude CodeかCodexを起動します。HookとSkillが自分のビルドを実行するので、変更を反映するには`cargo build`だけで足り、インストールの手順は要りません。チェックアウトのプラグインのファイルも使うには、エージェント自身のプラグインコマンドでチェックアウトをマーケットプレイスとして追加する（たとえば`claude plugin marketplace add "<チェックアウトのパス>"`と`claude plugin install agboard@agboard`）か、Claude Codeを`--plugin-dir plugins/agboard`付きで起動します。リリース済みのプラグインが入っているときは、先にエージェントのプラグインコマンドで削除してください。そうしないと、Claude Codeが新しいプラグインを見つからないと報告することがあります。
 
-インストールした`agboard`と開発中のビルドは別のファイルです。Hookはインストールした方を呼び、`cargo build`・`cargo run`・`target/debug/agboard`は作業ツリーを使います。Hookで変更を確かめる前に、インストールし直してください。
+`AGBOARD_RELEASE_URL`は、ランチャーのダウンロード元を、自分で用意したアーカイブと`SHA256SUMS`を置いた`file://`のフォルダなど、別の場所に置き換えます。チェックサムは一致する必要があります。`tests/plugin_launcher.rs`がこれを使います。
 
-ソースからビルドしても、プラグインは最新のリリースのタグのものが入ります。`agboard setup`はマーケットプレイスをタグ`v<version>`で追加し、Hookはエージェントのセッションのたびにプラグインをそのタグへ更新するためです。リリース前のチェックアウトのプラグインを使うには、シェルの設定で次の2つを設定してから、`agboard setup --agent all --yes`を実行します。
-
-```sh
-export AGBOARD_PLUGIN_MARKETPLACE="<チェックアウトのパス>"
-export AGBOARD_NO_PLUGIN_AUTO_UPDATE=1
-```
-
-以前のプラグインやそのマーケットプレイスが残っている場合は、先に各エージェントのプラグインのコマンドで外してください。残っていると、Claude Codeが新しいプラグインを「見つからない」と報告することがあります。
+プラグインなしでターミナルから`agboard`を使うには、`cargo install --path . --locked --force`で自分のビルドをインストールします。書き込み先は`~/.cargo/bin`（または`$CARGO_HOME/bin`）です。Hookがこの写しを使うことはありません。
 
 ### macOSでキーチェーンの許可を保つ
 

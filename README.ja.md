@@ -11,7 +11,8 @@
 Agent Boardは、一人でプロダクトを育てる人がCodexやClaude Codeと共有する、ローカルのタスクボードです。いつもどおりチャットで頼むと、エージェントが作業をタスクとして計画し、進めながら報告し、渡した成果を記録します。計画と進み具合はカンバンで、あなたを待っているチャットはランプで分かります。
 
 ```sh
-brew install fooqoo/tap/agboard
+claude plugin marketplace add FooQoo/agent-board
+claude plugin install agboard@agboard
 ```
 
 [English](README.md) · [デモを試す](https://fooqoo.github.io/agent-board/demo/) · [使い方](https://fooqoo.github.io/agent-board/ja/guide/) · [開発に参加する](CONTRIBUTING.ja.md) · [GitHubリポジトリ](https://github.com/FooQoo/agent-board)
@@ -78,70 +79,51 @@ flowchart LR
 
 ## インストール
 
-Agent Boardは、macOS 15以降（Apple SiliconとIntel）、Windows（x86-64）、Linux（x86-64、glibc 2.35以降。Ubuntu 22.04以降やDebian 12以降など）で動作します。WindowsとLinuxのARM64向けビルドは提供していません。RustやNode.jsは不要で、ビルドもしません。
+Agent Boardは、Claude CodeとCodexのプラグインとして提供します。macOS 15以降（Apple SiliconとIntel）、Windows（x86-64。ARMのWindowsではエミュレーションで動きます）、Linux（x86-64、glibc 2.35以降。Ubuntu 22.04以降やDebian 12以降など）で動きます。ARM64のLinuxには対応していません。RustやNode.jsは不要で、手作業でダウンロードやビルドをすることもありません。
 
-**macOS。** [Homebrew](https://brew.sh)でインストールします。
-
-```sh
-brew install fooqoo/tap/agboard
-agboard --version
-```
-
-Homebrew自体にも、環境によってはCommand Line Toolsなどの前提があります。詳しくはHomebrewのドキュメントを参照してください。
-
-**WindowsとLinux。** [GitHub Releasesのページ](https://github.com/FooQoo/agent-board/releases)から、`agboard-<version>-x86_64-pc-windows-msvc.zip`または`agboard-<version>-x86_64-unknown-linux-gnu.tar.gz`と、`SHA256SUMS`をダウンロードします。ファイルのSHA-256を`SHA256SUMS`と照合し、展開して、`agboard.exe`または`agboard`を`PATH`の通った場所に置きます。
+**Claude Code。** マーケットプレイスを追加してプラグインを入れ、新しいセッションを始めます（または`/reload-plugins`を実行します）。
 
 ```sh
-# Linux
-sha256sum -c --ignore-missing SHA256SUMS
-tar -xzf agboard-<version>-x86_64-unknown-linux-gnu.tar.gz
-install -D -m 755 agboard ~/.local/bin/agboard
+claude plugin marketplace add FooQoo/agent-board
+claude plugin install agboard@agboard
 ```
 
-```powershell
-# Windows (PowerShell)
-(Get-FileHash .\agboard-<version>-x86_64-pc-windows-msvc.zip -Algorithm SHA256).Hash.ToLower()
-Unblock-File .\agboard-<version>-x86_64-pc-windows-msvc.zip
-Expand-Archive .\agboard-<version>-x86_64-pc-windows-msvc.zip -DestinationPath "$env:LOCALAPPDATA\Programs\agboard"
+**Codex。** マーケットプレイスを追加してプラグインを入れ、Codexで`/hooks`を実行してAgent BoardのHookを信頼します。
+
+```sh
+codex plugin marketplace add FooQoo/agent-board
+codex plugin add agboard@agboard
 ```
 
-Windows版はコード署名証明書で署名していないため、「WindowsによってPCが保護されました」や「不明な発行元」と表示されることがあります。ファイルが公式のGitHub Releaseのものであり、チェックサムが`SHA256SUMS`と一致することを確かめてから実行してください。フォルダーを`PATH`に追加する手順を含む全手順は[インストールガイド](https://fooqoo.github.io/agent-board/ja/guide/getting-started#windows-and-linux)に、警告の扱いは[トラブルシューティング](https://fooqoo.github.io/agent-board/ja/guide/operations/troubleshooting#windows-warns-about-agboard)にあります。
+最初のセッションで、プラグインは自分と同じバージョンの`agboard`プログラムを[GitHub Release](https://github.com/FooQoo/agent-board/releases)からダウンロードし、`SHA256SUMS`と照合して、`~/.local/share/agboard`（Windowsでは`%LOCALAPPDATA%\agboard`）に置きます。`agboard`は`PATH`には置かれません。エージェントがプラグインを通して実行し、自分で実行する必要があるときは完全なコマンドを示します。手順はすべて[インストールガイド](https://fooqoo.github.io/agent-board/ja/guide/getting-started)にあります。
 
 ソースからビルドする場合は、[開発者ガイド](https://fooqoo.github.io/agent-board/ja/dev/getting-started/setup)を参照してください。
 
 ## セットアップする
 
-最初に一度だけエージェントを設定し、作業フォルダにプロジェクトを作成します。
+作業フォルダでClaude CodeかCodexを開き、次のことをします。
 
-```sh
-agboard setup
-cd my-project
-agboard project create "My project"
-```
+1. このフォルダにAgent Boardを設定するよう、エージェントに頼みます。プロジェクトを作ってフォルダを登録するコマンド（`agboard project create "My project"`。既存のプロジェクトなら`agboard project bind "My project"`）を示します。
+2. `/agboard:board access`（Codexでは`$board access`）を実行します。エージェントの設定への変更を表示し、同意すると、エージェントが毎回尋ねずにカンバンの共有ファイルを編集できるようにします。
 
-`setup`はデータフォルダを作成し、使うエージェント（Codex、Claude Code、または両方）を尋ねます。計画を表示し、`y`と答えると、各エージェント自身のプラグインコマンドでAgent Boardプラグイン（SkillとHook）を導入し、エージェントが共有フォルダを使えるようにします。Codexでは、プラグインのHookを信頼済みにします。どのフォルダでも実行でき、プロジェクトは不要です。`project create`は、現在のフォルダをプロジェクトに登録します。既存のプロジェクトを使うときは`agboard project bind "My project"`を実行します。詳しくは[エージェントとの連携](https://fooqoo.github.io/agent-board/ja/guide/delegate/agents#set-up-your-agents)を参照してください。
+詳しくは[エージェントとの連携](https://fooqoo.github.io/agent-board/ja/guide/delegate/agents#set-up-your-agents)を参照してください。
 
 ## 使い始める
 
-```sh
-agboard serve
-```
-
-[http://127.0.0.1:7420/](http://127.0.0.1:7420/)を開き、プロジェクトを選びます。次に、プロジェクトのフォルダでClaude CodeかCodexを開き（`setup`のあとは新しいセッションを始めます）、チャットで仕事を頼みます。サーバーを自分で動かし続ける必要はありません。動いていないときは、サーバーが必要なコマンドやエージェントのHookが裏で起動し、30分使われないと自分で止まります。タスクが自動で完了に移るのは、サーバーが動いている間だけです。`agboard open`でいつでもプロジェクトのカンバンを開けます。`agboard progress`とHookはカレントフォルダに最も近い登録済みプロジェクトを使います。別プロジェクトを対象にする場合は`--project NAME`で指定します。
+チャットで`/agboard:board`を実行するか、「Agent Boardを開いて」と頼みます。プロジェクトのカンバンが、[http://127.0.0.1:7420/](http://127.0.0.1:7420/)のようなアドレスでブラウザーに開きます。あとはチャットで仕事を頼みます。サーバーを自分で動かし続ける必要はありません。動いていないときは、セッションやサーバーが必要なコマンドが裏で起動し、30分使われないと自分で止まります。タスクが自動で完了に移るのは、サーバーが動いている間だけです。`agboard progress`とHookはカレントフォルダに最も近い登録済みプロジェクトを使います。別プロジェクトを対象にする場合は`--project NAME`で指定します。
 
 スマホからカンバンを確認するには、**設定** → **リモート接続**を開いてTailscale（自分のTailscaleネットワーク内だけのアドレス）で接続するか、`agboard setup remote`を実行します。スマホでは、パソコンに表示される4桁の合言葉（接続を開始するたびに変わります）を入力します。4桁の合言葉はアカウント認証より弱いため、URLは他の人に教えないでください。制限は[リモートアクセスのガイド](https://fooqoo.github.io/agent-board/ja/guide/watch/remote-access)で説明しています。
 
 ## 更新する
 
-コマンドを更新します。Agent Boardプラグインはそれに追従します。
+プラグインを更新します。次のセッションで、対応する`agboard`プログラムをダウンロードします。
 
 ```sh
-brew upgrade fooqoo/tap/agboard
+claude plugin marketplace update agboard
+claude plugin update agboard@agboard
 ```
 
-WindowsとLinuxでは、新しいリリースをダウンロードし、`SHA256SUMS`と照合してから、`agboard stop`のあとでコマンドを置き換えます。
-
-プラグインは自分で更新されます。新しいエージェントのセッションが始まるとき、プラグインが`agboard`の同梱のものと違えば、バックグラウンドで入れ直し、次のセッションから有効になります。自動更新が終わらなかったとき（Codexが変更されたhookの定義を信頼し直す場合など）や、プラグインを直したいときだけ、自分で`agboard update`を実行してください。変更内容を表示して、実行する前に確認します。`agboard update --yes`は、その質問にあらかじめ答えます。更新したら、`agboard serve`を再起動してください。
+Codexでは、`codex plugin marketplace upgrade agboard`と`codex plugin add agboard@agboard`を実行し、更新したHookを`/hooks`で信頼します。新しいバージョンをすぐ使うには、動いているサーバーを`/agboard:board stop`で止めます。
 
 ## 機能の提供段階
 
@@ -156,5 +138,5 @@ Agent Boardは、[MITライセンス](LICENSE)で公開しています。同梱�
 - [使い方ガイド](https://fooqoo.github.io/agent-board/ja/guide/) — ブラウザ操作、CLIの例、エージェントの作業手順、共有ファイル、バックアップ。
 - [リモートアクセス](https://fooqoo.github.io/agent-board/ja/guide/watch/remote-access) — Tailscaleと合言葉によるスマホの接続と、表示される内容。
 - [リリース](https://github.com/FooQoo/agent-board/releases) — 公開した各バージョンの変更点。
-- [Agent Boardプラグイン（英語）](plugins/agboard/README.md) — `setup`がClaude CodeとCodexに導入するものと、Hookの仕組み。
+- [Agent Boardプラグイン（英語）](plugins/agboard/README.md) — Claude CodeとCodexに加わるものと、Hookの仕組み。
 - [開発に参加する](CONTRIBUTING.ja.md) — 開発と検証。

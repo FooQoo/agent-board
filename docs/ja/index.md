@@ -11,7 +11,7 @@ landing:
   hero:
     title: "エージェントに任せた大きな仕事を、\n見失わない。"
     lead: Agent Boardは、一人でプロダクトを育てる人がCodexやClaude Codeと共有する、ローカルのタスクボードです。いつもどおりチャットで頼むと、エージェントが作業をタスクとして計画し、進めながら報告し、渡した成果を記録します。計画と進み具合はカンバンで、あなたを待っているチャットはランプで分かります。
-    install: brew install fooqoo/tap/agboard
+    install: claude plugin marketplace add FooQoo/agent-board
     primary: { text: はじめる, link: /ja/guide/getting-started }
     secondary: { text: GitHub, link: https://github.com/FooQoo/agent-board }
     meta: macOS · Windows · Linux · Claude Code / Codex · MIT License
@@ -103,24 +103,22 @@ landing:
   agents:
     eyebrow: 連携
     title: いつものエージェントから、そのまま。
-    lead: agboard setupが、Claude CodeとCodexにSkillとHookを含むAgent Boardプラグインを導入します。エージェントは進行表を読み、仕事を計画し、カンバンに報告します。同じ仕事のモデルを、どちらでも使えます。
+    lead: SkillとHookを含むAgent Boardプラグインは、Claude CodeとCodexそれぞれのプラグインコマンドで導入します。エージェントは進行表を読み、仕事を計画し、カンバンに報告します。同じ仕事のモデルを、どちらでも使えます。
     supportedLabel: 対応エージェント
     supported:
       - { text: Claude Code, link: https://www.claude.com/product/claude-code }
       - { text: Codex, link: https://developers.openai.com/codex }
     trademark: Claude CodeはAnthropic、CodexはOpenAIの製品で、各名称は各社の商標です。Agent Boardは独立したプロジェクトで、両社と提携しておらず、推奨も受けていません。
-    command: agboard setup
+    command: claude plugin install agboard@agboard
     terminal:
-      label: ターミナルで
-      caption: エージェントを選んで確認するだけで、プラグインが入ります。
+      label: ターミナルで、続けてClaude Codeで
+      caption: プラグインを入れて、共有ファイルの編集を許可します。
       lines:
-        - { kind: command, text: $ agboard setup }
-        - { kind: frame, text: "┌  agboard setup" }
-        - { kind: question, text: "◇  Which agent do you use with Agent Board?" }
-        - { kind: answer, text: "│  Both" }
+        - { kind: command, text: $ claude plugin marketplace add FooQoo/agent-board }
+        - { kind: command, text: $ claude plugin install agboard@agboard }
+        - { kind: frame, text: "┌  /agboard:board access" }
         - { kind: question, text: "◇  Apply these changes? …" }
         - { kind: answer, text: "│  Yes" }
-        - { kind: result, text: "◆  Codex: updated" }
         - { kind: result, text: "◆  Claude Code: updated" }
     link: { text: エージェントとの連携, link: /ja/guide/delegate/agents }
   trust:
@@ -133,11 +131,11 @@ landing:
   start:
     eyebrow: はじめ方
     title: 3つの手順で始められます。
-    lead: macOS 15以降とHomebrew、Claude CodeかCodexがあれば始められます。
+    lead: macOS 15以降、Windows、LinuxでClaude CodeかCodexがあれば始められます。
     steps:
-      - { title: インストールする, commands: [brew install fooqoo/tap/agboard] }
-      - { title: エージェントとプロジェクトを設定する, commands: [agboard setup, 'agboard project create "My project"'] }
-      - { title: カンバンを開く, commands: [agboard serve] }
+      - { title: プラグインを入れる, commands: [claude plugin marketplace add FooQoo/agent-board, claude plugin install agboard@agboard] }
+      - { title: 作業フォルダのチャットでプロジェクトを設定する, commands: [/agboard:board access, '「このフォルダにAgent Boardを設定して」'] }
+      - { title: カンバンを開く, commands: [/agboard:board] }
     note: "通知など、一部の機能はパブリックプレビューです。詳しくは"
     noteLinks:
       - { text: 機能の提供段階, link: /ja/guide/feature-stages }

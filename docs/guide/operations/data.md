@@ -13,6 +13,7 @@ The default data folder is `.agent-board/` directly in your home directory:
 | OS | Default folder |
 | --- | --- |
 | macOS | `~/.agent-board/` |
+| Linux | `~/.agent-board/` |
 | Windows | `%USERPROFILE%\.agent-board\` |
 
 Set `AGBOARD_HOME` to use another data folder. An empty value counts as unset. The CLI, server, hooks, and `agboard setup` must use the same folder to share a board.
@@ -25,7 +26,6 @@ Set `AGBOARD_HOME` to use another data folder. An empty value counts as unset. T
   autostart.lock         keeps commands from starting two servers
   autostart.paused       left by agboard stop; the hooks do not start a server
   lamp-board.json        the Lamp board, saved when the server stops
-  plugin-update/         lock and record of the automatic plugin update, per agent
   shared/
     workspace.json
     projects/<project-id>/
@@ -47,6 +47,8 @@ The app's own settings are rows in `agboard.db`, not files. The language and col
 `agboard.db` is machine-local. It holds each project's name, its next task number, its release version, the state of every task (lane, assignee, position, draft and archive flags, epic, results), the state of every epic (name, color, draft flag, attachments), the folder registrations, the time of each project's last inventory, and the app's own settings, so a backup of `shared/` alone is incomplete: copy `agboard.db` together with `shared/` after `agboard stop`. Do not edit it.
 
 [Lamp](../watch/lamp) keeps its cards in the server's memory. When the server stops, it saves them to `lamp-board.json`, which only you can read, and the next server reads them back when they were saved within the last 10 minutes. The file holds each chat's name or folder, its state, a tool name, and the kinds of its subagents; never a prompt, an answer, a command, or file contents. You do not need to back it up.
+
+The `agboard` program itself is not in the data folder. The plugin keeps it in its programs folder, `~/.local/share/agboard/bin/<version>/` on macOS and Linux (or under `$XDG_DATA_HOME`) and `%LOCALAPPDATA%\agboard\bin\<version>\` on Windows, and downloads it again when it is missing. You do not need to back it up. See [The program](../delegate/agents#the-program).
 
 An epic or task record that holds `"draft": "ai"` is invalid: the board reports it and leaves it out. A task record is reported under the label `projects/<project-id>/tasks/<task-id>/task.json`, and an epic record under `projects/<project-id>/epics/<EPIC-ID>/epic.json`; those labels name database records, not files.
 
@@ -82,11 +84,10 @@ Registrations are kept in `agboard.db`, not in the shared project files, and con
 
 ## Set up the shared folder
 
-`agboard setup` prepares the data folder for Codex and Claude Code, and installs the Agent Board plugin (see [Working with agents](../delegate/agents#set-up-your-agents)). It needs no project. For the data folder it does the following:
+`agboard setup` prepares the data folder for Codex and Claude Code (see [Working with agents](../delegate/agents#let-agents-edit)); `/agboard:board access` runs it for you. It needs no project and installs nothing. For the data folder it does the following:
 
 - creates the data folder and its `shared/` folder;
 - adds the data folder to `sandbox_workspace_write.writable_roots` in Codex's `config.toml`, in `$CODEX_HOME` or `~/.codex`;
-- writes `rules/agboard.rules` in the same Codex folder, so that Codex runs `agboard` without asking, unless the file exists already;
 - adds the data folder to `permissions.additionalDirectories` in Claude Code's `settings.json`, in `$CLAUDE_CONFIG_DIR` or `~/.claude`.
 
 ```sh
@@ -94,29 +95,25 @@ agboard setup --agent all --dry-run
 agboard setup
 ```
 
-`--dry-run` prints the planned changes and changes nothing. `--json` prints the same result as machine-readable JSON. A dry run prints output like this (`<home>` stands for your home directory, and `X.Y.Z` for the version):
+`--dry-run` prints the planned changes and changes nothing. `--json` prints the same result as machine-readable JSON. A dry run prints output like this (`<home>` stands for your home directory):
 
 ```text
-Dry run: nothing was installed, created, or changed.
+Dry run: nothing was created or changed.
 Data directory: <home>/.agent-board
 Shared folder: <home>/.agent-board/shared
 Codex: planned
-  plugin: install version X.Y.Z from https://github.com/FooQoo/agent-board.git at vX.Y.Z
   planned <home>/.codex/config.toml
     - add "<home>/.agent-board" to sandbox_workspace_write.writable_roots
-  planned <home>/.codex/rules/agboard.rules
-    - allow the agboard command (prefix_rule)
 Claude Code: planned
-  plugin: install version X.Y.Z from https://github.com/FooQoo/agent-board.git at vX.Y.Z
   planned <home>/.claude/settings.json
     - add "<home>/.agent-board" to permissions.additionalDirectories
 ```
 
 Setup keeps every existing setting and changes only the arrays above. Before it changes an existing settings file, it writes a backup next to that file, named `<file>.agboard-backup…`. The backup holds your original settings, so keep it out of shared folders. Running setup again changes nothing, and each file is reported as `unchanged`. If a settings file cannot be read or has the wrong shape, setup writes nothing at all and names the file.
 
-Setup changes Codex's `config.toml` only when `sandbox_mode` is `"workspace-write"` and no permission profile (`default_permissions`, `permissions`, `profile`, or `profiles`) is set. Otherwise it leaves the file as it is and shows the manual step; the plugin is still installed. Setup never changes `sandbox_mode` itself. With `sandbox_mode = "danger-full-access"`, Codex already reaches every folder, so setup writes neither the permission nor the rule file.
+Setup changes Codex's `config.toml` only when `sandbox_mode` is `"workspace-write"` and no permission profile (`default_permissions`, `permissions`, `profile`, or `profiles`) is set. Otherwise it leaves the file as it is and shows the manual step. Setup never changes `sandbox_mode` itself. With `sandbox_mode = "danger-full-access"`, Codex already reaches every folder, so setup writes nothing.
 
-Setup is a step that you run; do not ask an agent to run it during normal work. Project or managed settings can still limit access to the folder, so confirm it in a new session.
+Setup changes your user settings, so an agent runs it only when you ask for `/agboard:board access` and agree to the plan; it does not run it during normal work. Project or managed settings can still limit access to the folder, so confirm it in a new session.
 
 ## Back up and restore
 

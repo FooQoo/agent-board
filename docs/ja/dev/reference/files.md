@@ -443,18 +443,17 @@ CLI・Web API・Hookは、camelCaseの同じタスクの表現を使います。
 
 ## setupが書き込むファイル {#agent-settings}
 
-`agboard setup`は独自の記録を持ちません。何が導入されているかは各エージェントのプラグインの一覧が示し、データ領域の外で変更するのは次のファイルだけです。
+`agboard setup`は独自の記録を持ちません。データ領域の外で変更するのは次のファイルだけです。
 
 | ファイル | 変更 |
 | --- | --- |
 | `$CODEX_HOME/config.toml`（通常は`~/.codex/config.toml`） | `sandbox_workspace_write.writable_roots`にデータフォルダを加えます。`workspace-write`で、権限プロファイルがないときだけです。 |
-| `$CODEX_HOME/rules/agboard.rules` | 存在しないときに、`prefix_rule(pattern=["agboard"], decision="allow")`を書いて作ります。フルアクセスでは書きません。 |
 | `$CLAUDE_CONFIG_DIR/settings.json`（通常は`~/.claude/settings.json`） | `permissions.additionalDirectories`にデータフォルダを加えます。 |
 
 - 変更するファイルは、先に同じ場所へ`<file>.agboard-backup…`として、元のファイルのアクセス権のままバックアップします。新しく作るファイルは所有者だけが読み書きできます。
-- Codexのhookの信頼は、`codex app-server`を通して、Codex自身が設定の`hooks.state`に保存します。
+- Codexのhookの信頼は、利用者が`/hooks`で信頼したときにCodex自身が保存します。agboardは書き込みません。
 - 導入したプラグインは、各エージェントがプラグインを置く場所にあり、agboardはそこに書き込みません。
-- `agboard update`は、これらのファイルを変更しません。
+- プラグインのランチャーは、ダウンロードしたバイナリを`${XDG_DATA_HOME:-~/.local/share}/agboard/bin/<version>/`（Windowsでは`%LOCALAPPDATA%\agboard\bin\<version>\`）に置き、ダウンロードに失敗すると`bin/`の隣に`fetch.log`を書きます。setupはこれらに触れません。
 
 ## フォルダの紐付け {#folder-bindings}
 
