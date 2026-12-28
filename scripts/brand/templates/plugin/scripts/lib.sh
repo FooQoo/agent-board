@@ -101,18 +101,24 @@ checksum() {
   if command -v sha256sum >/dev/null; then sha256sum; else shasum -a 256; fi < "$1" | cut -d ' ' -f 1
 }
 
-unpack() {
-  case "$1" in
+unpack() (
+  # The tools get names relative to the archive's folder, not whole paths: the tar of
+  # Windows cannot open a path that has characters outside the system code page, such as
+  # a Japanese user name. The destination is a folder next to the archive.
+  cd "${1%/*}" || exit 1
+  archive=${1##*/}
+  into=${2#"${1%/*}"/}
+  case "$archive" in
     *.zip)
       if command -v unzip >/dev/null; then
-        unzip -q "$1" -d "$2"
+        unzip -q "$archive" -d "$into"
       else
         # Windows has its own tar, which reads ZIP files.
-        "${SYSTEMROOT:-/c/Windows}/System32/tar.exe" -xf "$1" -C "$2"
+        "${SYSTEMROOT:-/c/Windows}/System32/tar.exe" -xf "$archive" -C "$into"
       fi ;;
-    *) tar -xzf "$1" -C "$2" ;;
+    *) tar -xzf "$archive" -C "$into" ;;
   esac </dev/null 2>/dev/null
-}
+)
 
 # Downloads the newest release for this computer when it is not here yet, checks it, and
 # puts it in place in one step. After a failure, everything is as before. Runs in a
@@ -136,9 +142,11 @@ fetch() (
   # @@env_prefix@@RELEASE_URL is for development; the checksum still has to match.
   allowed='=https'
   [ -n "$@@env_prefix@@RELEASE_URL" ] && allowed='=https,http,file'
+  # The shell writes the file, not curl: the curl of Git for Windows cannot open a path
+  # that has characters outside the system code page, such as a Japanese user name.
   get() {
     curl -fsSL --proto "$allowed" --connect-timeout 10 --max-time 300 \
-      -o "$work/$2" "$1/$2" </dev/null 2>"$work/curl" ||
+      "$1/$2" </dev/null >"$work/$2" 2>"$work/curl" ||
       fail "download of $2 failed: $(tail -n 1 "$work/curl")"
   }
 
