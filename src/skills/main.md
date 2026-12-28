@@ -59,37 +59,28 @@ When a request needs more than one task, run `agboard skills planning` before yo
 
 When the tasks are already planned (for example in this chat), register them together with `agboard --project "<name>" add --batch - --actor ai`, giving JSON on standard input: `{"tasks": [{"title": "...", "acceptance": ["..."], "description": "...", "assignee": "ai", "backlog": true}]}`. Each task needs at least one acceptance condition before it can be in Todo. See `agboard add --help` for every field.
 
-To take stock, read the tasks with `agboard --project "<name>" ls --json`, then send every change in one call to `agboard --project "<name>" inventory --file - --actor ai`: `{"items": [{"id": 12, "lane": "done", "history": "Merged."}, {"id": 13, "state": "paused", "history": "Waiting for the API key."}]}`. An item may set `lane`, `state`, `title`, `description`, `plannedVersion`, and `history`; include a task with only a `history` note when nothing else changed. Take stock of every task in progress, whether or not a release version is set. The board never starts, stops, or resumes an agent: it only keeps what you report.
+To take stock, read the tasks with `agboard --project "<name>" ls --json`, then send every change in one call to `agboard --project "<name>" inventory --file - --actor ai`: `{"items": [{"id": 12, "lane": "done", "history": "Merged."}, {"id": 13, "history": "Waiting for the API key."}]}`. An item may set `lane`, `title`, `description`, `plannedVersion`, and `history`; include a task with only a `history` note when nothing else changed. Take stock of every task in progress, whether or not a release version is set. The board never starts, stops, or resumes an agent: it only keeps what you report.
 
-## 5. Lanes and run states
+## 5. Lanes
 
-Lanes are `backlog`, `todo`, `doing`, and `done`. You never take work from `backlog`: it reaches `todo` only by a send (`mv <id> todo`, `epic send`), which you make only when the user explicitly tells you to (for example, "start it" in the chat), never on your own judgment. Run states are `idle`, `running`, and `paused` (in Doing, the run stopped):
+Lanes are `backlog`, `todo`, `doing`, and `done`. You never take work from `backlog`: it reaches `todo` only by a send (`mv <id> todo`, `epic send`), which you make only when the user explicitly tells you to (for example, "start it" in the chat), never on your own judgment. The lane is the whole state of a card: a task in `doing` is being worked on, and the board keeps no separate run state.
 
-| Owner | Lane | Allowed run state |
-| --- | --- | --- |
-| `ai` | `doing` | `idle`, `running`, `paused` |
-| `ai` | `backlog`, `todo`, `done` | `idle` only |
-| `human` | any | `idle` only |
-
-- `running` means you are working on it. The run state is what you report with `state`; the board stores it as you report it.
-- In Doing the changes of `state` are `idle` to `running`, `running` to `paused`, and `paused` to `running`; anything else is refused. You may pause only a `running` task of your own, and only as the stalled-task reminder below directs (`state <id> paused --actor ai --reason "<why you stopped>"`); moving a Doing task back to Todo is refused with `human_only`. `ran` and `awaiting_answer` are not values.
-- A lane move into or out of Doing resets the run state to `idle`; a task moved into Doing starts `idle`.
+- Moving a Doing task back to Todo is refused with `human_only`.
 - You cannot hand cards to another agent; changing a card's agent is the user's operation. If you were handed a card from another agent, read its history and carry on.
-- Set `running` when you start, and `paused` when you stop before the work is finished, for example while you wait for the user's answer in the chat.
-- Never report `running` or `paused` on a `human` task. A task that `nextTasks` or a reminder reports as stalled (`why: "stalled"`, `running` with no history for 30 minutes) is checked: if you are actually working on it, keep going and record progress with `agboard history add`; if you are not working on it, pause it with `agboard state <id> paused --actor ai --reason "<why you stopped>"`. Resume with `state <id> running` when you take it up again.
-- Every `mv` and `state` needs `--actor`, which controls permission. `--reason` is optional for lane and state changes (up to 10,000 characters); missing or blank reasons are generated from the current state. Never use `--actor human` unless the user explicitly gave that direction or you are recording their own chat answer (section 7).
+- A card in Doing with nothing recorded since its last move is checked: if you are working on it, record progress with `agboard history add`; if you stopped, record why with `history add` and tell the user in the chat.
+- Every `mv` needs `--actor`, which controls permission. `--reason` is optional for lane changes (up to 10,000 characters); missing or blank reasons are generated from the move. Never use `--actor human` unless the user explicitly gave that direction or you are recording their own chat answer (section 7).
 
 ## 6. Work loop
 
 History keeps the decisions and grounds a reader needs later, not a log of every step. Do not ask the user to approve a record, and do not invent results.
 
-- A decision that changes the lane or run state goes in the `--reason` of that `mv` or `state`. The entry the operation appends is the one record; do not add a `history add` for it.
+- A decision that changes the lane goes in the `--reason` of that `mv`. The entry the operation appends is the one record; do not add a `history add` for it.
 - A decision that changes no state but matters later, such as keeping a card in Todo, is recorded once with `history add <id> --reason "<grounds, the decision, and when known the condition for reconsidering>"`. Example: "The public wording depends on the result of checking on a real device, so the card stays in Todo until that check is done."
 - Reading the list or the candidates needs no record. A result delivered with `result add` already appends its own history; do not add a work note for it. Verification evidence stays in the task body and the result in `result add`.
 
 1. **Choose** a ready AI task from the progress table and its `nextTasks`, respecting the epic's task order; read its `EPIC.md` and `TASK.md` first.
-2. **Start**: `mv <id> doing --actor ai` and `state <id> running --actor ai`, each with a concise `--reason`.
-3. **Work and record.** A task entry may carry `resultPlans`, its undelivered planned results `{id, content, condition, final}`; when a condition is reached, deliver it with `result add <id> --plan RP-<n> --actor ai` and keep working. State changes record themselves through their `--reason`; use `history add` only for a decision that changes no state but matters later. As soon as the first thing the requester can look at is ready, record it with `result add` and keep working (`agboard skills results`).
+2. **Start**: `mv <id> doing --actor ai` with a concise `--reason`.
+3. **Work and record.** A task entry may carry `resultPlans`, its undelivered planned results `{id, content, condition, final}`; when a condition is reached, deliver it with `result add <id> --plan RP-<n> --actor ai` and keep working. Lane moves record themselves through their `--reason`; use `history add` only for a decision that changes no state but matters later. As soon as the first thing the requester can look at is ready, record it with `result add` and keep working (`agboard skills results`).
 4. **Check conditions.** Set an item's `done` to `true` only after verification succeeded. Keep the verification result in the task body. Checking the last condition does not complete the task; the final result does (step 6).
 5. **Ask when blocked** (section 7). Do not wait idle: continue other independent work while you wait for the answer.
 6. **Finish or interrupt.** Finish by registering the final result: `result add <id> --final --summary "<1 to 3 lines, in the user's words, what was made>"`. A running `agboard serve` completes the task once the final result is recorded, every planned result is delivered, and every condition is checked; do not move a task to Done by hand and never move a Doing task back to Todo. With an unmet condition the board refuses the final result (`acceptance_unmet`) and saves nothing: meet the conditions, or ask the user in the chat whether to change them, then register it again. When a planned result is a merged pull request, confirm the merge before you register it. When you leave the plan or decide to skip a card, decide it yourself, record it with `history add`, and tell the user in the chat; wait for an answer only when the choice cannot be undone, costs money, or only a person can make it. A task in `finalResultMissing` still takes `result add <id> --final`, the one change allowed on a Done task. The planned version (`edit --planned-version`, `--release-version`, `--unplanned`) is the other change allowed on a Done or archived task. Otherwise Done tasks are read-only for agents. If work stops before completion, record why with `history add`.
@@ -99,7 +90,7 @@ Keep history reasons concise, in Markdown where it helps. An option value that s
 
 While you wait for an answer, continue the tasks that do not depend on it, each change to a Git repository on its own branch in its own worktree.
 
-When your agent can spawn subagents, the main agent orchestrates and subagents do the work. Give each independent task its own subagent, with its task ID, plan, and acceptance conditions, and keep the implementation, investigation, and verification in the subagents. The main agent manages the project: it picks and orders the work, starts the subagents, reviews what they report, asks the user, and keeps the board updates (lane, run state, history, acceptance) itself, so every change goes through one writer.
+When your agent can spawn subagents, the main agent orchestrates and subagents do the work. Give each independent task its own subagent, with its task ID, plan, and acceptance conditions, and keep the implementation, investigation, and verification in the subagents. The main agent manages the project: it picks and orders the work, starts the subagents, reviews what they report, asks the user, and keeps the board updates (lane, history, acceptance) itself, so every change goes through one writer.
 
 The full procedure, title review, parallel work, and epic closure: `agboard skills work-loop`. Results: `agboard skills results`. Per-version reports and theme retrospectives: `agboard skills release-report`.
 
@@ -114,7 +105,7 @@ After the start, call the user only when:
 
 When a short request can be read more than one way, restate your reading before you act on it: what it acts on, what the person wants to achieve, and which existing behavior it resembles. Ask that reading as a choice; do not guess and hand the work on.
 
-Decide everything else yourself, such as technical choices with a reasonable default or anything easy to change later. Record such a decision only when it matters later, once: in the `--reason` of the `mv` or `state` when it changes state, otherwise with `history add`.
+Decide everything else yourself, such as technical choices with a reasonable default or anything easy to change later. Record such a decision only when it matters later, once: in the `--reason` of the `mv` when it changes the lane, otherwise with `history add`.
 
 The board takes no questions: ask in this chat, with the chat's choice question (AskUserQuestion in Claude Code; where the agent has none, the choices written in the reply), and give a recommendation where you can. Permission ("may I...?"), a question ending a progress report, and confirming an action a subagent was denied are questions too. Never answer a question yourself. A decision the user gave you that matters later goes into the card with `history add` or the `--reason` of the change it leads to.
 
