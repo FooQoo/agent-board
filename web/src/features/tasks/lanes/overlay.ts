@@ -61,7 +61,6 @@ export function applyOverlay<T extends LaneCard>(
         taskStatus: target,
         taskStatusChangedAt: now,
         agentStatus: 'idle',
-        awaitingAnswer: false,
         position: end,
         canReturnToBacklog: target === 'todo' && item.task.taskStatus === 'backlog',
       },

@@ -107,8 +107,7 @@ export const taskChange = (id: number, facets: Facet[]): Change => ({
   facets,
 });
 
-/** A task change, with `request` added when the task's decision request was asked or settled. */
-export function taskChangeOf(before: Task | undefined, after: Task, facets: Facet[]): Change {
-  const requestChanged = (before?.pendingRequestId ?? null) !== after.pendingRequestId;
-  return taskChange(after.id, requestChanged ? [...facets, 'request'] : facets);
+/** The change of a task, named by the task as it is after the change. */
+export function taskChangeOf(_before: Task | undefined, after: Task, facets: Facet[]): Change {
+  return taskChange(after.id, facets);
 }

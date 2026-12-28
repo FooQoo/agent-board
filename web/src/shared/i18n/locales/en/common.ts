@@ -41,7 +41,6 @@ export const commonEn = {
     idle: 'Idle',
     running: 'Running',
     paused: 'Paused',
-    awaitingAnswer: 'Awaiting answer',
   },
   runReason: {
     not_run: 'Not run',

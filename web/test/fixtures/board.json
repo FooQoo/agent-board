@@ -14,9 +14,6 @@
       "assignee": "ai",
       "taskStatus": "done",
       "agentStatus": "idle",
-      "awaitingAnswer": false,
-      "pendingReason": null,
-      "pendingRequestId": null,
       "createdAt": "2026-10-01T16:00:00Z",
       "updatedAt": "2026-10-02T09:48:00Z",
       "agentStatusChangedAt": "2026-10-01T16:00:00Z",
@@ -35,7 +32,6 @@
           "reason": "Moved task from Doing to Done."
         }
       ],
-      "pendingChoices": [],
       "epic": null,
       "body": "Create the storage for the board with agboard init.",
       "acceptance": [],
@@ -50,9 +46,6 @@
       "assignee": "ai",
       "taskStatus": "done",
       "agentStatus": "idle",
-      "awaitingAnswer": false,
-      "pendingReason": null,
-      "pendingRequestId": null,
       "createdAt": "2026-10-01T16:10:00Z",
       "updatedAt": "2026-10-02T10:02:00Z",
       "agentStatusChangedAt": "2026-10-01T16:10:00Z",
@@ -71,7 +64,6 @@
           "reason": "Moved task from Doing to Done."
         }
       ],
-      "pendingChoices": [],
       "epic": null,
       "body": "Print the tasks as JSON so that agents can read them.",
       "acceptance": [],
@@ -86,9 +78,6 @@
       "assignee": "ai",
       "taskStatus": "doing",
       "agentStatus": "running",
-      "awaitingAnswer": false,
-      "pendingReason": null,
-      "pendingRequestId": null,
       "createdAt": "2026-10-01T16:00:00Z",
       "updatedAt": "2026-10-02T10:42:00Z",
       "agentStatusChangedAt": "2026-10-02T10:42:00Z",
@@ -107,7 +96,6 @@
           "reason": "Working on this task"
         }
       ],
-      "pendingChoices": [],
       "epic": null,
       "body": "Move a task to another column and record the transition.",
       "acceptance": [],
@@ -122,9 +110,6 @@
       "assignee": "ai",
       "taskStatus": "doing",
       "agentStatus": "paused",
-      "awaitingAnswer": true,
-      "pendingReason": "Waiting for confirmation on how to replace a board.",
-      "pendingRequestId": "0123456789abcdef0123456789abcdef",
       "createdAt": "2026-10-02T00:20:00Z",
       "updatedAt": "2026-10-02T10:36:00Z",
       "agentStatusChangedAt": "2026-10-02T10:36:00Z",
@@ -143,16 +128,6 @@
           "reason": "Waiting for confirmation on how to replace a board."
         }
       ],
-      "pendingChoices": [
-        {
-          "id": "keep",
-          "label": "Keep the data"
-        },
-        {
-          "id": "reset",
-          "label": "Start over"
-        }
-      ],
       "epic": null,
       "body": "",
       "acceptance": [],
@@ -167,9 +142,6 @@
       "assignee": "ai",
       "taskStatus": "doing",
       "agentStatus": "idle",
-      "awaitingAnswer": false,
-      "pendingReason": null,
-      "pendingRequestId": null,
       "createdAt": "2026-10-02T02:00:00Z",
       "updatedAt": "2026-10-02T10:12:00Z",
       "agentStatusChangedAt": "2026-10-02T02:00:00Z",
@@ -184,7 +156,6 @@
           "reason": "Moved task from Todo to Doing."
         }
       ],
-      "pendingChoices": [],
       "epic": null,
       "body": "Check the layout at 1280, 800, and 480 px.\nLook for horizontal scrolling.",
       "acceptance": [],
@@ -199,9 +170,6 @@
       "assignee": "human",
       "taskStatus": "todo",
       "agentStatus": "idle",
-      "awaitingAnswer": false,
-      "pendingReason": null,
-      "pendingRequestId": null,
       "createdAt": "2026-10-02T03:00:00Z",
       "updatedAt": "2026-10-02T10:08:00Z",
       "agentStatusChangedAt": "2026-10-02T03:00:00Z",
@@ -212,7 +180,6 @@
           "reason": "Created task in Todo."
         }
       ],
-      "pendingChoices": [],
       "epic": null,
       "body": "Build Agent Board for Windows x64.",
       "acceptance": [],
@@ -227,9 +194,6 @@
       "assignee": "ai",
       "taskStatus": "todo",
       "agentStatus": "idle",
-      "awaitingAnswer": false,
-      "pendingReason": null,
-      "pendingRequestId": null,
       "createdAt": "2026-10-02T09:25:00Z",
       "updatedAt": "2026-10-02T09:25:00Z",
       "agentStatusChangedAt": "2026-10-02T09:25:00Z",
@@ -240,7 +204,6 @@
           "reason": "Created task in Todo."
         }
       ],
-      "pendingChoices": [],
       "epic": null,
       "body": "",
       "acceptance": [],
@@ -255,9 +218,6 @@
       "assignee": "ai",
       "taskStatus": "todo",
       "agentStatus": "idle",
-      "awaitingAnswer": false,
-      "pendingReason": null,
-      "pendingRequestId": null,
       "createdAt": "2026-10-02T09:30:00Z",
       "updatedAt": "2026-10-02T09:30:00Z",
       "agentStatusChangedAt": "2026-10-02T09:30:00Z",
@@ -268,7 +228,6 @@
           "reason": "Created task in Todo."
         }
       ],
-      "pendingChoices": [],
       "epic": null,
       "body": "",
       "acceptance": [],

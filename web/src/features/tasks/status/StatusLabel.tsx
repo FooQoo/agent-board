@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { CheckIcon, ClockIcon, LoaderIcon, PauseIcon } from 'lucide-react';
+import { CheckIcon, ClockIcon, LoaderIcon } from 'lucide-react';
 import { Badge } from '@/shared/ui/badge';
 import type { CardStatus } from '../../../shared/model/cardStatus';
 import { runReasonText } from './runReason';
@@ -19,8 +19,6 @@ function lookOf(status: CardStatus): { variant: Variant; icon: React.ReactNode }
     case 'backlog':
     case 'todo':
       return { variant: 'outline', icon: null };
-    case 'awaitingAnswer':
-      return { variant: 'pending', icon: <PauseIcon aria-hidden="true" /> };
     case 'running':
       return {
         variant: 'secondary',
@@ -34,7 +32,7 @@ function lookOf(status: CardStatus): { variant: Variant; icon: React.ReactNode }
 }
 
 /**
- * A card's state as one badge: its lane, its run state, or that it waits for an answer, as
+ * A card's state as one badge: its lane or its run state, as
  * `cardStatusOf` decides. A run state is followed by its reason when the scheduler gave one.
  */
 export function StatusLabel({ status }: { status: CardStatus }) {
@@ -44,11 +42,10 @@ export function StatusLabel({ status }: { status: CardStatus }) {
   const reason = status.reason ? runReasonText(t, status.reason) : null;
   const whole = reason ? `${text} · ${reason}` : text;
   const kind = status.shows === 'lane' ? 'card' : 'agent';
-  const modifier = status.value === 'awaitingAnswer' ? 'awaiting-answer' : status.value;
   return (
     <Badge
       variant={variant}
-      className={`status-label status-label--${kind} min-w-0 max-w-full status-label--${modifier}`}
+      className={`status-label status-label--${kind} min-w-0 max-w-full status-label--${status.value}`}
       data-reason={reason ? status.reason?.reason : undefined}
       title={reason ? whole : undefined}
     >

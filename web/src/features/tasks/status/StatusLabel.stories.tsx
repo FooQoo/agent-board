@@ -49,17 +49,9 @@ export const AgentRunning: Story = { args: { status: runStatus('running') } };
 
 export const AgentPaused: Story = { args: { status: runStatus('paused') } };
 
-/** A task that waits for an answer shows that over its run state, with the pause icon. */
-export const AgentAwaitingAnswer: Story = {
-  args: { status: runStatus('idle', true) },
-  play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByText('Awaiting answer')).toBeInTheDocument();
-  },
-};
-
 /** A run that waits for a free session slot of its agent reads as idle, with the reason. */
 export const AgentIdleSlotWait: Story = {
-  args: { status: runStatus('idle', false, reason('idle', 'slot_wait')) },
+  args: { status: runStatus('idle', reason('idle', 'slot_wait')) },
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).getByText(/Waiting for a free slot/)).toBeInTheDocument();
   },
@@ -70,7 +62,6 @@ export const AgentPausedLimit: Story = {
   args: {
     status: runStatus(
       'paused',
-      false,
       reason('paused', 'rate_limited', { retryAt: '2026-12-01T14:05:00Z' }),
     ),
   },
@@ -79,7 +70,7 @@ export const AgentPausedLimit: Story = {
 /** A run a person stopped says it can resume. */
 export const AgentPausedStopped: Story = {
   args: {
-    status: runStatus('paused', false, reason('paused', 'stopped_by_person', { startable: true })),
+    status: runStatus('paused', reason('paused', 'stopped_by_person', { startable: true })),
   },
 };
 
@@ -88,7 +79,6 @@ export const AgentPausedDenied: Story = {
   args: {
     status: runStatus(
       'paused',
-      false,
       reason('paused', 'denied', { detail: 'Bash(delete)', startable: true }),
     ),
   },
@@ -96,5 +86,5 @@ export const AgentPausedDenied: Story = {
 
 /** A running card that recorded nothing for the stall time says so. */
 export const AgentRunningStalled: Story = {
-  args: { status: runStatus('running', false, reason('running', 'stalled')) },
+  args: { status: runStatus('running', reason('running', 'stalled')) },
 };

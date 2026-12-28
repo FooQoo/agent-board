@@ -43,8 +43,6 @@ const makeBoardTask = (
   title: string,
   taskStatus: 'todo' | 'doing' | 'done',
   agentStatus: 'idle' | 'running' | 'paused' = 'idle',
-  pendingReason: string | null = null,
-  awaitingAnswer = false,
 ) =>
   makeTask({
     id,
@@ -57,9 +55,7 @@ const makeBoardTask = (
     updatedAt: timestamp,
     createdAt: timestamp,
     agentStatus,
-    awaitingAnswer,
     agentStatusChangedAt: timestamp,
-    pendingReason,
     history,
   });
 const selectedTask = makeBoardTask(8, 'Initialize the board', 'done');
@@ -68,7 +64,7 @@ const boardTasks = [
   makeBoardTask(15, 'Write the setup guide', 'todo'),
   makeBoardTask(16, 'Refine the empty board', 'todo'),
   makeBoardTask(11, 'Implement card moves', 'doing'),
-  makeBoardTask(12, 'Restore a board from JSON', 'doing', 'paused', '置き換え方法の確認待ち', true),
+  makeBoardTask(12, 'Restore a board from JSON', 'doing', 'paused'),
   makeBoardTask(13, 'Check the board display', 'doing'),
   makeBoardTask(9, 'Return the card list as JSON', 'done'),
   selectedTask,

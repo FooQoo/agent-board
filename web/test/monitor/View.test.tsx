@@ -17,10 +17,6 @@ function props(): MonitorViewProps {
       id,
       taskStatus,
       agentStatus: agentStatus === 'waiting' ? 'paused' : agentStatus,
-      awaitingAnswer: agentStatus === 'waiting',
-      pendingReason: agentStatus === 'waiting' ? 'Waiting for decision' : null,
-      pendingRequestId: agentStatus === 'waiting' ? `request-${id}` : null,
-      pendingChoices: agentStatus === 'waiting' ? [{ id: 'choice', label: 'Continue' }] : [],
     }),
   });
   return {
@@ -51,14 +47,9 @@ describe('MonitorView', () => {
     const tabs = screen.getAllByRole('tab').map((tab) => tab.getAttribute('aria-label'));
     expect(tabs).toEqual(['Backlog 0', 'Todo 1', 'Doing 3', 'Done 1']);
     expect(screen.getAllByRole('article', { name: /^#4 / })).toHaveLength(1);
-    const pendingTask = screen.getByRole('article', { name: /^#4 Doing Awaiting answer / });
-    expect(pendingTask.querySelector('.status-label')?.textContent).toBe('Awaiting answer');
-    // Questions are answered on the agent side: the reason shows, with no answer button, choices or note.
-    expect(within(pendingTask).queryByRole('button', { name: 'Answer the question' })).toBeNull();
-    expect(within(pendingTask).getByText('Waiting for decision')).toBeTruthy();
-    expect(within(pendingTask).queryByRole('textbox')).toBeNull();
-    expect(within(pendingTask).queryByRole('button', { name: 'Send' })).toBeNull();
-    expect(pendingTask.getAttribute('data-awaiting-answer')).toBe('true');
+    const pausedTask = screen.getByRole('article', { name: /^#4 Doing Paused / });
+    expect(pausedTask.querySelector('.status-label')?.textContent).toBe('Paused');
+    expect(pausedTask.getAttribute('data-agent-status')).toBe('paused');
     // Only cards in Doing show a run state; a Todo card shows none.
     const idleTodo = screen.getByRole('article', { name: /^#1 Todo Task/ });
     expect(idleTodo.getAttribute('data-agent-status')).toBeNull();

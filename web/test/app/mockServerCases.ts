@@ -115,9 +115,8 @@ export function mockServerCases(): void {
       expect(summary.project.id).toBe(PROJECT);
       // The fixture cards and the long Markdown card.
       expect(summary.tasks.map((task) => task.id)).toEqual([8, 9, 11, 12, 13, 14, 15, 16, 17]);
-      expect(summary.tasks.find((task) => task.id === 11)?.awaitingAnswer).toBe(true);
       expect(summary.tasks.find((task) => task.id === 12)?.acceptance).toEqual({
-        done: 2,
+        done: 1,
         total: 2,
       });
       expect(summaryOf(server, SMALL).tasks).toHaveLength(3);
@@ -205,7 +204,6 @@ export function mockServerCases(): void {
       ).toMatchObject({
         taskStatus: 'done',
         agentStatus: 'idle',
-        awaitingAnswer: false,
       });
       expect(events[0]?.changes).toEqual([
         { resource: 'task', id: 15, facets: ['summary', 'history'] },
@@ -215,23 +213,6 @@ export function mockServerCases(): void {
         post(`/api/projects/${PROJECT}/tasks/15/move`, { taskStatus: 'done' }),
       );
       expect(same.status).toBe(422);
-    });
-
-    it('keeps the pending question of a card that changes lanes', () => {
-      const { server } = start();
-      const before = taskOf(server, 13);
-      expect(before).toMatchObject({ taskStatus: 'doing', awaitingAnswer: true });
-      const moved = send(
-        server,
-        post(`/api/projects/${PROJECT}/tasks/13/move`, { taskStatus: 'todo' }),
-      );
-      expect(bodyOf<{ task: Record<string, unknown> }>(moved).task).toMatchObject({
-        taskStatus: 'todo',
-        agentStatus: 'idle',
-        awaitingAnswer: true,
-        pendingRequestId: before.pendingRequestId,
-        pendingReason: before.pendingReason,
-      });
     });
 
     it('edits a card and an epic, and reports the changed sections', () => {

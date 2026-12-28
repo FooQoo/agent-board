@@ -29,14 +29,7 @@ export function MonitorTask({
   const status = cardStatusOf(task);
   const state = status.shows === 'lane' ? null : t(status.labelKey);
   const showsState = status.shows === 'run';
-  const pending = status.shows === 'awaitingAnswer';
-  const label = [
-    `#${task.id}`,
-    t(`column.${section}`),
-    state ?? '',
-    task.title,
-    pending ? task.pendingReason : '',
-  ]
+  const label = [`#${task.id}`, t(`column.${section}`), state ?? '', task.title]
     .filter(Boolean)
     .join(' ');
   return (
@@ -46,7 +39,6 @@ export function MonitorTask({
       aria-description={task.assignedAgent?.name}
       data-task-id={task.id}
       data-agent-status={showsState ? task.agentStatus : undefined}
-      data-awaiting-answer={pending ? 'true' : undefined}
     >
       <span className="monitor-card__top">
         {/* The guide's sample cards have no number of their own; the span keeps the row's layout. */}
@@ -63,9 +55,7 @@ export function MonitorTask({
       </span>
       <TaskCardContent
         task={task}
-        showPendingReason={pending}
         titleClassName="monitor-card__title"
-        reasonClassName="monitor-card__reason"
         titleActionDisabled={!onOpenDetail}
         onTitleClick={() => onOpenDetail?.(item, 'description')}
       >

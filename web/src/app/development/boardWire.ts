@@ -21,12 +21,6 @@ const historyVersion = (task: Pick<Task, 'history'>) => digest(task.history);
 const epicVersion = (epic: Pick<Epic, 'body' | 'attachments'>) =>
   digest({ body: epic.body, attachments: epic.attachments });
 
-/** The sample data has no question files: a card's decision request stands for the question it refers to. */
-function openQuestionOf(task: Task): string | null {
-  if (!task.awaitingAnswer || !task.pendingRequestId || task.archivedAt) return null;
-  return task.pendingRequestId;
-}
-
 export function summaryOfBoard(board: Board): Summary {
   const waiting = waitingForByTask(board.tasks, board.epics);
   const summary: Summary = {
@@ -43,7 +37,6 @@ export function summaryOfBoard(board: Board): Summary {
         title: task.title,
         taskStatus: task.taskStatus,
         agentStatus: task.agentStatus,
-        awaitingAnswer: task.awaitingAnswer,
         assignee: task.assignee,
         draft: task.draft,
         position: task.position,
@@ -56,9 +49,6 @@ export function summaryOfBoard(board: Board): Summary {
         plannedVersion: task.plannedVersion ?? null,
         createdAt: task.createdAt,
         updatedAt: task.updatedAt,
-        pendingRequestId: task.pendingRequestId,
-        pendingReason: task.pendingReason,
-        pendingChoices: task.pendingChoices,
         // The sample data keeps no results: an Idle Todo card has not been started.
         canReturnToBacklog: task.taskStatus === 'todo' && task.agentStatus === 'idle',
         taskStatusChangedAt: task.taskStatusChangedAt,
@@ -67,11 +57,6 @@ export function summaryOfBoard(board: Board): Summary {
       };
       const blocker = waiting.get(task.id);
       if (blocker !== undefined) entry.waitingFor = blocker;
-      const asked = openQuestionOf(task);
-      if (asked) {
-        entry.questionIds = [asked];
-        entry.openQuestionIds = [asked];
-      }
       return entry;
     }),
     epics: board.epics.map((epic) => ({

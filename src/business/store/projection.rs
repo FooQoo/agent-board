@@ -14,7 +14,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use super::model::{Choice, Problem};
+use super::model::Problem;
 use crate::domain::{Assignee, Column, RunState};
 
 pub use build::project;
@@ -50,13 +50,6 @@ pub struct TaskSummaryFields {
     pub planned_version: Option<String>,
     pub created_at: String,
     pub updated_at: String,
-    pub awaiting_answer: bool,
-    pub pending_request_id: Option<String>,
-    pub pending_reason: Option<String>,
-    pub pending_choices: Vec<Choice>,
-    /// The questions the task refers to, and those of them still open.
-    pub question_ids: Vec<String>,
-    pub open_question_ids: Vec<String>,
     /// The task has at least one recorded result.
     pub has_results: bool,
     pub task_status_changed_at: String,

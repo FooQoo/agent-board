@@ -142,7 +142,7 @@ describe('DetailPanel', () => {
     expect(container.querySelectorAll('.history__step')).toHaveLength(4);
   });
 
-  it('shows Running and Pending states without duplicating the answer prompt', () => {
+  it('shows the Running and Paused states', () => {
     const { rerender } = renderDetail(
       <DetailPanel
         projectId={PROJECT_A.id}
@@ -162,9 +162,9 @@ describe('DetailPanel', () => {
         onRemove={noRemove}
       />,
     );
-    expect(
-      document.querySelector('.detail__meta .status-label--awaiting-answer')?.textContent,
-    ).toBe('Awaiting answer');
+    expect(document.querySelector('.detail__meta .status-label--paused')?.textContent).toBe(
+      'Paused',
+    );
     expect(document.querySelector('.detail__request')).toBeNull();
     rerender(
       <DetailPanel

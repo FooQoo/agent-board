@@ -131,7 +131,6 @@ pub(crate) fn task_view(
 ) -> TaskView {
     let updated_at = body_modified.map_or(task.updated_at, |m| m.max(task.updated_at));
     let parts = frontmatter::parse(&description);
-    let questions = frontmatter::questions_of(&description);
     let (result_plans, plan_defects) = frontmatter::result_plans_of(&description, true);
     let result_plans = result_plans
         .into_iter()
@@ -161,13 +160,6 @@ pub(crate) fn task_view(
         position: task.position,
         agent_status: task.agent_status,
         draft: task.draft,
-        questions_error: questions.is_err(),
-        question_ids: questions.unwrap_or_default(),
-        open_question_ids: Vec::new(),
-        awaiting_answer: false,
-        pending_request_id: None,
-        pending_reason: None,
-        pending_choices: Vec::new(),
         archived_at: task.archived_at,
         attachments: task.attachments,
         results: task.results,

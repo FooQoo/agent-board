@@ -19,11 +19,9 @@ describe('Task', () => {
     const { rerender } = render(
       <TaskCard task={fixtureTask(14)} selected={false} onSelect={noop} />,
     );
-    for (const label of ['Idle', 'Running', 'Awaiting answer'])
-      expect(screen.queryByText(label)).toBeNull();
+    for (const label of ['Idle', 'Running', 'Paused']) expect(screen.queryByText(label)).toBeNull();
     rerender(<TaskCard task={fixtureTask(8)} selected={false} onSelect={noop} />);
-    for (const label of ['Idle', 'Running', 'Awaiting answer'])
-      expect(screen.queryByText(label)).toBeNull();
+    for (const label of ['Idle', 'Running', 'Paused']) expect(screen.queryByText(label)).toBeNull();
   });
 
   it('shows acceptance progress in the chip row under the id line, not in the footer', () => {
@@ -44,7 +42,7 @@ describe('Task', () => {
     rerender(<TaskCard task={fixtureTask(13)} selected={false} onSelect={noop} />);
     expect(screen.getByText('Idle')).toBeTruthy();
     rerender(<TaskCard task={fixtureTask(12)} selected={false} onSelect={noop} />);
-    expect(screen.getByText('Awaiting answer')).toBeTruthy();
+    expect(screen.getByText('Paused')).toBeTruthy();
   });
 
   it('translates the column run state without changing task input or time', async () => {
@@ -52,8 +50,7 @@ describe('Task', () => {
       id: 40,
       title: 'Keep this title as entered',
       taskStatus: 'doing',
-      awaitingAnswer: true,
-      pendingReason: 'Keep this waiting reason as entered',
+      agentStatus: 'paused',
       updatedAt: '2026-10-02T10:08:00Z',
     });
     try {
@@ -62,67 +59,13 @@ describe('Task', () => {
       await act(async () => {
         await i18n.changeLanguage('ja');
       });
-      expect(screen.getByText('回答待')).toBeTruthy();
+      expect(screen.getByText('稼働待')).toBeTruthy();
       expect(screen.getByText('10/02 10:08')).toBeTruthy();
       expect(screen.getByText('Keep this title as entered')).toBeTruthy();
-      expect(screen.getByText('Keep this waiting reason as entered')).toBeTruthy();
       expect(screen.getByRole('button').getAttribute('aria-current')).toBe('true');
     } finally {
       await i18n.changeLanguage('en');
     }
-  });
-
-  it('shows the waiting reason only for pending tasks', () => {
-    const { rerender } = render(
-      <TaskCard task={fixtureTask(12)} selected={false} onSelect={noop} />,
-    );
-    expect(screen.getByText('Waiting for confirmation on how to replace a board.')).toBeTruthy();
-    rerender(<TaskCard task={fixtureTask(11)} selected={false} onSelect={noop} />);
-    expect(screen.queryByText(/Waiting for/)).toBeNull();
-  });
-
-  it('marks pending tasks so they can be highlighted', () => {
-    const { container } = render(
-      <TaskCard task={fixtureTask(12)} selected={false} onSelect={noop} />,
-    );
-    expect(container.querySelector('.card--pending')).not.toBeNull();
-  });
-
-  it('shows the waiting reason of a pending task and no answer button', async () => {
-    const onSelect = vi.fn();
-    const task = makeTask({
-      id: 41,
-      taskStatus: 'todo',
-      awaitingAnswer: true,
-      pendingRequestId: 'request-41',
-      pendingReason: 'Choose a direction',
-      openQuestionIds: ['Q-1'],
-    });
-
-    const { container } = render(<TaskCard task={task} selected={false} onSelect={onSelect} />);
-
-    expect(screen.getByText('Choose a direction')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Answer the question' })).toBeNull();
-    expect(screen.queryByText(/Unanswered questions/)).toBeNull();
-    const taskButton = container.querySelector('.card');
-    if (!taskButton) throw new Error('task button is missing');
-    await userEvent.click(taskButton);
-    expect(onSelect).toHaveBeenCalledWith(41);
-  });
-
-  it('keeps the waiting reason visible when no decision request is active', () => {
-    const task = makeTask({
-      id: 42,
-      taskStatus: 'doing',
-      awaitingAnswer: true,
-      pendingReason: 'Waiting for the request to be restored.',
-      pendingRequestId: null,
-    });
-
-    render(<TaskCard task={task} selected={false} onSelect={noop} />);
-
-    expect(screen.getByText('Waiting for the request to be restored.')).toBeTruthy();
-    expect(screen.queryByRole('textbox', { name: 'Your answer' })).toBeNull();
   });
 
   it('renders markup in a title as plain text', () => {

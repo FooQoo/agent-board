@@ -108,7 +108,7 @@ The order is `start`, then for each requested section `section-start`, its items
 
 ```json
 {"instanceId": "inst-5f3a", "seq": 42, "projectId": "…", "changes": [
-  {"resource": "task", "id": 302, "facets": ["summary", "request", "history"]},
+  {"resource": "task", "id": 302, "facets": ["summary", "history"]},
   {"resource": "epic", "id": "EPIC-1", "facets": ["document"]},
   {"resource": "project", "id": "…", "facets": ["deleted"]}
 ]}

@@ -6,7 +6,6 @@ import type {
   AssignedAgent,
   Assignee,
   Attachment,
-  Choice,
   ColumnName,
   Draft,
   ProjectId,
@@ -48,8 +47,6 @@ export interface SummaryTask {
   agentStatus: RunState;
   /** Why the card is in its run state; absent for a card without a run. */
   runState?: RunStateInfo;
-  /** The task refers to an open question (or its questions cannot be read). */
-  awaitingAnswer: boolean;
   assignee: Assignee;
   assignedAgent?: AssignedAgent;
   draft: Draft | null;
@@ -64,12 +61,6 @@ export interface SummaryTask {
   /** When the task was created. */
   createdAt: string;
   updatedAt: string;
-  pendingRequestId: string | null;
-  pendingReason: string | null;
-  pendingChoices: Choice[];
-  /** The questions the task refers to, and those of them still open. */
-  questionIds?: string[];
-  openQuestionIds?: string[];
   /**
    * For a Todo card of an ordered epic, the first unfinished card of the waves before its own,
    * which keeps it from running yet; absent when nothing does. The server judges it.
@@ -189,7 +180,7 @@ export type ChangeResource = 'task' | 'epic' | 'project' | 'messages';
  * with `summary` and is applied even while a panel holds the other updates back. `runState`: the
  * card's derived run state changed; only a task has it, and it asks for the Summary like `summary`.
  */
-export type Facet = 'summary' | 'request' | 'document' | 'history' | 'deleted' | 'runState';
+export type Facet = 'summary' | 'document' | 'history' | 'deleted' | 'runState';
 
 export interface Change {
   resource: ChangeResource;

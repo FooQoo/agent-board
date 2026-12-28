@@ -22,12 +22,6 @@
       "plannedVersion": null,
       "createdAt": "2026-10-22T09:45:32Z",
       "updatedAt": "2026-10-22T09:57:52Z",
-      "awaitingAnswer": false,
-      "pendingRequestId": null,
-      "pendingReason": null,
-      "pendingChoices": [],
-      "questionIds": [],
-      "openQuestionIds": [],
       "taskStatusChangedAt": "2026-10-22T09:57:52Z",
       "agentStatusChangedAt": "2026-10-22T09:57:53Z",
       "detailVersions": {
@@ -52,21 +46,6 @@
       "plannedVersion": null,
       "createdAt": "2026-10-22T09:58:00Z",
       "updatedAt": "2026-10-22T10:01:00Z",
-      "awaitingAnswer": true,
-      "pendingRequestId": "req-7",
-      "pendingReason": "Pick the transport.",
-      "pendingChoices": [
-        {
-          "id": "a",
-          "label": "NDJSON"
-        },
-        {
-          "id": "b",
-          "label": "WebSocket"
-        }
-      ],
-      "questionIds": [],
-      "openQuestionIds": [],
       "taskStatusChangedAt": "2026-10-22T09:58:00Z",
       "agentStatusChangedAt": "2026-10-22T10:01:00Z",
       "onboardingSample": {

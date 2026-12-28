@@ -12,8 +12,8 @@ use axum::response::{IntoResponse, Response};
 
 use super::contracts::summary::OnboardingSampleRef;
 use super::contracts::{
-    AcceptanceCount, DetailVersions, EpicDetailVersions, PendingChoice, Summary, SummaryEpic,
-    SummaryEpicProgress, SummaryProblem, SummaryProject, SummaryTask,
+    AcceptanceCount, DetailVersions, EpicDetailVersions, Summary, SummaryEpic, SummaryEpicProgress,
+    SummaryProblem, SummaryProject, SummaryTask,
 };
 use super::response::{json_response, runtime_error_response};
 use super::store::{indexed_projection_in, parse_project_id};
@@ -100,19 +100,6 @@ pub(crate) fn summary_of(projection: &Projection) -> Summary {
                     planned_version: f.planned_version.clone(),
                     created_at: f.created_at.clone(),
                     updated_at: f.updated_at.clone(),
-                    awaiting_answer: f.awaiting_answer,
-                    pending_request_id: f.pending_request_id.clone(),
-                    pending_reason: f.pending_reason.clone(),
-                    pending_choices: f
-                        .pending_choices
-                        .iter()
-                        .map(|c| PendingChoice {
-                            id: c.id.clone(),
-                            label: c.label.clone(),
-                        })
-                        .collect(),
-                    question_ids: f.question_ids.clone(),
-                    open_question_ids: f.open_question_ids.clone(),
                     waiting_for: blockers.get(&f.id).copied(),
                     // The same rule the move applies, on the same stored values.
                     can_return_to_backlog: crate::domain::can_return_to_backlog(

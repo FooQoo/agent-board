@@ -46,21 +46,18 @@ describe('Japanese sample data', () => {
         agent: task.agentStatus,
         assignee: task.assignee,
         epic: task.epic?.id ?? null,
-        choices: task.pendingChoices.map((choice) => choice.id),
         conditions: task.acceptance.map((condition) => [condition.id, condition.done]),
         history: task.history.length,
       }));
     expect(shape(firstBoard('ja'))).toEqual(shape(firstBoard('en')));
   });
 
-  it('writes every title, reason, choice, condition and history entry in Japanese', () => {
+  it('writes every title, condition and history entry in Japanese', () => {
     for (const task of firstBoard('ja')) {
       const texts = [
         task.title,
         task.description,
-        task.pendingReason ?? '',
         task.epic?.name ?? '',
-        ...task.pendingChoices.map((choice) => choice.label),
         ...task.acceptance.map((condition) => condition.text),
         ...task.history.map((entry) => entry.reason),
       ].filter((text) => text !== '');

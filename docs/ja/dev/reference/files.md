@@ -432,7 +432,7 @@ Tailscale Serveによるリモートアクセスは、秘密ではない設定�
 
 ## タスクの記録とスナップショット {#task-records-and-snapshots}
 
-CLI・Web API・Hookは、camelCaseの同じタスクの表現を使います。タスクの記録のメタデータ（`results`を含み、常に配列として入ります）に、`history`・`description`・`body`・`acceptance`・`acceptanceError`・`resultPlans`・`resultPlansError`、表示用の`updatedAt`、`epic`（`{id, name, color}`または`null`）を加えたものです。`agentStatus`は、エージェントが報告したとおりに保存した稼働状態です。表現には`questionIds`（タスクの`questions`）・`questionsError`・`openQuestionIds`・`awaitingAnswer`・`pendingRequestId`・`pendingReason`・`pendingChoices`もあります。ボードが値を入れるのは`questionIds`と`questionsError`だけなので、`awaitingAnswer`は常に`false`、`openQuestionIds`と`pendingChoices`は空、2つのpendingの項目は`null`です。`requestAnswers`は履歴には出ません。
+CLI・Web API・Hookは、camelCaseの同じタスクの表現を使います。タスクの記録のメタデータ（`results`を含み、常に配列として入ります）に、`history`・`description`・`body`・`acceptance`・`acceptanceError`・`resultPlans`・`resultPlansError`、表示用の`updatedAt`、`epic`（`{id, name, color}`または`null`）を加えたものです。`agentStatus`は、エージェントが報告したとおりに保存した稼働状態です。古い`TASK.md`の`questions`の一覧はファイルに残りますが、タスクの表現には出ません。`requestAnswers`は履歴には出ません。
 
 - スナップショットは、`project`・`version`・`cursor`・`epics`・`tasks`（それぞれ全履歴を持つ）・`problems`を一度の読み込みから返します。CLIのスナップショットは`nextTaskId`も含み、CLIのスナップショットとHookは`fetchedAt`を含みます。
 - プロジェクト一覧は`projects`（id・name・createdAt）と`catalogVersion`を返し、タスクは含みません。

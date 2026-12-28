@@ -77,11 +77,7 @@ function useLaneFixture(
         }),
       ],
       doing: [
-        card(project, 11, 'API refactoring', 'doing', {
-          awaitingAnswer: true,
-          pendingReason: 'How much compatibility should v2 keep?',
-          pendingRequestId: 'request-11',
-        }),
+        card(project, 11, 'API refactoring', 'doing', {}),
         card(project, 12, 'Restore a board from JSON', 'doing', { agentStatus: 'running' }),
         card(project, 13, 'Check the board display on a narrow screen', 'doing', {
           assignee: 'human',
@@ -320,12 +316,10 @@ export const TabSwitchesLane: Story = {
   },
 };
 
-/** 進行中 has an AI run in progress and a card that waits for an answer. */
+/** 進行中 has an AI run in progress. */
 export const DoingLane: Story = {
   args: { initialLane: 'doing' },
   play: async ({ canvasElement }) => {
-    const waiting = cardOf(canvasElement, 11);
-    await expect(waiting.querySelector('[data-awaiting-answer="true"]')).not.toBeNull();
     await expect(
       cardOf(canvasElement, 12).querySelector('[data-agent-status="running"]'),
     ).not.toBeNull();

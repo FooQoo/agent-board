@@ -31,11 +31,7 @@ const summaryCard: TaskSummary = {
   taskStatusChangedAt: '2026-10-01T09:00:00Z',
   position: 1,
   agentStatus: 'running',
-  awaitingAnswer: false,
   agentStatusChangedAt: '2026-10-01T09:00:00Z',
-  pendingReason: null,
-  pendingRequestId: null,
-  pendingChoices: [],
   epic: null,
   updatedAt: '2026-10-01T09:30:00Z',
   draft: null,
@@ -53,20 +49,6 @@ export const TodoHasNoState: Story = {
   args: { task: makeTask({ id: 48, taskStatus: 'todo', agentStatus: 'idle' }) },
   play: async ({ canvasElement }) =>
     expect(within(canvasElement).queryByText('Idle')).not.toBeInTheDocument(),
-};
-export const AwaitingAnswerInTodoOwnedByHuman: Story = {
-  args: {
-    task: makeTask({
-      id: 49,
-      assignee: 'human',
-      taskStatus: 'todo',
-      agentStatus: 'idle',
-      awaitingAnswer: true,
-      pendingReason: 'Waiting for a decision.',
-    }),
-  },
-  play: async ({ canvasElement }) =>
-    expect(within(canvasElement).getByText('Awaiting answer')).toBeInTheDocument(),
 };
 /** A Todo card of an epic whose earlier card is not done: the badge names that card and the card is greyed out. */
 export const WaitingForItsTurn: Story = {
@@ -132,12 +114,10 @@ export const FromSummary: Story = {
   },
 };
 export const Draft: Story = { args: { task: makeTask({ id: 43, draft: 'human' }) } };
-export const PendingWithEpic: Story = {
+export const WithEpic: Story = {
   args: {
     task: makeTask({
       id: 44,
-      awaitingAnswer: true,
-      pendingReason: 'Waiting for a decision.',
       epic: makeEpic(),
     }),
     renderEpic: (epic) => (
@@ -153,7 +133,6 @@ export const PendingWithEpic: Story = {
   },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText('Waiting for a decision.')).toBeInTheDocument();
     const buttons = canvas.getAllByRole('button', { name: /e1a2b3c4/ });
     const epicButton = buttons.at(-1);
     if (!epicButton) throw new Error('Epic button was not rendered.');

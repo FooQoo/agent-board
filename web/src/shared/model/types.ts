@@ -177,14 +177,7 @@ export interface TaskSummary {
   agentStatus: RunState;
   /** Why the card is in its run state; absent for a card without a run. */
   runState?: RunStateInfo;
-  /** The task refers to an open question; shown over the run state. Derived, never stored. */
-  awaitingAnswer: boolean;
   agentStatusChangedAt: string;
-  pendingReason: string | null;
-  pendingRequestId: string | null;
-  pendingChoices: Choice[];
-  /** The open questions the card waits on; a card read from an older source leaves it out. */
-  openQuestionIds?: string[];
   epic: EpicRef | null;
   updatedAt: string;
   /** When the task was created; a card built from the Summary carries it. */
@@ -231,13 +224,6 @@ export interface Task {
   agentStatus: RunState;
   /** See `TaskSummary.runState`. */
   runState?: RunStateInfo;
-  /** The task refers to an open question; shown over the run state. Derived, never stored. */
-  awaitingAnswer: boolean;
-  pendingReason: string | null;
-  pendingRequestId: string | null;
-  pendingChoices: Choice[];
-  /** The open questions the card waits on; a card read from an older source leaves it out. */
-  openQuestionIds?: string[];
   epic: EpicRef | null;
   createdAt: string;
   updatedAt: string;

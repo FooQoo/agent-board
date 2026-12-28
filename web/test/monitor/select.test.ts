@@ -16,7 +16,6 @@ const item = (
     id,
     taskStatus,
     agentStatus: agentStatus === 'waiting' ? 'paused' : agentStatus,
-    awaitingAnswer: agentStatus === 'waiting',
     draft: 'human',
   }),
 });

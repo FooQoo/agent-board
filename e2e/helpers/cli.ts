@@ -190,9 +190,6 @@ export interface TaskJson {
   taskStatusChangedAt: string;
   assignee: 'ai' | 'human';
   agentStatus: 'idle' | 'running' | 'paused';
-  awaitingAnswer: boolean;
-  pendingReason: string | null;
-  pendingRequestId: string | null;
 }
 
 /** The cards of `project` from `agboard ls --json`. */

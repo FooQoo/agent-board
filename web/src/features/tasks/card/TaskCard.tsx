@@ -46,7 +46,6 @@ export interface TaskCardViewProps {
   cardRef?: RefCallback<HTMLDivElement>;
   renderEpic?: (epic: EpicRef) => ReactNode;
   renderVersion?: (task: TaskModel) => ReactNode;
-  showPendingReason?: boolean;
   selection?: CardSelection;
   children?: ReactNode;
 }
@@ -54,16 +53,12 @@ export interface TaskCardViewProps {
 export function TaskCardContent({
   task,
   titleClassName = 'card__title',
-  reasonClassName = 'card__reason',
-  showPendingReason = task.awaitingAnswer,
   titleActionDisabled,
   onTitleClick,
   children,
 }: {
   task: TaskModel;
   titleClassName?: string;
-  reasonClassName?: string;
-  showPendingReason?: boolean;
   /** Optional title action for monitor detail navigation. */
   titleActionDisabled?: boolean;
   onTitleClick?: () => void;
@@ -85,14 +80,8 @@ export function TaskCardContent({
       )}
       {task.waitingFor !== undefined && <WaitingBadge after={task.waitingFor} />}
       {children}
-      {showPendingReason && <PendingReason task={task} className={reasonClassName} />}
     </>
   );
-}
-
-/** Why a pending card waits, as its agent wrote it. A pending card without a reason shows none. */
-function PendingReason({ task, className }: { task: TaskModel; className: string }) {
-  return task.pendingReason ? <span className={className}>{task.pendingReason}</span> : null;
 }
 
 /** Visual card shell, independent of drag-and-drop and inline answer controllers. */
@@ -104,17 +93,14 @@ export function TaskCardView({
   cardRef,
   renderEpic,
   renderVersion,
-  showPendingReason = task.awaitingAnswer,
   selection,
   children,
 }: TaskCardViewProps) {
   const { t } = useTranslation();
   const status = cardStatusOf(task);
   const showsState = status.shows !== 'lane';
-  const pending = status.shows === 'awaitingAnswer';
   const className = [
     'card',
-    pending ? 'card--pending' : '',
     task.waitingFor !== undefined ? 'card--waiting' : '',
     selected ? 'card--selected' : '',
     isDragging ? 'card--dragging' : '',
@@ -172,9 +158,7 @@ export function TaskCardView({
             <AcceptanceProgress task={task} />
           </span>
         </span>
-        <TaskCardContent task={task} showPendingReason={pending && showPendingReason}>
-          {task.epic && renderEpic?.(task.epic)}
-        </TaskCardContent>
+        <TaskCardContent task={task}>{task.epic && renderEpic?.(task.epic)}</TaskCardContent>
         <span className="card__foot">
           <span className="card__when">
             {renderVersion && (
@@ -221,7 +205,6 @@ export function TaskCard({
       cardRef={ref}
       renderEpic={renderEpic}
       renderVersion={renderVersion}
-      showPendingReason
       selection={selection}
     />
   );

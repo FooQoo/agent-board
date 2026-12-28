@@ -5,7 +5,7 @@
 // (`DetailReader`), so no change reads a Detail by itself.
 import type { ProjectId } from '../../model/types';
 import type { ChangedEvent } from '../api/contracts';
-import { type ChangeInvalidator, changesRequest } from './change-invalidator';
+import type { ChangeInvalidator } from './change-invalidator';
 import type { DetailReader } from './detail-reader';
 import {
   applyInvalidation,
@@ -72,8 +72,7 @@ export class RefreshScheduler implements SchedulerHost {
   }
 
   /**
-   * A `changed` event. The sequence is checked now; what it changes waits for the gate, except a
-   * decision request being asked or answered, which is read and shown at once.
+   * A `changed` event. The sequence is checked now; what it changes waits for the gate.
    */
   onChanged(event: ChangedEvent): void {
     const reason = this.invalidator.observe(event);
@@ -81,10 +80,8 @@ export class RefreshScheduler implements SchedulerHost {
     if (reason) {
       this.gate.submit(() => resetCache(this, reason), { key: 'reset' });
     } else {
-      const urgent = changesRequest(event);
-      this.gate.submit(
-        () => applyInvalidation(this, event.projectId, this.invalidator.apply(event), urgent),
-        { immediate: urgent },
+      this.gate.submit(() =>
+        applyInvalidation(this, event.projectId, this.invalidator.apply(event)),
       );
     }
   }

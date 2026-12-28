@@ -116,10 +116,6 @@ describe('automatic Done', () => {
     // The sample card waits for an answer; the agent side settles that, so clear it here.
     Object.assign(taskOf(server, 11), {
       agentStatus: 'running',
-      awaitingAnswer: false,
-      pendingReason: null,
-      pendingRequestId: null,
-      pendingChoices: [],
     });
     check(server, 11, 'AC-3', true);
     expect(taskOf(server, 11).taskStatus).toBe('doing');
@@ -131,8 +127,6 @@ describe('automatic Done', () => {
       taskStatus: 'done',
       taskStatusChangedAt: AT,
       agentStatus: 'idle',
-      awaitingAnswer: false,
-      pendingRequestId: null,
       position: 3,
       updatedAt: AT,
     });
@@ -144,9 +138,9 @@ describe('automatic Done', () => {
     ]);
   });
 
-  it('leaves pending, human and Done tasks where they are, and writes Japanese for a Japanese task', () => {
+  it('leaves unfinished, human and Done tasks where they are, and writes Japanese for a Japanese task', () => {
     const { server } = start();
-    // Task 12 has every condition met but waits for an answer.
+    // Task 12 still has a condition to check.
     expect(taskOf(server, 12).taskStatus).toBe('doing');
     send(server, {
       method: 'PATCH',

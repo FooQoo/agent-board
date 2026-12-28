@@ -25,21 +25,6 @@ describe('cardStatusOf', () => {
     }
   });
 
-  it('shows that a card waits for an answer, in any lane and whoever owns it', () => {
-    for (const taskStatus of LANES) {
-      for (const assignee of ['ai', 'human'] as const) {
-        const status = cardStatusOf(
-          makeTask({ id: 1, taskStatus, assignee, agentStatus: 'running', awaitingAnswer: true }),
-        );
-        expect(status).toEqual({
-          shows: 'awaitingAnswer',
-          value: 'awaitingAnswer',
-          labelKey: 'runState.awaitingAnswer',
-        });
-      }
-    }
-  });
-
   it('shows the lane of every other card', () => {
     expect(cardStatusOf(makeTask({ id: 1, taskStatus: 'todo' })).labelKey).toBe('column.todo');
     expect(cardStatusOf(makeTask({ id: 1, taskStatus: 'done' })).labelKey).toBe('column.done');

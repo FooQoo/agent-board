@@ -37,7 +37,7 @@ export function TaskProgressRow({
           status={
             task.taskStatus === 'done'
               ? laneStatus('done')
-              : runStatus(task.agentStatus, task.awaitingAnswer, task.runState)
+              : runStatus(task.agentStatus, task.runState)
           }
         />
       </div>
@@ -46,7 +46,6 @@ export function TaskProgressRow({
         titleClassName="card__title epic-progress__name"
         titleActionDisabled={disabled}
         onTitleClick={onOpen}
-        showPendingReason={false}
       />
       <div className="card__foot epic-progress__foot">
         <span className="card__updated">

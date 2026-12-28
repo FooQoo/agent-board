@@ -4,7 +4,7 @@
 use chrono::{DateTime, Utc};
 use serde::Serialize;
 
-use super::{Choice, HistoryRecord};
+use super::HistoryRecord;
 use crate::business::store::frontmatter::{AcceptanceItem, ResultPlan};
 use crate::business::store::onboarding_model::OnboardingSample;
 use crate::business::store::validate::EpicId;
@@ -32,7 +32,7 @@ pub struct ResultPlanView {
 }
 
 /// A task as callers receive it: `task.json` plus `TASK.md`, with the epic resolved from its
-/// file and the run state derived from the questions it refers to.
+/// file.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TaskView {
@@ -52,22 +52,9 @@ pub struct TaskView {
     pub task_status: Column,
     pub position: i64,
     /// The stored run state: idle, running, or paused (running and paused only for an AI task in
-    /// Doing). Waiting for an answer is the separate `awaiting_answer` flag.
+    /// Doing).
     pub agent_status: RunState,
     pub draft: Option<Draft>,
-    /// The question IDs in the `questions` frontmatter.
-    pub question_ids: Vec<String>,
-    /// The `questions` frontmatter cannot be read; the task then counts as waiting.
-    pub questions_error: bool,
-    /// The referenced questions that are still open, lowest number first.
-    pub open_question_ids: Vec<String>,
-    /// The task refers to an open question (or its `questions` cannot be read), whatever its
-    /// assignee, lane, or run state; never true for an archived task.
-    pub awaiting_answer: bool,
-    /// The request, question and choices of the first open question while the task waits.
-    pub pending_request_id: Option<String>,
-    pub pending_reason: Option<String>,
-    pub pending_choices: Vec<Choice>,
     #[serde(with = "crate::clock::serde_opt_utc")]
     pub archived_at: Option<DateTime<Utc>>,
     pub attachments: Vec<Attachment>,

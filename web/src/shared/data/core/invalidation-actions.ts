@@ -26,15 +26,14 @@ export function resetCache(host: SchedulerHost, reason: ResetReason): void {
   for (const projectId of host.watched()) void host.loadSummary(projectId, { immediate: false });
 }
 
-/** `immediate` reads at once, past the gate, as for a decision request being asked or answered. */
+/** The Summary the event touched is read again when the gate lets it. */
 export function applyInvalidation(
   host: SchedulerHost,
   projectId: ProjectId,
   inv: Invalidation,
-  immediate = false,
 ): void {
   if (host.disposed) return;
-  if (inv.summary) void host.loadSummary(projectId, { immediate });
+  if (inv.summary) void host.loadSummary(projectId, { immediate: false });
 }
 
 /** Something opened: background reads stop and wait for the gate. */

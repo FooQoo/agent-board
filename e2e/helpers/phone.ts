@@ -29,7 +29,6 @@ export interface TaskView {
   taskStatus: PhoneLane;
   archivedAt: string | null;
   agentStatus: string;
-  awaitingAnswer: boolean;
 }
 
 export interface PhoneBoard {

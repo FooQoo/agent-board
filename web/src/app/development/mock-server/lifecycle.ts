@@ -57,9 +57,6 @@ export const lifecycleRoutes: Routes = (context, request) => {
       ...task,
       archivedAt: archiveMatch[2] === 'archive' ? context.now() : null,
       agentStatus: 'idle',
-      awaitingAnswer: false,
-      pendingReason: null,
-      pendingRequestId: null,
     };
     context.replaceTasks(found, [updated], [taskChangeOf(task, updated, ['summary'])]);
     return json(200, { task: updated });
@@ -102,9 +99,6 @@ function archiveDone(
         ...item,
         archivedAt,
         agentStatus: 'idle',
-        awaitingAnswer: false,
-        pendingReason: null,
-        pendingRequestId: null,
       }),
     );
   const before = (id: number) => found.tasks.find((task) => task.id === id);
@@ -150,10 +144,6 @@ function createTask(
     taskStatusChangedAt: at,
     position: found.tasks.filter((item) => item.taskStatus === 'todo').length + 1,
     agentStatus: 'idle',
-    awaitingAnswer: false,
-    pendingReason: null,
-    pendingRequestId: null,
-    pendingChoices: [],
     epic: (input.epic as Task['epic'] | undefined) ?? null,
     createdAt: at,
     updatedAt: at,
@@ -202,7 +192,6 @@ function moveTask(
     taskStatusChangedAt: at,
     // A lane change resets the run state, but an open question stays open and answerable.
     agentStatus: 'idle',
-    awaitingAnswer: task.awaitingAnswer && task.pendingRequestId !== null,
     updatedAt: at,
     agentStatusChangedAt: at,
     history: [...task.history, { at, reason }],

@@ -41,7 +41,6 @@ export const commonJa = {
     idle: '未稼働',
     running: '稼働中',
     paused: '稼働待',
-    awaitingAnswer: '回答待',
   },
   runReason: {
     not_run: '未実行',

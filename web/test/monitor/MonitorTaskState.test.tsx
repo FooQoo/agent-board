@@ -24,27 +24,23 @@ function renderCard(task: MonitorTaskModel['task']) {
 describe('phone card state label', () => {
   for (const taskStatus of lanes) {
     for (const assignee of owners) {
-      for (const awaitingAnswer of [false, true]) {
-        it(`follows the PC rule for a ${assignee} card in ${taskStatus}${awaitingAnswer ? ' awaiting an answer' : ''}`, () => {
-          const task = makeTask({
-            id: 7,
-            taskStatus,
-            assignee,
-            agentStatus: 'idle',
-            awaitingAnswer,
-          });
-          const { container } = renderCard(task);
-          const shown = container.querySelector('.status-label')?.textContent ?? null;
-          const status = cardStatusOf(task);
-          const expected = {
-            'runState.idle': 'Idle',
-            'runState.awaitingAnswer': 'Awaiting answer',
-          };
-          expect(shown).toBe(
-            status.shows === 'lane' ? null : expected[status.labelKey as keyof typeof expected],
-          );
+      it(`follows the PC rule for a ${assignee} card in ${taskStatus}`, () => {
+        const task = makeTask({
+          id: 7,
+          taskStatus,
+          assignee,
+          agentStatus: 'idle',
         });
-      }
+        const { container } = renderCard(task);
+        const shown = container.querySelector('.status-label')?.textContent ?? null;
+        const status = cardStatusOf(task);
+        const expected = {
+          'runState.idle': 'Idle',
+        };
+        expect(shown).toBe(
+          status.shows === 'lane' ? null : expected[status.labelKey as keyof typeof expected],
+        );
+      });
     }
   }
 

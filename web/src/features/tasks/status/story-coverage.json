@@ -40,11 +40,6 @@
               "interaction": false
             },
             {
-              "id": "task-status-statuslabel--agent-awaiting-answer",
-              "states": ["agent awaiting answer"],
-              "interaction": true
-            },
-            {
               "id": "task-status-statuslabel--agent-idle-slot-wait",
               "states": ["agent idle", "run reason"],
               "interaction": true

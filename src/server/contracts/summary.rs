@@ -4,7 +4,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::{PendingChoice, Version};
+use super::Version;
 pub use crate::business::store::detail_version::DetailVersions;
 use crate::domain::{Assignee, Column, RunState};
 
@@ -54,14 +54,6 @@ pub struct SummaryTask {
     /// When the task was created.
     pub created_at: String,
     pub updated_at: String,
-    /// The task refers to an open question; any assignee, lane, or run state, never archived.
-    pub awaiting_answer: bool,
-    pub pending_request_id: Option<String>,
-    pub pending_reason: Option<String>,
-    pub pending_choices: Vec<PendingChoice>,
-    /// The questions the task refers to, and those of them still open.
-    pub question_ids: Vec<String>,
-    pub open_question_ids: Vec<String>,
     /// For a Todo card of an ordered epic, the first unfinished card of the waves before its own,
     /// which keeps it from running yet; absent when nothing does.
     #[serde(default, skip_serializing_if = "Option::is_none")]

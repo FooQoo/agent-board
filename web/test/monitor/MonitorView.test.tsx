@@ -38,14 +38,6 @@ function props(overrides: Partial<MonitorViewProps> = {}): MonitorViewProps {
           id: 1,
           title: 'Todo decision',
           taskStatus: 'todo',
-          awaitingAnswer: true,
-          pendingReason: 'Should the draft include both approaches?',
-          pendingRequestId: 'request-1',
-          openQuestionIds: ['Q-1'],
-          pendingChoices: [
-            { id: 'a', label: 'Include both' },
-            { id: 'b', label: 'Choose one' },
-          ],
           draft: 'human',
         }),
       ),
@@ -64,11 +56,6 @@ function props(overrides: Partial<MonitorViewProps> = {}): MonitorViewProps {
           id: 4,
           title: 'Doing decision',
           taskStatus: 'doing',
-          awaitingAnswer: true,
-          pendingReason: 'Should the implementation use the shared form?',
-          pendingRequestId: 'request-4',
-          openQuestionIds: ['Q-4'],
-          pendingChoices: [{ id: 'shared', label: 'Use the shared form' }],
         }),
       ),
     ],
@@ -98,27 +85,16 @@ describe('remote access lanes and task actions', () => {
       'Done 1',
     ]);
     expect(screen.getAllByRole('article')).toHaveLength(4);
-    expect(screen.queryByRole('heading', { name: /Awaiting answer|Running/ })).toBeNull();
-    expect(screen.getAllByText('Awaiting answer')).toHaveLength(2);
-    // Questions are answered on the agent side: a card shows why it waits, with no answer button.
-    expect(screen.queryByRole('button', { name: 'Answer the question' })).toBeNull();
-    expect(
-      within(screen.getByRole('article', { name: /Doing decision/ })).queryByText(
-        'Should the implementation use the shared form?',
-      ),
-    ).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: /Running/ })).toBeNull();
     expect(screen.getByText('Running')).toBeTruthy();
   });
 
-  it('opens the body drawer from a card that waits for an answer', async () => {
+  it('opens the body drawer from a card title', async () => {
     render(<Connected />);
 
     const title = screen.getByRole('button', { name: 'Todo decision' }) as HTMLButtonElement;
     expect(title.disabled).toBe(false);
-    // The reason the task waits is shown on the card; the answer is given on the agent side.
-    expect(within(todoCard()).getByText('Should the draft include both approaches?')).toBeTruthy();
-    expect(screen.queryByRole('textbox')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Send' })).toBeNull();
+    expect(todoCard()).toBeTruthy();
     await userEvent.click(title);
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByRole('heading', { name: 'Todo decision' })).toBeTruthy();

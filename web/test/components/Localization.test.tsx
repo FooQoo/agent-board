@@ -33,8 +33,8 @@ describe('localized board content', () => {
     expect(screen.getByText('未稼働')).toBeTruthy();
     rerender(<StatusLabel status={runStatus('running')} />);
     expect(screen.getByText('稼働中')).toBeTruthy();
-    rerender(<StatusLabel status={runStatus('paused', true)} />);
-    expect(screen.getByText('回答待')).toBeTruthy();
+    rerender(<StatusLabel status={runStatus('paused')} />);
+    expect(screen.getByText('稼働待')).toBeTruthy();
   });
 
   it('translates loading, error, retry, and empty board messages while retaining the CLI command', async () => {

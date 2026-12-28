@@ -108,7 +108,7 @@ versionはすべて不透明な文字列で、解析済みデータの内容ハ�
 
 ```json
 {"instanceId": "inst-5f3a", "seq": 42, "projectId": "…", "changes": [
-  {"resource": "task", "id": 302, "facets": ["summary", "request", "history"]},
+  {"resource": "task", "id": 302, "facets": ["summary", "history"]},
   {"resource": "epic", "id": "EPIC-1", "facets": ["document"]},
   {"resource": "project", "id": "…", "facets": ["deleted"]}
 ]}

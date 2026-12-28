@@ -31,15 +31,6 @@ describe('StatusLabel', () => {
     }
   });
 
-  it('shows a waiting task as the pending badge over its run state', () => {
-    const { container } = render(<StatusLabel status={runStatus('running', true)} />);
-    const badge = label(container);
-    expect(badge.getAttribute('data-variant')).toBe('pending');
-    expect(badge.textContent).toBe('Awaiting answer');
-    expect(badge.classList.contains('status-label--awaiting-answer')).toBe(true);
-    expect(badge.querySelector('svg')?.classList.contains('lucide-pause')).toBe(true);
-  });
-
   it('marks only the running loader as spinning so that the board task can animate it', () => {
     const { container } = render(<StatusLabel status={runStatus('running')} />);
     expect(container.querySelector('svg.spinner')).not.toBeNull();
@@ -54,7 +45,7 @@ describe('StatusLabel', () => {
       startable: true,
       source: 'scheduler',
     };
-    const { container } = render(<StatusLabel status={runStatus('paused', false, info)} />);
+    const { container } = render(<StatusLabel status={runStatus('paused', info)} />);
     const badge = label(container);
     expect(badge.getAttribute('data-reason')).toBe('stopped_by_person');
     expect(badge.textContent).toMatch(/^Paused · /);

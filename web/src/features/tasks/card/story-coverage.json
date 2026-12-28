@@ -29,11 +29,6 @@
               "interaction": true
             },
             {
-              "id": "task-card-taskcard--awaiting-answer-in-todo-owned-by-human",
-              "states": ["todo", "human owner", "awaiting answer label"],
-              "interaction": true
-            },
-            {
               "id": "task-card-taskcard--selected",
               "states": ["selected", "aria-current"],
               "interaction": true
@@ -49,8 +44,8 @@
               "interaction": false
             },
             {
-              "id": "task-card-taskcard--pending-with-epic",
-              "states": ["pending reason", "epic label", "epic click does not select card"],
+              "id": "task-card-taskcard--with-epic",
+              "states": ["epic label", "epic click does not select card"],
               "interaction": true
             },
             {

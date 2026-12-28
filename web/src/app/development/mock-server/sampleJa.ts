@@ -42,21 +42,6 @@ const HISTORY: Record<string, string> = {
     'ボードを置き換える方法の確認を待っています。',
 };
 
-const PENDING_REASONS: Record<number, string> = {
-  11: 'タスクを移動する順番について、判断を待っています。',
-  12: 'ボードを置き換える方法の確認を待っています。',
-  13: 'どの画面を確認するか、確認を待っています。',
-};
-
-const CHOICES: Record<string, string> = {
-  keep: 'データを残す',
-  reset: '最初からやり直す',
-  fifo: '移動した順のままにする',
-  priority: '優先度で並べ替える',
-  board: 'ボードの画面',
-  archive: 'アーカイブの画面',
-};
-
 const CONDITIONS: Record<number, Record<string, string>> = {
   11: {
     'AC-1': 'タスクがレーン間を移動する',
@@ -120,7 +105,6 @@ AGBOARD_HOME=$(mktemp -d) agboard init --name a-very-long-board-name-that-does-n
 export function japaneseCard(task: Task): Task {
   const card = CARDS[task.id];
   const conditions = CONDITIONS[task.id];
-  const pendingReason = PENDING_REASONS[task.id];
   return {
     ...task,
     ...(card ? { title: card.title, description: card.body } : {}),
@@ -128,11 +112,6 @@ export function japaneseCard(task: Task): Task {
     history: task.history.map((entry) => ({
       ...entry,
       reason: HISTORY[entry.reason] ?? entry.reason,
-    })),
-    pendingReason: task.pendingReason && pendingReason ? pendingReason : task.pendingReason,
-    pendingChoices: task.pendingChoices.map((choice) => ({
-      ...choice,
-      label: CHOICES[choice.id] ?? choice.label,
     })),
     acceptance: task.acceptance.map((condition) => ({
       ...condition,

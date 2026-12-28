@@ -75,7 +75,6 @@ function fixtureTask(id: number, status: ColumnName, long: boolean): FixtureTask
           : `${status[0]?.toUpperCase()}${status.slice(1)} work item ${id}`,
       taskStatus: status,
       agentStatus,
-      awaitingAnswer: pending,
       assignee: 'ai',
       draft: pending ? 'human' : null,
       position: id,
@@ -85,21 +84,10 @@ function fixtureTask(id: number, status: ColumnName, long: boolean): FixtureTask
       plannedVersion: null,
       createdAt: at,
       updatedAt: at,
-      pendingRequestId: pending ? `request-${id}` : null,
-      pendingReason: pending
-        ? 'Waiting for a decision about how remote access should present the result.'
-        : null,
-      pendingChoices: pending
-        ? [
-            { id: 'a', label: 'Keep the current shared layout' },
-            { id: 'b', label: 'Use a separate view' },
-          ]
-        : [],
       canReturnToBacklog: status === 'todo' && agentStatus === 'idle',
       taskStatusChangedAt: at,
       agentStatusChangedAt: at,
       detailVersions: { document: `d${id}`, history: `h${id}` },
-      ...(pending ? { questionIds: [`request-${id}`], openQuestionIds: [`request-${id}`] } : {}),
     },
     blocks: bodyBlocks(long, id),
     acceptance,

@@ -202,9 +202,6 @@ describe('which project is shown', () => {
       id: 710,
       title: 'Restore a pending task',
       taskStatus: 'doing',
-      awaitingAnswer: true,
-      pendingReason: 'Waiting for an answer',
-      pendingRequestId: 'request-710',
       description: 'Preserved description',
       archivedAt: '2026-10-09T01:00:00Z',
     });
@@ -217,9 +214,6 @@ describe('which project is shown', () => {
         ...archived,
         archivedAt: null,
         agentStatus: 'idle' as const,
-        awaitingAnswer: false,
-        pendingReason: null,
-        pendingRequestId: null,
       };
       archives[PROJECT_A.id] = [];
       backend.boards[PROJECT_A.id] = boardOf(PROJECT_A, [...fixtureBoard.tasks, restored], 12);

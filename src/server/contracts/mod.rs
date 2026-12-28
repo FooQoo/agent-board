@@ -10,8 +10,6 @@ pub mod detail;
 pub mod stream;
 pub mod summary;
 
-use serde::{Deserialize, Serialize};
-
 pub use changes::{Change, ChangeId, ChangeResource, Changed, Facet};
 pub use detail::{
     BlockKind, DetailAttachment, DetailEvent, DetailImage, DetailResource, ResourceId, Section,
@@ -31,11 +29,3 @@ pub const INVALID_SECTIONS: &str = "invalid_sections";
 pub const NDJSON_CONTENT_TYPE: &str = "application/x-ndjson";
 
 pub use crate::business::store::detail_version::Version;
-
-/// One decision option, named as in the board's `Task`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
-pub struct PendingChoice {
-    pub id: String,
-    pub label: String,
-}

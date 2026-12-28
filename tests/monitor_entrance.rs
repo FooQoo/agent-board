@@ -682,7 +682,7 @@ fn every_board_route_needs_a_session_and_unknown_routes_are_not_found() {
     let board = t.call("GET", &format!("{base}/summary"), &with, "");
     assert_eq!(board.status, 200);
     assert_eq!(board.header("cache-control").as_deref(), Some("no-store"));
-    assert!(board.body.contains("Sample") && board.body.contains("openQuestionIds"));
+    assert!(board.body.contains("Sample") && board.body.contains("canReturnToBacklog"));
     // An attachment that is not the task's is not found, not served.
     assert_eq!(
         t.call(

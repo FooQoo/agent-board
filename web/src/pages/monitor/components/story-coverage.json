@@ -270,11 +270,6 @@
               "interaction": false
             },
             {
-              "id": "pages-monitor-components-monitorgallery--waiting-for-answer",
-              "states": ["waiting reason shown", "no answer button"],
-              "interaction": true
-            },
-            {
               "id": "pages-monitor-components-monitorgallery--bottom-bar",
               "states": ["bottom bar", "Board, Lamp, Archive and Settings"],
               "interaction": true

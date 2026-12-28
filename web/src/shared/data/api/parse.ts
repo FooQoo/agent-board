@@ -17,14 +17,13 @@ const RUN_STATES = ['idle', 'running', 'paused'] as const;
 const ASSIGNEES = ['ai', 'human'] as const;
 const RESOURCES = ['task', 'epic', 'project', 'messages'] as const;
 const DRAFTS = ['human'] as const;
-const FACETS = ['summary', 'request', 'document', 'history', 'deleted', 'runState'] as const;
+const FACETS = ['summary', 'document', 'history', 'deleted', 'runState'] as const;
 
 const TASK_FIELDS = [
   'id',
   'title',
   'taskStatus',
   'agentStatus',
-  'awaitingAnswer',
   'assignee',
   'draft',
   'position',
@@ -34,9 +33,6 @@ const TASK_FIELDS = [
   'plannedVersion',
   'createdAt',
   'updatedAt',
-  'pendingRequestId',
-  'pendingReason',
-  'pendingChoices',
   'canReturnToBacklog',
   'taskStatusChangedAt',
   'agentStatusChangedAt',
@@ -46,8 +42,6 @@ const TASK_FIELDS = [
 function parseTask(value: unknown, path: string): SummaryTask {
   const o = exact(value, path, TASK_FIELDS, [
     'onboardingSample',
-    'questionIds',
-    'openQuestionIds',
     'externalEdit',
     'assignedAgent',
     'runState',
@@ -60,7 +54,6 @@ function parseTask(value: unknown, path: string): SummaryTask {
     title: str(o.title, `${path}.title`),
     taskStatus: oneOf(o.taskStatus, `${path}.taskStatus`, LANES),
     agentStatus: oneOf(o.agentStatus, `${path}.agentStatus`, RUN_STATES),
-    awaitingAnswer: bool(o.awaitingAnswer, `${path}.awaitingAnswer`),
     assignee: oneOf(o.assignee, `${path}.assignee`, ASSIGNEES),
     draft: draft(o.draft, `${path}.draft`),
     position: int(o.position, `${path}.position`, Number.MIN_SAFE_INTEGER),
@@ -73,12 +66,6 @@ function parseTask(value: unknown, path: string): SummaryTask {
     plannedVersion: nullableStr(o.plannedVersion, `${path}.plannedVersion`),
     createdAt: str(o.createdAt, `${path}.createdAt`),
     updatedAt: str(o.updatedAt, `${path}.updatedAt`),
-    pendingRequestId: nullableStr(o.pendingRequestId, `${path}.pendingRequestId`),
-    pendingReason: nullableStr(o.pendingReason, `${path}.pendingReason`),
-    pendingChoices: list(o.pendingChoices, `${path}.pendingChoices`, (v, p) => {
-      const c = exact(v, p, ['id', 'label']);
-      return { id: str(c.id, `${p}.id`), label: str(c.label, `${p}.label`) };
-    }),
     canReturnToBacklog: bool(o.canReturnToBacklog, `${path}.canReturnToBacklog`),
     taskStatusChangedAt: str(o.taskStatusChangedAt, `${path}.taskStatusChangedAt`),
     agentStatusChangedAt: str(o.agentStatusChangedAt, `${path}.agentStatusChangedAt`),
@@ -99,10 +86,6 @@ function parseTask(value: unknown, path: string): SummaryTask {
   if (o.runState !== undefined) task.runState = parseRunState(o.runState, `${path}.runState`);
   if (o.externalEdit !== undefined) {
     task.externalEdit = bool(o.externalEdit, `${path}.externalEdit`);
-  }
-  // The question lists come from servers that keep project questions; a mock may leave them out.
-  for (const field of ['questionIds', 'openQuestionIds'] as const) {
-    if (o[field] !== undefined) task[field] = list(o[field], `${path}.${field}`, str);
   }
   if (o.onboardingSample !== undefined) {
     const s = exact(o.onboardingSample, `${path}.onboardingSample`, ['runId', 'ordinal']);
@@ -199,9 +182,6 @@ function parseChange(value: unknown, path: string): Change {
   }
   if (facets.includes('runState') && resource !== 'task') {
     fail(`${path}.facets`, 'runState only for a task');
-  }
-  if (facets.includes('request') && (resource !== 'task' || !facets.includes('summary'))) {
-    fail(`${path}.facets`, 'request only for a task, with summary');
   }
   return { resource, id, facets };
 }
