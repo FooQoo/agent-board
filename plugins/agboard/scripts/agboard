@@ -3,7 +3,10 @@
 # A hook does nothing while there is none: it must never hold up a session.
 here=$(cd "$(dirname "$0")" && pwd) || exit 0
 . "$here/lib.sh"
-export AGBOARD_LAUNCHER="$here/agboard" # `skills` names it in its commands
+# `skills` names it in its commands: the stable path once a session wrote it.
+AGBOARD_LAUNCHER="$here/agboard"
+[ -f "$shim" ] && AGBOARD_LAUNCHER="$shim"
+export AGBOARD_LAUNCHER
 
 [ -x "$binary" ] && exec "$binary" "$@"
 case "$1 $2" in "hook "* | "lamp hook") exit 0 ;; esac

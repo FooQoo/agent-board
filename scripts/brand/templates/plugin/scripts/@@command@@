@@ -3,7 +3,10 @@
 # A hook does nothing while there is none: it must never hold up a session.
 here=$(cd "$(dirname "$0")" && pwd) || exit 0
 . "$here/lib.sh"
-export @@env_prefix@@LAUNCHER="$here/@@command@@" # `skills` names it in its commands
+# `skills` names it in its commands: the stable path once a session wrote it.
+@@env_prefix@@LAUNCHER="$here/@@command@@"
+[ -f "$shim" ] && @@env_prefix@@LAUNCHER="$shim"
+export @@env_prefix@@LAUNCHER
 
 [ -x "$binary" ] && exec "$binary" "$@"
 case "$1 $2" in "hook "* | "lamp hook") exit 0 ;; esac

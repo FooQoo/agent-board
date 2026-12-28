@@ -59,6 +59,8 @@ The plugin does not contain the `agboard` program, and it names no version of it
 - A failed download is written to `fetch.log` in that folder. The session-start Hook tries again at most every 30 minutes; until then every other Hook does nothing.
 - After a download or a check, other versions older than 14 days are deleted.
 - Hooks and Skills call the launcher, never `agboard` from `PATH`. `agboard` is not put on `PATH`; when the agent shows the user a command, it writes it with the launcher's full path. With `AGBOARD_LAUNCHER` set by the launcher, `agboard skills` adds that note to the instructions it prints.
+- The session-start Hook writes `agboard` at the top of the programs folder: a script that runs the launcher from a path that stays the same when the plugin is updated. `AGBOARD_LAUNCHER` names it once it exists.
+- In a Codex session, the session-start Hook also writes `${CODEX_HOME:-~/.codex}/rules/agboard.rules`, a `prefix_rule` that lets Codex run `sh` with that path or with this launcher without asking. It replaces only a file whose first line says the plugin wrote it; delete the first two lines to keep your own version.
 - For development only: `AGBOARD_BIN` runs a local build instead, and `AGBOARD_RELEASE_URL` points the download at another location (the checksum must still match).
 
 | Path | What it is |

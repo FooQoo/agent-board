@@ -84,7 +84,7 @@ fn plugin_files() -> Vec<(String, Vec<u8>)> {
 #[test]
 fn the_plugin_changes_only_on_purpose() {
     const VERSION: &str = "4.0.0";
-    const FILES: &str = "ab991319e8e9ebb4";
+    const FILES: &str = "a5e60d24d7a0e22c";
     let mut hash = Sha256::new();
     for (name, bytes) in plugin_files() {
         // A checkout on Windows may end its lines differently.

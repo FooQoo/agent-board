@@ -453,7 +453,7 @@ The CLI, web API, and hook share one camelCase task representation: the task rec
 - Each changed file is first backed up next to itself as `<file>.agboard-backup…`, with the original file's access rights. A new file is created owner-only.
 - Codex's hook trust is stored by Codex itself when the user trusts the hooks with `/hooks`; agboard does not write it.
 - The installed plugin lives where each agent keeps its plugins; agboard does not write there.
-- The plugin's launcher keeps the downloaded binaries in `${XDG_DATA_HOME:-~/.local/share}/agboard/bin/<version>/` (`%LOCALAPPDATA%\agboard\bin\<version>\` on Windows). Beside `bin/` are `version`, which names the version to run and whose modification time is the last check for a newer release, and `fetch.log` after a failed download or check. Setup does not touch them.
+- The plugin's launcher keeps the downloaded binaries in `${XDG_DATA_HOME:-~/.local/share}/agboard/bin/<version>/` (`%LOCALAPPDATA%\agboard\bin\<version>\` on Windows). Beside `bin/` are `agboard`, a script that runs the plugin's launcher from a path that does not change with plugin updates, `version`, which names the version to run and whose modification time is the last check for a newer release, and `fetch.log` after a failed download or check. Setup does not touch them. In a Codex session the plugin also writes `${CODEX_HOME:-~/.codex}/rules/agboard.rules` (see [No approval prompts in Codex](../concepts/agents.md#the-launcher)).
 
 ## Folder bindings
 

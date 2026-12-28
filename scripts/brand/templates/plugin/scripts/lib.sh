@@ -1,5 +1,6 @@
 # Shared by the scripts here. Expects $here, this folder.
-# Sets $version, $binary, and $log, and defines locate, due, target, and fetch.
+# Sets $version, $binary, $log, and $shim, and defines locate, place_shim, allow_in_codex,
+# due, target, and fetch.
 #
 # The plugin runs the newest released @@command@@ program: it downloads the release
 # archive from GitHub, checks it against the release's SHA256SUMS, and keeps it outside
@@ -28,6 +29,45 @@ locate() {
   binary="${@@env_prefix@@BIN:-$programs/bin/${version:-none}/$program}"
 }
 locate
+
+# A path to the launcher that stays the same when the plugin is updated, unlike the
+# plugin's own folder. Codex's rule names it, and `skills` tells the agent to run it.
+shim="$programs/@@command@@"
+
+# Writes $shim so that it runs this launcher, unless it does already.
+place_shim() {
+  case "$here" in *'
+'*) return 1 ;; esac
+  quoted=$(printf '%s\n' "$here/@@command@@" | sed "s/'/'\\\\''/g")
+  text="#!/bin/sh
+# Written by the @@command@@ plugin: runs its launcher from a path that stays the same.
+exec sh '$quoted' \"\$@\""
+  [ "$(cat "$shim" 2>/dev/null)" = "$text" ] && return 0
+  mkdir -p "$programs" && printf '%s\n' "$text" > "$shim.new" && chmod 755 "$shim.new" &&
+    mv -f "$shim.new" "$shim"
+}
+
+# Lets Codex run the launcher without asking: a prefix rule in Codex's rules folder for
+# `sh <shim>` and `sh <this launcher>`, the forms the Skills tell the agent to use. Only a
+# file this plugin wrote is replaced; a file without its first line is the user's own.
+allow_in_codex() {
+  rules="${CODEX_HOME:-$HOME/.codex}/rules"
+  file="$rules/@@command@@.rules"
+  if [ -f "$file" ]; then
+    case "$(head -n 1 "$file")" in
+      "# Written by the @@command@@ plugin"* | "# Written by @@command@@ setup"*) ;;
+      *) return 0 ;;
+    esac
+  fi
+  case "$shim$here" in *'
+'*) return 1 ;; esac
+  word() { printf '"%s"' "$(printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g')"; }
+  text="# Written by the @@command@@ plugin: lets Codex run @@command@@ through the plugin without asking.
+# The plugin keeps this file up to date. To keep your own version, delete these two lines.
+prefix_rule(pattern=[\"sh\", [$(word "$shim"), $(word "$here/@@command@@")]], decision=\"allow\")"
+  [ "$(cat "$file" 2>/dev/null)" = "$text" ] && return 0
+  mkdir -p "$rules" && printf '%s\n' "$text" > "$file.new" && mv -f "$file.new" "$file"
+}
 
 # Whether there is something to download: the program, or once a day a newer one.
 due() {

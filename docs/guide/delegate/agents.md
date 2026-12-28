@@ -54,6 +54,10 @@ agboard setup --agent claude --yes
 
 In Claude Code, the plugin's hooks run once the plugin is installed and a new session (or `/reload-plugins`) has loaded it; you can review them with `/hooks`. Codex runs a plugin's hook only after you trust it: run `/hooks` in Codex and trust the Agent Board hooks. Codex asks again after every plugin update; a new release of the program does not change the hooks.
 
+### Commands without approval prompts in Codex {#codex-approvals}
+
+Codex asks before it runs a command outside its sandbox. So that it does not ask each time the agent runs `agboard`, the plugin's session-start hook writes a rule to `~/.codex/rules/agboard.rules` (in `$CODEX_HOME` when you set it). The rule allows only the plugin's own `agboard` commands. It takes effect from the next Codex session, so the very first session may still ask. To keep a version of your own, delete the first two lines of the file; the plugin then leaves it alone.
+
 ### Update the plugin {#update-the-plugin}
 
 The `agboard` program updates itself (see [The program](#the-program)). The plugin changes rarely; when a release asks you to, update it:

@@ -88,6 +88,23 @@ impl Release {
         fs::write(self.folder.join("SHA256SUMS"), sums).unwrap();
     }
 
+    /// `HOME` of the runs, so that nothing reaches the real one.
+    fn home(&self) -> PathBuf {
+        self.data_home.join("home")
+    }
+
+    fn codex_home(&self) -> PathBuf {
+        self.data_home.join("codex home")
+    }
+
+    fn rules(&self) -> PathBuf {
+        self.codex_home().join("rules/agboard.rules")
+    }
+
+    fn shim(&self) -> PathBuf {
+        self.programs().join("agboard")
+    }
+
     fn programs(&self) -> PathBuf {
         self.data_home.join("agboard")
     }
@@ -107,6 +124,8 @@ impl Release {
             .arg(launcher().join(script))
             .args(args)
             .env_remove("AGBOARD_BIN")
+            .env("HOME", self.home())
+            .env("CODEX_HOME", self.codex_home())
             .env("XDG_DATA_HOME", &self.data_home)
             .env(
                 "AGBOARD_RELEASE_URL",
@@ -188,6 +207,86 @@ fn the_launcher_names_itself_for_the_skill_text() {
     .unwrap();
     let (_, out, _) = release.run("agboard", &["skills"], "");
     assert_eq!(out.trim(), launcher().join("agboard").display().to_string());
+    // Once a session wrote the stable path, the skill text names that one.
+    release.run("session-start", &["claude"], "");
+    let (_, out, _) = release.run("agboard", &["skills"], "");
+    assert_eq!(out.trim(), release.shim().display().to_string());
+}
+
+#[test]
+fn a_session_writes_a_stable_path_that_runs_the_launcher() {
+    let release = Release::new(false);
+    release.run("session-start", &["claude"], "");
+    let text = fs::read_to_string(release.shim()).unwrap();
+    assert!(
+        text.contains(&format!(
+            "exec sh '{}'",
+            launcher().join("agboard").display()
+        )),
+        "{text}"
+    );
+    let output = Command::new(release.shim())
+        .arg("stop")
+        .env_remove("AGBOARD_BIN")
+        .env("HOME", release.home())
+        .env("XDG_DATA_HOME", &release.data_home)
+        .output()
+        .unwrap();
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        "fake agboard 9.9.9 stop\n"
+    );
+    // Claude Code needs no rule.
+    assert!(!release.codex_home().exists());
+}
+
+/// The rule Codex reads: `sh` with the stable path or with the plugin's launcher.
+fn expected_rule(release: &Release) -> String {
+    format!(
+        "prefix_rule(pattern=[\"sh\", [\"{}\", \"{}\"]], decision=\"allow\")\n",
+        release.shim().display(),
+        launcher().join("agboard").display()
+    )
+}
+
+#[test]
+fn a_codex_session_lets_codex_run_the_launcher_without_asking() {
+    let release = Release::new(false);
+    let (code, _, err) = release.run("session-start", &["codex"], "");
+    assert_eq!(code, 0, "{err}");
+    let rule = fs::read_to_string(release.rules()).unwrap();
+    assert!(
+        rule.starts_with("# Written by the agboard plugin"),
+        "{rule}"
+    );
+    assert!(rule.ends_with(&expected_rule(&release)), "{rule}");
+    // Another session leaves it as it is.
+    sh(
+        "touch -t 200001010000 'codex home/rules/agboard.rules'",
+        &release.data_home,
+    );
+    release.run("session-start", &["codex"], "");
+    let modified = fs::metadata(release.rules()).unwrap().modified().unwrap();
+    assert!(modified.elapsed().unwrap().as_secs() > 3600, "rewritten");
+}
+
+#[test]
+fn a_rule_file_of_the_user_is_kept_and_one_of_setup_is_replaced() {
+    let release = Release::new(false);
+    fs::create_dir_all(release.rules().parent().unwrap()).unwrap();
+    let own = "# my rules\nprefix_rule(pattern=[\"agboard\"], decision=\"prompt\")\n";
+    fs::write(release.rules(), own).unwrap();
+    release.run("session-start", &["codex"], "");
+    assert_eq!(fs::read_to_string(release.rules()).unwrap(), own);
+
+    fs::write(
+        release.rules(),
+        "# Written by agboard setup: lets Codex run agboard without asking each time.\nprefix_rule(pattern=[\"agboard\"], decision=\"allow\")\n",
+    )
+    .unwrap();
+    release.run("session-start", &["codex"], "");
+    let rule = fs::read_to_string(release.rules()).unwrap();
+    assert!(rule.ends_with(&expected_rule(&release)), "{rule}");
 }
 
 #[test]
@@ -311,6 +410,8 @@ fn a_development_build_is_never_replaced() {
         .arg(launcher().join("session-start"))
         .arg("codex")
         .env("AGBOARD_BIN", &build)
+        .env("HOME", release.home())
+        .env("CODEX_HOME", release.codex_home())
         .env("XDG_DATA_HOME", &release.data_home)
         .env(
             "AGBOARD_RELEASE_URL",

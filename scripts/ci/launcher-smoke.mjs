@@ -79,6 +79,8 @@ function launch(kind, folder, programs, args) {
     AGBOARD_RELEASE_URL: pathToFileURL(folder).href,
     AGBOARD_HOME: join(root, 'board'),
     AGBOARD_AUTOSTART: '0',
+    // A session of Codex writes its rule here, never into the real Codex folder.
+    CODEX_HOME: join(programs, 'codex'),
     XDG_DATA_HOME: programs,
     LOCALAPPDATA: programs,
   };
@@ -124,6 +126,17 @@ try {
     check(session.code === 0, `session-start gave ${JSON.stringify(session)}`);
     check(existsSync(installed(programs, newer)), `no program of ${newer}`);
     check(current(programs) === newer, `the launcher runs ${current(programs)} after the check`);
+    if (kind === 'sh') {
+      step('sh: the session wrote the stable path and the Codex rule, and the path runs the program');
+      const shim = join(programs, 'agboard', 'agboard');
+      const rule = readFileSync(join(programs, 'codex', 'rules', 'agboard.rules'), 'utf8');
+      check(rule.includes('prefix_rule(pattern=["sh", ['), `the rule says ${rule}`);
+      const viaShim = spawnSync('sh', [shim, '--version'], {
+        env: { ...process.env, XDG_DATA_HOME: programs, LOCALAPPDATA: programs, AGBOARD_BIN: '' },
+        encoding: 'utf8',
+      });
+      check(viaShim.stdout.trim() === `agboard ${version}`, `the stable path gave ${JSON.stringify(viaShim)}`);
+    }
 
     step(`${kind}: an archive that does not match its checksum is refused`);
     const refused = join(root, `拒否 ${kind}`);
