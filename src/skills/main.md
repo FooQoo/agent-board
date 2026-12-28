@@ -23,7 +23,7 @@ The full rules: `agboard skills language`.
 
 Start with `agboard progress --json`. Use the nearest registered project folder that contains the current working folder. A project is identified by both `project.id` and `project.name`. If the current folder is not registered, or its nearest registered project is missing, stop and report the error; do not guess from another project or fall back to a parent binding. An explicit `--project "<name>"` overrides folder resolution; use the selected name explicitly for write commands.
 
-If the error is `folder_unbound`, report it and show the user the steps to run themselves in a terminal (`agboard project create`/`project bind`, and `agboard setup` if Agent Board is not set up yet). `agboard setup` asks the user to choose and confirm in a terminal; never run it, create or bind a project, or pick another project on the user's behalf, and keep working on tasks that do not need the board. Do not install tools or initialize a substitute board, and do not fall back to a body execution log if `history add` is unavailable: report the version mismatch.
+If the error is `folder_unbound`, report it and show the user the steps to run themselves in a terminal (`agboard project create`/`project bind`). Never create or bind a project, or pick another project on the user's behalf, and keep working on tasks that do not need the board. Do not install tools or initialize a substitute board, and do not fall back to a body execution log if `history add` is unavailable: report the version mismatch.
 
 Details: `agboard skills project`.
 
@@ -43,7 +43,7 @@ Get the folder paths from the selected project's progress table; never assume or
 
 - Never edit `.internal/`. Never delete a task or epic folder.
 - Keep machine-specific absolute paths out of shared files.
-- If a write to the shared folder is refused, report it to the user. Do not run `agboard setup` or edit Codex or Claude Code settings yourself.
+- If a write to the shared folder is refused, report it to the user: they can give access with the plugin's `board` skill (`/agboard:board access` in Claude Code). Do not run `agboard setup` or edit Codex or Claude Code settings on your own.
 
 Size limits, `edit --desc-file`, and completion-condition rules: `agboard skills files`; new files start from `agboard skills epic-template` and `agboard skills task-template`; the file formats: `agboard skills file-format`.
 

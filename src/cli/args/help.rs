@@ -38,8 +38,7 @@ Commands:
   serve   Show the board in your browser (-d runs it in the background)
   open    Open the project's board in your browser
   stop    Stop the running server
-  setup   Install the Agent Board plugin for Codex and Claude Code; set up remote access (setup remote)
-  update  Update the installed Agent Board plugin to this version
+  setup   Give Codex and Claude Code access to the shared folder; set up remote access (setup remote)
 
 Workflow for agents:
   agboard project ls --json

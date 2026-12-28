@@ -176,29 +176,6 @@ fn remember(data_dir: &Path, key: &str, event: &str, found: &Context) -> bool {
     news
 }
 
-/// Adds a SessionStart `notice` to the hook's `output`. With no output (an
-/// unbound folder) the notice is the whole output.
-pub fn with_session_notice(output: Option<String>, notice: Option<String>) -> Option<String> {
-    let Some(notice) = notice else {
-        return output;
-    };
-    let Some(output) = output else {
-        return Some(self::output("SessionStart", &notice));
-    };
-    let Ok(mut value) = serde_json::from_str::<serde_json::Value>(&output) else {
-        return Some(output);
-    };
-    let Some(specific) = value.get_mut("hookSpecificOutput") else {
-        return Some(output);
-    };
-    let context = specific
-        .get("additionalContext")
-        .and_then(serde_json::Value::as_str)
-        .unwrap_or_default();
-    specific["additionalContext"] = serde_json::Value::String(format!("{context}\n\n{notice}"));
-    Some(value.to_string())
-}
-
 /// The folder the hook runs for: a non-empty absolute `cwd` from the input, or
 /// the process folder when the input gives none (missing, null, or empty). A
 /// value that cannot be used is reported, never taken for "no folder".

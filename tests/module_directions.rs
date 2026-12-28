@@ -25,8 +25,9 @@ enum Layer {
 
 fn layer_of(module: &str) -> Option<Layer> {
     Some(match module {
-        "foundation" | "brand" | "brand_file" | "clock" | "error" | "lifecycle" | "paths"
-        | "plugin_hash" => Layer::Foundation,
+        "foundation" | "brand" | "brand_file" | "clock" | "error" | "lifecycle" | "paths" => {
+            Layer::Foundation
+        }
         "domain" => Layer::Domain,
         "business" | "content_language" => Layer::Business,
         "server" | "cli" | "agent" | "setup" | "autostart" | "interact" | "skills" => {

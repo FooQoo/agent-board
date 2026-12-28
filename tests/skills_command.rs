@@ -112,7 +112,7 @@ fn an_unknown_topic_exits_zero_and_lists_the_topics() {
     for topic in ["file-format", "enhancement-epic-template"] {
         assert!(out.contains(&format!("`agboard skills {topic}`")), "{out}");
     }
-    assert!(out.contains("upgrade agboard"));
+    assert!(out.contains("update the Agent Board plugin"));
 }
 
 #[test]

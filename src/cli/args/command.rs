@@ -26,7 +26,6 @@ impl Command {
             Command::Open(_) => "open",
             Command::Stop(_) => "stop",
             Command::Setup(_) => "setup",
-            Command::Update(_) => "update",
             Command::Workspace(_) => "workspace",
             Command::Progress(_) => "progress",
             Command::Version(_) => "version",

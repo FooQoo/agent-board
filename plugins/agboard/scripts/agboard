@@ -1,0 +1,14 @@
+#!/bin/sh
+# Runs the agboard program of this plugin's version, and downloads it first when it is
+# not there yet. A hook does nothing while there is none: it must never hold up a session.
+here=$(cd "$(dirname "$0")" && pwd) || exit 0
+. "$here/lib.sh"
+export AGBOARD_LAUNCHER="$here/agboard" # `skills` names it in its commands
+
+[ -x "$binary" ] && exec "$binary" "$@"
+case "$1 $2" in "hook "* | "lamp hook") exit 0 ;; esac
+if ! fetch; then
+  echo "agboard could not be set up: $(tail -n 1 "$log" 2>/dev/null)" >&2
+  exit 1
+fi
+exec "$binary" "$@"

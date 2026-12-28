@@ -74,16 +74,29 @@ fn write_plugin(root: &Path, version: &str) {
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         fs::write(path, text).unwrap();
     }
-    for agent in ["claude", "codex"] {
-        fs::create_dir_all(plugin.join("hooks")).unwrap();
-        fs::write(
-            plugin.join(format!("hooks/{agent}.json")),
-            format!(
-                r#"{{"hooks":{{"SessionStart":[{{"hooks":[{{"type":"command","command":"agboard hook --agent {agent}"}}]}}]}}}}"#
-            ),
-        )
-        .unwrap();
-    }
+    fs::create_dir_all(plugin.join("scripts")).unwrap();
+    fs::write(
+        plugin.join("scripts/lib.sh"),
+        format!("version={version}\n"),
+    )
+    .unwrap();
+    fs::write(
+        plugin.join("scripts/agboard.ps1"),
+        format!("$version = '{version}'\n"),
+    )
+    .unwrap();
+    fs::create_dir_all(plugin.join("hooks")).unwrap();
+    fs::write(
+        plugin.join("hooks/codex.json"),
+        r#"{"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"sh \"${PLUGIN_ROOT}/scripts/agboard\" hook --agent codex"}]}]}}"#,
+    )
+    .unwrap();
+    // The real Claude Code hooks, whose commands are long.
+    fs::copy(
+        root_file("plugins/agboard/hooks/claude.json"),
+        plugin.join("hooks/claude.json"),
+    )
+    .unwrap();
 }
 
 #[test]
@@ -201,7 +214,7 @@ fn check_version_rejects_a_plugin_of_another_version() {
     write_plugin(root, "1.2.3");
     fs::write(
         root.join("plugins/agboard/hooks/codex.json"),
-        r#"{"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"agboard hook --agent codex --plugin-version 1.2.3"}]}]}}"#,
+        r#"{"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"agboard hook --agent codex"}]}]}}"#,
     )
     .unwrap();
     let out = python(
@@ -209,6 +222,20 @@ fn check_version_rejects_a_plugin_of_another_version() {
         &["--tag", "v1.2.3", "--root", root.to_str().unwrap()],
     );
     assert_eq!(out.status.code(), Some(1), "{}", text(&out));
+
+    let fixture = fixture_root("1.2.3", "1.2.3");
+    let root = fixture.path();
+    fs::write(
+        root.join("plugins/agboard/scripts/lib.sh"),
+        "version=1.2.2\n",
+    )
+    .unwrap();
+    let out = python(
+        "scripts/release/check-version.py",
+        &["--tag", "v1.2.3", "--root", root.to_str().unwrap()],
+    );
+    assert_eq!(out.status.code(), Some(1), "{}", text(&out));
+    assert!(text(&out).contains("lib.sh"), "{}", text(&out));
 }
 
 /// Components for the notices fixture: a plain MIT crate, a crate with an AND

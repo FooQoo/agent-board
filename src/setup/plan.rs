@@ -98,29 +98,6 @@ pub(super) fn plan(
     })
 }
 
-/// The Codex rule that lets `agboard` run outside the sandbox without a
-/// prompt. Written only when the file does not exist yet; a file the user
-/// already has is kept as it is.
-pub(super) const CODEX_RULES: &str = "# Written by agboard setup: lets Codex run agboard without asking each time.\nprefix_rule(pattern=[\"agboard\"], decision=\"allow\")\n";
-
-pub(super) fn plan_rules(path: &Path) -> Result<Target, CliError> {
-    let (file, original) = resolve_and_read(path)?;
-    let planned = original.is_none().then(|| CODEX_RULES.as_bytes().to_vec());
-    let changes = if planned.is_some() {
-        vec!["allow the agboard command (prefix_rule)".to_string()]
-    } else {
-        Vec::new()
-    };
-    Ok(Target {
-        agent: Agent::Codex,
-        config_path: path.to_path_buf(),
-        file,
-        original,
-        planned,
-        changes,
-    })
-}
-
 /// The real file behind `config_path` and its bytes. A symbolic link is followed
 /// only when its target can be determined; the link itself is never replaced.
 pub(crate) fn resolve_and_read(config_path: &Path) -> Result<(PathBuf, Option<Vec<u8>>), CliError> {

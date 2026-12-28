@@ -1,11 +1,37 @@
 {
   "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${PLUGIN_ROOT}/scripts/session-start\" codex",
+            "commandWindows": "powershell -NoProfile -ExecutionPolicy Bypass -File \"${PLUGIN_ROOT}\\scripts\\@@command@@.ps1\" session-start codex",
+            "async": true,
+            "timeout": 180
+          }
+        ]
+      },
+      {
+        "matcher": "startup|resume|clear|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${PLUGIN_ROOT}/scripts/@@command@@\" hook --agent codex",
+            "commandWindows": "powershell -NoProfile -ExecutionPolicy Bypass -File \"${PLUGIN_ROOT}\\scripts\\@@command@@.ps1\" hook --agent codex",
+            "timeout": 10,
+            "additionalContextLimit": 0
+          }
+        ]
+      }
+    ],
     "PostToolUse": [
       {
         "hooks": [
           {
             "type": "command",
-            "command": "@@command@@ hook --agent codex",
+            "command": "sh \"${PLUGIN_ROOT}/scripts/@@command@@\" hook --agent codex",
+            "commandWindows": "powershell -NoProfile -ExecutionPolicy Bypass -File \"${PLUGIN_ROOT}\\scripts\\@@command@@.ps1\" hook --agent codex",
             "timeout": 10,
             "additionalContextLimit": 0
           }
@@ -15,22 +41,10 @@
         "hooks": [
           {
             "type": "command",
-            "command": "@@command@@ lamp hook --agent codex",
+            "command": "sh \"${PLUGIN_ROOT}/scripts/@@command@@\" lamp hook --agent codex",
+            "commandWindows": "powershell -NoProfile -ExecutionPolicy Bypass -File \"${PLUGIN_ROOT}\\scripts\\@@command@@.ps1\" lamp hook --agent codex",
             "async": true,
             "timeout": 10
-          }
-        ]
-      }
-    ],
-    "SessionStart": [
-      {
-        "matcher": "startup|resume|clear|compact",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "@@command@@ hook --agent codex",
-            "timeout": 10,
-            "additionalContextLimit": 0
           }
         ]
       }
@@ -40,7 +54,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "@@command@@ lamp hook --agent codex",
+            "command": "sh \"${PLUGIN_ROOT}/scripts/@@command@@\" lamp hook --agent codex",
+            "commandWindows": "powershell -NoProfile -ExecutionPolicy Bypass -File \"${PLUGIN_ROOT}\\scripts\\@@command@@.ps1\" lamp hook --agent codex",
             "async": true,
             "timeout": 10
           }
@@ -52,7 +67,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "@@command@@ lamp hook --agent codex",
+            "command": "sh \"${PLUGIN_ROOT}/scripts/@@command@@\" lamp hook --agent codex",
+            "commandWindows": "powershell -NoProfile -ExecutionPolicy Bypass -File \"${PLUGIN_ROOT}\\scripts\\@@command@@.ps1\" lamp hook --agent codex",
             "async": true,
             "timeout": 10
           }
@@ -64,7 +80,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "@@command@@ lamp hook --agent codex",
+            "command": "sh \"${PLUGIN_ROOT}/scripts/@@command@@\" lamp hook --agent codex",
+            "commandWindows": "powershell -NoProfile -ExecutionPolicy Bypass -File \"${PLUGIN_ROOT}\\scripts\\@@command@@.ps1\" lamp hook --agent codex",
             "async": true,
             "timeout": 10
           }
@@ -76,7 +93,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "@@command@@ lamp hook --agent codex",
+            "command": "sh \"${PLUGIN_ROOT}/scripts/@@command@@\" lamp hook --agent codex",
+            "commandWindows": "powershell -NoProfile -ExecutionPolicy Bypass -File \"${PLUGIN_ROOT}\\scripts\\@@command@@.ps1\" lamp hook --agent codex",
             "async": true,
             "timeout": 10
           }
@@ -88,7 +106,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "@@command@@ lamp hook --agent codex",
+            "command": "sh \"${PLUGIN_ROOT}/scripts/@@command@@\" lamp hook --agent codex",
+            "commandWindows": "powershell -NoProfile -ExecutionPolicy Bypass -File \"${PLUGIN_ROOT}\\scripts\\@@command@@.ps1\" lamp hook --agent codex",
             "async": true,
             "timeout": 10
           }
@@ -100,7 +119,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "@@command@@ lamp hook --agent codex",
+            "command": "sh \"${PLUGIN_ROOT}/scripts/@@command@@\" lamp hook --agent codex",
+            "commandWindows": "powershell -NoProfile -ExecutionPolicy Bypass -File \"${PLUGIN_ROOT}\\scripts\\@@command@@.ps1\" lamp hook --agent codex",
             "async": true,
             "timeout": 10
           }
@@ -112,7 +132,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "@@command@@ lamp hook --agent codex",
+            "command": "sh \"${PLUGIN_ROOT}/scripts/@@command@@\" lamp hook --agent codex",
+            "commandWindows": "powershell -NoProfile -ExecutionPolicy Bypass -File \"${PLUGIN_ROOT}\\scripts\\@@command@@.ps1\" lamp hook --agent codex",
             "timeout": 3
           }
         ]
@@ -123,7 +144,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "@@command@@ lamp hook --agent codex",
+            "command": "sh \"${PLUGIN_ROOT}/scripts/@@command@@\" lamp hook --agent codex",
+            "commandWindows": "powershell -NoProfile -ExecutionPolicy Bypass -File \"${PLUGIN_ROOT}\\scripts\\@@command@@.ps1\" lamp hook --agent codex",
             "timeout": 3
           }
         ]

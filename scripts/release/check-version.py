@@ -8,10 +8,11 @@ version (macOS aarch64 and x86_64, Linux x86_64 and Windows x86_64) and nothing
 else, so a missing target, a stray file, or an archive of another version fails
 the check.
 
-The Agent Board plugin's manifests and its Claude Code catalog entry must name
-the same version, because setup installs the plugin from the tag of that
-version. Its Hook commands carry no version: they must be exactly
-"agboard hook --agent <agent>" or "agboard lamp hook --agent <agent>".
+The Agent Board plugin's manifests, its Claude Code catalog entry, and its
+launcher scripts must name the same version, because the plugin downloads and
+runs the release of its own version. Its Hook commands carry no version: each
+runs the plugin's launcher with "hook --agent <agent>", "lamp hook --agent
+<agent>", or the session-start script.
 
 The tag must be exactly "v" followed by a plain MAJOR.MINOR.PATCH version.
 Prints the version on success; exits 1 with a reason on any mismatch.
@@ -49,10 +50,28 @@ PLUGIN_FILES = (
     ("plugins/agboard/.claude-plugin/plugin.json", lambda d: [d["version"]]),
     (".claude-plugin/marketplace.json", lambda d: [p["version"] for p in d["plugins"]]),
 )
+LAUNCHER_FILES = (
+    ("plugins/agboard/scripts/lib.sh", re.compile(r"^version=(\S+)$", re.M)),
+    ("plugins/agboard/scripts/agboard.ps1", re.compile(r"^\$version = '([^']+)'$", re.M)),
+)
 HOOK_FILES = (
     ("plugins/agboard/hooks/claude.json", "claude"),
     ("plugins/agboard/hooks/codex.json", "codex"),
 )
+
+
+def hook_commands(agent):
+    """The commands a Hook of `agent` may run: the launcher, or the session-start script."""
+    runs = [("agboard", f"hook --agent {agent}", f"hook --agent {agent}"),
+            ("agboard", f"lamp hook --agent {agent}", f"lamp hook --agent {agent}"),
+            ("session-start", agent, f"session-start {agent}")]
+    if agent == "codex":
+        return [f'sh "${{PLUGIN_ROOT}}/scripts/{script}" {args}' for script, args, _ in runs]
+    return [
+        f'":" , ":" -eq "\\"; powershell -NoProfile -ExecutionPolicy Bypass -File '
+        f'$env:CLAUDE_PLUGIN_ROOT\\scripts\\agboard.ps1 {ps} #"; sh "${{CLAUDE_PLUGIN_ROOT}}/scripts/{script}" {args}'
+        for script, args, ps in runs
+    ]
 
 
 def check_plugin(root, version):
@@ -60,14 +79,18 @@ def check_plugin(root, version):
         found = versions(json.loads((root / path).read_text(encoding="utf-8")))
         if found != [version]:
             fail(f"{path} says {found} but Cargo.toml says {version}")
+    for path, pattern in LAUNCHER_FILES:
+        found = pattern.findall((root / path).read_text(encoding="utf-8"))
+        if found != [version]:
+            fail(f"{path} runs version {found} but Cargo.toml says {version}")
     for path, agent in HOOK_FILES:
         data = json.loads((root / path).read_text(encoding="utf-8"))
+        allowed = hook_commands(agent)
         for group in data["hooks"].values():
             for entry in group:
                 for hook in entry["hooks"]:
-                    allowed = (f"agboard hook --agent {agent}", f"agboard lamp hook --agent {agent}")
                     if hook["command"] not in allowed:
-                        fail(f"{path} runs {hook['command']!r}, not one of {list(allowed)!r}")
+                        fail(f"{path} runs {hook['command']!r}, not one of {allowed!r}")
 
 
 def check_assets(directory, version):

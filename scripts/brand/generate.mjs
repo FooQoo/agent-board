@@ -8,7 +8,8 @@
 // an earlier name. CI runs --check.
 //
 // The files are:
-// - the plugin (manifests, hooks, Skills), its two marketplace catalogs, and the Skill links
+// - the plugin (manifests, hooks, Skills, and the scripts that download and run the
+//   program), its two marketplace catalogs, and the Skill links
 //   under .claude/skills, from the templates in scripts/brand/templates (`@@key@@` stands for
 //   a value of brand.toml; `@@version@@` is the Cargo version);
 // - the package and binary names and the repository links in Cargo.toml;
@@ -40,6 +41,11 @@ const FILES = [
   ['plugin/skills/remote/SKILL.md', 'plugins/@@plugin@@/skills/remote/SKILL.md'],
   ['plugin/skills/return/SKILL.md', 'plugins/@@plugin@@/skills/return/SKILL.md'],
   ['plugin/skills/reverse-spec/SKILL.md', 'plugins/@@plugin@@/skills/reverse-spec/SKILL.md'],
+  ['plugin/skills/board/SKILL.md', 'plugins/@@plugin@@/skills/board/SKILL.md'],
+  ['plugin/scripts/@@command@@', 'plugins/@@plugin@@/scripts/@@command@@'],
+  ['plugin/scripts/@@command@@.ps1', 'plugins/@@plugin@@/scripts/@@command@@.ps1'],
+  ['plugin/scripts/lib.sh', 'plugins/@@plugin@@/scripts/lib.sh'],
+  ['plugin/scripts/session-start', 'plugins/@@plugin@@/scripts/session-start'],
   ['claude-marketplace.json', '.claude-plugin/marketplace.json'],
   ['codex-marketplace.json', '.agents/plugins/marketplace.json'],
   ['docs-repo.ts', 'docs/.vitepress/repo.ts'],

@@ -5,11 +5,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { expect, test } from '../../helpers/fixtures';
 import { cliBinary, replaceFileAtomically } from '../../helpers/cli';
-import { installFakeAgents } from '../../helpers/agents/install.mjs';
 
 // `agboard setup` and a CLI project that uses the shared folder it prepares, run with the real binary.
-// Every run has a cleared environment (only HOME, TZ, and a PATH that holds only fake `codex` and `claude`
-// commands), a temporary HOME, and no server or port.
+// Every run has a cleared environment (only HOME, TZ, and an empty PATH), a temporary HOME, and no server or port.
 
 const CODEX_SENTINEL = [
 	'# keep this comment',
@@ -77,7 +75,6 @@ let home: string;
 let dataRoot: string;
 let codexConfig: string;
 let claudeSettings: string;
-let fakeBin: string;
 
 test.beforeEach(() => {
 	root = mkdtempSync(path.join(os.tmpdir(), 'agent-board-e2e-home-setup-'));
@@ -89,30 +86,21 @@ test.beforeEach(() => {
 	mkdirSync(path.dirname(claudeSettings), { recursive: true });
 	writeFileSync(codexConfig, CODEX_SENTINEL);
 	writeFileSync(claudeSettings, CLAUDE_SENTINEL);
-	fakeBin = installFakeAgents(root, { version: cliVersion() }).bin;
 });
-
-/** The version of the binary, which the fake agents report as the installed plugin version. */
-function cliVersion(): string {
-	const result = spawnSync(cliBinary(), ['--version'], { env: {}, encoding: 'utf8' });
-	const version = /\d+\.\d+\.\d+\S*/.exec(result.stdout)?.[0];
-	if (!version) throw new Error(`agboard --version printed no version: ${result.stdout}${result.stderr}`);
-	return version;
-}
 
 test.afterEach(() => {
 	rmSync(root, { recursive: true, force: true });
 });
 
 /**
- * Run the binary with a cleared environment: HOME, TZ, a PATH with only the fake agents, and no automatic
+ * Run the binary with a cleared environment: HOME, TZ, an empty PATH, and no automatic
  * server, plus `env`. Nothing from the developer's shell (AGBOARD_HOME, CODEX_HOME, CLAUDE_CONFIG_DIR) reaches
  * the run unless the test passes it.
  */
 function cli(args: string[], options: { cwd?: string; env?: Record<string, string> } = {}): CliResult {
 	const result = spawnSync(cliBinary(), args, {
 		cwd: options.cwd ?? home,
-		env: { HOME: home, TZ: 'UTC', PATH: fakeBin, AGBOARD_AUTOSTART: '0', AGBOARD_OPEN_BROWSER: '0', ...options.env },
+		env: { HOME: home, TZ: 'UTC', PATH: '', AGBOARD_AUTOSTART: '0', AGBOARD_OPEN_BROWSER: '0', ...options.env },
 		encoding: 'utf8',
 		input: '',
 	});
@@ -215,7 +203,7 @@ test('a dry run prints the planned change and leaves every file in HOME unchange
 
 	const result = cliOk(['setup', '--agent', 'all', '--dry-run']);
 
-	expect(result.stdout).toContain('Dry run: nothing was installed, created, or changed.');
+	expect(result.stdout).toContain('Dry run: nothing was created or changed.');
 	expect(result.stdout).toContain('Codex: planned');
 	expect(result.stdout).toContain('Claude Code: planned');
 	expect(result.stdout).toContain(`planned ${codexConfig}`);

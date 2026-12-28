@@ -12,7 +12,6 @@ pub mod foundation;
 pub mod interact;
 pub mod lifecycle;
 pub mod paths;
-pub mod plugin_hash;
 pub mod server;
 pub mod setup;
 pub mod skills;

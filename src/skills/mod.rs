@@ -8,6 +8,10 @@
 //!
 //! Printing reads nothing and writes nothing, and every answer, an unknown
 //! topic included, is Markdown printed with exit code 0.
+//!
+//! The plugin runs the binary through its launcher script, which is not on
+//! `PATH`. The launcher names itself in `AGBOARD_LAUNCHER`, and every text then
+//! starts with a note that tells the agent how to run the commands it names.
 
 /// The Skill body, as Markdown without frontmatter.
 pub const MAIN_SKILL: &str = include_str!("main.md");
@@ -42,16 +46,37 @@ pub const TOPICS: &[(&str, &str)] = &[
     ),
 ];
 
+/// The variable in which the plugin's launcher names itself.
+pub const LAUNCHER: &str = crate::env_name!("LAUNCHER");
+
 /// What `agboard skills [TOPIC]` prints: the main text, a topic, or, for a
-/// name that is no topic, the list of topics.
-pub fn render(topic: Option<&str>) -> String {
-    let Some(topic) = topic else {
-        return MAIN_SKILL.to_string();
+/// name that is no topic, the list of topics. `launcher` is the plugin's
+/// script that ran this binary, if one did.
+pub fn render(topic: Option<&str>, launcher: Option<&str>) -> String {
+    let text = match topic {
+        None => MAIN_SKILL.to_string(),
+        Some(topic) => match TOPICS.iter().find(|(name, _)| *name == topic) {
+            Some((_, text)) => (*text).to_string(),
+            None => unknown(topic),
+        },
     };
-    match TOPICS.iter().find(|(name, _)| *name == topic) {
-        Some((_, text)) => (*text).to_string(),
-        None => unknown(topic),
+    match launcher.filter(|path| !path.is_empty()) {
+        Some(path) => format!("{}{text}", launcher_note(path)),
+        None => text,
     }
+}
+
+/// How to run `agboard` through the launcher, as the first lines of a text.
+fn launcher_note(path: &str) -> String {
+    let program = env!("BRAND_COMMAND");
+    let command = if path.ends_with(".ps1") {
+        format!("powershell -NoProfile -ExecutionPolicy Bypass -File \"{path}\"")
+    } else {
+        format!("sh \"{path}\"")
+    };
+    format!(
+        "> `{program}` is not on `PATH` here: the plugin runs it. Wherever these instructions name a `{program}` command, run `{command}` with the same arguments instead, for example `{command} progress --json`. Write it the same way when you show the user a command to run in their own terminal.\n\n"
+    )
 }
 
 fn unknown(topic: &str) -> String {
@@ -60,7 +85,7 @@ fn unknown(topic: &str) -> String {
         .map(|(name, _)| format!("- `agboard skills {name}`"))
         .collect();
     format!(
-        "# No topic named `{topic}`\n\nThe topics of this agboard (version {}) are:\n\n{}\n\n`agboard skills` without a topic prints the main instructions. If a topic you were told to read is missing, this agboard may be older than the plugin that named it: ask the user to upgrade agboard.\n",
+        "# No topic named `{topic}`\n\nThe topics of this agboard (version {}) are:\n\n{}\n\n`agboard skills` without a topic prints the main instructions. If a topic you were told to read is missing, this agboard may be older than the text that named it: ask the user to update the Agent Board plugin.\n",
         env!("CARGO_PKG_VERSION"),
         list.join("\n"),
     )
@@ -82,6 +107,27 @@ mod tests {
                 .replace("assets/<attachment-id>", "")
                 .contains("assets/")
         );
+    }
+
+    #[test]
+    fn with_a_launcher_every_text_says_how_to_run_the_commands() {
+        let text = render(None, Some("/a b/scripts/agboard"));
+        assert!(
+            text.contains("`sh \"/a b/scripts/agboard\" progress --json`"),
+            "{text}"
+        );
+        assert!(text.ends_with(MAIN_SKILL));
+        let topic = render(Some("project"), Some(r"C:\a b\agboard.ps1"));
+        assert!(
+            topic.contains(r#"-File "C:\a b\agboard.ps1" progress --json`"#),
+            "{topic}"
+        );
+    }
+
+    #[test]
+    fn without_a_launcher_the_text_is_as_written() {
+        assert_eq!(render(None, None), MAIN_SKILL);
+        assert_eq!(render(None, Some("")), MAIN_SKILL);
     }
 
     #[test]
