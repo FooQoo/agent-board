@@ -18,7 +18,7 @@ title: インストールと起動
   ARM64のLinuxには対応していません。
 - 最初のセッションで使う、GitHubへのネットワーク接続。
 
-手作業でビルドやダウンロードをする必要はありません。Rust、Node.js、pnpm、Homebrewも不要です。ソースからビルドする場合は、[開発環境のセットアップ](../dev/getting-started/setup)を参照してください。
+手作業でビルドやダウンロードをする必要はありません。Rust、Node.js、pnpmも不要です。ソースからビルドする場合は、[開発環境のセットアップ](../dev/getting-started/setup)を参照してください。
 
 ## プラグインをインストールする {#install-the-plugin}
 
@@ -52,8 +52,6 @@ Agent Boardは、Claude CodeとCodexのプラグインとして配布してい�
 セッションが始まると、プラグインは、最新のGitHub Releaseから、このコンピューター向けの`agboard`プログラムを裏でダウンロードし、リリースの`SHA256SUMS`と照合します。一致しないプログラムは使いません。セッションはダウンロードを待ちません。ダウンロードが終わるまでHookは何もしないため、最初のセッションでは進捗表が届かないことがあります。それ以降は、1日に1回、新しいセッションが新しいリリースを探し、確かめてから切り替えます。それ以外にネットワークは使いません。
 
 プログラムは、カンバンのデータフォルダとは別の場所に置きます。macOSとLinuxでは`~/.local/share/agboard`（または`$XDG_DATA_HOME/agboard`）、Windowsでは`%LOCALAPPDATA%\agboard`です。Mac向けのプログラムはDeveloper ID証明書で署名し、Appleの公証を受けています。
-
-以前Homebrewで`agboard`を入れていた場合は、`brew uninstall agboard`で削除してください。プラグインはそれを使いません。
 
 ## `agboard`のコマンドを実行する {#run-agboard-commands}
 

@@ -18,7 +18,7 @@ The steps are: install the plugin, create or bind a project, and open the board.
   Linux on ARM64 is not supported.
 - A network connection to GitHub for the first session.
 
-You do not build or download anything by hand, and you do not need Rust, Node.js, pnpm, or Homebrew. To build from source, see [Set up and run](../dev/getting-started/setup).
+You do not build or download anything by hand, and you do not need Rust, Node.js, or pnpm. To build from source, see [Set up and run](../dev/getting-started/setup).
 
 ## Install the plugin
 
@@ -52,8 +52,6 @@ Agent Board comes as a plugin for Claude Code and Codex. The plugin holds the Sk
 When a session starts, the plugin downloads the `agboard` program for your computer from the newest GitHub Release, in the background, and checks it against the release's `SHA256SUMS`. A program that does not match is not used. Your session does not wait for it; until the download is done, the hooks do nothing, so the first session may get no progress table. After that, a new session looks for a newer release once a day and moves to it after checking it; nothing else needs the network.
 
 The program is kept outside the board's data folder: in `~/.local/share/agboard` on macOS and Linux (or `$XDG_DATA_HOME/agboard`), and in `%LOCALAPPDATA%\agboard` on Windows. On a Mac it is signed with a Developer ID certificate and notarized by Apple.
-
-If you installed `agboard` with Homebrew before, remove it with `brew uninstall agboard`; the plugin does not use it.
 
 ## Run `agboard` commands
 
