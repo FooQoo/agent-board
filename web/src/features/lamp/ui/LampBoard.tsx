@@ -24,6 +24,8 @@ export interface LampBoardProps {
   variant: LampScreenVariant;
   /** Whether the first list of chats has arrived. Until then an empty board says nothing. */
   loaded: boolean;
+  /** The board project on screen: its chats come first in each part of the board. */
+  project?: string | null;
 }
 
 const SOURCES: Record<string, string> = { 'claude-code': 'Claude', codex: 'Codex' };
@@ -55,13 +57,22 @@ function useSize<T extends HTMLElement>() {
  * dark blue ones work. Stopped cards dim after five minutes. The cards fill the space, and the
  * text of each card is as large as its box allows.
  */
-export function LampBoard({ sessions: all, now, variant, loaded }: LampBoardProps) {
+export function LampBoard({ sessions: all, now, variant, loaded, project }: LampBoardProps) {
   const { t } = useTranslation();
   const [ref, size] = useSize<HTMLDivElement>();
   const { visible: sessions, hiddenCount, hideCard, showAll } = useHiddenCards(all);
-  const lines = layout(sessions, now, size.width || 1, size.height || 1);
+  const lines = layout(sessions, now, size.width || 1, size.height || 1, project);
   const mixed = new Set(sessions.map((s) => s.source)).size > 1;
   const empty = sessions.length === 0;
+  const card = (s: LampSession) => (
+    <LampCard
+      key={sessionKey(s)}
+      session={s}
+      now={now}
+      mixed={mixed}
+      onHide={() => hideCard(sessionKey(s))}
+    />
+  );
   return (
     <section className={`lamp lamp--${variant}`} aria-label={t('lamp.title')}>
       <div className="lamp__cards" ref={ref}>
@@ -74,15 +85,7 @@ export function LampBoard({ sessions: all, now, variant, loaded }: LampBoardProp
               className="lamp__line"
               style={{ flexGrow: line.weight }}
             >
-              {line.cards.map((s) => (
-                <LampCard
-                  key={sessionKey(s)}
-                  session={s}
-                  now={now}
-                  mixed={mixed}
-                  onHide={() => hideCard(sessionKey(s))}
-                />
-              ))}
+              {line.cards.map(card)}
             </div>
           ))
         )}

@@ -35,6 +35,8 @@ struct CardView<'a> {
     source: &'a str,
     session: &'a str,
     project: &'a str,
+    #[serde(rename = "boardProject")]
+    board_project: Option<&'a str>,
     title: Option<&'a str>,
     state: State,
     #[serde(flatten)]
@@ -89,6 +91,7 @@ impl Board {
             source,
             session,
             project: "unknown".into(),
+            board_project: None,
             title: None,
             status: Status {
                 state: event.state.unwrap_or(State::Working),
@@ -103,6 +106,9 @@ impl Board {
         });
         if let Some(project) = optional(&event.project, 80) {
             card.project = project;
+        }
+        if let Some(board_project) = optional(&event.board_project, 80) {
+            card.board_project = Some(board_project);
         }
         if let Some(title) = optional(&event.title, 100) {
             card.title = Some(title);
@@ -179,6 +185,7 @@ impl Board {
                 source: &card.source,
                 session: &card.session,
                 project: &card.project,
+                board_project: card.board_project.as_deref(),
                 title: card.title.as_deref(),
                 state: card.status.state,
                 why: &card.status.why,
@@ -526,7 +533,7 @@ mod tests {
         assert_eq!(
             shown,
             serde_json::json!({ "now": 9, "sessions": [{
-                "source": "claude-code", "session": "s", "project": "app", "title": null,
+                "source": "claude-code", "session": "s", "project": "app", "boardProject": null, "title": null,
                 "state": "working", "reason": "tool", "detail": "Bash", "agent": null,
                 "since": 5, "startedAt": 5, "subagents": [{ "type": "Explore", "since": 6 }],
             }] })

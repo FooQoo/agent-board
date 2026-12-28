@@ -8,6 +8,10 @@ pub struct Event {
     pub source: String,
     pub session: String,
     pub project: Option<String>,
+    /// The board project whose bound folder holds the chat's folder, when one does. The hook
+    /// finds it; the folder itself never reaches the board.
+    #[serde(rename = "boardProject", skip_serializing_if = "Option::is_none")]
+    pub board_project: Option<String>,
     /// The chat's name. May be sent only now and then; the board keeps the last one.
     pub title: Option<String>,
     pub state: Option<State>,

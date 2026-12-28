@@ -9,6 +9,7 @@
 mod claude;
 mod codex;
 mod contract;
+mod project;
 mod records;
 mod shared;
 
@@ -59,7 +60,14 @@ pub fn run(name: &str, input: &mut dyn Read, data_dir: &Path) {
     let Ok(payload) = serde_json::from_str::<Value>(text) else {
         return;
     };
-    if let Some(report) = report(*agent, &payload, at) {
+    if let Some(mut report) = report(*agent, &payload, at) {
+        if let Some(event) = report.event.as_mut() {
+            let folder = payload
+                .get("cwd")
+                .and_then(Value::as_str)
+                .unwrap_or_default();
+            event.board_project = project::board_project(&data_dir.join("shared"), folder);
+        }
         send(data_dir, &report);
     }
 }

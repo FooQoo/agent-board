@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '@/shared/i18n';
 import { i18n } from '@/shared/i18n';
-import { BOARD, NOW } from '../fixtures';
+import { BOARD, NOW, OTHER_WAITING, PROJECT } from '../fixtures';
 import { LampBoard } from './LampBoard';
 import { LampScreen } from './LampScreen';
 
@@ -41,6 +41,35 @@ describe('LampBoard', () => {
     });
     render(<LampBoard sessions={[]} now={NOW} variant="phone" loaded />);
     expect(screen.getByText('セッションはありません')).toBeTruthy();
+  });
+
+  it('puts the chats of the project on screen first, without a separate section', () => {
+    render(
+      <LampBoard
+        sessions={[OTHER_WAITING, ...BOARD.sessions]}
+        now={NOW}
+        variant="desktop"
+        loaded
+        project={PROJECT}
+      />,
+    );
+    const names = [...document.querySelectorAll('.lamp-card__title')].map((el) => el.textContent);
+    expect(names[0]).toBe('Fix the checkout page');
+    expect(names.indexOf('Draft the blog post')).toBeGreaterThan(0);
+  });
+
+  it('orders by the wait alone when no project is on screen', () => {
+    render(
+      <LampBoard
+        sessions={[OTHER_WAITING, ...BOARD.sessions]}
+        now={NOW}
+        variant="desktop"
+        loaded
+      />,
+    );
+    // The other project's chat has waited longest.
+    const names = [...document.querySelectorAll('.lamp-card__title')].map((el) => el.textContent);
+    expect(names[0]).toBe('Draft the blog post');
   });
 
   it('hides a card on this device and shows the hidden cards again', () => {

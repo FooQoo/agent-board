@@ -10,7 +10,14 @@ const TICK_MS = 1000;
  * The Lamp screen: the board's sessions, read once and then followed through the live feed. The
  * times on the cards follow the server's clock.
  */
-export function LampScreen({ variant }: { variant: LampScreenVariant }) {
+export function LampScreen({
+  variant,
+  project,
+}: {
+  variant: LampScreenVariant;
+  /** The board project on screen: its chats come first. */
+  project?: string | null;
+}) {
   const [sessions, setSessions] = useState<LampSession[]>([]);
   const [offset, setOffset] = useState(0);
   const [loaded, setLoaded] = useState(false);
@@ -48,5 +55,13 @@ export function LampScreen({ variant }: { variant: LampScreenVariant }) {
     return () => clearInterval(timer);
   }, []);
 
-  return <LampBoard sessions={sessions} now={now + offset} variant={variant} loaded={loaded} />;
+  return (
+    <LampBoard
+      sessions={sessions}
+      now={now + offset}
+      variant={variant}
+      loaded={loaded}
+      project={project}
+    />
+  );
 }

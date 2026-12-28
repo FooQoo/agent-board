@@ -199,7 +199,7 @@ JSONとして読めない本文は400です。空の本文、未知の項目、�
 Lampは、エージェントのチャット（Claude CodeとCodex）の状態を表示するボードです。サーバーはメモリに保持し、停止するときにデータ領域の `lamp-board.json`（所有者だけが読み書きできる）へ保存します。次のサーバーは、保存から10分以内であればそれを読み戻します。
 
 - `POST /api/lamp/events` は、このPCの `agboard lamp hook` からイベントを1件または配列で受け取り、204を返します。使えないイベントがあれば400です。`POST /api/notify` と同じくローカル専用で、トークンは要りません。待ち受けは127.0.0.1のみで、Hostの確認が働き、本文はJSONとして宣言されている必要があります（`Content-Type: application/json` 以外は415）。上限は16 KiBです。リモートの入口では提供しません。イベントが運ぶのは `source`、`session`、`project`（フォルダー名）、`title`（チャット名）、`state`（`working`、`waiting`、`done`、`ended`）、`reason`、`detail`（ツール名）、`subagent`、`agent`、`at` だけで、プロンプト、コマンド、回答は含みません。
-- `GET /api/lamp/sessions` は `{"now": <ms>, "sessions": [...]}` を返します。各カードは `source`、`session`、`project`、`title`、`state`、`reason`、`detail`、`agent`、`since`、`startedAt`、`subagents`（`type`、`since`）を持ちます。サブエージェントのIDはサーバーの外に出しません。
+- `GET /api/lamp/sessions` は `{"now": <ms>, "sessions": [...]}` を返します。各カードは `source`、`session`、`project`、`boardProject`（チャットのフォルダーを含む紐づけフォルダーのプロジェクトID。なければnull）、`title`、`state`、`reason`、`detail`、`agent`、`since`、`startedAt`、`subagents`（`type`、`since`）を持ちます。サブエージェントのIDはサーバーの外に出しません。
 - `GET /api/lamp/stream` は同じJSONをServer-Sent Eventsで、接続時と変更のたびに送ります。開いている間は自動起動のサーバーが止まりません。
 
 2つの読み取りはボードのルーターにあるため、リモートの入口でもセッションの後ろで提供され、ストリームは `/api/events` と同じく時間で区切られます。

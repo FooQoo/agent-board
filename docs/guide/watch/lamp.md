@@ -41,6 +41,7 @@ The cards share the whole screen.
 - Chats that wait for you come first, the one that has waited longest at the front. Chats that are done follow, the most recent first.
 - A chat that stopped within the last five minutes comes before chats that stopped earlier.
 - Chats at work are smaller, at the bottom, in order of name.
+- In each of these, the chats of the project you have open come first. A chat belongs to a project when its folder is inside a folder bound to that project.
 
 A stopped card is bright for five minutes. Then it keeps its color in the text only, on a dark background, so the chats that just stopped stand out.
 

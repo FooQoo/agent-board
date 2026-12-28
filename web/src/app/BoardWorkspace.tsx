@@ -122,7 +122,7 @@ export function BoardWorkspace({
         style={{ '--detail-width': `${width}px` } as CSSProperties}
       >
         {lampVisible ? (
-          <LampScreen variant="desktop" />
+          <LampScreen variant="desktop" project={activeId} />
         ) : epicsVisible ? (
           <EpicList
             epics={boardData?.epics}

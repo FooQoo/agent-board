@@ -217,6 +217,40 @@ fn the_hook_sends_what_an_agent_reports_and_nothing_private() {
 }
 
 #[test]
+fn the_hook_names_the_board_project_of_a_bound_folder_and_never_the_folder() {
+    let home = tempfile::tempdir().unwrap();
+    let work = tempfile::tempdir().unwrap();
+    let store = board_core::business::store::FileStore::open(&home.path().join("shared"));
+    let project = store.create_project("Garden", chrono::Utc::now()).unwrap();
+    // Bindings are real paths, as `agboard project bind` saves them.
+    let root = std::fs::canonicalize(work.path()).unwrap();
+    store.bind_folder(&project.id, &root).unwrap();
+    let inside = root.join("src");
+    std::fs::create_dir_all(&inside).unwrap();
+    let server = Running::start(home.path());
+    let bound = serde_json::json!({
+        "hook_event_name": "UserPromptSubmit", "session_id": "bound", "cwd": inside,
+    });
+    let loose =
+        r#"{"hook_event_name":"UserPromptSubmit","session_id":"loose","cwd":"/x/elsewhere"}"#;
+    board_core::agent::lamp::run("claude", &mut bound.to_string().as_bytes(), home.path());
+    board_core::agent::lamp::run("claude", &mut loose.as_bytes(), home.path());
+    let sessions = server.sessions();
+    let of = |id: &str| {
+        sessions
+            .iter()
+            .find(|s| s["session"] == id)
+            .unwrap()
+            .clone()
+    };
+    assert_eq!(of("bound")["boardProject"], project.id.to_string());
+    assert_eq!(of("loose")["boardProject"], Value::Null);
+    let sent = serde_json::to_string(&sessions).unwrap();
+    assert!(!sent.contains(&root.display().to_string()), "{sent}");
+    server.stop();
+}
+
+#[test]
 fn a_restarted_server_reads_the_board_back() {
     let home = tempfile::tempdir().unwrap();
     let server = Running::start(home.path());

@@ -101,7 +101,7 @@ export function MonitorView(props: MonitorViewProps) {
       <main className="monitor-shell">
         <Header {...props.header} withSettings={false} logoOnly />
         {lampOpen ? (
-          <LampScreen variant="phone" />
+          <LampScreen variant="phone" project={props.projectId} />
         ) : (
           <>
             <LaneTabs

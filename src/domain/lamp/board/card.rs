@@ -11,6 +11,9 @@ pub(super) struct Card {
     pub(super) source: String,
     pub(super) session: String,
     pub(super) project: String,
+    /// The board project the chat belongs to, when its folder is bound to one.
+    #[serde(default)]
+    pub(super) board_project: Option<String>,
     pub(super) title: Option<String>,
     pub(super) status: Status,
     /// When the current piece of work began. A finished chat that goes on

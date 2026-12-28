@@ -4,6 +4,8 @@ import type { LampSession, LampSnapshot } from './model';
 /** The clock of the fixtures, in Unix milliseconds. */
 export const NOW = Date.UTC(2026, 11, 28, 3, 0, 0);
 const MIN = 60_000;
+/** The board project the fixture chats belong to. */
+export const PROJECT = 'p-agent-board';
 
 function session(
   fields: Partial<LampSession> & Pick<LampSession, 'session' | 'state'>,
@@ -11,6 +13,7 @@ function session(
   return {
     source: 'claude-code',
     project: 'agent-board',
+    boardProject: PROJECT,
     title: null,
     reason: null,
     detail: null,
@@ -80,3 +83,14 @@ export const BOARD: LampSnapshot = {
   now: NOW,
   sessions: [WORKING, WAITING, DONE, AGED_DONE, WORKING_UNNAMED],
 };
+
+/** A chat of another board project, waiting for the person. */
+export const OTHER_WAITING = session({
+  session: 'o1',
+  state: 'waiting',
+  project: 'knowledge',
+  boardProject: 'p-knowledge',
+  title: 'Draft the blog post',
+  reason: 'reply',
+  since: NOW - 4 * MIN,
+});

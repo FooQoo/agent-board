@@ -19,6 +19,11 @@
               "interaction": true
             },
             {
+              "id": "lamp-lampboard--other-projects",
+              "states": ["project on screen first", "other projects after"],
+              "interaction": true
+            },
+            {
               "id": "lamp-lampboard--hide-card",
               "states": ["hide a card", "show hidden cards"],
               "interaction": true

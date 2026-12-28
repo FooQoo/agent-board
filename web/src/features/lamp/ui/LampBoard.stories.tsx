@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
-import { AGED_DONE, BOARD, NOW, WORKING } from '../fixtures';
+import { AGED_DONE, BOARD, NOW, OTHER_WAITING, PROJECT, WORKING } from '../fixtures';
 import { LampBoard } from './LampBoard';
 
 // The Lamp board with fixed sessions: no server is involved.
@@ -40,6 +40,17 @@ export const Phone: Story = {
   globals: { width: 'phone-375' },
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).getByText('Fix the checkout page')).toBeVisible();
+  },
+};
+
+/** The chats of the project on screen come first; another project's waiting chat follows. */
+export const OtherProjects: Story = {
+  args: { sessions: [OTHER_WAITING, ...BOARD.sessions], project: PROJECT },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const here = canvas.getByText('Fix the checkout page').getBoundingClientRect();
+    const other = canvas.getByText('Draft the blog post').getBoundingClientRect();
+    await expect(other.top).toBeGreaterThan(here.top);
   },
 };
 

@@ -14,6 +14,8 @@ export interface LampSession {
   source: string;
   session: string;
   project: string;
+  /** The board project the chat belongs to, when its folder is bound to one. */
+  boardProject: string | null;
   title: string | null;
   state: LampState;
   reason: LampReason | null;
@@ -62,6 +64,7 @@ function parseSession(value: unknown): LampSession | null {
     source,
     session,
     project: text(v.project) ?? 'unknown',
+    boardProject: text(v.boardProject),
     title: text(v.title),
     state: state as LampState,
     reason: reason && REASONS.includes(reason) ? (reason as LampReason) : null,
@@ -145,23 +148,33 @@ export function deal<T>(cards: T[], rows: number): T[][] {
 /**
  * The rows of the board. Waiting chats come first (the longest wait first), then finished ones
  * (the most recent first); freshly stopped chats lead and the first of them gets the most room.
- * Working chats share the rest. Rows share the height by weight, so the cards fill the screen.
+ * Working chats share the rest. In each part the chats of `project`, the board project on screen,
+ * come before the other projects'. Rows share the height by weight, so the cards fill the screen.
  */
 export function layout(
   sessions: LampSession[],
   now: number,
   width: number,
   height: number,
+  project?: string | null,
 ): LampLine[] {
+  const here = (s: LampSession) => Boolean(project) && s.boardProject === project;
+  const hereFirst = (list: LampSession[]) => [
+    ...list.filter(here),
+    ...list.filter((s) => !here(s)),
+  ];
   const waiting = sessions.filter((s) => s.state === 'waiting').sort((a, b) => a.since - b.since);
   const done = sessions.filter((s) => s.state === 'done').sort((a, b) => b.since - a.since);
-  const working = sessions
-    .filter((s) => s.state === 'working')
-    .sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
+  const working = hereFirst(
+    sessions
+      .filter((s) => s.state === 'working')
+      .sort((a, b) => nameOf(a).localeCompare(nameOf(b))),
+  );
   const ordered = [...waiting, ...done];
   const fresh = ordered.filter((s) => !isAged(s, now));
-  const stopped = [...fresh, ...ordered.filter((s) => isAged(s, now))];
-  const hero = fresh.length > 0 ? stopped.splice(0, 1) : [];
+  const stopped = hereFirst([...fresh, ...ordered.filter((s) => isAged(s, now))]);
+  const lead = stopped[0];
+  const hero = lead && !isAged(lead, now) ? stopped.splice(0, 1) : [];
   const stoppedHeight = hero.length > 0 ? height / 3 : height * 0.7;
   const workingHeight = hero.length > 0 || stopped.length > 0 ? height / 6 : height;
   return [
