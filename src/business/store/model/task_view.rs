@@ -72,12 +72,6 @@ pub struct TaskView {
     /// The request (`Q-<n>`) whose planning session created the task; absent otherwise.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub plan_request_id: Option<String>,
-    /// The agent (`A-<n>`) that owns the task; `None` when nobody does.
-    pub agent_id: Option<String>,
-    /// Counts up at every claim and assignment.
-    pub assignment_generation: u32,
-    /// The connection that set the task running; `None` while it is not running.
-    pub run_connection_id: Option<String>,
     pub external_edit: bool,
     pub history: Vec<HistoryRecord>,
 }

@@ -64,13 +64,6 @@ pub struct TaskFile {
     /// any other way. Set once at creation and never changed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub plan_request_id: Option<String>,
-    /// The agent (`A-<n>`) that owns the task; `None` for an unassigned card and for every card
-    /// of a person.
-    pub agent_id: Option<String>,
-    /// Counts up from 1 at every claim, assignment, and handover.
-    pub assignment_generation: u32,
-    /// The connection that set the task running; `None` while it is not running.
-    pub run_connection_id: Option<String>,
     /// SHA-256 of the last accepted TASK.md bytes.
     #[serde(default, skip_serializing)]
     pub content_digest: Option<String>,
@@ -155,12 +148,16 @@ pub struct TaskMetadata {
     /// See `TaskFile::plan_request_id`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub plan_request_id: Option<String>,
-    /// See `TaskFile::agent_id`. Always written, `null` when there is none.
-    pub agent_id: Option<String>,
-    /// See `TaskFile::assignment_generation`.
-    pub assignment_generation: u32,
-    /// See `TaskFile::run_connection_id`.
-    pub run_connection_id: Option<String>,
+    /// The agent (`A-<n>`) that owned the task in earlier versions. Read and dropped, like
+    /// `agent_status`: the board keeps no agent record of a task.
+    #[serde(default, skip_serializing)]
+    pub agent_id: Dropped,
+    /// The assignment counter of earlier versions. Read and dropped.
+    #[serde(default, skip_serializing)]
+    pub assignment_generation: Dropped,
+    /// The connection that set the task running in earlier versions. Read and dropped.
+    #[serde(default, skip_serializing)]
+    pub run_connection_id: Dropped,
     /// SHA-256 of the last accepted TASK.md bytes.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub content_digest: Option<String>,
@@ -226,9 +223,9 @@ impl From<&TaskFile> for TaskMetadata {
             release_completed_at: task.release_completed_at,
             held_final: task.held_final.clone(),
             plan_request_id: task.plan_request_id.clone(),
-            agent_id: task.agent_id.clone(),
-            assignment_generation: task.assignment_generation,
-            run_connection_id: task.run_connection_id.clone(),
+            agent_id: Dropped,
+            assignment_generation: Dropped,
+            run_connection_id: Dropped,
             content_digest: task.content_digest.clone(),
             acceptance_digest: None,
             external_edit: task.external_edit,
@@ -262,9 +259,6 @@ impl TaskMetadata {
             planned_version: None,
             held_final: self.held_final,
             plan_request_id: self.plan_request_id,
-            agent_id: self.agent_id,
-            assignment_generation: self.assignment_generation,
-            run_connection_id: self.run_connection_id,
             content_digest: self.content_digest,
             external_edit: self.external_edit,
             history,

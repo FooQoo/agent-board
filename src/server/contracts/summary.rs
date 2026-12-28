@@ -38,8 +38,6 @@ pub struct SummaryTask {
     pub title: String,
     pub task_status: Column,
     pub assignee: Assignee,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub assigned_agent: Option<crate::business::store::projection::AssignedAgent>,
     pub draft: Option<crate::domain::Draft>,
     #[serde(default)]
     pub external_edit: bool,

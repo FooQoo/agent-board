@@ -91,7 +91,6 @@ impl FileStore {
                 &title,
             )
         });
-        let agent_id = None;
         let task = model::TaskFile {
             epic_id: epic.map(|value| value.to_string()),
             attachments: stored_attachments,
@@ -102,7 +101,6 @@ impl FileStore {
                 lane: Column::Todo,
                 position,
                 at,
-                agent_id,
                 language,
             })?
         };

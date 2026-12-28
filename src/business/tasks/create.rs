@@ -71,7 +71,6 @@ pub(in crate::business) struct NewTaskFields {
     pub lane: Column,
     pub position: i64,
     pub at: DateTime<Utc>,
-    pub agent_id: Option<String>,
     pub language: HistoryLanguage,
 }
 
@@ -84,7 +83,6 @@ pub(in crate::business) fn new_task_file(fields: NewTaskFields) -> Result<TaskFi
         lane,
         position,
         at,
-        agent_id,
         language,
     } = fields;
     Ok(TaskFile {
@@ -109,9 +107,6 @@ pub(in crate::business) fn new_task_file(fields: NewTaskFields) -> Result<TaskFi
         held_final: None,
         plan_request_id: None,
         release_notes_version: None,
-        agent_id,
-        assignment_generation: 1,
-        run_connection_id: None,
         content_digest: None,
         external_edit: false,
         release_completed_at: None,
@@ -227,7 +222,6 @@ impl FileStore {
         } else {
             body
         };
-        let agent_id = None;
         let plan_request_id = None;
         let mut task = TaskFile {
             draft: new.draft,
@@ -241,7 +235,6 @@ impl FileStore {
                 lane,
                 position,
                 at,
-                agent_id,
                 language,
             })?
         };

@@ -1,15 +1,14 @@
 //! Building a projection from a parsed project snapshot.
 
 use crate::business::store::detail_version::{epic_version, task_versions};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::path::Path;
 
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 
 use super::{
-    AssignedAgent, EpicProgress, EpicProjection, EpicSummaryFields, Projection, TaskProjection,
-    TaskSummaryFields,
+    EpicProgress, EpicProjection, EpicSummaryFields, Projection, TaskProjection, TaskSummaryFields,
 };
 use crate::business::store::index::hex_prefix;
 use crate::business::store::layout;
@@ -23,16 +22,12 @@ fn digest<T: Serialize + ?Sized>(value: &T) -> String {
     hex_prefix(&Sha256::digest(bytes))
 }
 
-fn task_fields(task: &TaskView, agents: &BTreeMap<&str, &str>) -> TaskSummaryFields {
+fn task_fields(task: &TaskView) -> TaskSummaryFields {
     TaskSummaryFields {
         id: task.id,
         title: task.title.clone(),
         task_status: task.task_status,
         assignee: task.assignee,
-        assigned_agent: task.agent_id.as_ref().map(|id| AssignedAgent {
-            id: id.clone(),
-            name: agents.get(id.as_str()).copied().unwrap_or(id).to_owned(),
-        }),
         draft: task.draft,
         external_edit: task.external_edit,
         position: task.position,
@@ -52,12 +47,8 @@ fn task_fields(task: &TaskView, agents: &BTreeMap<&str, &str>) -> TaskSummaryFie
     }
 }
 
-fn task_projection(
-    task: &TaskView,
-    damaged: bool,
-    agents: &BTreeMap<&str, &str>,
-) -> TaskProjection {
-    let fields = task_fields(task, agents);
+fn task_projection(task: &TaskView, damaged: bool) -> TaskProjection {
+    let fields = task_fields(task);
     let archived = task.archived_at.is_some();
     // The same values the Detail stream reports.
     let versions = task_versions(task);
@@ -150,12 +141,10 @@ pub fn project(shared: &Path, snapshot: &ProjectSnapshot) -> Projection {
         }
     }
 
-    // No agent registry is kept: a card shows the agent ID it names.
-    let agents = BTreeMap::new();
     let tasks: Vec<TaskProjection> = snapshot
         .tasks
         .iter()
-        .map(|task| task_projection(task, damaged_tasks.contains(&task.id), &agents))
+        .map(|task| task_projection(task, damaged_tasks.contains(&task.id)))
         .collect();
     let epics: Vec<EpicProjection> = snapshot
         .epics

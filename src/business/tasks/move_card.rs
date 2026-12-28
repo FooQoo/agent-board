@@ -112,7 +112,6 @@ impl FileStore {
         task.task_status = to;
         task.task_status_changed_at = at;
         task.position = position;
-        task.run_connection_id = None;
         task.updated_at = at;
         task.history.push(event);
         if to == Column::Todo {

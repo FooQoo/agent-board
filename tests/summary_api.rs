@@ -136,11 +136,6 @@ fn check_summary(body: &str, project: &ProjectId) -> Summary {
         if task.get("waitingFor").is_some() {
             expected.insert("waitingFor".to_string());
         }
-        // Only a card stored with an agent from an older board names one.
-        if let Some(agent) = task.get("assignedAgent") {
-            expected.insert("assignedAgent".to_string());
-            assert_eq!(keys(agent), set(&["id", "name"]));
-        }
         assert_eq!(keys(task), expected);
         assert_eq!(keys(&task["detailVersions"]), set(&["document", "history"]));
         assert_eq!(keys(&task["acceptance"]), set(&["done", "total"]));
