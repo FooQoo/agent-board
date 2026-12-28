@@ -53,7 +53,6 @@ function DrawerStory({
   longHead = false,
   startOpen = true,
   human = false,
-  agent = false,
   plan = false,
   unplanned = false,
   longTitle = false,
@@ -68,9 +67,7 @@ function DrawerStory({
   heavy?: boolean;
   /** The card is a person's. */
   human?: boolean;
-  /** The card has an assigned agent, shown in the row under the title. */
-  agent?: boolean;
-  /** A four-digit id and an agent with a long name: the fullest head line. */
+  /** A four-digit id: the fullest head line. */
   longHead?: boolean;
   startOpen?: boolean;
   options?: FixtureAdapterOptions;
@@ -88,18 +85,11 @@ function DrawerStory({
         first.summary.title =
           'Mobile drawer example with a long title that wraps over several lines of a narrow phone';
       }
-      if (agent) first.summary.assignedAgent = { id: 'A-1', name: 'Parser agent' };
-      if (human) {
-        first.summary.assignee = 'human';
-        first.summary.assignedAgent = undefined;
-      }
-      if (longHead) {
-        first.summary.id = 1037;
-        first.summary.assignedAgent = { id: 'A-9', name: 'Release notes and changelog agent' };
-      }
+      if (human) first.summary.assignee = 'human';
+      if (longHead) first.summary.id = 1037;
     }
     return { fixture: value, item: createMonitorFixtureProps(value).todo[0] };
-  }, [heavy, longHead, human, plan, agent, unplanned, longTitle]);
+  }, [heavy, longHead, human, plan, unplanned, longTitle]);
   if (!item) return null;
   return withMonitorFixtureData(
     fixture,
@@ -223,8 +213,8 @@ export const HeaderPaddingEvenNarrowJapaneseDark: Story = {
 };
 
 /**
- * The first row holds the id and the epic label; the row under the title holds one state, then the
- * agent. A long agent name wraps the row instead of covering its neighbours. The sheet
+ * The first row holds the id and the epic label; the row under the title holds one state, which
+ * wraps instead of covering its neighbours. The sheet
  * is fixed to the window, which the test runner keeps wide, so the heading is held to the width it has
  * on the phone (the window less the header padding and the close button).
  */
@@ -271,7 +261,7 @@ export const PersonCardJapaneseDark: Story = {
 };
 
 /**
- * The header's rows, top to bottom: the number and epic, the title, the state with the agent, then
+ * The header's rows, top to bottom: the number and epic, the title, the state, then
  * the planned-version tag alone in a fourth row. The tag sits there whether it says
  * Unplanned or a version, and however the title wraps. The sheet is fixed to the window, which the
  * test runner keeps wide, so the heading is held to the width it has on the phone.
@@ -309,25 +299,25 @@ function expectPlanFourthRow(phoneWidth: number, shown: string) {
 }
 
 export const PlanFourthRow: Story = {
-  args: { plan: true, agent: true },
+  args: { plan: true },
   globals: { width: 'phone-390' },
   play: expectPlanFourthRow(390, 'Planned version: v1.8.0'),
 };
 
 export const PlanFourthRowUnplanned: Story = {
-  args: { plan: true, unplanned: true, agent: true },
+  args: { plan: true, unplanned: true },
   globals: { width: 'phone-390' },
   play: expectPlanFourthRow(390, 'Planned version: Unplanned'),
 };
 
 export const PlanFourthRowNarrowLongTitleJapaneseDark: Story = {
-  args: { plan: true, unplanned: true, agent: true, longTitle: true },
+  args: { plan: true, unplanned: true, longTitle: true },
   globals: { width: 'phone-320', locale: 'ja', mode: 'dark' },
   play: expectPlanFourthRow(320, '予定バージョン: 未定'),
 };
 
 export const PlanFourthRowNarrowLongTitle: Story = {
-  args: { plan: true, agent: true, longTitle: true },
+  args: { plan: true, longTitle: true },
   globals: { width: 'phone-320' },
   play: expectPlanFourthRow(320, 'Planned version: v1.8.0'),
 };
@@ -365,16 +355,15 @@ export const PlannedVersionTag: Story = {
 };
 
 /**
- * The row under the title: the agent is a chooser button, with the down arrow inside at the right
- * end. The planned version in the row below is the card's tag alone, with no frame or arrow around it.
+ * The row under the title holds no chooser button. The planned version in the row below is the
+ * card's tag alone, with no frame or arrow around it.
  */
 async function expectChoosersAlike() {
   const sheet = await within(document.body).findByRole('dialog');
   const meta = sheet.querySelector('.monitor-detail-drawer__meta') as HTMLElement;
   const planRow = sheet.querySelector('.monitor-detail-drawer__plan') as HTMLElement;
   await waitFor(() => expect(planRow.querySelector('.ver-tag-pick')).not.toBeNull());
-  // The assigned agent is shown, not chosen: no chooser button in the state row.
-  await expect(meta.querySelector('.card-agent')).not.toBeNull();
+  // Nothing is chosen in the state row.
   await expect(meta.querySelector('.picker-button')).toBeNull();
   const plan = planRow.querySelector('.ver-tag-pick') as HTMLElement;
   await expect(plan.classList.contains('picker-button')).toBe(false);
@@ -401,13 +390,13 @@ async function expectChoosersAlike() {
 }
 
 export const HeaderChoosersAlike: Story = {
-  args: { plan: true, agent: true },
+  args: { plan: true },
   globals: { width: 'phone-390' },
   play: expectChoosersAlike,
 };
 
 export const HeaderChoosersAlikeNarrowJapaneseDark: Story = {
-  args: { plan: true, agent: true },
+  args: { plan: true },
   globals: { width: 'phone-320', locale: 'ja', mode: 'dark' },
   play: expectChoosersAlike,
 };

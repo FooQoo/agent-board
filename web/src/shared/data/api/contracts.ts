@@ -3,7 +3,6 @@
 // This file has types only; parsing is in `parse.ts` and the Detail order checks in
 // `detail-stream.ts`.
 import type {
-  AssignedAgent,
   Assignee,
   Attachment,
   ColumnName,
@@ -43,7 +42,6 @@ export interface SummaryTask {
   title: string;
   taskStatus: ColumnName;
   assignee: Assignee;
-  assignedAgent?: AssignedAgent;
   draft: Draft | null;
   externalEdit?: boolean;
   position: number;

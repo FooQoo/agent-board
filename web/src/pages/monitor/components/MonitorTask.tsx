@@ -1,4 +1,3 @@
-import { CardAgent } from '../../../shared/ui/agent/CardAgent';
 import { useTranslation } from 'react-i18next';
 import { formatDateTime } from '../../../shared/lib/time/formatTime';
 import { TaskCardContent, AcceptanceProgress, AssigneeLabel } from '@/features/tasks';
@@ -24,17 +23,12 @@ export function MonitorTask({
     <article
       className={`monitor-card monitor-card--${section}`}
       aria-label={label}
-      aria-description={task.assignedAgent?.name}
       data-task-id={task.id}
     >
       <span className="monitor-card__top">
         {/* The guide's sample cards have no number of their own; the span keeps the row's layout. */}
         <span className="monitor-card__id">{task.id > 0 ? `#${task.id}` : ''}</span>
-        {task.assignedAgent ? (
-          <CardAgent agent={task.assignedAgent} />
-        ) : (
-          <AssigneeLabel assignee={task.assignee} />
-        )}
+        <AssigneeLabel assignee={task.assignee} />
         <span className="monitor-card__indicators">
           <AcceptanceProgress task={task} />
         </span>

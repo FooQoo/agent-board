@@ -6,7 +6,6 @@ import { cardStatusOf } from '../../../shared/model/cardStatus';
 import type { EpicRef, Problem, ProjectId, TaskSummary } from '../../../shared/model/types';
 import type { SectionSnapshot } from '../../../shared/data/core';
 import { AssigneeLabel } from '../assignee/AssigneeLabel';
-import { CardAgent } from '../../../shared/ui/agent/CardAgent';
 import { HistoryTimeline } from '../history/HistoryTimeline';
 import { Button } from '@/shared/ui/button';
 import { IconLabel } from '@/shared/ui/icon-label';
@@ -224,15 +223,11 @@ export function TaskDetailView({
       <h2 className="detail__title" id="card-detail-title">
         {task.title}
       </h2>
-      {/* One state, then who works on the card: an AI card's agent, or a person's icon. */}
+      {/* One state, then a person's icon on a person's card. */}
       <div className="detail__meta">
         <StatusLabel status={cardStatusOf(task)} />
         {task.waitingFor !== undefined && <WaitingBadge after={task.waitingFor} />}
-        {task.assignee === 'human' ? (
-          <AssigneeLabel assignee="human" />
-        ) : task.assignedAgent ? (
-          <CardAgent agent={task.assignedAgent} />
-        ) : null}
+        {task.assignee === 'human' && <AssigneeLabel assignee="human" />}
       </div>
       {readOnlyDraft && task.draft !== null && <DraftStatus />}
       {task.externalEdit && (

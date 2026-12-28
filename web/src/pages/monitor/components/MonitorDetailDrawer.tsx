@@ -1,7 +1,6 @@
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AssigneeLabel, StatusLabel } from '@/features/tasks';
-import { CardAgent } from '../../../shared/ui/agent/CardAgent';
 import { setTaskPlannedVersion, type VersionChoice, PlanTagPicker } from '@/features/versions';
 import { useDataCore } from '../../../shared/data/react';
 import { Drawer } from '../../../shared/ui/drawer';
@@ -98,14 +97,10 @@ export function MonitorDetailDrawer({
       title={task.title}
       label={
         <>
-          {/* Under the title: one state, then the assigned agent, or a person's icon. */}
+          {/* Under the title: one state, then a person's icon on a person's card. */}
           <div className="monitor-detail-drawer__meta">
             <StatusLabel status={cardStatusOf(task)} />
-            {task.assignee === 'human' ? (
-              <AssigneeLabel assignee="human" />
-            ) : task.assignedAgent ? (
-              <CardAgent agent={task.assignedAgent} />
-            ) : null}
+            {task.assignee === 'human' && <AssigneeLabel assignee="human" />}
           </div>
           {/* The fourth row: the planned version, on its own line whatever the tag says. */}
           <div className="monitor-detail-drawer__plan">

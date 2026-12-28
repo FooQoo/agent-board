@@ -1,4 +1,3 @@
-import { CardAgent } from '../../../shared/ui/agent/CardAgent';
 import { useTranslation } from 'react-i18next';
 import type { ReactNode, RefCallback } from 'react';
 import { formatDateTime } from '../../../shared/lib/time/formatTime';
@@ -112,7 +111,6 @@ export function TaskCardView({
         selection && !selection.noCheck ? 'card__item card__item--selecting' : 'card__item'
       }
       role="group"
-      aria-description={task.assignedAgent?.name}
       tabIndex={-1}
     >
       {selection && !selection.noCheck && (
@@ -142,11 +140,7 @@ export function TaskCardView({
           </span>
           {/* The guide's sample cards have no number of their own. */}
           {task.id > 0 && <span className="card__id">#{task.id}</span>}
-          {task.assignedAgent ? (
-            <CardAgent agent={task.assignedAgent} />
-          ) : (
-            <AssigneeLabel assignee={task.assignee} />
-          )}
+          <AssigneeLabel assignee={task.assignee} />
           {task.draft !== null && <span className="card__draft">{t('draft.label')}</span>}
           {/* The chips follow the id on the same line and wrap left to right, by one rule at every width. */}
           <span className="card__side">

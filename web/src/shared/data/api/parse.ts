@@ -39,7 +39,6 @@ function parseTask(value: unknown, path: string): SummaryTask {
   const o = exact(value, path, TASK_FIELDS, [
     'onboardingSample',
     'externalEdit',
-    'assignedAgent',
     'waitingFor',
   ]);
   const acceptance = exact(o.acceptance, `${path}.acceptance`, ['done', 'total']);
@@ -67,14 +66,6 @@ function parseTask(value: unknown, path: string): SummaryTask {
       history: str(versions.history, `${path}.detailVersions.history`),
     },
   };
-  if (o.assignedAgent !== undefined) {
-    const field = `${path}.assignedAgent`;
-    const agent = exact(o.assignedAgent, field, ['id', 'name']);
-    task.assignedAgent = {
-      id: str(agent.id, `${field}.id`),
-      name: str(agent.name, `${field}.name`),
-    };
-  }
   if (o.waitingFor !== undefined) task.waitingFor = int(o.waitingFor, `${path}.waitingFor`, 1);
   if (o.externalEdit !== undefined) {
     task.externalEdit = bool(o.externalEdit, `${path}.externalEdit`);

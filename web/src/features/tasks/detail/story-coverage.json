@@ -108,13 +108,13 @@
               "interaction": true
             },
             {
-              "id": "task-detail-detailpanel--agent-row",
-              "states": ["one state, the assigned agent, then the run button under the title"],
+              "id": "task-detail-detailpanel--ai-row",
+              "states": ["AI card", "one state under the title, nothing to choose"],
               "interaction": true
             },
             {
-              "id": "task-detail-detailpanel--agent-row-phone",
-              "states": ["agent row under the title", "phone 320", "Japanese", "dark"],
+              "id": "task-detail-detailpanel--ai-row-phone",
+              "states": ["AI card's row under the title", "phone 320", "Japanese", "dark"],
               "interaction": true
             },
             {

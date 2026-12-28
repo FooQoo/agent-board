@@ -18,7 +18,6 @@ const TASK = {
   title: 'Parser notes',
   taskStatus: 'doing',
   assignee: 'ai',
-  assignedAgent: { id: 'A-2', name: 'Parser agent' },
   draft: null,
   epic: null,
   acceptance: { done: 0, total: 0 },
@@ -50,14 +49,14 @@ function panel(core: DataCore, task: TaskSummary) {
   );
 }
 
-describe('DetailPanel of a task an agent works on', () => {
-  it('shows the agent and keeps the archive button enabled', () => {
+describe('DetailPanel of an AI task in Doing', () => {
+  it('shows no assignee mark and keeps the archive button enabled', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(() => new Promise(() => {})),
     );
     render(panel(makeCore(), TASK));
-    expect(document.querySelector('.card-agent')?.getAttribute('title')).toBe('Parser agent');
+    expect(document.querySelector('.detail__meta .assignee-label')).toBeNull();
     const archive = screen.getByRole('button', { name: 'Archive task' }) as HTMLButtonElement;
     expect(archive.disabled).toBe(false);
   });

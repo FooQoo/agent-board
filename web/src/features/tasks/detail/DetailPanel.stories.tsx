@@ -373,26 +373,16 @@ export const HistoryFailed: Story = {
 };
 
 /**
- * The row under the title reads the state, then the assigned agent, shown and not chosen here. The
- * first row keeps only the number, the epic label, and the preview, archive and close buttons.
+ * The row under the title of an AI card reads the state alone, with nothing to choose. The first
+ * row keeps only the number, the epic label, and the preview, archive and close buttons.
  */
-export const AgentRow: Story = {
-  args: {
-    task: sampleCard({
-      id: 9,
-      assignee: 'ai',
-      assignedAgent: { id: 'A-2', name: 'Parser agent' },
-    }),
-  },
+export const AiRow: Story = {
+  args: { task: sampleCard({ id: 9, assignee: 'ai' }) },
   play: async ({ canvasElement }) => {
     const meta = canvasElement.querySelector('.detail__meta') as HTMLElement;
-    const state = meta.querySelector('.status-label');
-    const agent = meta.querySelector('.card-agent');
-    expect(meta.querySelectorAll('.status-label')).toHaveLength(1);
-    expect(state?.compareDocumentPosition(agent as Node) ?? 0).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING,
-    );
-    expect(agent?.getAttribute('title')).toBe('Parser agent');
+    expect([...meta.children].map((child) => child.getAttribute('class'))).toEqual([
+      expect.stringContaining('status-label'),
+    ]);
     expect(within(meta).queryByRole('button')).toBeNull();
     expect(canvasElement.querySelector('.detail .assignee-label')).toBeNull();
     // The toolbar stays inside the header, clear of the close button.
@@ -402,8 +392,8 @@ export const AgentRow: Story = {
   },
 };
 
-export const AgentRowPhone: Story = {
-  ...AgentRow,
+export const AiRowPhone: Story = {
+  ...AiRow,
   globals: { width: 'phone-320', locale: 'ja', mode: 'dark' },
 };
 
@@ -430,7 +420,6 @@ export const EpicLabelInFirstRow: Story = {
     task: sampleCard({
       id: 9,
       assignee: 'ai',
-      assignedAgent: { id: 'A-2', name: 'Parser agent' },
       epic: { id: 'PARSER', name: 'Parser', color: '#6d5bd0' },
     }),
     onOpenEpic: fn(),
