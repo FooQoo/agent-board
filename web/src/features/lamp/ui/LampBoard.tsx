@@ -16,15 +16,14 @@ import {
 import './lamp.css';
 
 export type LampScreenVariant = 'desktop' | 'phone';
-/** Whether the live feed is up. */
-export type LampConnection = 'connecting' | 'live' | 'offline';
 
 export interface LampBoardProps {
   sessions: LampSession[];
   /** The time now, on the server's clock, in Unix milliseconds. */
   now: number;
   variant: LampScreenVariant;
-  connection: LampConnection;
+  /** Whether the first list of chats has arrived. Until then an empty board says nothing. */
+  loaded: boolean;
 }
 
 const SOURCES: Record<string, string> = { 'claude-code': 'Claude', codex: 'Codex' };
@@ -56,7 +55,7 @@ function useSize<T extends HTMLElement>() {
  * dark blue ones work. Stopped cards dim after five minutes. The cards fill the space, and the
  * text of each card is as large as its box allows.
  */
-export function LampBoard({ sessions: all, now, variant, connection }: LampBoardProps) {
+export function LampBoard({ sessions: all, now, variant, loaded }: LampBoardProps) {
   const { t } = useTranslation();
   const [ref, size] = useSize<HTMLDivElement>();
   const { visible: sessions, hiddenCount, hideCard, showAll } = useHiddenCards(all);
@@ -67,9 +66,7 @@ export function LampBoard({ sessions: all, now, variant, connection }: LampBoard
     <section className={`lamp lamp--${variant}`} aria-label={t('lamp.title')}>
       <div className="lamp__cards" ref={ref}>
         {empty ? (
-          <p className="lamp__empty">
-            {connection === 'live' ? t('lamp.empty') : t(`lamp.${connection}`)}
-          </p>
+          <p className="lamp__empty">{loaded ? t('lamp.empty') : null}</p>
         ) : (
           lines.map((line) => (
             <div
@@ -94,11 +91,6 @@ export function LampBoard({ sessions: all, now, variant, connection }: LampBoard
         <Button variant="ghost" size="s" className="lamp__hidden" onClick={showAll}>
           {t('lamp.hidden', { count: hiddenCount })}
         </Button>
-      ) : null}
-      {!empty && connection !== 'live' ? (
-        <p className="lamp__connection" role="status">
-          {t(`lamp.${connection}`)}
-        </p>
       ) : null}
     </section>
   );

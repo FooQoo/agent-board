@@ -1,13 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
-import { AGED_DONE, BOARD, NOW, WAITING, WORKING } from '../fixtures';
+import { AGED_DONE, BOARD, NOW, WORKING } from '../fixtures';
 import { LampBoard } from './LampBoard';
 
 // The Lamp board with fixed sessions: no server is involved.
 const meta = {
   title: 'Lamp/LampBoard',
   component: LampBoard,
-  args: { sessions: BOARD.sessions, now: NOW, variant: 'desktop', connection: 'live' },
+  args: { sessions: BOARD.sessions, now: NOW, variant: 'desktop', loaded: true },
   decorators: [
     (Story) => (
       <div style={{ height: '100vh' }}>
@@ -76,16 +76,6 @@ export const Empty: Story = {
   args: { sessions: [] },
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).getByText('No sessions')).toBeVisible();
-  },
-};
-
-/** The feed is down: the cards stay, with a note. */
-export const Offline: Story = {
-  args: { sessions: [WAITING], connection: 'offline' },
-  play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByRole('status')).toHaveTextContent(
-      'Cannot reach the board',
-    );
   },
 };
 

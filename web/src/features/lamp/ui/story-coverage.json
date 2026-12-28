@@ -34,11 +34,6 @@
               "interaction": true
             },
             {
-              "id": "lamp-lampboard--offline",
-              "states": ["feed down note over the cards"],
-              "interaction": true
-            },
-            {
               "id": "lamp-lampboard--desktop-japanese-dark",
               "states": ["PC", "Japanese", "dark theme"],
               "interaction": true

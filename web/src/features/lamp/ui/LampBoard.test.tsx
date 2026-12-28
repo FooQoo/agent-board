@@ -16,7 +16,7 @@ afterEach(() => {
 
 describe('LampBoard', () => {
   it('shows each chat with its state, reason, times, and subagents', () => {
-    render(<LampBoard sessions={BOARD.sessions} now={NOW} variant="desktop" connection="live" />);
+    render(<LampBoard sessions={BOARD.sessions} now={NOW} variant="desktop" loaded />);
     const waiting = screen.getByText('Fix the checkout page').closest('.lamp-card');
     expect(waiting?.getAttribute('data-state')).toBe('waiting');
     expect(waiting?.textContent).toContain('Waiting for you');
@@ -39,13 +39,13 @@ describe('LampBoard', () => {
     await act(async () => {
       await i18n.changeLanguage('ja');
     });
-    render(<LampBoard sessions={[]} now={NOW} variant="phone" connection="live" />);
+    render(<LampBoard sessions={[]} now={NOW} variant="phone" loaded />);
     expect(screen.getByText('セッションはありません')).toBeTruthy();
   });
 
   it('hides a card on this device and shows the hidden cards again', () => {
     vi.useFakeTimers();
-    render(<LampBoard sessions={BOARD.sessions} now={NOW} variant="desktop" connection="live" />);
+    render(<LampBoard sessions={BOARD.sessions} now={NOW} variant="desktop" loaded />);
     fireEvent.click(
       screen.getByRole('button', { name: 'Hide until something changes: Fix the checkout page' }),
     );
@@ -61,9 +61,7 @@ describe('LampBoard', () => {
 
   it('brings a hidden card back when its chat changes state', () => {
     vi.useFakeTimers();
-    const view = render(
-      <LampBoard sessions={BOARD.sessions} now={NOW} variant="desktop" connection="live" />,
-    );
+    const view = render(<LampBoard sessions={BOARD.sessions} now={NOW} variant="desktop" loaded />);
     fireEvent.click(
       screen.getByRole('button', { name: 'Hide until something changes: Fix the checkout page' }),
     );
@@ -73,7 +71,7 @@ describe('LampBoard', () => {
     const moved = BOARD.sessions.map((s) =>
       s.title === 'Fix the checkout page' ? { ...s, state: 'done' as const, since: NOW } : s,
     );
-    view.rerender(<LampBoard sessions={moved} now={NOW} variant="desktop" connection="live" />);
+    view.rerender(<LampBoard sessions={moved} now={NOW} variant="desktop" loaded />);
     expect(screen.getByText('Fix the checkout page')).toBeTruthy();
   });
 });

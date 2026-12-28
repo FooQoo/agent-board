@@ -12,14 +12,11 @@ export async function fetchLampSessions(signal?: AbortSignal): Promise<LampSnaps
 
 export interface LampFeedHandlers {
   onBoard: (snapshot: LampSnapshot) => void;
-  onOpen: () => void;
-  onError: () => void;
 }
 
 /** Opens the live feed: the whole board on connecting and after each change. Returns its closer. */
 export function openLampStream(handlers: LampFeedHandlers): () => void {
   const source = new EventSource(STREAM_URL);
-  source.onopen = () => handlers.onOpen();
   source.onmessage = (event: MessageEvent) => {
     try {
       handlers.onBoard(parseSnapshot(JSON.parse(String(event.data))));
@@ -27,6 +24,6 @@ export function openLampStream(handlers: LampFeedHandlers): () => void {
       // A message that cannot be read is skipped; the next one carries the whole board.
     }
   };
-  source.onerror = () => handlers.onError();
+  // EventSource reconnects by itself; the board's connection status shows when it cannot.
   return () => source.close();
 }

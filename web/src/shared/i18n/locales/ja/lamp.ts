@@ -27,8 +27,5 @@ export const lampJa = {
     hidden_one: '隠した{{count}}件を表示',
     hidden_other: '隠した{{count}}件を表示',
     empty: 'セッションはありません',
-    connecting: 'サーバーに接続しています…',
-    live: '接続しました',
-    offline: 'サーバーに接続できません（再接続を試みています）',
   },
 };

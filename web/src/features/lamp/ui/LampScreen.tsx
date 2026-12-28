@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { fetchLampSessions, openLampStream } from '../api';
 import type { LampSession } from '../model';
-import { type LampConnection, LampBoard, type LampScreenVariant } from './LampBoard';
+import { LampBoard, type LampScreenVariant } from './LampBoard';
 
 /** How often the times on the cards move on. */
 const TICK_MS = 1000;
@@ -13,7 +13,7 @@ const TICK_MS = 1000;
 export function LampScreen({ variant }: { variant: LampScreenVariant }) {
   const [sessions, setSessions] = useState<LampSession[]>([]);
   const [offset, setOffset] = useState(0);
-  const [connection, setConnection] = useState<LampConnection>('connecting');
+  const [loaded, setLoaded] = useState(false);
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -23,22 +23,19 @@ export function LampScreen({ variant }: { variant: LampScreenVariant }) {
       setSessions(snapshot.sessions);
       if (snapshot.now > 0) setOffset(snapshot.now - Date.now());
       setNow(Date.now());
+      setLoaded(true);
     };
     fetchLampSessions(controller.signal)
       .then((snapshot) => {
         if (!streamed) take(snapshot);
       })
-      .catch(() => {
-        if (!controller.signal.aborted && !streamed) setConnection('offline');
-      });
+      // The board's connection status says when the server cannot be reached.
+      .catch(() => {});
     const close = openLampStream({
       onBoard: (snapshot) => {
         streamed = true;
-        setConnection('live');
         take(snapshot);
       },
-      onOpen: () => setConnection('live'),
-      onError: () => setConnection('offline'),
     });
     return () => {
       controller.abort();
@@ -51,7 +48,5 @@ export function LampScreen({ variant }: { variant: LampScreenVariant }) {
     return () => clearInterval(timer);
   }, []);
 
-  return (
-    <LampBoard sessions={sessions} now={now + offset} variant={variant} connection={connection} />
-  );
+  return <LampBoard sessions={sessions} now={now + offset} variant={variant} loaded={loaded} />;
 }

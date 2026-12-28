@@ -27,8 +27,5 @@ export const lampEn = {
     hidden_one: 'Show {{count}} hidden',
     hidden_other: 'Show {{count}} hidden',
     empty: 'No sessions',
-    connecting: 'Connecting…',
-    live: 'Connected',
-    offline: 'Cannot reach the board. Trying again…',
   },
 };
