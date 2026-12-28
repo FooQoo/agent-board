@@ -189,7 +189,6 @@ export interface TaskJson {
   taskStatus: 'backlog' | 'todo' | 'doing' | 'done';
   taskStatusChangedAt: string;
   assignee: 'ai' | 'human';
-  agentStatus: 'idle' | 'running' | 'paused';
 }
 
 /** The cards of `project` from `agboard ls --json`. */
@@ -282,29 +281,14 @@ interface FixtureTask {
   assignee: 'ai' | 'human';
   taskStatus: 'backlog' | 'todo' | 'doing' | 'done';
   taskStatusChangedAt: string;
-  agentStatus: 'idle' | 'running' | 'paused';
-  pendingReason: string | null;
-  pendingRequestId: string | null;
   createdAt: string;
   updatedAt: string;
-  agentStatusChangedAt: string;
   history: FixtureEvent[];
 }
 
 interface Fixture {
   board: { name: string; createdAt: string; nextTaskId: number };
   tasks: FixtureTask[];
-}
-
-/**
- * The serve pauses a running AI task in Doing whose start time and history are all older than the idle
- * limit (60 minutes) right after it starts. A running fixture card therefore starts now, so the sweep
- * leaves it running while a spec runs. Its history and updatedAt keep the fixture's times, which the
- * screen shows.
- */
-function runStartedAt(item: FixtureTask): string {
-  const running = item.assignee === 'ai' && item.taskStatus === 'doing' && item.agentStatus === 'running';
-  return running ? new Date().toISOString().replace(/\.\d+Z$/, 'Z') : item.agentStatusChangedAt;
 }
 
 /** The stored task state and TASK.md of one fixture card, in the current file format. */
@@ -318,13 +302,11 @@ function taskFilesFor(item: FixtureTask): { task: Record<string, unknown>; markd
     epicId: null,
     taskStatus: item.taskStatus,
     taskStatusChangedAt: item.taskStatusChangedAt,
-    agentStatus: item.agentStatus,
     position: item.position,
     draft: null,
     archivedAt: null,
     createdAt: item.createdAt,
     updatedAt: item.updatedAt,
-    agentStatusChangedAt: runStartedAt(item),
     attachments: [],
     agentId: null,
     assignmentGeneration: 1,
@@ -432,7 +414,7 @@ export function restoreProject(project: string, file: string, home: string = mai
  */
 function waitForServeToShow(url: string, project: string, file: string, id: string): void {
   const fixture = JSON.parse(readFileSync(file, 'utf8')) as Fixture;
-  const tasks = fixture.tasks.map(({ id, title, taskStatus, agentStatus, updatedAt }) => ({ id, title, taskStatus, agentStatus, updatedAt }));
+  const tasks = fixture.tasks.map(({ id, title, taskStatus, updatedAt }) => ({ id, title, taskStatus, updatedAt }));
   const result = spawnSync(process.execPath, [serveCaughtUp], {
     input: JSON.stringify({ url, project, id, tasks }),
     encoding: 'utf8',
@@ -497,8 +479,8 @@ function withTestDefaults(args: string[]): string[] {
       }
     }
   }
-  if ((command === 'mv' || command === 'state') && !result.includes('--actor')) {
-    result.push('--actor', command === 'state' ? 'ai' : 'human');
+  if (command === 'mv' && !result.includes('--actor')) {
+    result.push('--actor', 'human');
   }
   return result;
 }

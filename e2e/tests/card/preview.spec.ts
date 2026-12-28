@@ -25,7 +25,6 @@ interface ShownTask {
   description: string;
   draft: 'human' | 'ai' | null;
   taskStatus: string;
-  agentStatus: string;
   history: { at: string; reason: string }[];
 }
 
@@ -212,56 +211,16 @@ test('discarding takes the draft back, with the discard in the history and no fi
   expect(show(id)).toMatchObject({ draft: 'human', title: 'Draft from before' });
 });
 
-test('a running task opens read-only, and a task that starts running turns the preview read-only', async ({ page }) => {
-  const running = addTask('Already running');
-  cliOk(mainProject, ['mv', String(running), 'doing', '--actor', 'ai', '--reason', 'Start']);
-  cliOk(mainProject, ['state', String(running), 'running', '--actor', 'ai', '--reason', 'Working']);
-  const idle = addTask('Starts running later');
-  await openBoard(page);
-
-  // Opened while running: the chip and the reason, inputs off, nothing to save.
-  await task(page, running).click();
-  await previewButton(page).click();
-  let dialog = previewOf(page, running);
-  await expect(dialog).toHaveAttribute('data-read-only', '');
-  await expect(dialog.getByText('Running', { exact: true })).toBeVisible();
-  await expect(dialog.getByText('Read-only while an agent is working.')).toBeVisible();
-  await expect(titleField(dialog)).toBeDisabled();
-  await expect(saveButton(dialog)).toBeDisabled();
-  expect(show(running).draft).toBeNull();
-  await dialog.getByRole('button', { name: 'Close', exact: true }).first().click();
-  await expect(dialog).toHaveCount(0);
-
-  // Followed while open: the agent starts, the preview turns read-only; the run ends, it turns back.
-  dialog = await openPreview(page, idle);
-  cliOk(mainProject, ['mv', String(idle), 'doing', '--actor', 'ai', '--reason', 'Start']);
-  cliOk(mainProject, ['state', String(idle), 'running', '--actor', 'ai', '--reason', 'Working']);
-  await expect(dialog).toHaveAttribute('data-read-only', '', { timeout: 15_000 });
-  await expect(titleField(dialog)).toBeDisabled();
-  cliOk(mainProject, ['state', String(idle), 'paused', '--actor', 'ai', '--reason', 'Done working']);
-  await expect(titleField(dialog)).toBeEnabled({ timeout: 15_000 });
-  await dialog.getByRole('button', { name: 'Close', exact: true }).first().click();
-  await expect(dialog).toHaveCount(0);
-});
-
-test('a run that began before the first change stops the save and keeps the input', async ({ page }) => {
-  const id = addTask('Runs under the dialog');
+test('a task an agent works on in Doing opens editable: no run state locks the preview', async ({ page }) => {
+  const id = addTask('Worked on in Doing');
+  cliOk(mainProject, ['mv', String(id), 'doing', '--actor', 'ai', '--reason', 'Start']);
   await openBoard(page);
   const dialog = await openPreview(page, id);
-
-  // The page does not see the change for a while, so the dialog still shows an idle task.
-  const release = await holdReads(page);
-  cliOk(mainProject, ['mv', String(id), 'doing', '--actor', 'ai', '--reason', 'Start']);
-  cliOk(mainProject, ['state', String(id), 'running', '--actor', 'ai', '--reason', 'Working']);
-  await titleField(dialog).fill('Typed while it runs');
-
-  // The server refuses the draft; the input stays; the footer says why and that the change is not saved.
-  await expect(dialog.getByText("An agent started working on this task, so it can't be saved.")).toBeVisible();
-  await expect(dialog.getByText('You have unsaved changes.')).toBeVisible();
-  await expect(titleField(dialog)).toHaveValue('Typed while it runs');
-  await expect(saveButton(dialog)).toBeDisabled();
-  expect(show(id)).toMatchObject({ draft: null, title: 'Runs under the dialog', agentStatus: 'running' });
-  release();
+  await expect(dialog).not.toHaveAttribute('data-read-only', '');
+  await expect(dialog.getByText('Running', { exact: true })).toHaveCount(0);
+  await expect(titleField(dialog)).toBeEnabled();
+  await dialog.getByRole('button', { name: 'Close', exact: true }).first().click();
+  await expect(dialog).toHaveCount(0);
 });
 
 test('an untouched preview follows the latest and shows when; a change that slipped in stops the save', async ({

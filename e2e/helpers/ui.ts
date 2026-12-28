@@ -84,7 +84,6 @@ interface CardRow {
   id: number;
   title: string;
   taskStatus: string;
-  agentStatus: string;
   position: number;
   epicId: string | null;
   updatedAt: string;
@@ -92,7 +91,7 @@ interface CardRow {
 }
 
 const rowKey = (row: CardRow) =>
-  [row.id, row.title, row.taskStatus, row.agentStatus, row.position, row.epicId, row.updatedAt].join('|');
+  [row.id, row.title, row.taskStatus, row.position, row.epicId, row.updatedAt].join('|');
 
 /** The serve and the project a page shows. A spec with a serve of its own passes it; the default is the main serve. */
 export interface BoardTarget {

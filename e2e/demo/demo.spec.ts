@@ -44,15 +44,14 @@ test.describe('in an English browser', () => {
     await expect(task(lane(page, 'Doing'), 15)).toBeVisible();
     await expect(task(lane(page, 'Todo'), 15)).toHaveCount(0);
 
-    // Card 11 is running, so its conditions cannot be checked.
+    // The conditions of a card in Doing can be checked.
     await task(page, 11).click();
     const panel = details(page);
     await expect(panel.getByRole('heading', { level: 2 })).toHaveText('Implement task moves');
     await panel.getByRole('tab', { name: 'Conditions' }).click();
-    await expect(panel.getByRole('checkbox', { name: 'The history keeps the reason' })).toBeDisabled();
+    await expect(panel.getByRole('checkbox', { name: 'The history keeps the reason' })).toBeEnabled();
 
-    // Checking the last condition of a card the agent is not working on moves it to Done, as
-    // `agboard serve` does.
+    // Checking the last condition of a card moves it to Done, as `agboard serve` does.
     await task(page, 13).click();
     await expect(panel.getByRole('heading', { level: 2 })).toHaveText('Check the board display');
     await expect(task(lane(page, 'Doing'), 13)).toContainText('1/2');

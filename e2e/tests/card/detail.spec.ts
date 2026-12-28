@@ -24,9 +24,8 @@ test('selecting a task shows its state and its description with line breaks', as
   const panel = details(page);
   await expect(panel).toContainText('#13');
   await expect(panel.getByRole('heading', { level: 2 })).toHaveText('Check the board display');
-  // A task in progress shows the agent's state only, not its lane.
-  await expect(panel).toContainText('Idle');
-  await expect(panel).not.toContainText('Doing');
+  // A task shows its lane as its state.
+  await expect(panel.locator('.detail__meta')).toContainText('Doing');
   await expect(panel.getByRole('tab', { name: 'Description' })).toHaveAttribute('aria-selected', 'true');
   await expect(task(page, 13)).toHaveAttribute('aria-current', 'true');
 
@@ -37,13 +36,14 @@ test('selecting a task shows its state and its description with line breaks', as
   );
 });
 
-test('the panel shows the run state of a Doing card, and a column and no run state for a Done card', async ({ page }) => {
+test('the panel shows the lane of a card and no run state', async ({ page }) => {
   const panel = details(page);
   await task(page, 11).click();
-  await expect(panel).toContainText('Running');
+  await expect(panel.locator('.detail__meta')).toContainText('Doing');
   await expect(panel).not.toContainText('Waiting for confirmation');
+  await expect(panel.getByText(/^(Idle|Running|Paused)$/)).toHaveCount(0);
 
-  // A card outside Doing has a column and no run state. The actions are the toolbar beside the tabs.
+  // The actions are the toolbar beside the tabs.
   await task(page, 8).click();
   await expect(panel).toContainText('Done');
   const toolbar = panel.getByRole('toolbar', { name: 'Task actions' });

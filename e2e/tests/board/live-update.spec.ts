@@ -43,7 +43,7 @@ test('agboard add shows a new task without reloading', async ({ page }) => {
 test('agboard mv moves a task without reloading', async ({ page }) => {
   await openBoard(page);
   cliOk(mainProject, ['mv', '16', 'doing']);
-  await expect(card(page, 'Doing', 16)).toHaveAccessibleName(/^#16 AI Idle 0\/1 Refine the empty board /);
+  await expect(card(page, 'Doing', 16)).toHaveAccessibleName(/^#16 AI 0\/1 Refine the empty board /);
   await expect(cards(page, 'Todo')).toHaveCount(2);
   await expect(cards(page, 'Doing')).toHaveCount(4);
 
@@ -71,13 +71,12 @@ test('a task for the user added from the CLI appears live', async ({ page }) => 
   await expect(details(page).getByRole('listitem').first()).toContainText('Moved task from Todo to Doing');
 });
 
-test('agboard state updates the run state without reloading', async ({ page }) => {
+test('agboard history add updates an open task without reloading', async ({ page }) => {
   await openBoard(page);
-  cliOk(mainProject, ['state', '13', 'running']);
-  await expect(card(page, 'Doing', 13)).toHaveAccessibleName(/^#13 AI Running 0\/1 Check the board display /);
-
-  cliOk(mainProject, ['state', '13', 'paused']);
-  await expect(card(page, 'Doing', 13)).toHaveAccessibleName(/^#13 AI Paused 0\/1 Check the board display /);
+  await card(page, 'Doing', 13).click();
+  await details(page).getByRole('tab', { name: /^History/ }).click();
+  cliOk(mainProject, ['history', 'add', '13', '--reason', 'Checked the layout at 800 px.']);
+  await expect(details(page).getByRole('listitem').first()).toContainText('Checked the layout at 800 px.');
   await notReloaded(page);
 });
 
@@ -85,7 +84,7 @@ test('an open task follows its move to another lane while its details stay open'
   await openBoard(page);
   await card(page, 'Doing', 11).click();
   const panel = details(page);
-  await expect(panel).toContainText('Running');
+  await expect(panel.locator('.detail__meta')).toContainText('Doing');
 
   // The details panel does not hold the stream's updates back: the card moves and stays selected.
   cliOk(mainProject, ['mv', '11', 'done']);
@@ -93,10 +92,8 @@ test('an open task follows its move to another lane while its details stay open'
   await expect(card(page, 'Done', 11)).toHaveAttribute('aria-current', 'true');
   await expect(panel.getByRole('heading', { level: 2 })).toHaveText('Implement task moves');
   await expect(panel).toContainText('Done');
-  // A done task shows no run state.
-  await expect(panel).not.toContainText('Running');
   await panel.getByRole('tab', { name: /^History/ }).click();
-  await expect(panel.getByRole('listitem').first()).toContainText('Moved task from Doing to Done; agent is idle.');
+  await expect(panel.getByRole('listitem').first()).toContainText('Moved task from Doing to Done.');
   await notReloaded(page);
 });
 
@@ -108,7 +105,7 @@ test('dragging a task moves it at once, with no dialog and a generated reason', 
   expect(response.status(), await response.text()).toBe(200);
   expect(JSON.parse(response.request().postData() ?? '{}')).toEqual({ taskStatus: 'doing', fromStatus: 'todo' });
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(card(page, 'Doing', 16)).toHaveAccessibleName(/^#16 AI Idle 0\/1 Refine the empty board /);
+  await expect(card(page, 'Doing', 16)).toHaveAccessibleName(/^#16 AI 0\/1 Refine the empty board /);
 
   await card(page, 'Doing', 16).click();
   await details(page).getByRole('tab', { name: /^History/ }).click();

@@ -37,13 +37,13 @@ test('a task shows its ID, owner, title, and update time, and Todo and Doing lis
   await expect(cards(page, 'Todo').locator('.card__id')).toHaveText(['#14', '#15', '#16']);
 });
 
-test('Doing tasks show Idle, Running, or Paused', async ({ page }) => {
-  await expect(card(page, 'Doing', 11)).toHaveAccessibleName('#11 AI Running 0/1 Implement task moves 10/02 10:42');
-  await expect(card(page, 'Doing', 13)).toHaveAccessibleName('#13 AI Idle 0/1 Check the board display 10/02 10:12');
-  await expect(card(page, 'Doing', 12)).toHaveAccessibleName(/^#12 AI Paused 0\/1 Restore a board from JSON /);
+test('Doing tasks show their lane and no run state', async ({ page }) => {
+  await expect(card(page, 'Doing', 11)).toHaveAccessibleName('#11 AI 0/1 Implement task moves 10/02 10:42');
+  await expect(card(page, 'Doing', 13)).toHaveAccessibleName('#13 AI 0/1 Check the board display 10/02 10:12');
+  await expect(card(page, 'Doing', 12)).toHaveAccessibleName(/^#12 AI 0\/1 Restore a board from JSON /);
 
-  // Only Doing cards carry a run state.
-  for (const name of ['Todo', 'Done'] as const) {
+  // No card carries a run state.
+  for (const name of ['Todo', 'Doing', 'Done'] as const) {
     await expect(lane(page, name).getByText(/^(Idle|Running|Paused)$/)).toHaveCount(0);
   }
 });

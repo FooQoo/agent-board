@@ -100,7 +100,7 @@ export function seed(home, text) {
       `--desc=${markdown(text.body, text.checks, done ? 3 : i === 1 ? 2 : 1)}`);
   }
   for (const id of [2, 3, 7]) run('mv', String(id), 'doing', '--actor', 'ai', '--reason', 'Start sample work');
-  run('state', '2', 'running', '--actor', 'ai', '--reason', 'Build the landing page');
+  run('history', 'add', '2', '--reason', 'Build the landing page');
   run('history', 'add', '3', `--reason=${text.workNote}`);
   // AI card #6 has every condition checked; its final result lets it complete automatically at server startup.
   run('result', 'add', '6', '--final', `--summary=${text.workNote}`, '--actor', 'ai');

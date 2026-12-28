@@ -210,11 +210,11 @@ async function record(browser, locale, tmp) {
     await holdForViewer(page, 900);
 
     track.at('scene-2-work');
-    // 2. The agent starts the first task and reports that it is working on it.
+    // 2. The agent starts the first task and records what it is working on.
     await caption(page, text.captions[1]);
     await holdForViewer(page, 800);
     run('mv', String(heroId), 'doing', '--actor', 'ai', '--reason', text.reasons.start);
-    run('state', String(heroId), 'running', '--actor', 'ai', '--reason', text.reasons.running);
+    run('history', 'add', String(heroId), `--reason=${text.reasons.running}`);
     await expect(lanes.nth(2).getByRole('button', { name: new RegExp(`^#${heroId}(?!\\d)`) })).toBeVisible();
     await holdForViewer(page, 1800);
 
@@ -270,7 +270,7 @@ async function record(browser, locale, tmp) {
     await expect(lanes.nth(3).getByRole('button', { name: new RegExp(`^#${heroId}(?!\\d)`) })).toBeVisible();
     await holdForViewer(page, 600);
     run('mv', String(heroId + 1), 'doing', '--actor', 'ai', '--reason', text.reasons.start);
-    run('state', String(heroId + 1), 'running', '--actor', 'ai', '--reason', text.reasons.running);
+    run('history', 'add', String(heroId + 1), `--reason=${text.reasons.running}`);
     await holdForViewer(page, 1800);
     const end = (Date.now() - created) / 1000;
     expect(run('show', String(heroId)).task.taskStatus).toBe('done');
