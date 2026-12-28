@@ -136,9 +136,11 @@ fetch() (
   # AGBOARD_RELEASE_URL is for development; the checksum still has to match.
   allowed='=https'
   [ -n "$AGBOARD_RELEASE_URL" ] && allowed='=https,http,file'
+  # The shell writes the file, not curl: the curl of Git for Windows cannot open a path
+  # that has characters outside the system code page, such as a Japanese user name.
   get() {
     curl -fsSL --proto "$allowed" --connect-timeout 10 --max-time 300 \
-      -o "$work/$2" "$1/$2" </dev/null 2>"$work/curl" ||
+      "$1/$2" </dev/null >"$work/$2" 2>"$work/curl" ||
       fail "download of $2 failed: $(tail -n 1 "$work/curl")"
   }
 
