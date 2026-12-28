@@ -4,7 +4,11 @@
 // it can fail too. Navigation, assets and other requests pass.
 import { http, HttpResponse, type UnhandledFrameHandle } from 'msw';
 import { setupWorker } from 'msw/browser';
-import { mockHandlers, type MockHandlerOptions } from '../../src/app/development/mocks/handlers';
+import {
+  lampMockHandlers,
+  mockHandlers,
+  type MockHandlerOptions,
+} from '../../src/app/development/mocks/handlers';
 import {
   createMockServer,
   type MockServer,
@@ -14,7 +18,9 @@ import type { Board } from '../../src/shared/model/types';
 import fixture from '../../test/fixtures/board.json';
 import longMarkdown from '../../test/fixtures/long-markdown.md?raw';
 
-export const worker = setupWorker();
+// Lamp belongs to the app shell and its feed reconnects on its own, also between Stories, so its
+// routes are answered with an empty board by default and survive every reset.
+export const worker = setupWorker(...lampMockHandlers());
 
 const PRODUCT_PREFIXES = ['/api/', '/__mock/'];
 
