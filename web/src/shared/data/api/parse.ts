@@ -36,11 +36,7 @@ const TASK_FIELDS = [
 ];
 
 function parseTask(value: unknown, path: string): SummaryTask {
-  const o = exact(value, path, TASK_FIELDS, [
-    'onboardingSample',
-    'externalEdit',
-    'waitingFor',
-  ]);
+  const o = exact(value, path, TASK_FIELDS, ['onboardingSample', 'externalEdit', 'waitingFor']);
   const acceptance = exact(o.acceptance, `${path}.acceptance`, ['done', 'total']);
   const versions = exact(o.detailVersions, `${path}.detailVersions`, ['document', 'history']);
   const task: SummaryTask = {

@@ -2,13 +2,7 @@
 // The shapes are checked against the golden examples in `tests/fixtures/data-layer/`.
 // This file has types only; parsing is in `parse.ts` and the Detail order checks in
 // `detail-stream.ts`.
-import type {
-  Assignee,
-  Attachment,
-  ColumnName,
-  Draft,
-  ProjectId,
-} from '../../model/types';
+import type { Assignee, Attachment, ColumnName, Draft, ProjectId } from '../../model/types';
 
 /** An opaque content hash. Compare for equality; never read it. */
 export type Version = string;
