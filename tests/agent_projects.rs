@@ -184,11 +184,9 @@ fn two_projects(home: &Path) {
             home,
             project,
             &[
-                "state",
+                "history",
+                "add",
                 "1",
-                "running",
-                "--actor",
-                "ai",
                 "--reason",
                 &format!("{project} reason"),
             ],

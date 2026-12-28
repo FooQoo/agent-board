@@ -69,14 +69,6 @@ pub(super) const ENTRIES: &[(&str, &str)] = &[
         "BUG と ENHANCEMENT のエピックは、不具合の報告と改善を仕分けるために残しておくエピックです。名前と色は変えられます。",
     ),
     (
-        "Only an AI-owned task in Doing can be running or paused.",
-        "running や paused にできるのは、Doing にある AI 担当のタスクだけです。",
-    ),
-    (
-        "In Doing a task goes from idle to running, from running to paused, and from paused to running. Move the card to change the other states.",
-        "Doing のタスクは、idle から running、running から paused、paused から running に変わります。ほかの状態にするには、カードを移動してください。",
-    ),
-    (
         "Wait for the user to finalize it, then try again.",
         "利用者が確定するのを待ってから、もう一度試してください。",
     ),

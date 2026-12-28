@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use super::Version;
 pub use crate::business::store::detail_version::DetailVersions;
-use crate::domain::{Assignee, Column, RunState};
+use crate::domain::{Assignee, Column};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
@@ -37,7 +37,6 @@ pub struct SummaryTask {
     pub id: i64,
     pub title: String,
     pub task_status: Column,
-    pub agent_status: RunState,
     pub assignee: Assignee,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub assigned_agent: Option<crate::business::store::projection::AssignedAgent>,
@@ -61,12 +60,6 @@ pub struct SummaryTask {
     /// A person may take the card back to the Backlog: a Todo card nobody has started.
     pub can_return_to_backlog: bool,
     pub task_status_changed_at: String,
-    pub agent_status_changed_at: String,
-    /// Why the card is in its run state, for a card the board runs: the state in `agentStatus`
-    /// is derived from the scheduler's facts, and this says the reason, the time, and whether a
-    /// session may take the card up. Absent for a card without a run.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub run_state: Option<crate::domain::RunStateInfo>,
     /// The first-run guide's sample identity; absent for ordinary cards.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub onboarding_sample: Option<OnboardingSampleRef>,

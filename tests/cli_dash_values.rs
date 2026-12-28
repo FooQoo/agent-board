@@ -75,9 +75,6 @@ fn a_text_option_without_its_value_fails_instead_of_taking_the_next_flag() {
     let cases: &[&[&str]] = &[
         &["history", "add", "1", "--reason", "--json"],
         &["mv", "1", "todo", "--actor", "human", "--reason", "--json"],
-        &[
-            "state", "1", "running", "--actor", "ai", "--reason", "--json",
-        ],
         &["result", "add", "1", "--actor", "ai", "--summary", "--json"],
         &[
             "result",

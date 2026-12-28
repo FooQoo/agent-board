@@ -5,7 +5,7 @@ use sha2::{Digest, Sha256};
 use super::result_return::ReturnInput;
 use super::result_text::{clean_key, clean_link, clean_text};
 use crate::business::store::model::TaskView;
-use crate::domain::{Assignee, Column, ResultKind, RunState};
+use crate::domain::{Assignee, Column, ResultKind};
 use crate::error::CliError;
 
 /// The words of a return as the board stores them.
@@ -46,10 +46,6 @@ pub enum ReportOnly {
     /// The card is not an AI card in Todo or Doing, or its file was edited and waits for review:
     /// the board does not complete it.
     NotCompletable,
-    /// A run of the card is in progress.
-    Running,
-    /// The card is paused.
-    Waiting,
     /// An acceptance condition is unmet or cannot be read.
     AcceptanceUnmet,
     /// Another planned result is not delivered, or the plans cannot be read.
@@ -64,8 +60,6 @@ impl ReportOnly {
             ReportOnly::NotRequested => "not_requested",
             ReportOnly::NoEvidence => "no_evidence",
             ReportOnly::NotCompletable => "not_completable",
-            ReportOnly::Running => "running",
-            ReportOnly::Waiting => "waiting",
             ReportOnly::AcceptanceUnmet => "acceptance_unmet",
             ReportOnly::PlansPending => "plans_pending",
             ReportOnly::FinalRecorded => "final_recorded",
@@ -91,11 +85,6 @@ pub(super) fn report_only_reasons(
         || view.external_edit
     {
         reasons.push(ReportOnly::NotCompletable);
-    }
-    match view.effective_state() {
-        RunState::Running => reasons.push(ReportOnly::Running),
-        RunState::Paused => reasons.push(ReportOnly::Waiting),
-        RunState::Idle => {}
     }
     if view.acceptance_error || view.acceptance.iter().any(|item| !item.done) {
         reasons.push(ReportOnly::AcceptanceUnmet);

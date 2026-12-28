@@ -122,21 +122,6 @@ fn two_projects_keep_equal_task_numbers_apart() {
         ],
     )
     .success();
-    run_cli(
-        home.path(),
-        &[
-            "--project",
-            "A",
-            "state",
-            "1",
-            "running",
-            "--actor",
-            "ai",
-            "--reason",
-            "working",
-        ],
-    )
-    .success();
 
     let shown_a = stdout_json(run_cli(
         home.path(),
@@ -148,10 +133,8 @@ fn two_projects_keep_equal_task_numbers_apart() {
     ));
     assert_eq!(shown_a["task"]["title"], "only in A");
     assert_eq!(shown_a["task"]["taskStatus"], "doing");
-    assert_eq!(shown_a["task"]["agentStatus"], "running");
     assert_eq!(shown_b["task"]["title"], "only in B");
     assert_eq!(shown_b["task"]["taskStatus"], "todo");
-    assert_eq!(shown_b["task"]["agentStatus"], "idle");
     assert_eq!(shown_b["task"]["history"].as_array().unwrap().len(), 1);
 
     // A task number that exists in neither project is not found, per project.
@@ -252,7 +235,6 @@ fn every_project_command_refuses_a_missing_project() {
         vec!["add", "x", "--assignee", "ai", "--actor", "human"],
         vec!["edit", "1", "--title", "x"],
         vec!["mv", "1", "doing", "--actor", "ai", "--reason", "r"],
-        vec!["state", "1", "running", "--actor", "ai", "--reason", "r"],
         vec!["rm", "1"],
         vec!["ls"],
         vec!["show", "1"],
@@ -957,7 +939,6 @@ fn help_lists_project_commands_and_every_example_names_its_project() {
         "add",
         "edit",
         "mv",
-        "state",
         "rm",
         "ls",
         "show",

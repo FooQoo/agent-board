@@ -28,7 +28,6 @@ mod setup_remote_tailscale;
 pub mod show;
 pub mod snapshot;
 pub mod spec;
-pub mod state;
 pub mod stop;
 pub mod version;
 pub mod workspace;

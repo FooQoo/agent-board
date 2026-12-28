@@ -106,12 +106,8 @@ fn a_task_without_a_body_gets_the_template_headings_and_a_created_event() {
     assert_eq!(task.position, 1);
     assert_eq!(task.title, "Implement");
     assert_eq!(serde_json::to_value(task.task_status).unwrap(), "todo");
-    assert_eq!(serde_json::to_value(task.agent_status).unwrap(), "idle");
     assert_eq!(task.history.len(), 1);
-    assert_eq!(
-        task.history[0].reason,
-        "Created task in Todo with agent idle."
-    );
+    assert_eq!(task.history[0].reason, "Created task in Todo.");
     let metadata: serde_json::Value = serde_json::from_slice(&fx.task_bytes(1)).unwrap();
     assert_eq!(metadata["formatVersion"], 3);
     assert!(metadata.get("history").is_none());
@@ -272,7 +268,6 @@ fn editing_the_title_and_body_changes_them_and_moves_the_update_time() {
     assert!(value.description.ends_with("---\n\nDo the work.\n"));
     let after = fx.raw_task(1);
     assert_eq!(after["updatedAt"], "2026-10-05T00:00:00Z");
-    assert_eq!(after["agentStatus"], before["agentStatus"]);
     assert_eq!(after["taskStatus"], before["taskStatus"]);
     assert_eq!(fx.history(1), before_history, "editing adds no history");
 }

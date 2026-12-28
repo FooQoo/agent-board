@@ -198,14 +198,11 @@ fn mv(home: &Path, project: &str, id: &str, column: &str, actor: &str, reason: &
     }
 }
 
-fn state(home: &Path, project: &str, id: &str, run_state: &str, reason: &str) {
-    if run_state == "paused" {
-        state(home, project, id, "running", "Work");
-    }
+fn note(home: &Path, project: &str, id: &str, reason: &str) {
     ok(&run_cli_as_default_agent(
         home,
         project,
-        &["state", id, run_state, "--actor", "ai", "--reason", reason],
+        &["history", "add", id, "--reason", reason],
     ));
 }
 
@@ -358,13 +355,13 @@ fn build(home: &Path) {
         add(home, name, &format!("{name} review"), "human");
     }
     mv(home, "Mango", "1", "doing", "ai", "Mango starts");
-    state(home, "Mango", "1", "paused", "Mango needs a decision");
+    note(home, "Mango", "1", "Mango needs a decision");
     mv(home, "Zebra", "1", "doing", "ai", "Zebra starts");
-    state(home, "Zebra", "1", "running", "Zebra works");
+    note(home, "Zebra", "1", "Zebra works");
     mv(home, "Zebra", "1", "done", "human", "Zebra is done");
     mv(home, "Zebra", "2", "done", "human", "Zebra reviewed");
     mv(home, "Apple", "1", "doing", "ai", "Apple starts");
-    state(home, "Apple", "1", "running", "Apple works");
+    note(home, "Apple", "1", "Apple works");
 }
 
 // ---------------------------------------------------------------- stories
@@ -458,7 +455,6 @@ fn every_project_comes_back_by_name_with_the_same_content_as_its_own_snapshot() 
 
     // The histories are whole.
     let apple = task(entry(&list, "Apple"), 1);
-    assert_eq!(apple["agentStatus"], "running");
     let history = apple["history"].as_array().unwrap();
     assert_eq!(history.len(), 3);
     assert_eq!(history[2].as_object().unwrap().len(), 2);
@@ -469,8 +465,7 @@ fn every_project_comes_back_by_name_with_the_same_content_as_its_own_snapshot() 
             .contains("Apple works")
     );
     let mango = task(entry(&list, "Mango"), 1);
-    assert_eq!(mango["agentStatus"], "paused");
-    assert_eq!(mango["history"].as_array().unwrap().len(), 4);
+    assert_eq!(mango["history"].as_array().unwrap().len(), 3);
     // A project without tasks is still there.
     assert_eq!(entry(&list, "Kiwi")["tasks"], json!([]));
     assert_eq!(entry(&list, "Kiwi")["nextTaskId"], 1);
@@ -492,24 +487,12 @@ fn filters_apply_to_every_project_and_keep_the_projects_with_no_match() {
             Box::new(|c| c["taskStatus"] == "todo"),
         ),
         (
-            vec!["--state", "paused"],
-            Box::new(|c| c["agentStatus"] == "paused"),
+            vec!["--column", "doing"],
+            Box::new(|c| c["taskStatus"] == "doing"),
         ),
         (
-            vec!["--state", "running"],
-            Box::new(|c| c["agentStatus"] == "running"),
-        ),
-        (
-            vec!["--state", "idle"],
-            Box::new(|c| c["agentStatus"] == "idle"),
-        ),
-        (
-            vec!["--column", "doing", "--state", "paused"],
-            Box::new(|c| c["taskStatus"] == "doing" && c["agentStatus"] == "paused"),
-        ),
-        (
-            vec!["--column", "done", "--state", "paused"],
-            Box::new(|c| c["taskStatus"] == "done" && c["agentStatus"] == "paused"),
+            vec!["--column", "backlog"],
+            Box::new(|c| c["taskStatus"] == "backlog"),
         ),
     ];
     for (args, keep) in cases {
@@ -541,17 +524,17 @@ fn filters_apply_to_every_project_and_keep_the_projects_with_no_match() {
         }
     }
 
-    // The numbers behind the cases above: one waiting task (Mango), nothing waiting elsewhere.
-    let pending = all(home.path(), &["--state", "paused"]);
+    // The numbers behind the cases above: Apple and Mango each have one task in Doing.
+    let pending = all(home.path(), &["--column", "doing"]);
     let counts: Vec<usize> = pending["projects"]
         .as_array()
         .unwrap()
         .iter()
         .map(|p| p["tasks"].as_array().unwrap().len())
         .collect();
-    assert_eq!(counts, [0, 0, 1, 0]);
+    assert_eq!(counts, [1, 0, 1, 0]);
     // A filter nothing matches leaves every project with an empty list.
-    let none = all(home.path(), &["--column", "done", "--state", "paused"]);
+    let none = all(home.path(), &["--column", "backlog"]);
     assert_eq!(none["projects"].as_array().unwrap().len(), 4);
     assert!(
         none["projects"]
@@ -644,7 +627,7 @@ fn listing_changes_nothing_and_tells_a_running_server_nothing() {
     for args in [
         vec!["ls", "--all-projects"],
         vec!["ls", "--all-projects", "--json"],
-        vec!["ls", "--all-projects", "--state", "paused", "--json"],
+        vec!["ls", "--all-projects", "--column", "doing", "--json"],
         vec!["ls", "--all-projects", "--column", "done"],
     ] {
         for _ in 0..3 {
@@ -790,15 +773,12 @@ fn only_a_list_may_ask_for_every_project_and_never_together_with_a_project() {
     // still need --project.
     for args in [
         vec!["--json", "ls"],
-        vec!["--json", "ls", "--state", "paused"],
+        vec!["--json", "ls", "--column", "doing"],
         vec!["--json", "snapshot"],
         vec!["--json", "show", "1"],
         vec!["--json", "add", "x", "--assignee", "ai", "--actor", "human"],
         vec![
             "--json", "mv", "1", "doing", "--actor", "ai", "--reason", "r",
-        ],
-        vec![
-            "--json", "state", "1", "idle", "--actor", "ai", "--reason", "r",
         ],
         vec!["--json", "rm", "1"],
         vec!["--json", "init"],
@@ -839,15 +819,15 @@ fn the_text_listing_shows_each_project_under_its_name_with_the_columns_of_ls() {
         expected.push(format!("Project: {name}\n{own}"));
     }
     assert_eq!(text.trim_end(), expected.join("\n").trim_end());
-    assert!(text.contains("#1 Mango build [AI] [paused]"));
+    assert!(text.contains("#1 Mango build [AI]\n"));
     assert!(text.contains("#2 Zebra review [User]"));
     // A project without tasks still shows the three columns.
     assert!(text.contains("Project: Kiwi\nTodo\nDoing\nDone\n"));
 
     // The filters show the same headings with fewer tasks.
-    let pending = all_text(home.path(), &["--state", "paused"]);
+    let pending = all_text(home.path(), &["--column", "doing"]);
     assert_eq!(pending.matches("Project: ").count(), 4);
-    assert_eq!(pending.matches("  #").count(), 1);
+    assert_eq!(pending.matches("  #").count(), 2);
     assert!(pending.contains("Mango build"));
 
     // No projects: a pointer to the next step instead of an empty screen.

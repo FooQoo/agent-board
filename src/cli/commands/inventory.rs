@@ -1,5 +1,5 @@
-//! `inventory`: many task updates in one call, through the same operations as `mv`, `state`,
-//! `edit`, and `history`. Every item is read and checked before the first write.
+//! `inventory`: many task updates in one call, through the same operations as `mv`, `edit`, and
+//! `history`. Every item is read and checked before the first write.
 
 use std::io::Read;
 
@@ -10,7 +10,7 @@ use crate::business::tasks::{EditTarget, EditText, TaskEdit};
 use crate::business::versions::VersionChoice;
 use crate::cli::args::InventoryArgs;
 use crate::cli::{Context, Outcome};
-use crate::domain::{Actor, ChangeContext, Column, RunState, validate_version_name};
+use crate::domain::{Actor, ChangeContext, Column, validate_version_name};
 use crate::error::CliError;
 
 /// One update. A field left out is not changed.
@@ -20,8 +20,6 @@ pub(crate) struct Item {
     pub id: i64,
     #[serde(default)]
     pub lane: Option<Column>,
-    #[serde(default)]
-    pub state: Option<RunState>,
     #[serde(default)]
     pub title: Option<String>,
     #[serde(default)]
@@ -183,25 +181,11 @@ fn apply(
             .add_history(project, item.id, Some(note), ctx.clock.now())?;
         changed = true;
     }
-    // A move sets the run state itself (idle), and a task in Done is read-only for agents, so
-    // Done goes last and takes no run state; any other lane goes before the run state.
-    let lane = item.lane.filter(|lane| *lane != Column::Done);
-    if let Some(lane) = lane {
+    // A task in Done is read-only for agents, so the move goes after the text and the note.
+    if let Some(lane) = item.lane {
         changed |= ctx
             .files
             .move_work_task(project, item.id, lane, change(), ctx.clock.now())?
-            .changed;
-    }
-    if let Some(state) = item.state.filter(|_| item.lane != Some(Column::Done)) {
-        changed |= ctx
-            .files
-            .set_agent_status(project, item.id, state, change(), ctx.clock.now())?
-            .changed;
-    }
-    if item.lane == Some(Column::Done) {
-        changed |= ctx
-            .files
-            .move_work_task(project, item.id, Column::Done, change(), ctx.clock.now())?
             .changed;
     }
     Ok(changed)

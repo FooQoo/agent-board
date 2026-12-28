@@ -69,8 +69,6 @@ fn send_event(
         reason: Some(&reason),
         from_task: Some(task.task_status),
         to_task: Column::Todo,
-        from_agent: Some(task.agent_status),
-        to_agent: task.agent_status,
         at,
     })
 }

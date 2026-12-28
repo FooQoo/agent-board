@@ -198,10 +198,6 @@ fn routes(index_page: axum::routing::MethodRouter<Arc<AppState>>) -> Router<Arc<
             "/api/projects/{project_id}/tasks/{id}/reorder",
             post(reorder_task),
         )
-        .route(
-            "/api/projects/{project_id}/tasks/{id}/agent-status",
-            post(set_agent_status),
-        )
         .route("/api/projects/{project_id}/summaries", get(list_summaries))
         .route(
             "/api/projects/{project_id}/summaries/{summary_id}/dismiss",

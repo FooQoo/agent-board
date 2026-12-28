@@ -51,9 +51,6 @@ pub enum Facet {
     Document,
     History,
     Deleted,
-    /// The card's derived run state (`runState` of its Summary entry) changed.
-    #[serde(rename = "runState")]
-    RunState,
 }
 
 impl Changed {
@@ -86,9 +83,6 @@ impl Changed {
                 }
                 if change.resource == ChangeResource::Messages && *facet != Facet::Summary {
                     return Some("a messages change has only summary".into());
-                }
-                if *facet == Facet::RunState && change.resource != ChangeResource::Task {
-                    return Some("only a task change has runState".into());
                 }
             }
         }

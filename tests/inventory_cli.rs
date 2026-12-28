@@ -115,23 +115,11 @@ fn an_inventory_moves_reports_and_notes_many_tasks_in_one_call() {
         home.path(),
         &["--project", "Demo", "mv", "1", "doing", "--actor", "ai"],
     );
-    ok(
-        home.path(),
-        &[
-            "--project",
-            "Demo",
-            "state",
-            "1",
-            "running",
-            "--actor",
-            "ai",
-        ],
-    );
     let updates = write(
         home.path(),
         "inventory.json",
         r#"{"items": [
-          {"id": 1, "state": "idle", "lane": "done", "history": "The guide is merged."},
+          {"id": 1, "lane": "done", "history": "The guide is merged."},
           {"id": 2, "title": "Fix the Safari login bug", "history": "Reproduced on Safari 18."}
         ]}"#,
     );

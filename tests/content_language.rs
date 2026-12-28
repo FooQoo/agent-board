@@ -223,12 +223,6 @@ fn every_agent_write_is_checked() {
     refused(home.path(), &["history", "add", "1", "--reason", english]);
     refused(
         home.path(),
-        &[
-            "state", "1", "running", "--actor", "ai", "--reason", english,
-        ],
-    );
-    refused(
-        home.path(),
         &["result", "add", "1", "--summary", english, "--actor", "ai"],
     );
     refused(

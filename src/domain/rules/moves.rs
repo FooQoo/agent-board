@@ -1,7 +1,7 @@
 //! Moving a card between lanes.
 
 use super::{CardSnapshot, draft_refusal, ensure_ai_task_not_done};
-use crate::domain::{Actor, Column, Draft, RunState};
+use crate::domain::{Actor, Column, Draft};
 use crate::error::CliError;
 
 /// Who moves: the CLI (drafts stay) or a person in the Web UI.
@@ -62,10 +62,10 @@ pub fn check_move_target(
 }
 
 /// Whether a person may take a card back to the Backlog: only a Todo card nobody has started (it
-/// is Idle and has no results). The Summary sends the answer, so the screens offer the move only
+/// has no results). The Summary sends the answer, so the screens offer the move only
 /// where this allows it.
-pub fn can_return_to_backlog(status: Column, agent_status: RunState, has_results: bool) -> bool {
-    status == Column::Todo && agent_status == RunState::Idle && !has_results
+pub fn can_return_to_backlog(status: Column, has_results: bool) -> bool {
+    status == Column::Todo && !has_results
 }
 
 /// The rules of moving `card` to `to`, after [`check_move_target`].
@@ -105,7 +105,7 @@ pub fn plan_move(
                 action: "moving a card back to the Backlog".into(),
             });
         }
-        if !can_return_to_backlog(card.status, card.agent_status, card.has_results) {
+        if !can_return_to_backlog(card.status, card.has_results) {
             return Err(CliError::InvalidValue {
                 field: "to".into(),
                 reason: "Only a Todo card that has not been started can go back to the Backlog."

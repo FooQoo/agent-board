@@ -136,7 +136,7 @@ fn invalid_answer_records_and_old_request_fields_are_rejected() {
 
 #[test]
 fn only_lane_changes_update_task_status_changed_at() {
-    use board_core::domain::{ChangeContext, Column, RunState};
+    use board_core::domain::{ChangeContext, Column};
     let at = |day: u32| chrono::TimeZone::with_ymd_and_hms(&Utc, 2026, 10, day, 0, 0, 0).unwrap();
     let root = tempfile::tempdir().unwrap();
     let store = FileStore::open(&root.path().join("shared"));
@@ -164,11 +164,6 @@ fn only_lane_changes_update_task_status_changed_at() {
         .unwrap()
         .value;
     assert_eq!(moved.task_status_changed_at, at(2));
-    let running = store
-        .set_agent_status(&project, task.id, RunState::Running, ctx(), at(3))
-        .unwrap()
-        .value;
-    assert_eq!(running.task_status_changed_at, at(2));
     let note = store
         .add_history(&project, task.id, Some("Verified details."), at(4))
         .unwrap();

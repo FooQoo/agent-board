@@ -38,7 +38,6 @@ pub(crate) fn status_of(error: &CliError) -> StatusCode {
         | CliError::TaskIsDone { .. }
         | CliError::AcceptanceRequired { .. }
         | CliError::TaskNotDraft { .. }
-        | CliError::InvalidStateForDraft { .. }
         | CliError::ProjectNameExists { .. }
         | CliError::EpicIdTaken { .. }
         | CliError::EpicInUse { .. }
@@ -53,9 +52,6 @@ pub(crate) fn status_of(error: &CliError) -> StatusCode {
         | CliError::InvalidValue { .. }
         | CliError::NoReleaseVersion
         | CliError::FileInvalid { .. }
-        | CliError::InvalidStateForColumn { .. }
-        | CliError::InvalidStateForAssignee
-        | CliError::InvalidStateChange { .. }
         | CliError::ContentLanguageMismatch { .. }
         | CliError::AttachmentLimitExceeded => StatusCode::UNPROCESSABLE_ENTITY,
         CliError::DatabaseBusy => StatusCode::SERVICE_UNAVAILABLE,

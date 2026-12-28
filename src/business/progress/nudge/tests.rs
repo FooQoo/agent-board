@@ -132,27 +132,4 @@ mod locale {
         assert!(ja[0].text.starts_with("タスク #3 は"));
         assert!(ja[0].text.contains("`agboard result add 3 --final ...`"));
     }
-
-    #[test]
-    fn the_stale_running_text_is_japanese_with_commands_intact() {
-        let now = chrono::Utc::now();
-        let mut table = progress_with(true, &[]);
-        table.locale = Some("ja".into());
-        for task in table
-            .epics
-            .iter_mut()
-            .flat_map(|e| e.tasks.iter_mut())
-            .chain(table.unassigned.iter_mut())
-        {
-            task.last_activity_at = Some(now - chrono::Duration::hours(2));
-        }
-        let reminders = state_reminders(&table, now);
-        let stale = reminders
-            .iter()
-            .find(|r| r.rule == "stale-running")
-            .unwrap();
-        assert!(stale.text.contains("120 分間"));
-        assert!(stale.text.contains("`agboard state "));
-        assert!(stale.text.contains("paused --actor ai --reason"));
-    }
 }

@@ -70,46 +70,8 @@ fn real_cli_appends_verbatim_notes_or_defaults_and_preserves_lane_timing() {
         ]
         .concat();
         let appended = connected_json(home.path(), &secret, &args);
-        assert_eq!(
-            last_reason(&appended["task"]),
-            "Progress note in Doing; agent is idle."
-        );
+        assert_eq!(last_reason(&appended["task"]), "Progress note in Doing.");
     }
-    let running = connected_json(
-        home.path(),
-        &secret,
-        &[
-            "--project",
-            "Demo",
-            "state",
-            "1",
-            "running",
-            "--actor",
-            "ai",
-            "--json",
-        ],
-    );
-    assert_eq!(
-        last_reason(&running["task"]),
-        "Changed agent from idle to running in Doing."
-    );
-    let no_op = connected_json(
-        home.path(),
-        &secret,
-        &[
-            "--project",
-            "Demo",
-            "state",
-            "1",
-            "running",
-            "--actor",
-            "ai",
-            "--reason",
-            "",
-            "--json",
-        ],
-    );
-    assert_eq!(running["task"]["history"], no_op["task"]["history"]);
     let moved = connected_json(
         home.path(),
         &secret,
@@ -128,7 +90,7 @@ fn real_cli_appends_verbatim_notes_or_defaults_and_preserves_lane_timing() {
     );
     assert_eq!(
         last_reason(&moved["task"]),
-        "Moved task from Doing to Todo; agent is idle."
+        "Moved task from Doing to Todo."
     );
 }
 
@@ -241,22 +203,6 @@ fn real_server_generates_optional_operation_reasons_but_rejects_blank_questions(
     let snapshot = json_ok(home.path(), &["--project", "Demo", "snapshot", "--json"]);
     let project = snapshot["project"]["id"].as_str().unwrap();
     let task_path = format!("/api/projects/{project}/tasks/1");
-    let running = server.write(
-        "POST",
-        &format!("{task_path}/agent-status"),
-        Some(r#"{"agentStatus":"running"}"#),
-    );
-    assert_eq!(running.status, 200, "{}", running.body);
-    assert_eq!(
-        last_reason(&running.json()["task"]),
-        "Changed agent from idle to running in Doing."
-    );
-    let invalid = server.write(
-        "POST",
-        &format!("{task_path}/agent-status"),
-        Some(r#"{"agentStatus":"awaiting_answer","reason":" "}"#),
-    );
-    assert_eq!(invalid.status, 422, "{}", invalid.body);
     let moved = server.write(
         "POST",
         &format!("{task_path}/move"),
@@ -265,6 +211,6 @@ fn real_server_generates_optional_operation_reasons_but_rejects_blank_questions(
     assert_eq!(moved.status, 200, "{}", moved.body);
     assert_eq!(
         last_reason(&moved.json()["task"]),
-        "Moved task from Doing to Todo; agent is idle."
+        "Moved task from Doing to Todo."
     );
 }

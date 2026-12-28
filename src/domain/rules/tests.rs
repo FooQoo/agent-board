@@ -1,12 +1,11 @@
 use super::*;
-use crate::domain::{Actor, RunFacts};
+use crate::domain::Actor;
 
 fn card(status: Column) -> CardSnapshot {
     CardSnapshot {
         id: 7,
         assignee: Assignee::Ai,
         status,
-        agent_status: RunState::Idle,
         draft: None,
         archived: false,
         has_results: false,
@@ -90,7 +89,6 @@ fn only_a_person_takes_an_unstarted_todo_card_back_to_the_backlog() {
     assert!(plan_move(&c, Column::Backlog, Actor::Human, MoveMode::User).is_ok());
     for edit in [
         |c: &mut CardSnapshot| c.status = Column::Doing,
-        |c: &mut CardSnapshot| c.agent_status = RunState::Paused,
         |c: &mut CardSnapshot| c.has_results = true,
     ] {
         let mut started = c.clone();
@@ -149,48 +147,4 @@ fn a_send_refuses_archived_cards_and_drafts_and_skips_sent_cards() {
     assert_eq!(check_send(&c), Err(CliError::TaskIsDraft { id: 7 }));
     c.archived = true;
     assert_eq!(check_send(&c), Err(CliError::TaskArchived { id: 7 }));
-}
-
-#[test]
-fn a_run_report_follows_the_lane_and_the_allowed_changes() {
-    let doing = card(Column::Doing);
-    assert!(check_run_report(&doing, RunState::Running, Actor::Ai).is_ok());
-    assert_eq!(
-        check_run_report(&card(Column::Backlog), RunState::Idle, Actor::Human),
-        Err(CliError::TaskInBacklog { id: 7 })
-    );
-    assert_eq!(
-        check_run_report(&card(Column::Todo), RunState::Running, Actor::Human),
-        Err(CliError::InvalidStateForAssignee)
-    );
-    assert_eq!(
-        check_run_report(&doing, RunState::Paused, Actor::Human),
-        Err(CliError::InvalidStateChange {
-            from: "idle",
-            to: "paused"
-        })
-    );
-    assert_eq!(
-        check_run_report(&card(Column::Done), RunState::Idle, Actor::Ai),
-        Err(CliError::TaskIsDone { id: 7 })
-    );
-    let mut draft = doing.clone();
-    draft.draft = Some(Draft::Human);
-    assert_eq!(
-        check_run_report(&draft, RunState::Running, Actor::Human),
-        Err(CliError::TaskIsDraft { id: 7 })
-    );
-}
-
-#[test]
-fn the_board_manages_a_card_only_while_a_run_is_open() {
-    let open = RunFacts {
-        open: true,
-        ..RunFacts::default()
-    };
-    let ended = RunFacts::default();
-    assert!(!is_board_managed(None, None));
-    assert!(!is_board_managed(Some(&ended), Some(&ended)));
-    assert!(is_board_managed(Some(&ended), Some(&open)));
-    assert!(is_board_managed(Some(&open), None));
 }

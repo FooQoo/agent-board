@@ -65,7 +65,6 @@ fn run(home: &Path, args: &[&str]) -> Output {
             }
         }
         Some("mv") => args.extend(["--actor", "ai", "--reason", "test change"]),
-        Some("state") => args.extend(["--actor", "ai", "--reason", "test change"]),
         _ => {}
     }
     // Every command except `serve` works on one named project.
@@ -73,7 +72,7 @@ fn run(home: &Path, args: &[&str]) -> Output {
         args.splice(0..0, ["--project", "demo"]);
     }
     let mut cli = run_cli(home);
-    if matches!(command, Some("mv" | "state")) {
+    if matches!(command, Some("mv")) {
         let secret = common::connect_default_agent(home, "demo");
         cli.env("AGBOARD_CONNECTION_SECRET", secret);
     }
@@ -379,7 +378,7 @@ fn a_write_that_changes_the_board_notifies_the_running_serve() {
         &["add", "Second task", DESC_ARG],
         &["edit", "1", "--title", "Renamed"],
         &["mv", "1", "doing"],
-        &["state", "1", "running"],
+        &["history", "add", "1", "--reason", "Working"],
     ];
     for args in commands {
         run_ok(home.path(), args);
@@ -537,7 +536,7 @@ fn serve_stops_with_exit_0_and_removes_serve_json_on_ctrl_c_and_sigterm() {
 // ------------------------------------------------ the live notification path
 
 #[test]
-fn a_subscriber_receives_changed_after_add_mv_and_state() {
+fn a_subscriber_receives_changed_after_add_mv_and_history() {
     let _serial = serial();
     let home = board();
     let (serving, _) = Serving::start(home.path());
@@ -545,7 +544,7 @@ fn a_subscriber_receives_changed_after_add_mv_and_state() {
     let commands: &[&[&str]] = &[
         &["add", "A task"],
         &["mv", "1", "doing"],
-        &["state", "1", "running"],
+        &["history", "add", "1", "--reason", "Working"],
     ];
     for (i, args) in commands.iter().enumerate() {
         let start = Instant::now();

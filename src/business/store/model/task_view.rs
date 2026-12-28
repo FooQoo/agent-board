@@ -8,7 +8,7 @@ use super::HistoryRecord;
 use crate::business::store::frontmatter::{AcceptanceItem, ResultPlan};
 use crate::business::store::onboarding_model::OnboardingSample;
 use crate::business::store::validate::EpicId;
-use crate::domain::{Assignee, Attachment, Column, Draft, RunState, TaskResult};
+use crate::domain::{Assignee, Attachment, Column, Draft, TaskResult};
 
 /// The epic a task belongs to, resolved from the epic's own file. Renaming or
 /// recoloring the epic changes this; the task file keeps only the ID.
@@ -51,9 +51,6 @@ pub struct TaskView {
     pub epic: Option<TaskEpic>,
     pub task_status: Column,
     pub position: i64,
-    /// The stored run state: idle, running, or paused (running and paused only for an AI task in
-    /// Doing).
-    pub agent_status: RunState,
     pub draft: Option<Draft>,
     #[serde(with = "crate::clock::serde_opt_utc")]
     pub archived_at: Option<DateTime<Utc>>,
@@ -64,13 +61,6 @@ pub struct TaskView {
     pub created_at: DateTime<Utc>,
     #[serde(with = "crate::clock::serde_utc")]
     pub updated_at: DateTime<Utc>,
-    #[serde(with = "crate::clock::serde_utc")]
-    pub agent_status_changed_at: DateTime<Utc>,
-    /// The state the scheduler's facts give, with its reason. Set where a view is read for a
-    /// caller that shows the state (`FileStore::board`, `FileStore::task`); `agent_status` and
-    /// `agent_status_changed_at` then hold the derived state and its start. `None` until then.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub run_state: Option<crate::domain::RunStateInfo>,
     #[serde(with = "crate::clock::serde_utc")]
     pub task_status_changed_at: DateTime<Utc>,
     /// The guide's sample identity; absent for every ordinary card.
@@ -90,26 +80,4 @@ pub struct TaskView {
     pub run_connection_id: Option<String>,
     pub external_edit: bool,
     pub history: Vec<HistoryRecord>,
-}
-
-impl TaskView {
-    /// The board runs this card, so its run state is derived from the run and not stored.
-    pub fn runs_on_board(&self) -> bool {
-        self.run_state
-            .as_ref()
-            .is_some_and(crate::domain::RunStateInfo::replaces_stored)
-    }
-
-    /// The run state readers see: derived for a card the board runs, stored otherwise.
-    pub fn effective_state(&self) -> RunState {
-        crate::domain::shown_state(self.run_state.as_ref(), self.agent_status)
-    }
-
-    /// Whether a session may take the card up now. A card the board has queued, or whose run waits
-    /// for a retry or an answer, is not offered to another session.
-    pub fn startable(&self) -> bool {
-        self.run_state
-            .as_ref()
-            .map_or_else(|| self.agent_status.can_start(), |info| info.startable)
-    }
 }

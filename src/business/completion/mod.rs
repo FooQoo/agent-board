@@ -8,7 +8,7 @@ use crate::business::store::frontmatter;
 use crate::business::store::ops::HistoryKind;
 use crate::business::store::ops::{Transition, lane_end, lock_project, stamp, transition_event};
 use crate::business::store::reader;
-use crate::domain::{Column, ProjectId, ResultKind, RunState, TaskResult};
+use crate::domain::{Column, ProjectId, ResultKind, TaskResult};
 use crate::error::CliError;
 
 const AUTO_DONE_REASON: &str =
@@ -165,7 +165,6 @@ impl FileStore {
 
             let at = stamp(now);
             let position = lane_end(shared, project, Column::Done)?;
-            let next_state = RunState::Idle;
             let event = transition_event(Transition {
                 language: self.history_language(project, &task)?,
                 kind: HistoryKind::Lane,
@@ -175,16 +174,10 @@ impl FileStore {
                 )),
                 from_task: Some(task.task_status),
                 to_task: Column::Done,
-                from_agent: Some(task.agent_status),
-                to_agent: next_state,
                 at,
             })?;
-            if task.agent_status != next_state {
-                task.agent_status_changed_at = at;
-            }
             task.task_status = Column::Done;
             task.task_status_changed_at = at;
-            task.agent_status = next_state;
             task.position = position;
             task.updated_at = at;
             task.history.push(event);

@@ -119,7 +119,6 @@ fn check_summary(body: &str, project: &ProjectId) -> Summary {
             "id",
             "title",
             "taskStatus",
-            "agentStatus",
             "assignee",
             "draft",
             "externalEdit",
@@ -132,7 +131,6 @@ fn check_summary(body: &str, project: &ProjectId) -> Summary {
             "updatedAt",
             "canReturnToBacklog",
             "taskStatusChangedAt",
-            "agentStatusChangedAt",
             "detailVersions",
         ]);
         if task.get("waitingFor").is_some() {

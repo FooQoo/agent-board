@@ -9,7 +9,7 @@ use serde::Deserialize;
 
 use super::parse_task_id;
 use crate::business::store::model::TaskView;
-use crate::domain::{Actor, ChangeContext, Changed, Column, RunState};
+use crate::domain::{Actor, ChangeContext, Changed, Column};
 use crate::error::CliError;
 use crate::server::AppState;
 use crate::server::request::ApiJson;
@@ -34,16 +34,6 @@ pub(super) struct MoveInput {
 pub(super) struct ReorderInput {
     /// The task to put the moved task before; `null` puts it at the end of the lane.
     before_id: Option<i64>,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub(super) struct AgentStateInput {
-    agent_status: RunState,
-    #[serde(rename = "actor", default)]
-    _actor: Option<serde_json::Value>,
-    #[serde(default)]
-    reason: String,
 }
 
 pub(super) async fn move_task(
@@ -117,48 +107,6 @@ pub(super) async fn reorder_task(
     };
     match with_files(&state, move |store| {
         store.reorder_task(&project_id, id, input.before_id)
-    })
-    .await
-    {
-        Ok(result) => {
-            if result.changed {
-                refresh_index(&state);
-            }
-            json_response(
-                StatusCode::OK,
-                &serde_json::json!({"task": result.value, "changed": result.changed}),
-            )
-        }
-        Err(error) => runtime_error_response(&error),
-    }
-}
-
-pub(super) async fn set_agent_status(
-    headers: HeaderMap,
-    State(state): State<Arc<AppState>>,
-    Path((raw_project, raw_id)): Path<(String, String)>,
-    ApiJson(input): ApiJson<AgentStateInput>,
-) -> Response {
-    let project_id = match parse_project_id(&raw_project) {
-        Ok(id) => id,
-        Err(error) => return runtime_error_response(&error),
-    };
-    let id = match parse_task_id(&raw_id) {
-        Ok(id) => id,
-        Err(response) => return *response,
-    };
-    // The same function as the command line's `state`.
-    match with_request_files(&state, &headers, move |store| {
-        store.set_agent_status(
-            &project_id,
-            id,
-            input.agent_status,
-            ChangeContext {
-                actor: Actor::Human,
-                reason: input.reason,
-            },
-            crate::clock::now(),
-        )
     })
     .await
     {

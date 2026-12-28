@@ -72,35 +72,15 @@ fn runtime_requires_assignee_actor_and_reason_and_records_the_exchange() {
     .get_output()
     .stdout
     .clone();
-    invoke(
-        home.path(),
-        &[
-            "state", "1", "running", "--actor", "ai", "--reason", "Work", "--json",
-        ],
-    )
-    .success();
-    invoke(
-        home.path(),
-        &[
-            "state",
-            "1",
-            "paused",
-            "--actor",
-            "ai",
-            "--reason",
-            "Need input",
-            "--json",
-        ],
-    )
-    .success();
     let shown = invoke(home.path(), &["show", "1", "--json"])
         .success()
         .get_output()
         .stdout
         .clone();
     let shown: Value = serde_json::from_slice(&shown).unwrap();
-    assert_eq!(shown["task"]["agentStatus"], "paused");
-    assert_eq!(shown["task"]["history"].as_array().unwrap().len(), 4);
+    assert_eq!(shown["task"]["taskStatus"], "doing");
+    assert!(shown["task"].get("agentStatus").is_none());
+    assert_eq!(shown["task"]["history"].as_array().unwrap().len(), 2);
     let _ = moved;
 }
 
@@ -288,10 +268,7 @@ fn ls_and_show_mark_drafts_and_json_carries_is_draft() {
     let text = stdout_of(invoke(home.path(), &["ls"]));
     assert!(text.contains("  #1 Plain [AI]\n"), "{text}");
     assert!(text.contains("  #2 Sketch [AI] [draft]\n"), "{text}");
-    let filtered = stdout_of(invoke(
-        home.path(),
-        &["ls", "--column", "todo", "--state", "idle"],
-    ));
+    let filtered = stdout_of(invoke(home.path(), &["ls", "--column", "todo"]));
     assert!(filtered.contains("#2 Sketch [AI] [draft]"));
     assert!(!stdout_of(invoke(home.path(), &["ls", "--column", "doing"])).contains("[draft]"));
 
@@ -320,7 +297,7 @@ fn ls_and_show_mark_drafts_and_json_carries_is_draft() {
 }
 
 #[test]
-fn a_draft_refuses_edit_mv_and_state_and_changes_and_announces_nothing() {
+fn a_draft_refuses_edit_and_mv_and_changes_and_announces_nothing() {
     use std::io::ErrorKind;
     let home = tempdir().unwrap();
     assert!(invoke(home.path(), &["init"]).get_output().status.success());
@@ -341,11 +318,10 @@ fn a_draft_refuses_edit_mv_and_state_and_changes_and_announces_nothing() {
     )
     .unwrap();
 
-    let attempts: [&[&str]; 4] = [
+    let attempts: [&[&str]; 3] = [
         &["edit", "1", "--title", "New"],
         &["edit", "1", "--desc", "New"],
         &["mv", "1", "doing", "--actor", "ai", "--reason", "Start"],
-        &["state", "1", "running", "--actor", "ai", "--reason", "Work"],
     ];
     for args in attempts {
         let human = invoke(home.path(), args).failure().code(1);

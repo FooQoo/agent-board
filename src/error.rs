@@ -107,21 +107,6 @@ pub enum CliError {
         field: String,
         reason: String,
     },
-    /// `state` is the machine name of the run state (`running`), `column` the lane as people read
-    /// it (`Todo`). The error names them as text, so it depends on no domain type.
-    InvalidStateForColumn {
-        id: i64,
-        state: &'static str,
-        column: &'static str,
-    },
-    InvalidStateForAssignee,
-    /// The run state cannot change this way: only idle to running, running to paused, and
-    /// paused to running are allowed.
-    InvalidStateChange {
-        /// The machine names of the run states (`idle`, `running`, `paused`).
-        from: &'static str,
-        to: &'static str,
-    },
     /// The task is a draft: agents and the CLI cannot change it.
     TaskIsDraft {
         id: i64,
@@ -154,12 +139,6 @@ pub enum CliError {
     /// A draft operation was applied to a task that is not a draft.
     TaskNotDraft {
         id: i64,
-    },
-    /// Only tasks whose agent status is idle can become drafts.
-    InvalidStateForDraft {
-        id: i64,
-        /// The machine name of the run state.
-        state: &'static str,
     },
     /// No question or request has this ID.
     MessageNotFound {

@@ -28,7 +28,6 @@ fn task_fields(task: &TaskView, agents: &BTreeMap<&str, &str>) -> TaskSummaryFie
         id: task.id,
         title: task.title.clone(),
         task_status: task.task_status,
-        agent_status: task.agent_status,
         assignee: task.assignee,
         assigned_agent: task.agent_id.as_ref().map(|id| AssignedAgent {
             id: id.clone(),
@@ -46,7 +45,6 @@ fn task_fields(task: &TaskView, agents: &BTreeMap<&str, &str>) -> TaskSummaryFie
         updated_at: crate::clock::format_utc(task.updated_at),
         has_results: !task.results.is_empty(),
         task_status_changed_at: crate::clock::format_utc(task.task_status_changed_at),
-        agent_status_changed_at: crate::clock::format_utc(task.agent_status_changed_at),
         onboarding_sample: task
             .onboarding_sample
             .as_ref()

@@ -34,8 +34,8 @@ pub enum Area {
     Record,
     /// Acceptance conditions and the lane a task is in.
     Acceptance,
-    /// A task's run state and which task comes next.
-    RunState,
+    /// How cards move between the lanes and which task comes next.
+    Flow,
     /// Epics and their documents.
     Epic,
 }

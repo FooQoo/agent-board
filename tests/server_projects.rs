@@ -20,7 +20,7 @@ use std::time::{Duration, Instant};
 
 use board_core::business::store::FileStore;
 use board_core::business::store::watch::WatchMode;
-use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState};
+use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
 use board_core::error::CliError;
 use board_core::server::{ServeConfig, run_until_in};
 use chrono::{DateTime, TimeZone, Utc};
@@ -708,7 +708,6 @@ fn creating_a_task_in_one_project_leaves_the_other_untouched_and_is_a_human_acti
     let created = reply.json();
     assert_eq!(created["task"]["id"], 3);
     assert_eq!(created["task"]["taskStatus"], "todo");
-    assert_eq!(created["task"]["agentStatus"], "idle");
     assert_eq!(created["task"]["history"][0].as_object().unwrap().len(), 2);
     assert_eq!(snapshot_json(home.path(), &b), before_b);
 }
@@ -791,22 +790,6 @@ fn a_move_from_a_status_the_task_has_left_is_refused_and_changes_nothing() {
     );
     assert_eq!(current.status, 200, "{}", current.body);
     assert_eq!(current.json()["task"]["taskStatus"], "done");
-}
-
-#[test]
-fn agent_status_through_http_keeps_the_state_rules() {
-    let (home, a, b) = two_projects();
-    let before_b = snapshot_json(home.path(), &b);
-    let server = Running::start(home.path());
-    // The AI task is still in TODO: an agent state is only allowed in DOING.
-    let reply = server.write(
-        "POST",
-        &format!("/api/projects/{a}/tasks/2/agent-status"),
-        Some(r#"{"agentStatus":"running","reason":"Go"}"#),
-    );
-    assert_eq!(reply.status, 422, "{}", reply.body);
-    assert_eq!(reply.code(), "invalid_state_for_assignee");
-    assert_eq!(snapshot_json(home.path(), &b), before_b);
 }
 
 #[test]
@@ -905,11 +888,6 @@ fn write_routes() -> Vec<(&'static str, &'static str, Option<&'static str>)> {
             "POST",
             "/tasks/1/move",
             Some(r#"{"taskStatus":"doing","reason":"r"}"#),
-        ),
-        (
-            "POST",
-            "/tasks/2/agent-status",
-            Some(r#"{"agentStatus":"running","reason":"r"}"#),
         ),
         (
             "POST",
@@ -1145,12 +1123,6 @@ fn changes_that_do_not_change_anything_send_nothing() {
         Some("application/json"),
     );
     assert_eq!(refused.status, 403);
-    let invalid = server.write(
-        "POST",
-        &format!("/api/projects/{a}/tasks/2/agent-status"),
-        Some(r#"{"agentStatus":"running","reason":"Go"}"#),
-    );
-    assert_eq!(invalid.status, 422);
     let wrong_request = server.write(
         "POST",
         &format!("/api/projects/{a}/messages/answers"),
@@ -1549,35 +1521,7 @@ fn put_draft_discard_records_a_discard_and_refuses_it_with_the_draft_flag_on() {
 }
 
 #[test]
-fn put_draft_refuses_running_but_allows_paused_tasks() {
-    let (home, a, _) = two_projects();
-    let s = store(home.path());
-    s.move_work_task(&a, 2, Column::Doing, ctx("Start"), t(3))
-        .unwrap();
-    s.set_agent_status(&a, 2, RunState::Running, ctx("Go"), Utc::now())
-        .unwrap();
-    let before = snapshot_json(home.path(), &a);
-    let server = Running::start(home.path());
-    let path = format!("/api/projects/{a}/tasks/2/draft");
-    let reply = server.write("PUT", &path, Some(r#"{"draft":"human"}"#));
-    assert_eq!(reply.status, 409, "{}", reply.body);
-    assert_eq!(reply.code(), "invalid_state_for_draft");
-
-    s.set_agent_status(&a, 2, RunState::Paused, ctx("Hold"), Utc::now())
-        .unwrap();
-    let before_pending = snapshot_json(home.path(), &a);
-    let reply = server.write("PUT", &path, Some(r#"{"draft":"human"}"#));
-    assert_eq!(reply.status, 200, "{}", reply.body);
-    assert_eq!(reply.json()["task"]["draft"], "human");
-    assert_ne!(
-        snapshot_json(home.path(), &a)["version"],
-        before_pending["version"]
-    );
-    assert_ne!(before, before_pending);
-}
-
-#[test]
-fn a_draft_task_can_be_moved_and_deleted_by_the_user_but_not_driven_by_the_ai_route() {
+fn a_draft_task_can_be_moved_and_deleted_by_the_user() {
     let (home, a, _) = two_projects();
     draft_task(home.path(), &a, 2);
     draft_task(home.path(), &a, 1);
@@ -1591,18 +1535,7 @@ fn a_draft_task_can_be_moved_and_deleted_by_the_user_but_not_driven_by_the_ai_ro
     );
     assert_eq!(reply.status, 200, "{}", reply.body);
     assert_eq!(reply.json()["task"]["taskStatus"], "doing");
-    assert_eq!(reply.json()["task"]["agentStatus"], "idle");
     assert_eq!(reply.json()["task"]["draft"], "human");
-
-    let before = snapshot_json(home.path(), &a);
-    let reply = server.write(
-        "POST",
-        &format!("{base}/2/agent-status"),
-        Some(r#"{"agentStatus":"running","actor":"ai","reason":"Go"}"#),
-    );
-    assert_eq!(reply.status, 409, "{}", reply.body);
-    assert_eq!(reply.code(), "task_is_draft");
-    assert_eq!(snapshot_json(home.path(), &a), before);
 
     let headers = server.page_headers(&server.token());
     let archived = server.request("POST", &format!("{base}/1/archive"), None, &headers, None);

@@ -75,8 +75,6 @@ pub enum Command {
     Acceptance(AcceptanceArgs),
     /// Move a task to todo, doing, or done (a person can also take an unstarted Todo task back to backlog)
     Mv(MvArgs),
-    /// Report a task's run state: running or paused
-    State(StateArgs),
     /// Append a work note to a task history
     History(HistoryArgs),
     /// Delete a task (humans only; asks for confirmation)
@@ -95,7 +93,7 @@ pub enum Command {
     Snapshot(SnapshotArgs),
     /// Add the current progress table to an agent hook
     Hook(HookArgs),
-    /// Take stock of many tasks in one call: lanes, run states, text, plans, and work notes
+    /// Take stock of many tasks in one call: lanes, text, plans, and work notes
     Inventory(InventoryArgs),
     /// Send an agent's hook events to the Lamp board (run by the plugin)
     Lamp(LampArgs),
@@ -130,14 +128,13 @@ pub enum Command {
     Spec(SpecArgs),
 }
 
-pub const SUBCOMMAND_NAMES: [&str; 29] = [
+pub const SUBCOMMAND_NAMES: [&str; 28] = [
     "project",
     "init",
     "add",
     "edit",
     "acceptance",
     "mv",
-    "state",
     "history",
     "rm",
     "ls",

@@ -10,7 +10,6 @@ impl Command {
             Command::Edit(_) => "edit",
             Command::Acceptance(_) => "acceptance",
             Command::Mv(_) => "mv",
-            Command::State(_) => "state",
             Command::History(_) => "history",
             Command::Rm(_) => "rm",
             Command::Ls(_) => "ls",

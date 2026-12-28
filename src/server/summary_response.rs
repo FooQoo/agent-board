@@ -85,7 +85,6 @@ pub(crate) fn summary_of(projection: &Projection) -> Summary {
                     id: f.id,
                     title: f.title.clone(),
                     task_status: f.task_status,
-                    agent_status: f.agent_status,
                     assignee: f.assignee,
                     assigned_agent: f.assigned_agent.clone(),
                     draft: f.draft,
@@ -104,12 +103,9 @@ pub(crate) fn summary_of(projection: &Projection) -> Summary {
                     // The same rule the move applies, on the same stored values.
                     can_return_to_backlog: crate::domain::can_return_to_backlog(
                         f.task_status,
-                        f.agent_status,
                         f.has_results,
                     ),
                     task_status_changed_at: f.task_status_changed_at.clone(),
-                    agent_status_changed_at: f.agent_status_changed_at.clone(),
-                    run_state: None,
                     onboarding_sample: f.onboarding_sample.as_ref().map(|(run_id, ordinal)| {
                         OnboardingSampleRef {
                             run_id: run_id.clone(),

@@ -35,16 +35,8 @@ pub(super) const ENTRIES: &[(&str, &str)] = &[
         "使い方は \"agboard {0} --help\" で確認してください。",
     ),
     (
-        "Only tasks in Doing can be running or paused. #{} is in {}.",
-        "running や paused にできるのは、Doing にあるタスクだけです。#{0} は {1} にあります。",
-    ),
-    (
         "Only a draft can be saved or finalized this way. #{} is not a draft.",
         "この方法で保存や確定ができるのは下書きだけです。#{0} は下書きではありません。",
-    ),
-    (
-        "Only tasks whose agent status is idle can become drafts. #{} is not idle.",
-        "下書きにできるのは、エージェントの状態が idle のタスクだけです。#{0} は idle ではありません。",
     ),
     (
         "Name a {} for this command.",

@@ -6,7 +6,7 @@ use std::path::PathBuf;
 
 use clap::Args;
 
-use super::enums::{ActorArg, AssigneeArg, ColumnArg, ReportStateArg, RunStateArg};
+use super::enums::{ActorArg, AssigneeArg, ColumnArg};
 use super::history::ChangeArgs;
 use super::version::{PlanArgs, VersionFilterArgs};
 use crate::error::{CliError, FileAction};
@@ -93,26 +93,6 @@ pub struct MvArgs {
 }
 
 #[derive(Args, Debug)]
-#[command(
-    after_help = "A draft task (draft: human or ai) is read-only for agents here: state fails with task_is_draft (exit code 1). Wait for the user to finalize or start it.\n\nRun states:\n  idle     not working on it\n  running  you are working on it now\n  paused   you stopped working on it (use only when the stalled-task reminder flags the task and you are not working on it)\n\nAllowed changes: idle to running, running to paused, paused to running. A task that has run never goes back to idle.\n\nThe board stores the state you report as it is; it does not run the task or derive the state.\n\nExamples:\n  agboard --project demo state 12 running --actor ai --reason \"Working\"\n  agboard --project demo state 12 paused --actor ai --reason \"Not working on it\""
-)]
-pub struct StateArgs {
-    /// ID of the task
-    pub id: i64,
-    /// Run state to report: running or paused
-    pub state: ReportStateArg,
-    /// Optional explanation. Use - to read UTF-8 from stdin
-    #[arg(long, value_name = "TEXT", group = "reason_source")]
-    pub reason: Option<String>,
-    /// Read the explanation from a UTF-8 file
-    #[arg(long, value_name = "PATH", group = "reason_source")]
-    pub reason_file: Option<PathBuf>,
-    /// Who is making this change
-    #[arg(long, value_enum, required = true)]
-    pub actor: ActorArg,
-}
-
-#[derive(Args, Debug)]
 #[command(after_help = "Examples:\n  agboard --project demo rm 11")]
 pub struct RmArgs {
     /// ID of the task
@@ -130,9 +110,6 @@ pub struct LsArgs {
     /// Only list tasks in this column
     #[arg(long, value_name = "COLUMN")]
     pub column: Option<ColumnArg>,
-    /// Only list tasks with this run state
-    #[arg(long, value_name = "STATE")]
-    pub state: Option<RunStateArg>,
     /// Only list tasks in this epic (its EPIC-ID)
     #[arg(long, value_name = "EPIC-ID")]
     pub epic: Option<String>,

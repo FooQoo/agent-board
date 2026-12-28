@@ -381,7 +381,7 @@ fn the_human_table_lists_each_epic_and_the_unassigned_tasks() {
     let text = ok(run_cli(home.path(), &["--project", "Demo", "progress"]));
     assert!(text.contains("ALPHA Alpha epic"));
     assert!(!text.contains("epic (acceptance"));
-    assert!(text.contains("#1 inside [ai, todo, idle] acceptance 0/1"));
+    assert!(text.contains("#1 inside [ai, todo] acceptance 0/1"));
     assert!(text.contains("Unassigned"));
     assert!(text.contains("#2 outside"));
 }

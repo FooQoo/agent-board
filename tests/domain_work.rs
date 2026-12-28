@@ -1,24 +1,4 @@
-use board_core::domain::{Assignee, Column, RunState, check_work_state, validate_work_reason};
-
-#[test]
-fn run_states_follow_the_table_for_each_owner_and_column() {
-    // Only an AI task in Doing runs or pauses; every other task is idle.
-    let allowed = |assignee: Assignee, column: Column, state: RunState| {
-        state == RunState::Idle || (assignee == Assignee::Ai && column == Column::Doing)
-    };
-    let states = [RunState::Idle, RunState::Running, RunState::Paused];
-    for assignee in [Assignee::Ai, Assignee::Human] {
-        for column in [Column::Todo, Column::Doing, Column::Done] {
-            for state in states {
-                assert_eq!(
-                    check_work_state(assignee, column, state).is_ok(),
-                    allowed(assignee, column, state),
-                    "{assignee:?} {column:?} {state:?}"
-                );
-            }
-        }
-    }
-}
+use board_core::domain::validate_work_reason;
 
 #[test]
 fn reason_normalizes_line_endings_and_counts_unicode_scalars() {

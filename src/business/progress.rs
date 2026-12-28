@@ -69,7 +69,7 @@ pub struct Progress {
 
 pub use count::Count;
 pub use final_result::{FinalResultMissing, final_result_missing};
-pub use next::{MAX_NEXT_TASKS, NextReason, NextTask, STALE_RUNNING_MINUTES};
+pub use next::{MAX_NEXT_TASKS, NextReason, NextTask};
 use task_entry::task_of;
 pub use types::{EpicToClose, Include, ProgressEpic, ProgressResultPlan, ProgressTask};
 
@@ -158,7 +158,7 @@ pub fn build_filtered(
         cursor: snapshot.cursor.clone(),
         locale: None,
         epics: groups,
-        next_tasks: next::next_tasks(&listed, snapshot, &project_dir, fetched_at, &|task| {
+        next_tasks: next::next_tasks(&listed, snapshot, &project_dir, &|task| {
             filter.is_none_or(|filter| filter.keeps(task.planned_version.as_deref()))
         }),
         unassigned: unassigned

@@ -8,7 +8,6 @@
       "id": 302,
       "title": "Write the data contracts",
       "taskStatus": "doing",
-      "agentStatus": "running",
       "assignee": "ai",
       "draft": null,
       "position": 1,
@@ -19,7 +18,6 @@
       },
       "updatedAt": "2026-10-22T09:57:52Z",
       "taskStatusChangedAt": "2026-10-22T09:57:52Z",
-      "agentStatusChangedAt": "2026-10-22T09:57:53Z",
       "detailVersions": {
         "document": "1a2b3c4d5e6f7081",
         "history": "8091a2b3c4d5e6f7"
@@ -32,7 +30,6 @@
       "id": 303,
       "title": "Which transport should the stream use?",
       "taskStatus": "doing",
-      "agentStatus": "idle",
       "assignee": "ai",
       "draft": null,
       "position": 2,
@@ -43,7 +40,6 @@
       },
       "updatedAt": "2026-10-22T10:01:00Z",
       "taskStatusChangedAt": "2026-10-22T09:58:00Z",
-      "agentStatusChangedAt": "2026-10-22T10:01:00Z",
       "onboardingSample": {
         "runId": "run-1",
         "ordinal": 1

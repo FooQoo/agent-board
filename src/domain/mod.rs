@@ -7,13 +7,11 @@ mod mode;
 mod open_ended_epic;
 mod project;
 mod rules;
-mod run_state;
-mod run_state_shown;
 mod task;
 mod version;
 mod work;
 
-pub use column::{Column, RunState};
+pub use column::Column;
 pub use limits::{
     MAX_ANSWER_TEXT_CHARS, MAX_ATTACHMENT_BYTES, MAX_CHOICE_ID_CHARS, MAX_CHOICE_LABEL_CHARS,
     MAX_CHOICES, MAX_QUESTION_CHARS, MAX_TASK_ATTACHMENT_BYTES, MAX_TASK_ATTACHMENTS,
@@ -24,10 +22,6 @@ pub use limits::{
 pub use mode::{ModeKind, ProgressMode};
 pub use open_ended_epic::is_open_ended_epic;
 pub use project::{ChangeCursor, ProjectCatalog, ProjectId, ProjectMeta};
-pub use run_state::{
-    CardFacts, Policy, RunFacts, RunReason, RunStateInfo, StateSource, derive_run_state,
-};
-pub use run_state_shown::{shown_since, shown_state};
 pub use task::BoardMeta;
 pub use version::{
     MAX_VERSION_CHARS, MAX_VERSIONS, VersionFilter, compare_versions, validate_version_name,
@@ -39,6 +33,5 @@ pub use work::{
 
 pub use rules::{
     CardSnapshot, MoveChecks, MoveMode, MovePlan, can_return_to_backlog, check_move_target,
-    check_run_report, check_send, check_state_change, check_work_state, draft_refusal,
-    ensure_ai_task_not_done, is_board_managed, plan_move,
+    check_send, draft_refusal, ensure_ai_task_not_done, plan_move,
 };

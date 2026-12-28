@@ -1,7 +1,7 @@
 mod common;
 
 use board_core::business::store::{FileStore, history_language::HistoryLanguage};
-use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, RunState};
+use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask};
 use board_core::foundation::database::documents;
 use chrono::Utc;
 
@@ -25,10 +25,7 @@ fn japanese_body_localizes_generated_operations_and_preserves_authored_reasons()
     let task = store
         .create_task(&project, new_task("作業の本文。"), Utc::now())
         .unwrap();
-    assert_eq!(
-        task.history[0].reason,
-        "タスクを未着手に作成しました。エージェントは未稼働です。"
-    );
+    assert_eq!(task.history[0].reason, "タスクを未着手に作成しました。");
     let id = task.id;
     let ctx = || ChangeContext {
         actor: Actor::Ai,
@@ -46,18 +43,6 @@ fn japanese_body_localizes_generated_operations_and_preserves_authored_reasons()
             .reason
             .contains("未着手から進行中に移動しました")
     );
-    let running = store
-        .set_agent_status(&project, id, RunState::Running, ctx(), Utc::now())
-        .unwrap()
-        .value;
-    assert!(
-        running
-            .history
-            .last()
-            .unwrap()
-            .reason
-            .contains("変更しました")
-    );
     let note = store.add_history(&project, id, None, Utc::now()).unwrap();
     assert!(
         note.history
@@ -66,9 +51,6 @@ fn japanese_body_localizes_generated_operations_and_preserves_authored_reasons()
             .reason
             .contains("進捗を記録しました")
     );
-    store
-        .set_agent_status(&project, id, RunState::Paused, ctx(), Utc::now())
-        .unwrap();
     let explicit = "Keep this exact wording.";
     let note = store
         .add_history(&project, id, Some(explicit), Utc::now())

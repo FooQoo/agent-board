@@ -13,7 +13,7 @@ use crate::business::store::layout;
 use crate::business::store::model::{TaskFile, TaskView};
 use crate::business::store::reader;
 use crate::business::store::validate;
-use crate::domain::{Column, NewTask, ProjectId, RunState, validate_title};
+use crate::domain::{Column, NewTask, ProjectId, validate_title};
 use crate::error::CliError;
 
 use super::{normalize_description, view};
@@ -94,14 +94,12 @@ pub(in crate::business) fn new_task_file(fields: NewTaskFields) -> Result<TaskFi
         assignee,
         epic_id: None,
         task_status: lane,
-        agent_status: RunState::Idle,
         position,
         draft: None,
         archived_at: None,
         request_answers: Vec::new(),
         created_at: at,
         updated_at: at,
-        agent_status_changed_at: at,
         task_status_changed_at: at,
         attachments: Vec::new(),
         results: Vec::new(),
@@ -123,8 +121,6 @@ pub(in crate::business) fn new_task_file(fields: NewTaskFields) -> Result<TaskFi
             reason: None,
             from_task: None,
             to_task: lane,
-            from_agent: None,
-            to_agent: RunState::Idle,
             at,
         })?],
     })

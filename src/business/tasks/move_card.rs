@@ -17,8 +17,7 @@ use crate::business::store::ops::{
 use crate::business::store::reader;
 use crate::business::versions::names::{current_release, plan_release_in};
 use crate::domain::{
-    ChangeContext, Changed, Column, MoveMode, MovePlan, ProjectId, RunState, check_move_target,
-    plan_move,
+    ChangeContext, Changed, Column, MoveMode, MovePlan, ProjectId, check_move_target, plan_move,
 };
 use crate::error::CliError;
 
@@ -102,25 +101,17 @@ impl FileStore {
         }
         let at = stamp(now);
         let position = lane_end(shared, project, to)?;
-        // Running and paused exist only in Doing, so a task that enters or leaves it is idle.
-        let next_state = RunState::Idle;
         let event = transition_event(Transition {
             language: self.history_language(project, &task)?,
             kind: HistoryKind::Lane,
             reason: Some(&ctx.reason),
             from_task: Some(task.task_status),
             to_task: to,
-            from_agent: Some(task.agent_status),
-            to_agent: next_state,
             at,
         })?;
-        if task.agent_status != next_state {
-            task.agent_status_changed_at = at;
-        }
         task.task_status = to;
         task.task_status_changed_at = at;
         task.position = position;
-        task.agent_status = next_state;
         task.run_connection_id = None;
         task.updated_at = at;
         task.history.push(event);

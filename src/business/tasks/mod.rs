@@ -157,16 +157,8 @@ impl FileStore {
             return Err(CliError::TaskIsDraft { id });
         }
         let language = self.history_language(project, &task)?;
-        let fallback = format!(
-            "Progress note in {}; {}.",
-            task.task_status.label(),
-            crate::business::store::ops::history_event::agent_clause(task.agent_status)
-        );
-        let japanese = format!(
-            "{}での進捗を記録しました。エージェントは{}です。",
-            task.task_status.label_ja(),
-            task.agent_status.label_ja()
-        );
+        let fallback = format!("Progress note in {}.", task.task_status.label());
+        let japanese = format!("{}での進捗を記録しました。", task.task_status.label_ja());
         let reason = crate::business::store::ops::reason_or_default(
             reason,
             language.text(&fallback, &japanese).to_owned(),

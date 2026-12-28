@@ -1,11 +1,9 @@
-//! Cases of the state rules over conditions, epics, running tasks, and drafts.
-
-use chrono::{Duration, Utc};
+//! Cases of the state rules over conditions, epics, and the next task.
 
 use super::cases::{Case, case};
 use super::test_support::{Scenario, progress_with};
 use crate::business::progress::{EpicToClose, Progress, ProgressTask};
-use crate::domain::{Column, RunState};
+use crate::domain::Column;
 
 /// The table's only task, for a case to change.
 pub(super) fn task(p: &mut Progress) -> &mut ProgressTask {
@@ -23,26 +21,13 @@ pub(super) fn with(change: impl FnOnce(&mut Progress)) -> Scenario {
     Scenario::state(p)
 }
 
-pub(super) fn doing(p: &mut Progress, running: bool) {
-    let t = task(p);
-    t.task_status = Column::Doing;
-    t.agent_status = if running {
-        RunState::Running
-    } else {
-        RunState::Idle
-    };
-}
-
-fn running_since(minutes: i64) -> Scenario {
-    with(|p| {
-        doing(p, true);
-        task(p).last_activity_at = Some(Utc::now() - Duration::minutes(minutes));
-    })
+pub(super) fn doing(p: &mut Progress) {
+    task(p).task_status = Column::Doing;
 }
 
 fn final_with(done: usize, has_final: bool) -> Scenario {
     with(|p| {
-        doing(p, true);
+        doing(p);
         let t = task(p);
         t.has_final_result = has_final;
         t.acceptance.done = done;
@@ -86,26 +71,8 @@ pub fn all() -> Vec<Case> {
         ),
         case("epic-close", "no epic to close", false, with(|_| {})),
         case(
-            "stale-running",
-            "running for an hour with no history",
-            true,
-            running_since(60),
-        ),
-        case(
-            "stale-running",
-            "running with a recent entry",
-            false,
-            running_since(5),
-        ),
-        case(
-            "stale-running",
-            "an idle task",
-            false,
-            with(|p| doing(p, false)),
-        ),
-        case(
             "next-task",
-            "a next task and nothing running",
+            "a next task and nothing in Doing",
             true,
             with(|p| {
                 let id = task(p).id;
@@ -115,17 +82,16 @@ pub fn all() -> Vec<Case> {
                     epic_id: None,
                     task_path: "p".into(),
                     why: crate::business::progress::NextReason::NextInEpic,
-                    agent_status: crate::domain::RunState::Idle,
                 });
             }),
         ),
         case("next-task", "no next task", false, with(|_| {})),
         case(
             "next-task",
-            "a task is running",
+            "an AI task is in Doing",
             false,
             with(|p| {
-                doing(p, true);
+                doing(p);
                 let id = task(p).id;
                 p.next_tasks.push(crate::business::progress::NextTask {
                     id,
@@ -133,21 +99,8 @@ pub fn all() -> Vec<Case> {
                     epic_id: None,
                     task_path: "p".into(),
                     why: crate::business::progress::NextReason::Resume,
-                    agent_status: crate::domain::RunState::Paused,
                 });
             }),
         ),
     ]
-}
-
-#[test]
-fn the_stale_running_reminder_tells_an_idle_agent_to_pause() {
-    let scenario = running_since(60);
-    let findings = super::state_rules::stale_running(&scenario.facts());
-    assert_eq!(findings.len(), 1);
-    let text = format!("{:?}", findings[0]);
-    assert!(text.contains("actually working on it, continue"), "{text}");
-    assert!(text.contains("history add"), "{text}");
-    assert!(text.contains("paused --actor ai --reason"), "{text}");
-    assert!(text.contains("<why you stopped>"), "{text}");
 }

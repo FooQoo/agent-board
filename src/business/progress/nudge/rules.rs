@@ -21,23 +21,12 @@ pub const RULES: &[Rule] = &[
         state_rules::epic_close,
     ),
     entry(
-        "stale-running",
-        Area::RunState,
-        Kind::Check,
-        state_rules::stale_running,
-    ),
-    entry(
         "lane-review",
-        Area::RunState,
+        Area::Flow,
         Kind::Check,
         state_rules::lane_review,
     ),
-    entry(
-        "next-task",
-        Area::RunState,
-        Kind::Check,
-        state_rules::next_task,
-    ),
+    entry("next-task", Area::Flow, Kind::Check, state_rules::next_task),
 ];
 
 /// A rule shown in the progress table.

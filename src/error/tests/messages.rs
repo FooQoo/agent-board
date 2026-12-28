@@ -34,18 +34,6 @@ fn messages_and_reasons_follow_the_design_table() {
         ),
         ("title is invalid.", "r"),
         (
-            "cannot set #11 to running.",
-            "Only tasks in Doing can be running or paused. #11 is in Todo.",
-        ),
-        (
-            "state is invalid for this assignee.",
-            "Only an AI-owned task in Doing can be running or paused.",
-        ),
-        (
-            "cannot change the state from running to idle.",
-            "In Doing a task goes from idle to running, from running to paused, and from paused to running. Move the card to change the other states.",
-        ),
-        (
             "the project has no release version.",
             "Set one with \"version release <VERSION>\", or name a version.",
         ),
@@ -80,10 +68,6 @@ fn messages_and_reasons_follow_the_design_table() {
         (
             "task #5 is not a draft.",
             "Only a draft can be saved or finalized this way. #5 is not a draft.",
-        ),
-        (
-            "cannot make #6 a draft while it is running.",
-            "Only tasks whose agent status is idle can become drafts. #6 is not idle.",
         ),
         (
             "message Q-3 not found.",

@@ -79,7 +79,6 @@ fn a_return_without_final_is_a_report_that_changes_nothing_else() {
 
     let after = show(&home, "Demo");
     assert_eq!(after["taskStatus"], before["taskStatus"]);
-    assert_eq!(after["agentStatus"], before["agentStatus"]);
     assert_eq!(after["acceptance"], before["acceptance"]);
     assert_eq!(after["resultPlans"], before["resultPlans"]);
     assert_eq!(count(&after, "results"), count(&before, "results") + 1);
@@ -186,26 +185,6 @@ fn an_undelivered_plan_keeps_the_return_a_report() {
     assert_eq!(out["reportOnly"], serde_json::json!(["plans_pending"]));
     assert!(out["result"]["planId"].is_null());
     assert_eq!(out["done"], false);
-}
-
-#[test]
-fn a_running_card_takes_a_report_and_keeps_running() {
-    let home = ConnectedDemo::new();
-    home.json_ok(&[
-        "--project",
-        "Demo",
-        "state",
-        "1",
-        "running",
-        "--actor",
-        "ai",
-        "--json",
-    ]);
-    let out = finished(&home);
-    assert_eq!(out["reportOnly"], serde_json::json!(["running"]));
-    let after = show(&home, "Demo");
-    assert_eq!(after["agentStatus"], "running");
-    assert_eq!(after["taskStatus"], "doing");
 }
 
 #[test]

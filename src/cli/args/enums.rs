@@ -2,7 +2,7 @@
 
 use clap::ValueEnum;
 
-use crate::domain::{Actor, Assignee, Column, RunState};
+use crate::domain::{Actor, Assignee, Column};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
 pub enum ColumnArg {
@@ -19,42 +19,6 @@ impl ColumnArg {
             ColumnArg::Todo => Column::Todo,
             ColumnArg::Doing => Column::Doing,
             ColumnArg::Done => Column::Done,
-        }
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
-pub enum RunStateArg {
-    Idle,
-    Running,
-    Paused,
-}
-
-impl RunStateArg {
-    pub fn run_state(self) -> RunState {
-        match self {
-            RunStateArg::Idle => RunState::Idle,
-            RunStateArg::Running => RunState::Running,
-            RunStateArg::Paused => RunState::Paused,
-        }
-    }
-}
-
-/// The run states an agent or a person reports. Waiting is read from the questions, and
-/// "has run" follows from moving the card.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
-pub enum ReportStateArg {
-    Idle,
-    Running,
-    Paused,
-}
-
-impl ReportStateArg {
-    pub fn run_state(self) -> RunState {
-        match self {
-            ReportStateArg::Idle => RunState::Idle,
-            ReportStateArg::Running => RunState::Running,
-            ReportStateArg::Paused => RunState::Paused,
         }
     }
 }

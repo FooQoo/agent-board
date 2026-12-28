@@ -403,17 +403,6 @@ fn nothing_leaves_the_backlog_by_a_move_or_a_run_state_except_a_persons_move() {
         go(Actor::Ai, Column::Doing).unwrap_err().code(),
         "task_in_backlog"
     );
-    let state = f.store.set_agent_status(
-        &f.project,
-        id,
-        board_core::domain::RunState::Running,
-        ChangeContext {
-            actor: Actor::Ai,
-            reason: "go".into(),
-        },
-        now(),
-    );
-    assert_eq!(state.unwrap_err().code(), "task_in_backlog");
     // An agent may make the send itself, on the user's instruction.
     let other = f.plan("Sent by an agent");
     assert!(

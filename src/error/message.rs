@@ -37,13 +37,6 @@ impl CliError {
             CliError::EpicOpenEnded { id } => format!("epic {id} cannot be deleted."),
             CliError::InvalidArgument { message, .. } => message.clone(),
             CliError::InvalidValue { field, .. } => format!("{field} is invalid."),
-            CliError::InvalidStateForColumn { id, state, .. } => {
-                format!("cannot set #{id} to {state}.")
-            }
-            CliError::InvalidStateForAssignee => "state is invalid for this assignee.".into(),
-            CliError::InvalidStateChange { from, to } => {
-                format!("cannot change the state from {from} to {to}.")
-            }
             CliError::TaskIsDraft { id } => {
                 format!("task #{id} is a draft and read-only for agents.")
             }
@@ -65,9 +58,6 @@ impl CliError {
                 "task #{id} has no acceptance conditions, so it cannot go to Todo or Doing."
             ),
             CliError::TaskNotDraft { id } => format!("task #{id} is not a draft."),
-            CliError::InvalidStateForDraft { id, state } => {
-                format!("cannot make #{id} a draft while it is {state}.")
-            }
             CliError::MessageNotFound { id } => format!("message {id} not found."),
             CliError::TaskStatusChanged { id, current } => {
                 format!("task #{id} is now {current}.")

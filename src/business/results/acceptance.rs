@@ -119,8 +119,6 @@ impl FileStore {
             reason: Some(language.text(&english, &japanese)),
             from_task: Some(task.task_status),
             to_task: task.task_status,
-            from_agent: Some(task.agent_status),
-            to_agent: task.agent_status,
             at,
         })?;
         task.history.push(event);

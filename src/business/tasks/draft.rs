@@ -6,7 +6,7 @@ use crate::business::store::FileStore;
 use crate::business::store::history_language::HistoryLanguage;
 use crate::business::store::model::{HistoryRecord, TaskFile, TaskView};
 use crate::business::store::reader;
-use crate::domain::{Changed, Draft, ProjectId, RunState};
+use crate::domain::{Changed, Draft, ProjectId};
 use crate::error::CliError;
 
 use super::view;
@@ -48,12 +48,6 @@ impl FileStore {
                 changed: false,
             });
         }
-        if draft == Some(Draft::Human) && task.agent_status == RunState::Running {
-            return Err(CliError::InvalidStateForDraft {
-                id,
-                state: task.agent_status.as_str(),
-            });
-        }
         task.draft = draft;
         task.history.push(draft_event(
             &task,
@@ -90,8 +84,6 @@ pub(super) fn draft_event(
         }),
         from_task: Some(task.task_status),
         to_task: task.task_status,
-        from_agent: Some(task.agent_status),
-        to_agent: task.agent_status,
         at,
     })?;
     Ok(event)

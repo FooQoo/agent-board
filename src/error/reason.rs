@@ -47,15 +47,6 @@ impl CliError {
                 None => "Run \"agboard --help\" for usage.".to_string(),
             },
             CliError::InvalidValue { reason, .. } => reason.clone(),
-            CliError::InvalidStateForColumn { id, column, .. } => format!(
-                "Only tasks in Doing can be running or paused. #{id} is in {column}."
-            ),
-            CliError::InvalidStateForAssignee => {
-                "Only an AI-owned task in Doing can be running or paused.".into()
-            }
-            CliError::InvalidStateChange { .. } => {
-                "In Doing a task goes from idle to running, from running to paused, and from paused to running. Move the card to change the other states.".into()
-            }
             CliError::TaskIsDraft { .. } => {
                 "Wait for the user to finalize it, then try again.".into()
             }
@@ -80,9 +71,6 @@ impl CliError {
             CliError::TaskNotDraft { id } => {
                 format!("Only a draft can be saved or finalized this way. #{id} is not a draft.")
             }
-            CliError::InvalidStateForDraft { id, .. } => format!(
-                "Only tasks whose agent status is idle can become drafts. #{id} is not idle."
-            ),
             CliError::MessageNotFound { .. } => {
                 "Run \"agboard message ls --status all\" to see the messages of the project.".into()
             }

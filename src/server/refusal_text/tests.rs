@@ -1,5 +1,5 @@
 use super::*;
-use crate::domain::{Column, RunState};
+use crate::domain::Column;
 use crate::error::CliError;
 
 fn ja(reason: &str) -> String {
@@ -44,16 +44,6 @@ fn board_errors() -> Vec<CliError> {
             message: s("m"),
             command: None,
         },
-        CliError::InvalidStateForColumn {
-            id: 3,
-            state: RunState::Running.as_str(),
-            column: Column::Done.label(),
-        },
-        CliError::InvalidStateForAssignee,
-        CliError::InvalidStateChange {
-            from: RunState::Idle.as_str(),
-            to: RunState::Paused.as_str(),
-        },
         CliError::TaskIsDraft { id: 3 },
         CliError::TaskInBacklog { id: 3 },
         CliError::EpicIsDraft { id: s("E") },
@@ -68,10 +58,6 @@ fn board_errors() -> Vec<CliError> {
         },
         CliError::AcceptanceRequired { id: 3 },
         CliError::TaskNotDraft { id: 3 },
-        CliError::InvalidStateForDraft {
-            id: 3,
-            state: RunState::Running.as_str(),
-        },
         CliError::MessageNotFound { id: s("Q-1") },
         CliError::TaskStatusChanged {
             id: 3,

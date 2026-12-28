@@ -7,7 +7,7 @@ mod common;
 use std::path::PathBuf;
 
 use board_core::business::store::FileStore;
-use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState};
+use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
 use chrono::{TimeZone, Utc};
 
 fn now() -> chrono::DateTime<Utc> {
@@ -117,12 +117,6 @@ fn an_ai_cannot_take_a_card_out_of_the_backlog_by_any_command() {
             .store
             .move_work_task(&f.project, plan, to, ai("go"), now());
         assert_eq!(moved.unwrap_err().code(), "task_in_backlog", "{to:?}");
-    }
-    for state in [RunState::Running, RunState::Idle] {
-        let set = f
-            .store
-            .set_agent_status(&f.project, plan, state, ai("go"), now());
-        assert_eq!(set.unwrap_err().code(), "task_in_backlog", "{state:?}");
     }
     assert_eq!(f.lane(plan), Column::Backlog);
     assert_eq!(f.lane(other), Column::Backlog);

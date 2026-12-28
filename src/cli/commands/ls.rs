@@ -14,9 +14,6 @@ const COLUMNS: [Column; 4] = [Column::Backlog, Column::Todo, Column::Doing, Colu
 fn keep(args: &LsArgs, filter: Option<&VersionFilter>, task: &TaskView) -> bool {
     filter.is_none_or(|filter| filter.keeps(task.planned_version.as_deref()))
         && args.column.is_none_or(|c| task.task_status == c.column())
-        && args
-            .state
-            .is_none_or(|s| task.agent_status == s.run_state())
         && args.epic.as_deref().is_none_or(|epic| {
             task.epic_id
                 .as_deref()

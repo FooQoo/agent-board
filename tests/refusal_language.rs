@@ -18,8 +18,8 @@ fn project_id(home: &std::path::Path) -> String {
 fn refuse(server: &Running, project: &str) -> serde_json::Value {
     let reply = server.write(
         "POST",
-        &format!("/api/projects/{project}/tasks/999/agent-status"),
-        Some(&json!({"agentStatus": "running"}).to_string()),
+        &format!("/api/projects/{project}/tasks/999/move"),
+        Some(&json!({"taskStatus": "todo"}).to_string()),
     );
     assert_eq!(reply.status, 404, "{}", reply.body);
     reply.json()
@@ -95,11 +95,6 @@ fn zero_and_negative_task_ids_are_not_found_on_every_route() {
                 "POST",
                 &format!("{base}/reorder"),
                 Some(r#"{"beforeId":null}"#),
-            ),
-            server.write(
-                "POST",
-                &format!("{base}/agent-status"),
-                Some(r#"{"agentStatus":"running"}"#),
             ),
             server.write(
                 "PUT",

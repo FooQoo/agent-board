@@ -82,7 +82,6 @@ fn a_final_result_with_every_condition_checked_completes_the_card_once() {
 
         let task = f.store.task(&f.project, id).unwrap();
         assert_eq!(task.task_status, Column::Done);
-        assert_eq!(task.agent_status, RunState::Idle);
         assert_eq!(done_entries(&f, id), 1);
     }
 }

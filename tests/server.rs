@@ -133,7 +133,7 @@ use std::time::{Duration, Instant};
 
 use board_core::business::store::FileStore;
 use board_core::business::store::watch::WatchMode;
-use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState};
+use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
 use board_core::error::CliError;
 use board_core::server::{ServeConfig, run_until_in};
 use chrono::{DateTime, TimeZone, Utc};
@@ -204,34 +204,6 @@ fn board_home() -> tempfile::TempDir {
         .unwrap();
     store
         .move_work_task(&main, third.id, Column::Doing, context("Start"), t(5))
-        .unwrap();
-    store
-        .set_agent_status(
-            &main,
-            second.id,
-            RunState::Running,
-            context("Inspect"),
-            // Recent, so the idle-run sweep at startup leaves it running.
-            Utc::now(),
-        )
-        .unwrap();
-    store
-        .set_agent_status(
-            &main,
-            third.id,
-            RunState::Running,
-            context("Review"),
-            Utc::now(),
-        )
-        .unwrap();
-    store
-        .set_agent_status(
-            &main,
-            third.id,
-            RunState::Paused,
-            context("Waiting for review"),
-            Utc::now(),
-        )
         .unwrap();
     home
 }
@@ -586,7 +558,6 @@ fn summary_matches_the_stores_snapshot() {
         assert_eq!(task["id"], stored.id);
         assert_eq!(task["title"], stored.title);
     }
-    assert_eq!(tasks[2]["agentStatus"], "paused");
     let epics = actual["epics"].as_array().unwrap();
     let ids: Vec<&str> = epics.iter().map(|e| e["id"].as_str().unwrap()).collect();
     assert_eq!(ids, ["BUG", "ENHANCEMENT"]);
@@ -656,20 +627,6 @@ fn protected_api_creates_and_moves_with_full_history() {
         Some(&token),
     );
     assert_eq!(moved.status, 200, "{}", moved.body);
-    let pending = server.send_json(
-        "POST",
-        &server.api("/tasks/4/agent-status"),
-        r#"{"agentStatus":"awaiting_answer","actor":"ai","reason":"Need direction"}"#,
-        Some(&token),
-    );
-    assert_eq!(pending.status, 422, "{}", pending.body);
-    let choices = server.send_json(
-        "POST",
-        &server.api("/tasks/4/agent-status"),
-        r#"{"agentStatus":"idle","actor":"ai","reason":"r","choices":[{"id":"a","label":"Plan A"}]}"#,
-        Some(&token),
-    );
-    assert_eq!(choices.status, 422, "{}", choices.body);
     // Created and started.
     let task = store_in(home.path())
         .task(&main_id(home.path()), 4)

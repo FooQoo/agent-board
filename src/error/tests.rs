@@ -33,16 +33,6 @@ pub(super) fn all_errors() -> Vec<CliError> {
             field: "title".into(),
             reason: "r".into(),
         },
-        CliError::InvalidStateForColumn {
-            id: 11,
-            state: "running",
-            column: "Todo",
-        },
-        CliError::InvalidStateForAssignee,
-        CliError::InvalidStateChange {
-            from: "running",
-            to: "idle",
-        },
         CliError::NoReleaseVersion,
         CliError::TaskIsDraft { id: 5 },
         CliError::TaskInBacklog { id: 5 },
@@ -57,10 +47,6 @@ pub(super) fn all_errors() -> Vec<CliError> {
         },
         CliError::AcceptanceRequired { id: 5 },
         CliError::TaskNotDraft { id: 5 },
-        CliError::InvalidStateForDraft {
-            id: 6,
-            state: "running",
-        },
         CliError::MessageNotFound { id: "Q-3".into() },
         CliError::TaskStatusChanged {
             id: 5,

@@ -113,7 +113,6 @@ fn contract_change(change: &projection::ResourceChange) -> Change {
                 projection::Facet::Document => Facet::Document,
                 projection::Facet::History => Facet::History,
                 projection::Facet::Deleted => Facet::Deleted,
-                projection::Facet::RunState => Facet::RunState,
             })
             .collect(),
     }

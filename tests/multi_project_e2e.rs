@@ -128,23 +128,6 @@ fn import_fixture(home: &Path, project: &str, file: &str) {
                 &["mv", &id, lane, "--actor", "human", "--reason", "fixture"],
             ));
         }
-        // A run state is reached through the allowed changes: idle to running, running to paused.
-        let state = task["agentStatus"].as_str().unwrap();
-        let reason = task["pendingReason"].as_str().unwrap_or("fixture");
-        if matches!(state, "running" | "paused") {
-            ok(&run_cli(
-                home,
-                project,
-                &["state", &id, "running", "--actor", "ai", "--reason", reason],
-            ));
-        }
-        if state == "paused" {
-            ok(&run_cli(
-                home,
-                project,
-                &["state", &id, "paused", "--actor", "ai", "--reason", reason],
-            ));
-        }
     }
 }
 
@@ -518,7 +501,6 @@ fn every_command_that_works_on_a_project_refuses_to_guess_one() {
         vec!["add", "x", "--assignee", "ai", "--actor", "human"],
         vec!["edit", "1", "--title", "x"],
         vec!["mv", "1", "doing", "--actor", "human", "--reason", "x"],
-        vec!["state", "1", "running", "--actor", "ai", "--reason", "x"],
         vec!["rm", "1"],
         vec!["init"],
         vec!["workspace"],
@@ -608,7 +590,7 @@ fn the_server_writes_only_where_the_url_points_and_tells_browsers_what_changed()
     );
     let detail = server.get(&format!("/api/projects/{alpha_id}/tasks/2/detail"));
     assert_eq!(detail.status, 200, "{}", detail.body);
-    assert_eq!(detail_lines::history(&detail.body).len(), 4);
+    assert_eq!(detail_lines::history(&detail.body).len(), 2);
 
     // The browser's connection hears about changes by the CLI, in either project.
     let mut events = server.events();

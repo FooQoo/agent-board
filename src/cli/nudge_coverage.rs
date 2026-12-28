@@ -93,7 +93,6 @@ pub const COMMANDS: &[(&str, Cover)] = &[
     ("spec read", READ_ONLY),
     ("spec save", OWN_CHAT),
     ("spec scope", READ_ONLY),
-    ("state", Rules(&["stale-running"])),
     ("stop", NoRule("pauses the server by a person's choice")),
     ("update", NoRule("installation by a person")),
     ("version add", NoRule("lists a version; nothing to forget")),
@@ -109,7 +108,7 @@ pub const COMMANDS: &[(&str, Cover)] = &[
 pub const FIELDS: &[(&str, Cover)] = &[
     ("cursor", NoRule("metadata")),
     ("done", NoRule("read-only list of recent Done tasks")),
-    ("epics", Rules(&["conditions", "stale-running"])),
+    ("epics", Rules(&["conditions", "lane-review"])),
     ("epicsToClose", Rules(&["epic-close"])),
     ("fetchedAt", NoRule("metadata")),
     ("finalResultMissing", Rules(&["final-result"])),
@@ -117,7 +116,7 @@ pub const FIELDS: &[(&str, Cover)] = &[
     ("nextTasks", Rules(&["next-task"])),
     ("project", NoRule("metadata")),
     ("reminders", NoRule("the output of the state rules")),
-    ("unassigned", Rules(&["conditions", "stale-running"])),
+    ("unassigned", Rules(&["conditions", "lane-review"])),
     ("version", NoRule("metadata")),
 ];
 

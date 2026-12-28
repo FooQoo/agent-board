@@ -25,9 +25,6 @@ impl CliError {
             CliError::EpicOpenEnded { .. } => "epic_open_ended",
             CliError::InvalidArgument { .. } => "invalid_argument",
             CliError::InvalidValue { .. } => "invalid_value",
-            CliError::InvalidStateForColumn { .. } => "invalid_state_for_column",
-            CliError::InvalidStateForAssignee => "invalid_state_for_assignee",
-            CliError::InvalidStateChange { .. } => "invalid_state_change",
             CliError::TaskIsDraft { .. } => "task_is_draft",
             CliError::TaskInBacklog { .. } => "task_in_backlog",
             CliError::EpicIsDraft { .. } => "epic_is_draft",
@@ -36,7 +33,6 @@ impl CliError {
             CliError::AcceptanceUnmet { .. } => "acceptance_unmet",
             CliError::AcceptanceRequired { .. } => "acceptance_required",
             CliError::TaskNotDraft { .. } => "task_not_draft",
-            CliError::InvalidStateForDraft { .. } => "invalid_state_for_draft",
             CliError::MessageNotFound { .. } => "message_not_found",
             CliError::TaskStatusChanged { .. } => "task_status_changed",
             CliError::PlannedVersionChanged { .. } => "planned_version_changed",
@@ -100,8 +96,6 @@ impl CliError {
             | CliError::SpecFeatureInvalid { .. }
             | CliError::SpecEntryRequired { .. }
             | CliError::SpecDraftInvalid { .. } => 2,
-            CliError::InvalidStateForAssignee => 2,
-            CliError::InvalidStateChange { .. } => 2,
             CliError::AcceptanceUnmet { .. } => 2,
             _ => 1,
         }

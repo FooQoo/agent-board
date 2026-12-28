@@ -8,7 +8,7 @@ use serde_json::json;
 use crate::business::progress::{self, Include, Progress, ProgressTask};
 use crate::cli::args::ProgressCommandArgs;
 use crate::cli::{Context, Outcome};
-use crate::domain::{Assignee, Column, RunState};
+use crate::domain::{Assignee, Column};
 use crate::error::CliError;
 
 pub fn run(ctx: &Context, args: &ProgressCommandArgs) -> Result<Outcome, CliError> {
@@ -41,7 +41,6 @@ pub fn render(table: &Progress) -> String {
         out.push_str("Next tasks\n");
         for task in &table.next_tasks {
             let why = match task.why {
-                progress::NextReason::Stalled => "stalled",
                 progress::NextReason::Resume => "resume",
                 progress::NextReason::NextInEpic => "next_in_epic",
             };
@@ -93,19 +92,6 @@ fn write_task(out: &mut String, task: &ProgressTask) {
         Column::Doing => "doing",
         Column::Done => "done",
     };
-    let state = match task.agent_status {
-        RunState::Idle => "idle",
-        RunState::Running => "running",
-        RunState::Paused => "paused",
-    };
-    let state = match task
-        .run_state
-        .as_ref()
-        .and_then(crate::cli::output::reason_text)
-    {
-        Some(reason) => format!("{state}: {reason}"),
-        None => state.to_owned(),
-    };
     let draft = match task.draft {
         None => "",
         Some(crate::domain::Draft::Human) => ", draft",
@@ -116,7 +102,7 @@ fn write_task(out: &mut String, task: &ProgressTask) {
         .map_or(String::new(), |version| format!(", plan {version}"));
     let _ = writeln!(
         out,
-        "  #{} {} [{assignee}, {column}, {state}{draft}{plan}] acceptance {}/{}",
+        "  #{} {} [{assignee}, {column}{draft}{plan}] acceptance {}/{}",
         task.id, task.title, task.acceptance.done, task.acceptance.total
     );
     for plan in &task.result_plans {

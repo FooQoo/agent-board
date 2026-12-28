@@ -410,7 +410,6 @@ fn a_set_keeps_assignee_lane_position_and_acceptance() {
         let (after, _) = f.set(before.id, named("v1.8.0"), 5);
         assert_eq!(after.assignee, before.assignee);
         assert_eq!(after.task_status, before.task_status);
-        assert_eq!(after.agent_status, before.agent_status);
         assert_eq!(after.position, before.position);
         assert_eq!(after.acceptance, before.acceptance);
         assert_eq!(after.acceptance.len(), 1);

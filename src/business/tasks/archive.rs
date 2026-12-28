@@ -8,7 +8,7 @@ use serde::Serialize;
 use crate::business::store::FileStore;
 use crate::business::store::model::TaskView;
 use crate::business::store::reader;
-use crate::domain::{Changed, Column, ProjectId, RunState};
+use crate::domain::{Changed, Column, ProjectId};
 use crate::error::CliError;
 
 use super::view;
@@ -38,8 +38,6 @@ impl FileStore {
             });
         }
         let at = stamp(now);
-        let old_agent = task.agent_status;
-        let archived_state = RunState::Idle;
         let event = transition_event(Transition {
             language: self.history_language(project, &task)?,
             kind: HistoryKind::Archive,
@@ -49,16 +47,10 @@ impl FileStore {
             ),
             from_task: Some(task.task_status),
             to_task: task.task_status,
-            from_agent: Some(old_agent),
-            to_agent: archived_state,
             at,
         })?;
         task.archived_at = Some(at);
-        task.agent_status = archived_state;
         task.updated_at = at;
-        if old_agent != archived_state {
-            task.agent_status_changed_at = at;
-        }
         task.history.push(event);
         save_task(shared, &project_dir, &task)?;
         Ok(Changed {
@@ -85,7 +77,6 @@ impl FileStore {
         }
         let at = stamp(now);
         let position = lane_end(shared, project, task.task_status)?;
-        let restored_state = task.agent_status;
         let event = transition_event(Transition {
             language: self.history_language(project, &task)?,
             kind: HistoryKind::Restore,
@@ -95,15 +86,9 @@ impl FileStore {
             ),
             from_task: Some(task.task_status),
             to_task: task.task_status,
-            from_agent: Some(task.agent_status),
-            to_agent: restored_state,
             at,
         })?;
         task.archived_at = None;
-        if task.agent_status != restored_state {
-            task.agent_status_changed_at = at;
-        }
-        task.agent_status = restored_state;
         task.position = position;
         task.updated_at = at;
         task.history.push(event);
@@ -168,8 +153,6 @@ impl FileStore {
             if task.archived_at.is_some() {
                 continue;
             }
-            let old_agent = task.agent_status;
-            let archived_state = RunState::Idle;
             let event = transition_event(Transition {
                 language: self.history_language(project, &task)?,
                 kind: HistoryKind::Archive,
@@ -179,16 +162,10 @@ impl FileStore {
                 ),
                 from_task: Some(task.task_status),
                 to_task: task.task_status,
-                from_agent: Some(old_agent),
-                to_agent: archived_state,
                 at,
             })?;
             task.archived_at = Some(at);
-            task.agent_status = archived_state;
             task.updated_at = at;
-            if old_agent != archived_state {
-                task.agent_status_changed_at = at;
-            }
             task.history.push(event);
             changes.extend(task_pair_changes(shared, &project_dir, &task, None)?);
             archived_count += 1;

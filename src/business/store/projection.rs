@@ -15,7 +15,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use super::model::Problem;
-use crate::domain::{Assignee, Column, RunState};
+use crate::domain::{Assignee, Column};
 
 pub use build::project;
 pub use changes::{ChangeSet, ChangeSink, Facet, Resource, ResourceChange, ResourceId};
@@ -35,7 +35,6 @@ pub struct TaskSummaryFields {
     pub id: i64,
     pub title: String,
     pub task_status: Column,
-    pub agent_status: RunState,
     pub assignee: Assignee,
     pub assigned_agent: Option<AssignedAgent>,
     pub draft: Option<crate::domain::Draft>,
@@ -53,7 +52,6 @@ pub struct TaskSummaryFields {
     /// The task has at least one recorded result.
     pub has_results: bool,
     pub task_status_changed_at: String,
-    pub agent_status_changed_at: String,
     /// The first-run guide's sample identity: `(runId, ordinal)`.
     pub onboarding_sample: Option<(String, u8)>,
 }

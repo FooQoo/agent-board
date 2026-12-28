@@ -3,11 +3,11 @@
 use super::{Facts, Lang};
 use crate::business::progress::{self, FinalResultMissing, Include, Progress};
 use crate::business::store::FileStore;
-use crate::domain::{Actor, Assignee, Column, NewTask, RunState};
+use crate::domain::{Actor, Assignee, Column, NewTask};
 
-/// A progress table with one AI task, running in Doing when `running`, and the
-/// given ids listed as missing a final result.
-pub fn progress_with(running: bool, missing: &[i64]) -> Progress {
+/// A progress table with one AI task, in Doing when `doing`, and the given ids listed as missing
+/// a final result.
+pub fn progress_with(doing: bool, missing: &[i64]) -> Progress {
     let home = tempfile::tempdir().unwrap();
     let store = FileStore::open(&home.path().join("shared"));
     let now = chrono::Utc::now();
@@ -34,9 +34,8 @@ pub fn progress_with(running: bool, missing: &[i64]) -> Progress {
         .chain(table.unassigned.iter_mut())
     {
         task.draft = None;
-        if running {
+        if doing {
             task.task_status = Column::Doing;
-            task.agent_status = RunState::Running;
         }
     }
     // The one task is not picked up next unless a case says so.
