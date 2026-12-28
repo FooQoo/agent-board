@@ -10,11 +10,6 @@
       "paths": ["scripts/brand/"]
     },
     {
-      "reason": "The Homebrew formula agpj stays at v2.0.0, and the tap README and the publishing workflow say so.",
-      "paths": [".github/workflows/homebrew-tap.yml", "tests/fixtures/release/tap-README.md"],
-      "names": ["agpj command", "agpj product name"]
-    },
-    {
       "reason": "The image bot is a GitHub App with its own name, which this repository does not control.",
       "paths": [".github/workflows/ci.yml"],
       "names": ["agpj command"]

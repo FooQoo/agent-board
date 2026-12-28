@@ -20,8 +20,8 @@ name: Release build
 #    `release-gate` passes only when BOTH CPUs succeeded and the unsigned Linux tar.gz and Windows
 #    ZIP of the same version, commit and run are present (`check-candidates.mjs`), and only then does
 #    `release-draft` create a DRAFT Release with all four assets and a SHA256SUMS that lists
-#    them (publishing it later triggers homebrew-tap.yml, which updates the Homebrew tap from
-#    the macOS assets only). A missing certificate, a rejected
+#    them. Publishing it is a separate human decision; the Agent Board plugin of the same
+#    version downloads its program from the published Release. A missing certificate, a rejected
 #    or timed-out notarization, or one failing CPU stops the run; an unsigned
 #    archive is never a fallback for a formal release.
 #
@@ -358,11 +358,6 @@ jobs:
           done
           python3 scripts/release/release-gate.py --evidence evidence --extra extra \
             --version "${{ needs.version.outputs.version }}" --sha "${GITHUB_SHA}" --out release
-      - name: Render the Formula candidate
-        run: |
-          mkdir -p release/formula
-          python3 scripts/release/render-formula.py --tag "v${{ needs.version.outputs.version }}" \
-            --sums release/assets/SHA256SUMS --assets release/assets --out release/formula/agboard.rb
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
         with:
           name: release-assets

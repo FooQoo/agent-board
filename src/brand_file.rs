@@ -4,7 +4,7 @@
 //! standard library only: `build.rs` includes it.
 
 /// Every key the definition must hold.
-pub const KEYS: [&str; 18] = [
+pub const KEYS: [&str; 17] = [
     "name",
     "short_name",
     "command",
@@ -20,7 +20,6 @@ pub const KEYS: [&str; 18] = [
     "marketplace",
     "skill",
     "repository",
-    "formula",
     "signing_identifier",
     "keychain_service",
 ];

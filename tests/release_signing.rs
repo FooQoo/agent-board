@@ -1322,19 +1322,6 @@ fn gate_adds_the_linux_and_windows_assets_to_the_release_and_the_checksums() {
         let bytes = fs::read(e.dir.path().join("out/assets").join(&name)).unwrap();
         assert!(sums.contains(&format!("{}  {name}", sha256(&bytes))));
     }
-    // Homebrew still renders from the same SHA256SUMS: only the macOS archives are used.
-    let rendered = Command::new("python3")
-        .arg("-I")
-        .arg(script("render-formula.py"))
-        .args(["--tag", "v1.0.0", "--sums"])
-        .arg(e.dir.path().join("out/assets/SHA256SUMS"))
-        .arg("--assets")
-        .arg(e.dir.path().join("out/assets"))
-        .output()
-        .unwrap();
-    assert_eq!(rendered.status.code(), Some(0), "{}", text(&rendered));
-    let formula = String::from_utf8_lossy(&rendered.stdout);
-    assert!(!formula.contains("linux") && !formula.contains("windows"));
 }
 
 #[test]
