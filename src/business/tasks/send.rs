@@ -2,26 +2,21 @@
 //!
 //! Sending is the only operation that takes a card out of the Backlog. A person
 //! sends from the board; an agent sends only when the user told it to, and
-//! records that in the reason. Saving, answering and checking conditions never do. An
-//! open question is a warning the person confirms (`ack`). An epic is sent in
+//! records that in the reason. Saving and checking conditions never do. An epic is sent in
 //! one batch: if any card cannot be sent, none is.
 
 use std::path::Path;
 
 use chrono::{DateTime, Utc};
 
-use crate::business::decisions::record::{QaIndex, question_number};
 use crate::business::store::FileStore;
 use crate::business::store::history_language::HistoryLanguage;
-use crate::business::store::layout;
 use crate::business::store::model::{EpicView, HistoryRecord, TaskFile, TaskView};
 use crate::business::store::ops::save::save_changes;
 use crate::business::store::reader;
 use crate::business::store::validate::EpicId;
 use crate::business::versions::names::{current_release, plan_release_in};
-use crate::domain::{
-    Actor, ChangeContext, Changed, Column, Draft, ProjectId, check_send, check_sender,
-};
+use crate::domain::{Actor, ChangeContext, Changed, Column, Draft, ProjectId, check_send};
 use crate::error::CliError;
 
 use crate::business::epics::{epic_view, read_epic_file};
@@ -36,23 +31,6 @@ use crate::business::store::ops::{
 pub struct EpicSent {
     pub epic: EpicView,
     pub sent: Vec<i64>,
-}
-
-/// The numbers of the open questions about any of `tasks`, lowest first.
-pub(super) fn open_questions(
-    shared: &Path,
-    project: &ProjectId,
-    tasks: &[i64],
-) -> Result<Vec<String>, CliError> {
-    let project_dir = layout::project_dir(shared, project);
-    let index = QaIndex::load(shared, &project_dir)?;
-    let mut open: Vec<_> = index
-        .questions()
-        .filter(|q| q.is_open_decision() && q.tasks.iter().any(|t| tasks.contains(t)))
-        .map(|q| q.id.clone())
-        .collect();
-    open.sort_by_key(|id| question_number(id).unwrap_or(i64::MAX));
-    Ok(open)
 }
 
 /// The note on a card that went to Todo with the other cards of its epic.
@@ -91,8 +69,6 @@ fn send_event(
         reason: Some(&reason),
         from_task: Some(task.task_status),
         to_task: Column::Todo,
-        from_agent: Some(task.agent_status),
-        to_agent: task.agent_status,
         at,
     })
 }
@@ -124,13 +100,12 @@ impl FileStore {
         project: &ProjectId,
         id: i64,
         ctx: &ChangeContext,
-        ack: bool,
         now: DateTime<Utc>,
     ) -> Result<Changed<TaskView>, CliError> {
         let shared = self.shared_dir();
         let (project_dir, _lock) = lock_project(shared, project)?;
         let task = reader::read_task_strict(shared, project, id)?;
-        self.send_task_locked(project, &project_dir, task, ctx, ack, now)
+        self.send_task_locked(project, &project_dir, task, ctx, now)
     }
 
     /// Send one Backlog card to Todo, at the end of the lane, with the project lock held and the
@@ -142,7 +117,6 @@ impl FileStore {
         project_dir: &Path,
         mut task: TaskFile,
         ctx: &ChangeContext,
-        ack: bool,
         now: DateTime<Utc>,
     ) -> Result<Changed<TaskView>, CliError> {
         let (actor, note) = (ctx.actor, ctx.reason.as_str());
@@ -154,7 +128,6 @@ impl FileStore {
                 changed: false,
             });
         }
-        check_sender(actor, ack, open_questions(shared, project, &[id])?)?;
         let language = self.history_language(project, &task)?;
         let position = lane_end(shared, project, Column::Todo)?;
         let release = current_release(shared, project)?;
@@ -169,9 +142,8 @@ impl FileStore {
     }
 
     /// Send the Backlog cards of an epic to Todo in one save: all of them, or
-    /// only `task_ids`. Nothing is sent when any of them cannot be: a card a
-    /// person is editing, or an open question an agent or an unconfirmed person
-    /// meets. A card that is not in the Backlog is left as it is. A reason that is
+    /// only `task_ids`. Nothing is sent when any of them cannot be: an archived
+    /// card or a card a person is editing. A card that is not in the Backlog is left as it is. A reason that is
     /// not blank is checked here for every caller, the screen and the command line
     /// alike: its length, and for an agent the saved language.
     #[allow(clippy::too_many_arguments)]
@@ -181,7 +153,6 @@ impl FileStore {
         id: &EpicId,
         task_ids: Option<&[i64]>,
         actor: Actor,
-        ack: bool,
         note: &str,
         now: DateTime<Utc>,
     ) -> Result<Changed<EpicSent>, CliError> {
@@ -235,7 +206,6 @@ impl FileStore {
                 changed: false,
             });
         }
-        check_sender(actor, ack, open_questions(shared, project, &sent)?)?;
 
         let at = stamp(now);
         let first = lane_end(shared, project, Column::Todo)?;

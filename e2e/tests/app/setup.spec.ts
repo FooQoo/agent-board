@@ -89,7 +89,7 @@ test.beforeEach(() => {
 	mkdirSync(path.dirname(claudeSettings), { recursive: true });
 	writeFileSync(codexConfig, CODEX_SENTINEL);
 	writeFileSync(claudeSettings, CLAUDE_SENTINEL);
-	fakeBin = installFakeAgents(root, { binary: cliBinary(), version: cliVersion() }).bin;
+	fakeBin = installFakeAgents(root, { version: cliVersion() }).bin;
 });
 
 /** The version of the binary, which the fake agents report as the installed plugin version. */

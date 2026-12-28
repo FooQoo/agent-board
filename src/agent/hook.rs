@@ -6,8 +6,8 @@ use std::path::{Path, PathBuf};
 
 pub(crate) use super::hook_output::output;
 
+use super::board_context::{Context, Failure, error_context, progress_context};
 use super::hook_state::{self, SessionState};
-use crate::system::runs::board_context::{Context, Failure, error_context, progress_context};
 use crate::{business::progress::Include, domain::ProjectId};
 
 /// Run the hook for an explicitly named project, or infer it from the nearest
@@ -15,7 +15,7 @@ use crate::{business::progress::Include, domain::ProjectId};
 /// has no `cwd`, the process working directory is used.
 ///
 /// The hook returns the same progress data as `agboard progress --json`. It
-/// changes no board file except to mark a note it hands over, and never builds a shell command from hook input.
+/// changes no board file and never builds a shell command from hook input.
 pub fn run(
     agent: &str,
     input: &mut dyn Read,
@@ -57,14 +57,7 @@ pub fn run_reporting(
     let mut board = None;
     let mut event = None;
     let output = hook_output(
-        agent,
-        input,
-        shared,
-        project,
-        include,
-        &orchestrator_connection,
-        &mut board,
-        &mut event,
+        agent, input, shared, project, include, &mut board, &mut event,
     );
     HookRun {
         output,
@@ -83,28 +76,14 @@ struct HookInput {
     cwd: Option<serde_json::Value>,
     #[serde(default)]
     session_id: Option<String>,
-    #[serde(flatten)]
-    stop: super::stop::StopFields,
 }
 
-/// The id of the approved orchestrator connection of `project` that the chat above this hook
-/// holds, if any.
-fn orchestrator_connection(shared: &Path, project: &ProjectId) -> Option<String> {
-    let store = crate::business::store::FileStore::open(shared);
-    super::orchestrator_chat::connection(&store, project).map(|connection| connection.id)
-}
-
-/// Finds the orchestrator connection of a project for the chat above the hook.
-type OrchestratorOf<'a> = &'a dyn Fn(&Path, &ProjectId) -> Option<String>;
-
-#[allow(clippy::too_many_arguments)]
 fn hook_output(
     agent: &str,
     input: &mut dyn Read,
     shared: &Path,
     project: Option<&str>,
     include: Include,
-    orchestrator: OrchestratorOf<'_>,
     board: &mut Option<ProjectId>,
     seen_event: &mut Option<String>,
 ) -> Option<String> {
@@ -136,15 +115,6 @@ fn hook_output(
         .as_ref()
         .and_then(|v| v.as_str())
         .unwrap_or("");
-    if event == "Stop" && matches!(agent, "claude" | "codex") {
-        return super::stop::run_hook(
-            shared,
-            project,
-            input.cwd.as_ref(),
-            &input.stop,
-            input.session_id.as_deref(),
-        );
-    }
     let allowed = match agent {
         "claude" => matches!(event, "PostToolUse" | "PostToolUseFailure" | "SessionStart"),
         "codex" => matches!(event, "PostToolUse" | "SessionStart"),
@@ -158,49 +128,28 @@ fn hook_output(
     let context = match progress_context(shared, project, folder, include) {
         Ok(Some(found)) => {
             *board = Some(found.project.clone());
-            // The planning session the board launched for a request runs without the board's
-            // hooks: its first message carries the progress table once, and nothing is added
-            // after it, not even the plugin's update notice.
-            let store = crate::business::store::FileStore::open(shared);
-            if super::stop::in_planning_session(&store, &found.project) {
-                *seen_event = None;
-                return None;
-            }
             // Only a session with an ID can be remembered; any other gets every table.
             let session = input
                 .session_id
                 .as_deref()
                 .map(super::session_key::claude_key);
-            // Notes the person sent to this session's cards are handed over whatever the
-            // table says: they are marked delivered, so each is shown once.
-            let notes = super::hook_notes::take(shared, &found.project);
-            // New tasks that could not be loaded are told to an approved orchestrator chat of
-            // the project, once per connection. The chat is looked for only when there are some.
-            let load_errors = if found.load_errors.is_empty() {
-                None
-            } else {
-                orchestrator(shared, &found.project).and_then(|connection| {
-                    shared.parent().and_then(|data_dir| {
-                        super::load_error_notes::notice(
-                            data_dir,
-                            &connection,
-                            &found.load_errors,
-                            std::time::SystemTime::now(),
-                        )
-                    })
+            let news = match (session, shared.parent()) {
+                (Some(key), Some(data_dir)) => remember(data_dir, &key, event, &found),
+                _ => true,
+            };
+            let inventory = (event != "SessionStart" && !found.doing.is_empty())
+                .then(|| shared.parent())
+                .flatten()
+                .filter(|data_dir| {
+                    super::inventory::claim(data_dir, &found.project, std::time::SystemTime::now())
                 })
-            };
-            let table = match (session, shared.parent()) {
-                (Some(key), Some(data_dir)) => {
-                    remember(data_dir, &key, event, &found).then_some(found.text)
-                }
-                _ => Some(found.text),
-            };
-            let parts: Vec<String> = [table, notes, load_errors].into_iter().flatten().collect();
-            if parts.is_empty() {
-                return None;
+                .map(|_| super::inventory::reminder(&found.project_name, &found.doing));
+            match (news, inventory) {
+                (true, Some(reminder)) => format!("{}\n\n{reminder}", found.text),
+                (true, None) => found.text,
+                (false, Some(reminder)) => reminder,
+                (false, None) => return None,
             }
-            parts.join("\n\n")
         }
         // A readable folder with no bound ancestor is not an error: say nothing.
         Ok(None) => return None,
@@ -250,11 +199,6 @@ pub fn with_session_notice(output: Option<String>, notice: Option<String>) -> Op
     Some(value.to_string())
 }
 
-/// [`hook_folder`] for the Stop hook, which skips instead of reporting.
-pub(super) fn folder_or_none(cwd: Option<&serde_json::Value>) -> Option<PathBuf> {
-    hook_folder(cwd).ok()
-}
-
 /// The folder the hook runs for: a non-empty absolute `cwd` from the input, or
 /// the process folder when the input gives none (missing, null, or empty). A
 /// value that cannot be used is reported, never taken for "no folder".
@@ -292,6 +236,3 @@ pub(super) fn hook_folder(input_cwd: Option<&serde_json::Value>) -> Result<PathB
         .map_err(|e| unavailable(format!("The folder {} cannot be read: {e}", path.display())))?;
     Ok(canonical)
 }
-
-#[cfg(test)]
-mod load_error_tests;

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useState } from 'react';
+import { lazy, Suspense } from 'react';
 import { AppDialogs } from './AppDialogs';
 import { useAppActions } from './useAppActions';
 import { useAppController } from './useAppController';
@@ -8,13 +8,7 @@ import { TransientNotice } from '../shared/ui/transient-notice/TransientNotice';
 import { StalePageNotice } from '../shared/ui/stale-page-notice/StalePageNotice';
 import { NARROW_VIEWPORT_QUERY, useNarrowViewport } from '../shared/lib/viewport/useNarrowViewport';
 import { preloadable } from '../shared/lib/lazy/preloadable';
-import { createPhoneGuideLink } from '@/features/onboarding';
-import { guideLayer } from './onboarding/lazyGuide';
 import { NotificationDialogHost } from './notificationSlot';
-import { isProjectId } from './model/projectSession';
-import { RunLogHost } from '@/features/runs';
-import { useAwaitingAnswer } from '@/features/messages';
-import { SendConfirm } from '@/features/backlog';
 
 /** The phone layout loads when the window is first narrow, so the PC board's first load stays as it was. */
 const MobileBoard = lazy(() => import('./mobile/MobileBoard'));
@@ -44,7 +38,7 @@ export function App({ initial }: AppProps) {
 }
 
 /**
- * One controller serves both layouts: the active project, the held answers and the connection stay
+ * One controller serves both layouts: the active project and the connection stay
  * above the width switch, so a change of width keeps them. Below 768px the phone screen replaces
  * the PC board; the dialogs stay, so a form left open is not lost.
  */
@@ -52,87 +46,37 @@ function AppScreen({ initial }: AppProps) {
   const model = useAppController(initial);
   const actions = useAppActions(model);
   const narrow = useNarrowViewport();
-  const [guideLink] = useState(createPhoneGuideLink);
-  const { session, known, activeId, activeName } = model;
-  const phone = useMemo(
-    () => (narrow ? { link: guideLink, projectName: activeName ?? '' } : null),
-    [narrow, guideLink, activeName],
-  );
 
   return (
-    <RunLogHost
-      kind={narrow ? 'sheet' : 'dialog'}
-      projectId={activeId}
-      useAwaitingAnswer={useAwaitingAnswer}
-    >
-      <div className="app" data-layout={narrow ? 'mobile' : 'desktop'}>
-        {narrow ? (
-          <>
-            {model.stalePage ? <StalePageNotice /> : null}
-            <Suspense fallback={null}>
-              <MobileBoard model={model} actions={actions.workspace} guideLink={guideLink} />
-            </Suspense>
-          </>
-        ) : (
+    <div className="app" data-layout={narrow ? 'mobile' : 'desktop'}>
+      {narrow ? (
+        <>
+          {model.stalePage ? <StalePageNotice /> : null}
           <Suspense fallback={null}>
-            <boardWorkspace.Component model={model} actions={actions.workspace} />
+            <MobileBoard model={model} actions={actions.workspace} />
           </Suspense>
-        )}
-        {/* One guide above the width switch: a change of width keeps the screen it is on. */}
+        </>
+      ) : (
         <Suspense fallback={null}>
-          <guideLayer.Component
-            projectId={known && isProjectId(activeId) ? activeId : null}
-            eligible={
-              known &&
-              model.view === 'board' &&
-              session.operation === null &&
-              session.answerLeases.length === 0 &&
-              !model.epicsVisible &&
-              !model.archiveVisible &&
-              !model.isMockTask
-            }
-            phone={phone}
-          />
+          <boardWorkspace.Component model={model} actions={actions.workspace} />
         </Suspense>
-        {/* Above the width switch too: a dialog left open becomes a sheet when the window narrows. */}
-        <NotificationDialogHost />
-        <TransientNotice message={actions.moveNotice} onDismiss={actions.dismissMoveNotice} />
-        <TransientNotice
-          tone="success"
-          message={actions.movedNotice}
-          onDismiss={actions.dismissMovedNotice}
-        />
-        {actions.backlogSend.confirming ? (
-          <SendConfirm
-            kind={narrow ? 'sheet' : 'dialog'}
-            to={actions.backlogSend.confirming.to}
-            count={actions.backlogSend.confirming.ids.length}
-            warned={actions.backlogSend.confirming.warned}
-            busy={actions.backlogSend.busy}
-            onConfirm={actions.backlogSend.confirm}
-            onCancel={actions.backlogSend.cancel}
-          />
-        ) : null}
-        {actions.backlogMove.confirming ? (
-          <SendConfirm
-            kind={narrow ? 'sheet' : 'dialog'}
-            to={actions.backlogMove.confirming.to}
-            count={1}
-            warned={actions.backlogMove.confirming.warned}
-            busy={actions.backlogMove.busy}
-            onConfirm={actions.backlogMove.confirm}
-            onCancel={actions.backlogMove.cancel}
-          />
-        ) : null}
-        <AppDialogs
-          model={model}
-          onSubmit={actions.submitDialog}
-          onCloseOperation={actions.closeOperation}
-          onSavingChange={actions.savingChanged}
-          onOpenTask={actions.openTaskFromEpic}
-          epicApi={actions.epicApiForOperation}
-        />
-      </div>
-    </RunLogHost>
+      )}
+      {/* Above the width switch: a dialog left open becomes a sheet when the window narrows. */}
+      <NotificationDialogHost />
+      <TransientNotice message={actions.moveNotice} onDismiss={actions.dismissMoveNotice} />
+      <TransientNotice
+        tone="success"
+        message={actions.movedNotice}
+        onDismiss={actions.dismissMovedNotice}
+      />
+      <AppDialogs
+        model={model}
+        onSubmit={actions.submitDialog}
+        onCloseOperation={actions.closeOperation}
+        onSavingChange={actions.savingChanged}
+        onOpenTask={actions.openTaskFromEpic}
+        epicApi={actions.epicApiForOperation}
+      />
+    </div>
   );
 }

@@ -7,7 +7,6 @@ import path from 'node:path'
 const moved: [string, string][] = [
   ['guide/concepts', 'guide/work-model'],
   ['guide/automation/agents', 'guide/delegate/agents'],
-  ['guide/use/decisions', 'guide/delegate/decisions'],
   ['guide/use/board', 'guide/watch/board'],
   ['guide/operations/mobile-monitor', 'guide/watch/remote-access'],
   ['guide/watch/mobile-monitor', 'guide/watch/remote-access'],
@@ -18,7 +17,7 @@ const moved: [string, string][] = [
   ['guide/automation/file-format', 'guide/reference/file-format'],
 ]
 
-// Old path -> new path for English and Japanese (22 entries).
+// Old path -> new path for English and Japanese (20 entries).
 export const redirects: Record<string, string> = Object.fromEntries(
   moved.flatMap(([from, to]) => [
     [from, to],

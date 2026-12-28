@@ -1,4 +1,4 @@
-// The phone's access to the board through the ngrok entrance: the app session and the CSRF token.
+// The phone's access to the board through the remote entrance: the app session and the CSRF token.
 
 import { fetchAnswer, HttpError } from '../../shared/api/http';
 

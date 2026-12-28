@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { cli, cliOk, connectFixtureAgent, createEmptyProject, makeHome, removeHome, replaceFileAtomically, withDefaultCondition, workspace } from '../../helpers/cli';
+import { cli, cliOk, createEmptyProject, makeHome, removeHome, replaceFileAtomically, withDefaultCondition, workspace } from '../../helpers/cli';
 import { expect, test } from '../../helpers/fixtures';
 import { readTaskRecord, writeTaskRecord } from '../../helpers/project-row';
 
@@ -30,7 +30,6 @@ async function withCard(title: string, check: (area: { id: number; snapshot: () 
     const added = JSON.parse(
       cliOk(PROJECT, ['add', title, `--desc=${withDefaultCondition('History E2E body.')}`, '--assignee', 'ai', '--actor', 'human', '--json'], home).stdout,
     ) as { task: { id: number } };
-    connectFixtureAgent(home, PROJECT);
     const id = added.task.id;
     const projectFolder = workspace(PROJECT, home).folder;
     const folder = path.join(projectFolder, 'tasks', String(id));

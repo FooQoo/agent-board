@@ -77,7 +77,6 @@ body:has(.mobile-drawer) .phone-nav {
 
 /* The open item: icon and label in the theme color on a pill tinted with it. */
 .phone-nav__item[data-selected="true"] {
-  --phone-nav-ring: var(--r-accent-soft);
   background: var(--r-accent-soft);
   color: var(--r-accent);
 }
@@ -103,36 +102,4 @@ body:has(.mobile-drawer) .phone-nav {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-/* The middle item, Ask: a normal item with an accent icon and a heavier label, so it reads as the main action. */
-.phone-nav__item--ask {
-  color: var(--r-text);
-}
-.phone-nav__item--ask .phone-nav__icon {
-  color: var(--r-accent);
-}
-.phone-nav__item--ask .phone-nav__icon svg {
-  width: 22px;
-  height: 22px;
-}
-.phone-nav__item--ask .phone-nav__label {
-  font-weight: 600;
-}
-
-/* The count sits on the top-right corner of the icon, in the theme's accent color. */
-.phone-nav__badge {
-  position: absolute;
-  top: -7px;
-  right: -12px;
-  /* The ring takes the color of what is behind the icon, so the badge looks cut out of it. */
-  border: 2px solid var(--phone-nav-ring, var(--r-surface));
-  box-sizing: border-box;
-}
-
-@supports (color: oklch(from red l c h)) {
-  .phone-nav__badge {
-    /* Black or white by the lightness of the chosen accent, so the number reads on every color theme. */
-    color: oklch(from var(--r-accent) clamp(0, (0.65 - l) * 1000, 1) 0 0);
-  }
 }

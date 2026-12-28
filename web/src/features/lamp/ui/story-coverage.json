@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "owner": "U10",
+  "files": [
+    {
+      "file": "features/lamp/ui/LampBoard.tsx",
+      "exports": [
+        {
+          "name": "LampBoard",
+          "stories": [
+            {
+              "id": "lamp-lampboard--desktop",
+              "states": ["PC", "waiting hero row", "finished and working rows", "subagents"],
+              "interaction": true
+            },
+            {
+              "id": "lamp-lampboard--phone",
+              "states": ["phone", "cards stacked to fill"],
+              "interaction": true
+            },
+            {
+              "id": "lamp-lampboard--other-projects",
+              "states": ["project on screen first", "other projects after"],
+              "interaction": true
+            },
+            {
+              "id": "lamp-lampboard--hide-card",
+              "states": ["hide a card", "show hidden cards"],
+              "interaction": true
+            },
+            {
+              "id": "lamp-lampboard--aged",
+              "states": ["stopped card dimmed after five minutes"],
+              "interaction": true
+            },
+            {
+              "id": "lamp-lampboard--empty",
+              "states": ["no sessions"],
+              "interaction": true
+            },
+            {
+              "id": "lamp-lampboard--desktop-japanese-dark",
+              "states": ["PC", "Japanese", "dark theme"],
+              "interaction": true
+            },
+            {
+              "id": "lamp-lampboard--phone-japanese-dark",
+              "states": ["phone", "Japanese", "dark theme"],
+              "interaction": true
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

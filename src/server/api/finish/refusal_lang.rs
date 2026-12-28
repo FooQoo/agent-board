@@ -1,8 +1,8 @@
 //! The layer that writes the reason of an error answer in the board's saved language.
 //!
 //! Handlers build their reasons in English. A page of a board saved in Japanese gets the reason
-//! of a refusal in Japanese: the `reason` of `{"error": {…}}`. The `agboard` command and an
-//! orchestrator keep the English an agent reads, and the codes and the other fields are never
+//! of a refusal in Japanese: the `reason` of `{"error": {…}}`. Programs, which send no
+//! `Sec-Fetch-Site`, keep the English an agent reads, and the codes and the other fields are never
 //! changed.
 
 use std::sync::Arc;
@@ -21,21 +21,9 @@ use crate::server::refusal_text::localize;
 /// The largest error answer the layer reads; a larger one is passed on as it is.
 const MAX_ERROR_BODY: usize = 256 * 1024;
 
-/// The language the refusals of a request are written in. A browser's request, which carries
-/// `Sec-Fetch-Site`, gets the board's saved language. The `agboard` command, an orchestrator, and
-/// any other program get English, the language an agent reads.
-pub(crate) fn response_lang(state: &AppState, headers: &HeaderMap) -> Lang {
-    if !from_page(headers) {
-        return Lang::En;
-    }
-    crate::foundation::lang::saved_lang(&state.shared)
-}
-
 /// Whether a browser page sent the request, rather than a program.
 fn from_page(headers: &HeaderMap) -> bool {
     headers.contains_key("sec-fetch-site")
-        && !headers.contains_key(crate::server::cli_secret::HEADER)
-        && !headers.contains_key(super::super::orchestrator_scope::HEADER)
 }
 
 /// Rewrites the reason of a JSON error answer when the page's language is Japanese.
@@ -113,19 +101,6 @@ mod tests {
             out["error"]["reason"],
             "別の変更が先にタスクを移動しました。今の状態を確かめて、もう一度移動してください。"
         );
-    }
-
-    #[test]
-    fn a_refused_run_is_written_in_japanese() {
-        let body = serde_json::json!({"error": {
-            "code": "blocked_by_order",
-            "message": "the request was refused.",
-            "reason": "This task is already running.",
-        }, "blockedBy": 3});
-        let out = rewritten(body).unwrap();
-        assert_eq!(out["error"]["reason"], "このタスクはすでに実行中です。");
-        assert_eq!(out["error"]["code"], "blocked_by_order");
-        assert_eq!(out["blockedBy"], 3);
     }
 
     #[test]

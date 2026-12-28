@@ -1,11 +1,5 @@
 import type { CSSProperties } from 'react';
-import { modeIndicatorSlot } from './modeSlot';
-import {
-  MessageCenter,
-  messagesApi as productMessagesApi,
-  useAwaitingAnswer,
-} from '@/features/messages';
-import type { MessagesApi } from '@/features/messages';
+import { LampScreen } from '@/features/lamp';
 import { Header } from '../shared/ui/app-header/Header';
 import { ProjectSwitcher } from '@/features/projects';
 import { boardSettingsSlot } from './boardSettingsSlot';
@@ -15,39 +9,13 @@ import { ArchiveList } from '../pages/archive/ui/ArchiveList';
 import { EpicList } from '../pages/epics/ui/EpicList';
 import { EpicDetailPanel, EpicDetailPlaceholder } from '../pages/epics/ui/EpicDetailPanel';
 import { DetailPanel } from '@/features/tasks';
-import { RunLogHost, renderRunTaskButton } from '@/features/runs';
 import { useEmptyDetailHidden } from './useEmptyDetailHidden';
 import { ResizeHandle } from '../shared/ui/resize-handle/ResizeHandle';
 import { StatusBar } from '../shared/ui/status-bar/StatusBar';
 import { StalePageNotice } from '../shared/ui/stale-page-notice/StalePageNotice';
-import { isProjectId } from './model/projectSession';
 import { EpicBadge } from '@/features/epics';
 import type { EpicRef, ProjectId } from '../shared/model/types';
 import type { AppControllerModel, AppWorkspaceActions } from './contracts';
-
-/**
- * The board's band of messages, with the list it opens.
- * The PC band has no Ask button: "Ask AI" is in the header.
- */
-function boardBand(model: AppControllerModel, messagesApi: MessagesApi) {
-  const { messages, activeId, boardData } = model;
-  if (boardData === null || !isProjectId(activeId)) return null;
-  return (
-    <MessageCenter
-      projectId={activeId}
-      messages={boardData.messages}
-      variant="board"
-      panel={messages.panel}
-      api={messagesApi}
-      onChanged={() => model.refreshProject(activeId)}
-      resolveAttachment={(message, id) =>
-        message.tasks[0] === undefined
-          ? null
-          : `/api/projects/${activeId}/tasks/${message.tasks[0]}/attachments/${id}`
-      }
-    />
-  );
-}
 
 /** The status bar note for the board view when no tasks are synced yet. */
 const VIEW_NOTE: Partial<
@@ -71,11 +39,9 @@ const renderEpicLabel = (epic: EpicRef) => <EpicBadge epic={epic} className="det
 export function BoardWorkspace({
   model,
   actions,
-  messagesApi = productMessagesApi,
 }: {
   model: AppControllerModel;
   actions: AppWorkspaceActions;
-  messagesApi?: MessagesApi;
 }) {
   const {
     session,
@@ -91,6 +57,7 @@ export function BoardWorkspace({
     boardData,
     archiveVisible,
     epicsVisible,
+    lampVisible,
     detailShown,
     stalePage,
     isMockTask,
@@ -122,14 +89,12 @@ export function BoardWorkspace({
     <ProjectSwitcher
       projects={projects.projects ?? []}
       activeProjectId={known ? activeId : null}
-      disabled={operation !== null || session.answerLeases.length > 0}
+      disabled={operation !== null}
       onSelect={actions.onSelectProject}
     />
   );
   return (
-    // The run log is hosted here (or delegated to AppScreen). The card detail panel stays open
-    // behind it, so closing the log returns to the same card.
-    <RunLogHost kind="dialog" projectId={activeId} useAwaitingAnswer={useAwaitingAnswer}>
+    <>
       {stalePage ? <StalePageNotice /> : null}
       <Header
         menu
@@ -140,24 +105,25 @@ export function BoardWorkspace({
         switchDisabled={operation !== null}
         projectSwitcher={projectSwitcher}
         versionSlot={planned.versionSlot}
-        statusSlot={modeIndicatorSlot(known ? activeId : null)}
         settings={boardSettingsSlot}
-        canAdd={session.viewMode === 'board' && model.view === 'board'}
+        boardReady={session.viewMode === 'board' && model.view === 'board'}
         viewMode={session.viewMode}
         onBack={actions.onBack}
-        onAdd={actions.onAdd}
         onArchive={actions.onArchive}
         onEpics={actions.onEpics}
+        onLamp={actions.onLamp}
         // Docs open the project's files on this computer; the demo has no such files.
         onDocs={import.meta.env.MODE === 'demo' ? undefined : actions.onDocs}
       />
       <div
         className="app__body"
-        data-detail={detailShown && !detailHidden ? 'shown' : 'hidden'}
+        data-detail={detailShown && !detailHidden && !lampVisible ? 'shown' : 'hidden'}
         ref={bodyRef}
         style={{ '--detail-width': `${width}px` } as CSSProperties}
       >
-        {epicsVisible ? (
+        {lampVisible ? (
+          <LampScreen variant="desktop" project={activeId} />
+        ) : epicsVisible ? (
           <EpicList
             epics={boardData?.epics}
             counts={boardData?.epicTaskCounts ?? {}}
@@ -184,9 +150,7 @@ export function BoardWorkspace({
             onRetry={retry}
             layoutRef={attachLayoutRef}
             projectId={activeId as ProjectId}
-            onAnswer={model.messages.openForTask}
             renderVersion={planned.renderVersion}
-            band={boardBand(model, messagesApi)}
             onOpenEpic={actions.onOpenEpic}
             onMove={actions.onMove}
             onReorder={actions.onReorder}
@@ -197,7 +161,7 @@ export function BoardWorkspace({
             sendBusy={actions.sendBusy}
           />
         )}
-        {epicsVisible && activeId && !detailHidden ? (
+        {!lampVisible && epicsVisible && activeId && !detailHidden ? (
           <>
             <ResizeHandle startDrag={startDrag} moveDrag={moveDrag} endDrag={endDrag} />
             {selectedEpic === null ? (
@@ -219,11 +183,10 @@ export function BoardWorkspace({
             )}
           </>
         ) : null}
-        {!epicsVisible && detailShown && !detailHidden ? (
+        {!lampVisible && !epicsVisible && detailShown && !detailHidden ? (
           <>
             <ResizeHandle startDrag={startDrag} moveDrag={moveDrag} endDrag={endDrag} />
             <DetailPanel
-              renderRunButton={renderRunTaskButton}
               projectId={known ? activeId : null}
               task={archiveVisible ? archivedSelected : selected}
               variant={
@@ -291,6 +254,6 @@ export function BoardWorkspace({
         lastSyncedAt={archiveVisible ? archive.lastSyncedAt : board.lastSyncedAt}
         note={statusBarNote(model)}
       />
-    </RunLogHost>
+    </>
   );
 }

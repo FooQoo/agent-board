@@ -14,10 +14,6 @@ const COLUMNS: [Column; 4] = [Column::Backlog, Column::Todo, Column::Doing, Colu
 fn keep(args: &LsArgs, filter: Option<&VersionFilter>, task: &TaskView) -> bool {
     filter.is_none_or(|filter| filter.keeps(task.planned_version.as_deref()))
         && args.column.is_none_or(|c| task.task_status == c.column())
-        && args
-            .state
-            .is_none_or(|s| task.agent_status == s.run_state())
-        && (!args.awaiting_answer || task.awaiting_answer)
         && args.epic.as_deref().is_none_or(|epic| {
             task.epic_id
                 .as_deref()
@@ -33,7 +29,9 @@ pub fn run(ctx: &mut Context, args: &LsArgs) -> Result<Outcome, CliError> {
     let filter = args
         .version
         .resolve(|| Ok(ctx.files.project_versions(project)?.release))?;
-    let tasks: Vec<TaskView> = crate::system::runs::state::view::board(&ctx.files, project)?
+    let tasks: Vec<TaskView> = ctx
+        .files
+        .board(project)?
         .tasks
         .into_iter()
         .filter(|task| keep(args, filter.as_ref(), task))
@@ -42,7 +40,7 @@ pub fn run(ctx: &mut Context, args: &LsArgs) -> Result<Outcome, CliError> {
     Ok(Outcome {
         changed: false,
         human: text,
-        json: json!({"tasks": super::usage::tasks_json(&ctx.files, project, &tasks)}),
+        json: json!({"tasks": tasks}),
     })
 }
 
@@ -51,7 +49,7 @@ pub fn run(ctx: &mut Context, args: &LsArgs) -> Result<Outcome, CliError> {
 fn run_all_projects(ctx: &mut Context, args: &LsArgs) -> Result<Outcome, CliError> {
     let filter = args.version.resolve(|| Ok(None))?;
     let fetched_at = format_utc(ctx.clock.now());
-    let mut all = crate::system::runs::state::view::all_boards(&ctx.files)?;
+    let mut all = ctx.files.all_snapshots()?;
     for project in &mut all.projects {
         project
             .tasks

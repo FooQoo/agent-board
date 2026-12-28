@@ -4,9 +4,9 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::{PendingChoice, Version};
+use super::Version;
 pub use crate::business::store::detail_version::DetailVersions;
-use crate::domain::{Assignee, Column, RunState};
+use crate::domain::{Assignee, Column};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
@@ -17,23 +17,6 @@ pub struct Summary {
     pub tasks: Vec<SummaryTask>,
     pub epics: Vec<SummaryEpic>,
     pub problems: Vec<SummaryProblem>,
-    /// The open questions of the project, in ID order.
-    pub questions: Vec<SummaryQuestion>,
-    /// Open questions and requests in one shape, oldest first.
-    pub messages: Vec<crate::business::decisions::message::Message>,
-}
-
-/// An open question: enough to list it; the full text is read with `GET …/messages/{id}`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
-pub struct SummaryQuestion {
-    pub id: String,
-    /// The first line of the question, up to 200 characters.
-    pub title: String,
-    pub recommended_choice_id: Option<String>,
-    /// The unarchived tasks that wait on the question.
-    pub referenced_by: Vec<i64>,
-    pub created_at: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -54,10 +37,7 @@ pub struct SummaryTask {
     pub id: i64,
     pub title: String,
     pub task_status: Column,
-    pub agent_status: RunState,
     pub assignee: Assignee,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub assigned_agent: Option<crate::business::store::projection::AssignedAgent>,
     pub draft: Option<crate::domain::Draft>,
     #[serde(default)]
     pub external_edit: bool,
@@ -71,14 +51,6 @@ pub struct SummaryTask {
     /// When the task was created.
     pub created_at: String,
     pub updated_at: String,
-    /// The task refers to an open question; any assignee, lane, or run state, never archived.
-    pub awaiting_answer: bool,
-    pub pending_request_id: Option<String>,
-    pub pending_reason: Option<String>,
-    pub pending_choices: Vec<PendingChoice>,
-    /// The questions the task refers to, and those of them still open.
-    pub question_ids: Vec<String>,
-    pub open_question_ids: Vec<String>,
     /// For a Todo card of an ordered epic, the first unfinished card of the waves before its own,
     /// which keeps it from running yet; absent when nothing does.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -86,12 +58,6 @@ pub struct SummaryTask {
     /// A person may take the card back to the Backlog: a Todo card nobody has started.
     pub can_return_to_backlog: bool,
     pub task_status_changed_at: String,
-    pub agent_status_changed_at: String,
-    /// Why the card is in its run state, for a card the board runs: the state in `agentStatus`
-    /// is derived from the scheduler's facts, and this says the reason, the time, and whether a
-    /// session may take the card up. Absent for a card without a run.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub run_state: Option<crate::domain::RunStateInfo>,
     /// The first-run guide's sample identity; absent for ordinary cards.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub onboarding_sample: Option<OnboardingSampleRef>,

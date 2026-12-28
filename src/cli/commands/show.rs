@@ -13,11 +13,7 @@ pub fn run(ctx: &mut Context, args: &ShowArgs) -> Result<Outcome, CliError> {
             .filter(|dir| !dir.as_os_str().is_empty())
             .unwrap_or_else(|| std::path::Path::new("."))
             .to_path_buf();
-        return super::remote::run(
-            &data_dir,
-            Some((meta.id.to_string(), meta.name.clone())),
-            &*crate::server::monitor_connection::settings::vault_from_process(),
-        );
+        return super::remote::run(&data_dir, Some((meta.id.to_string(), meta.name.clone())));
     }
     let Some(id) = args.id else {
         return Err(CliError::InvalidArgument {
@@ -26,12 +22,11 @@ pub fn run(ctx: &mut Context, args: &ShowArgs) -> Result<Outcome, CliError> {
             command: Some("show".to_string()),
         });
     };
-    let task = crate::system::runs::state::view::task(&ctx.files, ctx.project_id()?, id)?;
-    let usage = super::usage::card(&ctx.files, ctx.project_id()?, id);
-    let human = crate::cli::output::show_text(&task) + &super::usage::text(&usage);
+    let task = ctx.files.task(ctx.project_id()?, id)?;
+    let human = crate::cli::output::show_text(&task);
     Ok(Outcome {
         changed: false,
         human,
-        json: json!({"task": task, "usage": usage["usage"], "usageByRun": usage["runs"]}),
+        json: json!({"task": task}),
     })
 }

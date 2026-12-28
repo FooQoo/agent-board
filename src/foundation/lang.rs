@@ -46,9 +46,3 @@ pub(crate) fn saved_language(shared: &Path) -> Option<String> {
 pub(crate) fn saved_lang(shared: &Path) -> Lang {
     Lang::from_locale(saved_language(shared).as_deref())
 }
-
-/// [`saved_lang`] for the data area `data_dir` itself, the folder that holds `shared`.
-pub(crate) fn saved_lang_in(data_dir: &Path) -> Lang {
-    let saved = PreferencesStore::new(data_dir).read_saved();
-    Lang::from_locale(saved.map(|saved| saved.locale).as_deref())
-}

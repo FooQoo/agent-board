@@ -1,6 +1,5 @@
 import type { Assignee, ColumnName, Task } from '../../../shared/model/types.ts';
 import type { MockBoard } from './boards.ts';
-import { answerQuestion } from './answers.ts';
 import type { MockContext, MockResponse, RouteRequest, Routes } from './types.ts';
 import {
   error,
@@ -14,9 +13,9 @@ import {
   taskChangeOf,
 } from './wire.ts';
 
-// A card's life on the board: create, move, answer, archive, restore and delete.
+// A card's life on the board: create, move, archive, restore and delete.
 
-const TASK_ROUTE = /^\/api\/projects\/([^/]+)\/(tasks(?:\/.*)?|messages\/(?:answers|requests))$/;
+const TASK_ROUTE = /^\/api\/projects\/([^/]+)\/(tasks(?:\/.*)?)$/;
 
 export const lifecycleRoutes: Routes = (context, request) => {
   const match = TASK_ROUTE.exec(request.url.pathname);
@@ -57,10 +56,6 @@ export const lifecycleRoutes: Routes = (context, request) => {
     const updated: Task = {
       ...task,
       archivedAt: archiveMatch[2] === 'archive' ? context.now() : null,
-      agentStatus: 'idle',
-      awaitingAnswer: false,
-      pendingReason: null,
-      pendingRequestId: null,
     };
     context.replaceTasks(found, [updated], [taskChangeOf(task, updated, ['summary'])]);
     return json(200, { task: updated });
@@ -72,23 +67,6 @@ export const lifecycleRoutes: Routes = (context, request) => {
     if (!input) return invalidJson();
     if (!found) return json(200, { tasks: [], archivedCount: 0 });
     return archiveDone(context, found, input);
-  }
-
-  if (rest === 'messages/answers' || rest === 'messages/answers/multipart') {
-    if (!request.token) return forbidden();
-    if (!found) return projectNotFound();
-    const input = parseBody(request.body);
-    if (!input) return invalidJson();
-    return answerQuestion(context, found, input);
-  }
-
-  if (rest === 'messages/requests') {
-    if (!request.token) return forbidden();
-    if (!found) return projectNotFound();
-    // The mock keeps no messages: it only accepts the request, as the server answers it.
-    return json(201, {
-      request: { id: 'Q-1', type: 'request', from: 'human', to: 'ai', status: 'open' },
-    });
   }
 
   const taskMatch = /^tasks\/(\d+)\/move$/.exec(rest);
@@ -119,10 +97,6 @@ function archiveDone(
       (item): Task => ({
         ...item,
         archivedAt,
-        agentStatus: 'idle',
-        awaitingAnswer: false,
-        pendingReason: null,
-        pendingRequestId: null,
       }),
     );
   const before = (id: number) => found.tasks.find((task) => task.id === id);
@@ -167,15 +141,9 @@ function createTask(
     taskStatus: 'todo',
     taskStatusChangedAt: at,
     position: found.tasks.filter((item) => item.taskStatus === 'todo').length + 1,
-    agentStatus: 'idle',
-    awaitingAnswer: false,
-    pendingReason: null,
-    pendingRequestId: null,
-    pendingChoices: [],
     epic: (input.epic as Task['epic'] | undefined) ?? null,
     createdAt: at,
     updatedAt: at,
-    agentStatusChangedAt: at,
     draft: input.draft === 'human' ? 'human' : null,
     archivedAt: null,
     // The page's language, as `agboard serve` writes the history of the cards it creates.
@@ -218,11 +186,7 @@ function moveTask(
     ...task,
     taskStatus: target,
     taskStatusChangedAt: at,
-    // A lane change resets the run state, but an open question stays open and answerable.
-    agentStatus: 'idle',
-    awaitingAnswer: task.awaitingAnswer && task.pendingRequestId !== null,
     updatedAt: at,
-    agentStatusChangedAt: at,
     history: [...task.history, { at, reason }],
   };
   context.replaceTasks(found, [updated], [taskChangeOf(task, updated, ['summary', 'history'])]);

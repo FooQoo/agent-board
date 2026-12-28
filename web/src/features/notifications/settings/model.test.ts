@@ -8,11 +8,10 @@ describe('parseNotificationSettings', () => {
     );
   });
 
-  it('has the defaults results on, questions off, history off, summary on every hour', () => {
+  it('has the defaults results on, history off, summary on every hour', () => {
     const { kinds, summary } = DEFAULT_NOTIFICATION_SETTINGS;
     expect(kinds).toEqual({
       results: true,
-      questions: false,
       history: false,
       summary: true,
     });
@@ -27,6 +26,13 @@ describe('parseNotificationSettings', () => {
       ...base,
       summary: { intervalMinutes: 0 },
     });
+  });
+
+  it('ignores a kind it does not know, such as the retired questions kind', () => {
+    const base = DEFAULT_NOTIFICATION_SETTINGS;
+    expect(
+      parseNotificationSettings({ ...base, kinds: { ...base.kinds, questions: true } }),
+    ).toEqual(base);
   });
 
   it('rejects a missing flag and a bad revision', () => {

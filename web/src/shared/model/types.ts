@@ -1,36 +1,4 @@
 export type ColumnName = 'backlog' | 'todo' | 'doing' | 'done';
-export type RunState = 'idle' | 'running' | 'paused';
-
-/** Why a card is in its run state; the codes are stable. */
-export type RunReason =
-  | 'not_run'
-  | 'queued'
-  | 'slot_wait'
-  | 'workspace_wait'
-  | 'awaiting_answer'
-  | 'stopped_by_person'
-  | 'retry_wait'
-  | 'rate_limited'
-  | 'auth_required'
-  | 'failed'
-  | 'ended_unmet'
-  | 'denied'
-  | 'stalled';
-
-/**
- * The run state of a card the board runs, derived from the scheduler: the reason, what it names
- * (`detail`: the denied operation), when the state began, when a retry or a limit ends, and whether
- * a session may take the card up. `agentStatus` of the same card carries `state`.
- */
-export interface RunStateInfo {
-  state: RunState;
-  reason: RunReason | null;
-  detail?: string;
-  since: string | null;
-  retryAt: string | null;
-  startable: boolean;
-  source: 'stored' | 'scheduler';
-}
 export type Assignee = 'ai' | 'human';
 /** Who still writes a card or epic: a person in the browser (an edit lock). */
 export type Draft = 'human';
@@ -160,31 +128,14 @@ export interface AcceptanceCounts {
  * A task as a list shows it: no body, condition text, history or files. A full `Task` is also a
  * `TaskSummary`, so a screen that needs only this part takes either.
  */
-export interface AssignedAgent {
-  id: string;
-  name: string;
-}
-
 export interface TaskSummary {
   id: number;
   title: string;
   assignee: Assignee;
-  assignedAgent?: AssignedAgent;
   taskStatus: ColumnName;
   /** Time of the last real lane change; independent of later notes and edits. */
   taskStatusChangedAt: string;
   position: number;
-  agentStatus: RunState;
-  /** Why the card is in its run state; absent for a card without a run. */
-  runState?: RunStateInfo;
-  /** The task refers to an open question; shown over the run state. Derived, never stored. */
-  awaitingAnswer: boolean;
-  agentStatusChangedAt: string;
-  pendingReason: string | null;
-  pendingRequestId: string | null;
-  pendingChoices: Choice[];
-  /** The open questions the card waits on; a card read from an older source leaves it out. */
-  openQuestionIds?: string[];
   epic: EpicRef | null;
   updatedAt: string;
   /** When the task was created; a card built from the Summary carries it. */
@@ -223,25 +174,13 @@ export interface Task {
   /** The version the task is planned for; `null` or absent when unplanned. */
   plannedVersion?: string | null;
   assignee: Assignee;
-  assignedAgent?: AssignedAgent;
   taskStatus: ColumnName;
   /** Time of the last real lane change; independent of later notes and edits. */
   taskStatusChangedAt: string;
   position: number;
-  agentStatus: RunState;
-  /** See `TaskSummary.runState`. */
-  runState?: RunStateInfo;
-  /** The task refers to an open question; shown over the run state. Derived, never stored. */
-  awaitingAnswer: boolean;
-  pendingReason: string | null;
-  pendingRequestId: string | null;
-  pendingChoices: Choice[];
-  /** The open questions the card waits on; a card read from an older source leaves it out. */
-  openQuestionIds?: string[];
   epic: EpicRef | null;
   createdAt: string;
   updatedAt: string;
-  agentStatusChangedAt: string;
   /** A draft is read-only for agents until a person finalizes it. */
   draft: Draft | null;
   archivedAt?: string | null;
@@ -285,9 +224,8 @@ export interface Board {
   problems: Problem[];
 }
 
-/** What a card dialog (ask, edit, epic) is asked to do. */
+/** What a card dialog (edit, epic) is asked to do. */
 export type DialogAction =
-  | { kind: 'request' }
   | { kind: 'edit'; task: Task; archived?: boolean }
   | { kind: 'epic'; epic: Epic };
 

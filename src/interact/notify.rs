@@ -48,11 +48,29 @@ fn remaining(deadline: Instant) -> Option<Duration> {
 }
 
 fn post_notify(port: u16, deadline: Instant) -> Option<bool> {
+    Some(post(port, "/api/notify", None, deadline)? == 204)
+}
+
+/// `POST <path>` with the JSON `body` to `127.0.0.1:<port>`, the way [`notify_port`] sends its
+/// notice: the status code of the reply within `timeout` in total, or `None` when nothing
+/// answers in time. Never panics.
+pub fn post_json(port: u16, path: &str, body: &str, timeout: Duration) -> Option<u16> {
+    post(port, path, Some(body), Instant::now() + timeout)
+}
+
+fn post(port: u16, path: &str, json: Option<&str>, deadline: Instant) -> Option<u16> {
     let addr = SocketAddr::from((Ipv4Addr::LOCALHOST, port));
     let mut stream = TcpStream::connect_timeout(&addr, remaining(deadline)?).ok()?;
     stream.set_write_timeout(Some(remaining(deadline)?)).ok()?;
+    let body = json.unwrap_or_default();
+    let kind = if json.is_some() {
+        "Content-Type: application/json\r\n"
+    } else {
+        ""
+    };
     let request = format!(
-        "POST /api/notify HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+        "POST {path} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n{kind}Content-Length: {}\r\nConnection: close\r\n\r\n{body}",
+        body.len()
     );
     stream.write_all(request.as_bytes()).ok()?;
 
@@ -68,6 +86,5 @@ fn post_notify(port: u16, deadline: Instant) -> Option<bool> {
         }
     }
     let line = String::from_utf8_lossy(&reply);
-    let status = line.lines().next()?.split_whitespace().nth(1)?;
-    Some(status == "204")
+    line.lines().next()?.split_whitespace().nth(1)?.parse().ok()
 }

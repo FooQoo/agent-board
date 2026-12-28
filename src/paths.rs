@@ -62,6 +62,15 @@ pub fn data_dir_from(
 }
 
 /// The shared file area: every project's canonical files live below it.
+/// The data directory of a shared folder: its parent, or the current folder when it has none.
+pub fn data_dir_of(shared: &std::path::Path) -> PathBuf {
+    shared
+        .parent()
+        .filter(|dir| !dir.as_os_str().is_empty())
+        .unwrap_or_else(|| std::path::Path::new("."))
+        .to_path_buf()
+}
+
 pub fn shared_dir() -> Result<PathBuf, CliError> {
     Ok(data_dir()?.join("shared"))
 }

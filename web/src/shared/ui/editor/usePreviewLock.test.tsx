@@ -26,7 +26,7 @@ function setup(
   return { ...hook, enterFn, leaveFn };
 }
 
-const running = () => new HttpError('running', 409, 'invalid_state_for_draft');
+const refused = () => new HttpError('refused', 409, 'task_is_draft');
 
 describe('usePreviewLock', () => {
   it('reads without entering and cannot save while there is no change', () => {
@@ -78,23 +78,23 @@ describe('usePreviewLock', () => {
     expect(result.current).toMatchObject({ entered: false, problem: null, canSave: false });
   });
 
-  it('reports running when the draft is refused, keeps the input, and enters again at the next input', async () => {
+  it('reports failed when the draft is refused, keeps the input, and enters again at the next input', async () => {
     const enter = vi
       .fn<() => Promise<string>>()
-      .mockRejectedValueOnce(running())
+      .mockRejectedValueOnce(refused())
       .mockResolvedValue('a');
     const { result, rerender, enterFn } = setup(enter);
     await act(async () => rerender(edited));
-    expect(result.current).toMatchObject({ entered: false, problem: 'running', canSave: false });
+    expect(result.current).toMatchObject({ entered: false, problem: 'failed', canSave: false });
     await act(async () => rerender({ ...edited, snapshot: 'a++' }));
     expect(enterFn).toHaveBeenCalledTimes(2);
     expect(result.current).toMatchObject({ entered: true, problem: null, canSave: true });
   });
 
-  it('enters again when the run stops and the modal stops being read-only', async () => {
+  it('enters again when the modal stops being read-only', async () => {
     const enter = vi
       .fn<() => Promise<string>>()
-      .mockRejectedValueOnce(running())
+      .mockRejectedValueOnce(refused())
       .mockResolvedValue('a');
     const { result, rerender } = setup(enter);
     await act(async () => rerender(edited));
@@ -149,10 +149,10 @@ describe('usePreviewLock', () => {
 
   it('clears a problem when the changes are taken back', async () => {
     const { result, rerender } = setup(async () => {
-      throw running();
+      throw refused();
     });
     await act(async () => rerender(edited));
-    expect(result.current.problem).toBe('running');
+    expect(result.current.problem).toBe('failed');
     await act(async () => rerender(clean));
     expect(result.current.problem).toBeNull();
   });
@@ -168,17 +168,17 @@ describe('usePreviewLock', () => {
     expect(enterFn).toHaveBeenCalledTimes(1);
   });
 
-  it('enters again on retry after running or failed, with a difference and not read-only', async () => {
+  it('enters again on retry after a refusal or a failure, with a difference and not read-only', async () => {
     const enter = vi
       .fn<() => Promise<string>>()
-      .mockRejectedValueOnce(running())
+      .mockRejectedValueOnce(refused())
       .mockRejectedValueOnce(new Error('network'))
       .mockResolvedValue('a');
     const { result, rerender } = setup(enter);
     await act(async () => result.current.retry());
     expect(enter).not.toHaveBeenCalled();
     await act(async () => rerender(edited));
-    expect(result.current.problem).toBe('running');
+    expect(result.current.problem).toBe('failed');
     await act(async () => result.current.retry());
     expect(enter).toHaveBeenCalledTimes(2);
     expect(result.current.problem).toBe('failed');

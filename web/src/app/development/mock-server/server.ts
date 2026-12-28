@@ -1,13 +1,11 @@
 import type { Task } from '../../../shared/model/types.ts';
 import type { Change, ChangedEvent } from '../../../shared/data/api/contracts.ts';
 import { acceptanceRoutes } from './acceptance.ts';
-import { usageRoutes } from './usage.ts';
 import { versionRoutes } from './versions.ts';
 import { SAMPLE_IMAGE, sampleBoards, sampleProjects, type MockBoard } from './boards.ts';
 import { completedTasks } from './completion.ts';
 import { docsRoutes } from './docs.ts';
 import { editRoutes } from './edits.ts';
-import { createGuide } from './guide.ts';
 import { lifecycleRoutes } from './lifecycle.ts';
 import { readRoutes } from './reads.ts';
 import { reorderRoutes } from './reorder.ts';
@@ -62,8 +60,6 @@ export function createMockServer(options: MockServerOptions): MockServer {
       }),
     );
   let boards: Record<string, MockBoard> = loaded();
-  // The first-run guide, held in memory: a new server (a new page) offers it from the beginning.
-  const guide = createGuide();
   const listeners = new Set<(event: ChangedEvent) => void>();
   // A reset starts a new instance, as a restarted server does: the page then drops what it holds.
   let instance = 0;
@@ -106,7 +102,6 @@ export function createMockServer(options: MockServerOptions): MockServer {
 
   const reset = () => {
     boards = loaded();
-    guide.reset();
     instance += 1;
     seq = 0;
     for (const id of Object.keys(boards))
@@ -146,13 +141,11 @@ export function createMockServer(options: MockServerOptions): MockServer {
 
   const routes: Routes[] = [
     globalRoutes,
-    guide.routes,
     editRoutes,
     acceptanceRoutes,
     versionRoutes,
     reorderRoutes,
     readRoutes,
-    usageRoutes,
     docsRoutes,
     lifecycleRoutes,
   ];

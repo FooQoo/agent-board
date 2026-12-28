@@ -77,8 +77,8 @@ impl Cli {
                 | Command::Setup(_)
                 | Command::Update(_)
                 | Command::Hook(_)
+                | Command::Lamp(_)
                 | Command::Skills(_)
-                | Command::Provider(_)
                 | Command::Progress(_)
                 | Command::Open(_),
                 None,
@@ -135,36 +135,25 @@ impl Cli {
                 command: Some("attachment get".into()),
             }),
             Command::Serve(args) => {
-                validate_monitor_args(args, &|name| std::env::var(name).ok()).map(|_| ())
+                validate_monitor_args(args).map(|_| ())
             }
             _ => Ok(()),
         }
     }
 }
 
-/// Check the monitor options of `serve`. `env` reads one environment variable.
-/// `Ok(false)` means no monitor option was given; `Ok(true)` means `--monitor ngrok`
-/// is valid. Every failure is an invalid-argument error (exit code 2) that never
-/// repeats a secret value.
-pub fn validate_monitor_args(
-    args: &ServeArgs,
-    env: &dyn Fn(&str) -> Option<String>,
-) -> Result<bool, CliError> {
-    let invalid = |message: &str| CliError::InvalidArgument {
-        message: message.to_string(),
-        command: Some("serve".into()),
-    };
+/// Check the monitor options of `serve`. `Ok(false)` means no monitor option was given;
+/// `Ok(true)` means `--monitor tailscale` is valid. Every failure is an invalid-argument error
+/// (exit code 2).
+pub fn validate_monitor_args(args: &ServeArgs) -> Result<bool, CliError> {
     match args.monitor.as_deref() {
-        None => return Ok(false),
-        Some("ngrok") => {}
-        Some(_) => return Err(invalid("--monitor accepts only ngrok.")),
+        None => Ok(false),
+        Some("tailscale") => Ok(true),
+        Some(_) => Err(CliError::InvalidArgument {
+            message: "--monitor accepts only tailscale.".to_string(),
+            command: Some("serve".into()),
+        }),
     }
-    if env("NGROK_AUTHTOKEN").is_none_or(|v| v.is_empty()) {
-        return Err(invalid(
-            "--monitor ngrok requires NGROK_AUTHTOKEN in the environment.",
-        ));
-    }
-    Ok(true)
 }
 
 impl Cli {

@@ -172,10 +172,6 @@
   text-align: left;
   cursor: default;
 }
-.monitor-card[data-awaiting-answer="true"] {
-  border-color: var(--r-pend-bd);
-  background: var(--r-pend-bg);
-}
 .monitor-card__top,
 .monitor-card__meta {
   display: flex;
@@ -199,12 +195,6 @@
   gap: 6px;
   margin-left: auto;
   flex: none;
-}
-.monitor-card .status-label {
-  margin-left: auto;
-  height: 20px;
-  padding-inline: 6px;
-  font-size: 10px;
 }
 .monitor-card__title {
   width: 100%;
@@ -255,25 +245,6 @@
   width: 12px;
   height: 12px;
   flex: none;
-}
-.monitor-card__request {
-  min-width: 0;
-  padding-top: 10px;
-  border-top: 1px solid var(--r-pend-bd);
-}
-/* The button sits under a divider and 6px above the card's lower edge, as in the approved mock. */
-.monitor-card:has(.monitor-card__request) {
-  padding-bottom: 6px;
-}
-.monitor-card__reason {
-  display: -webkit-box;
-  overflow: hidden;
-  color: var(--r-pend-tx);
-  font-size: 10px;
-  line-height: 14px;
-  overflow-wrap: anywhere;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
 }
 .monitor-card__meta {
   justify-content: space-between;
@@ -582,7 +553,7 @@
   display: flex;
   min-width: 0;
 }
-/* The row under the title: the state, then the assigned agent and the run button, or a person's icon. */
+/* The row under the title: the state, then the assigned agent or a person's icon. */
 .monitor-detail-drawer__meta {
   display: flex;
   flex-wrap: wrap;
@@ -590,9 +561,6 @@
   /* The same space between the parts as in the PC panel, and between its lines when it wraps. */
   gap: 8px;
   align-self: stretch;
-  min-width: 0;
-}
-.monitor-detail-drawer__meta > .task-agent-run {
   min-width: 0;
 }
 .monitor-detail-drawer__meta > .assignee-label {

@@ -6,7 +6,7 @@ use std::path::PathBuf;
 
 use clap::Args;
 
-use super::enums::{ActorArg, AssigneeArg, ColumnArg, ReportStateArg, RunStateArg};
+use super::enums::{ActorArg, AssigneeArg, ColumnArg};
 use super::history::ChangeArgs;
 use super::version::{PlanArgs, VersionFilterArgs};
 use crate::error::{CliError, FileAction};
@@ -30,16 +30,20 @@ pub struct InitArgs {}
 
 #[derive(Args, Debug)]
 #[command(
-    after_help = "Examples:\n  agboard --project demo add \"Write the setup guide\" --assignee ai --actor ai\n  agboard --project demo add \"Fix the login bug\" --assignee ai --actor ai --release-version\n  agboard --project demo add \"Fix the login bug\" --desc \"Users cannot sign in on Safari\" --assignee ai --actor ai\n  agboard --project demo add \"Plan the release\" --desc-file notes.txt --assignee ai --actor ai\n  echo \"Details\" | agboard --project demo add \"Write the docs\" --desc - --assignee ai --actor ai"
+    after_help = "Examples:\n  agboard --project demo add \"Write the setup guide\" --assignee ai --actor ai\n  agboard --project demo add \"Fix the login bug\" --assignee ai --actor ai --release-version\n  agboard --project demo add \"Fix the login bug\" --desc \"Users cannot sign in on Safari\" --assignee ai --actor ai\n  agboard --project demo add \"Plan the release\" --desc-file notes.txt --assignee ai --actor ai\n  echo \"Details\" | agboard --project demo add \"Write the docs\" --desc - --assignee ai --actor ai\n  agboard --project demo add --batch tasks.json --actor ai\n\nWith --batch the file (\"-\" for standard input) holds {\"tasks\": [...]} or a bare array of tasks already planned, each with \"title\" and optional \"description\", \"acceptance\" (a list of conditions), \"assignee\" (ai or human, default ai), \"epic\", \"backlog\" (true for the Backlog), \"plannedVersion\", or \"releaseVersion\": true. They are created in order; the JSON is checked before anything is written, and a refusal stops there and reports the tasks created before it."
 )]
 pub struct AddArgs {
     /// Title of the task (1 to 100 characters, one line)
-    pub title: String,
+    #[arg(required_unless_present = "batch", conflicts_with = "batch")]
+    pub title: Option<String>,
+    /// Create many tasks from a JSON file of planned tasks; use "-" for standard input
+    #[arg(long, value_name = "PATH", conflicts_with_all = ["description_source", "epic", "backlog", "assignee", "planned_version", "release_version", "unplanned"])]
+    pub batch: Option<PathBuf>,
     #[command(flatten)]
     pub description: DescriptionArgs,
     /// Who owns this task
-    #[arg(long, value_enum)]
-    pub assignee: AssigneeArg,
+    #[arg(long, value_enum, required_unless_present = "batch")]
+    pub assignee: Option<AssigneeArg>,
     /// Who is creating this task
     #[arg(long, value_enum)]
     pub actor: ActorArg,
@@ -77,7 +81,7 @@ pub struct EditArgs {
 
 #[derive(Args, Debug)]
 #[command(
-    after_help = "A task a person is editing (draft: human) is read-only here: mv fails with task_is_draft (exit code 1). Wait for the user to finalize it.\n\nMoving a Backlog task to todo is how a plan is handed over to be worked on; saving, answering, and checking conditions never do. A person does it, or an agent when the user told it to, with that stated in --reason; never on the agent's own judgment. When a question about the task is still open, it is refused with send_with_open_questions until a person confirms with --force (an agent is refused with human_only). A task that is not in the Backlog is moved like any other.\n\nExamples:\n  agboard --project demo mv 12 doing --actor ai --reason \"Starting\"\n  agboard --project demo mv 12 done --actor ai --reason \"Finished\"\n  agboard --project demo mv 12 todo --actor ai --reason \"The user said to start it\"\n  agboard --project demo mv 12 todo --actor human\n  agboard --project demo mv 12 todo --actor human --force"
+    after_help = "A task a person is editing (draft: human) is read-only here: mv fails with task_is_draft (exit code 1). Wait for the user to finalize it.\n\nMoving a Backlog task to todo is how a plan is handed over to be worked on; saving and checking conditions never do. A person does it, or an agent when the user told it to, with that stated in --reason; never on the agent's own judgment. A task that is not in the Backlog is moved like any other.\n\nExamples:\n  agboard --project demo mv 12 doing --actor ai --reason \"Starting\"\n  agboard --project demo mv 12 done --actor ai --reason \"Finished\"\n  agboard --project demo mv 12 todo --actor ai --reason \"The user said to start it\"\n  agboard --project demo mv 12 todo --actor human"
 )]
 pub struct MvArgs {
     /// ID of the task
@@ -86,29 +90,6 @@ pub struct MvArgs {
     pub column: ColumnArg,
     #[command(flatten)]
     pub change: ChangeArgs,
-    /// Hand over a Backlog task even though a question about it is open (a person only)
-    #[arg(long)]
-    pub force: bool,
-}
-
-#[derive(Args, Debug)]
-#[command(
-    after_help = "A draft task (draft: human or ai) is read-only for agents here: state fails with task_is_draft (exit code 1). Wait for the user to finalize or start it.\n\nRun states:\n  idle     not working on it\n  running  you are working on it now\n  paused   you stopped working on it (use only when the stalled-task reminder flags the task and you are not working on it; running to paused only)\n\nA card the board runs follows its run: state succeeds, changes nothing, and answers managedByBoardRun true.\n\nTo ask the user, use message ask. While a task waits for answers, state running by an agent fails with questions_unanswered (exit code 1).\n\nExamples:\n  agboard --project demo state 12 running --actor ai --reason \"Working\"\n  agboard --project demo state 12 paused --actor ai --reason \"Not working on it\""
-)]
-pub struct StateArgs {
-    /// ID of the task
-    pub id: i64,
-    /// Run state to report: idle or running
-    pub state: ReportStateArg,
-    /// Optional explanation. Use - to read UTF-8 from stdin
-    #[arg(long, value_name = "TEXT", group = "reason_source")]
-    pub reason: Option<String>,
-    /// Read the explanation from a UTF-8 file
-    #[arg(long, value_name = "PATH", group = "reason_source")]
-    pub reason_file: Option<PathBuf>,
-    /// Who is making this change
-    #[arg(long, value_enum, required = true)]
-    pub actor: ActorArg,
 }
 
 #[derive(Args, Debug)]
@@ -120,7 +101,7 @@ pub struct RmArgs {
 
 #[derive(Args, Debug)]
 #[command(
-    after_help = "Examples:\n  agboard --project demo ls\n  agboard --project demo ls --column doing\n  agboard --project demo ls --awaiting-answer --json\n  agboard --project demo ls --release-version\n  agboard --project demo ls --version v1.8.0 --epic FILE-SHARE --json\n  agboard --project demo ls --unplanned\n  agboard ls --all-projects\n  agboard ls --all-projects --awaiting-answer --json"
+    after_help = "Examples:\n  agboard --project demo ls\n  agboard --project demo ls --column doing\n  agboard --project demo ls --release-version\n  agboard --project demo ls --version v1.8.0 --epic FILE-SHARE --json\n  agboard --project demo ls --unplanned\n  agboard ls --all-projects"
 )]
 pub struct LsArgs {
     /// List the tasks of every project, read-only; do not give --project
@@ -129,12 +110,6 @@ pub struct LsArgs {
     /// Only list tasks in this column
     #[arg(long, value_name = "COLUMN")]
     pub column: Option<ColumnArg>,
-    /// Only list tasks with this run state
-    #[arg(long, value_name = "STATE")]
-    pub state: Option<RunStateArg>,
-    /// Only list tasks that refer to an open question (awaiting an answer)
-    #[arg(long)]
-    pub awaiting_answer: bool,
     /// Only list tasks in this epic (its EPIC-ID)
     #[arg(long, value_name = "EPIC-ID")]
     pub epic: Option<String>,
@@ -157,9 +132,9 @@ pub struct ShowArgs {
 
 #[derive(clap::Subcommand, Debug)]
 pub enum ShowCommand {
-    /// Show the saved ngrok settings and the connection state; with --project and a ready connection, also the phone URL and passcode
+    /// Show the saved remote settings and the connection state; with --project and a ready connection, also the phone URL and passcode
     #[command(
-        after_help = "Without --project it prints the saved settings (enabled, fixed domain, whether a token is saved in the keychain, whether the keychain is available) and the connection state of the running server. The token is never shown.\nWith --project NAME it is what you give a person who wants to open that project on a phone: the URL and the 4-digit passcode of the ready connection. Nothing is started: without a ready connection it prints the reason and exits 1 as remote_unavailable.\nThe passcode is printed only here, on this computer. Anyone who gets it can open the board while the connection is up.\nChange the settings with \"agboard setup remote\".\n\nExamples:\n  agboard show remote\n  agboard show remote --json\n  agboard --project \"My project\" show remote\n  agboard --project \"My project\" show remote --json"
+        after_help = "Remote access goes through Tailscale Serve: the board is shared inside your tailnet at the address Tailscale gives this computer, and a phone opens it with the 4-digit passcode and a registered device.\nWithout --project it prints the saved settings (enabled, provider tailscale) and the connection state of the running server.\nWith --project NAME it is what you give a person who wants to open that project on a phone: the Tailscale URL and the 4-digit passcode of the ready connection. Nothing is started: without a ready connection it prints the reason and exits 1 as remote_unavailable.\nThe passcode is printed only here, on this computer. Anyone who gets it can open the board while the connection is up.\nChange the settings with \"agboard setup remote\".\n\nExamples:\n  agboard show remote\n  agboard show remote --json\n  agboard --project \"My project\" show remote\n  agboard --project \"My project\" show remote --json"
     )]
     Remote,
 }

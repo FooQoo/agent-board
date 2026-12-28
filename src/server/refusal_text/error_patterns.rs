@@ -5,10 +5,6 @@ pub(super) const ENTRIES: &[(&str, &str)] = &[
     // The agent settings.
     ("The name cannot be empty.", "名前は空にできません。"),
     (
-        "The tool must be codex, claude-code, or a registered provider (external:<id>).",
-        "ツールは、codex、claude-code、または 登録したプロバイダー(external:<id>)にしてください。",
-    ),
-    (
         "The {} can have at most {} characters.",
         "{0}は {1} 文字までです。",
     ),
@@ -17,7 +13,6 @@ pub(super) const ENTRIES: &[(&str, &str)] = &[
         "{0}は 1 行のプレーンテキストにしてください。",
     ),
     // A file that is not valid.
-    ("QA.md is missing.", "QA.md がありません。"),
     (
         "The JSON is malformed: {}.",
         "JSON の形式が正しくありません: {0}",
@@ -36,28 +31,12 @@ pub(super) const ENTRIES: &[(&str, &str)] = &[
         "\"agboard show {0} --json\" を実行し、resultPlans にある ID を使ってください。",
     ),
     (
-        "Nothing was recorded. Wait for the answer with \"agboard message wait {}\", or meet the conditions and record the final result again. Do not retry in a loop.",
-        "何も記録していません。\"agboard message wait {0}\" で回答を待つか、条件を満たしてから最終成果をもう一度記録してください。繰り返し試さないでください。",
-    ),
-    (
         "Run \"agboard {} --help\" for usage.",
         "使い方は \"agboard {0} --help\" で確認してください。",
     ),
     (
-        "Only tasks in Doing can be running or paused. #{} is in {}.",
-        "running や paused にできるのは、Doing にあるタスクだけです。#{0} は {1} にあります。",
-    ),
-    (
-        "Give an agent the {} role in settings.",
-        "設定で、エージェントに{0}の役割を付けてください。",
-    ),
-    (
         "Only a draft can be saved or finalized this way. #{} is not a draft.",
         "この方法で保存や確定ができるのは下書きだけです。#{0} は下書きではありません。",
-    ),
-    (
-        "Only tasks whose agent status is idle can become drafts. #{} is not idle.",
-        "下書きにできるのは、エージェントの状態が idle のタスクだけです。#{0} は idle ではありません。",
     ),
     (
         "Name a {} for this command.",

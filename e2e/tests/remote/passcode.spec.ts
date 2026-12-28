@@ -1,9 +1,9 @@
 import { expect, request as playwrightRequest, test } from '../../helpers/remote';
 
-// The board's phone screen through the ngrok entrance: the dedicated loopback backend behind an Edge stand-in that
+// The board's phone screen through the Tailscale entrance: the dedicated loopback backend behind a stand-in that
 // names the public Host (helpers/phone-entrance.mjs). The phone has to enter the 4-digit passcode of the run before
-// anything is read. How a real Edge forwards a request is NOT exercised here; it stays with the real-device and Edge
-// check. No connection to ngrok is made. Each test has an entrance and a data area of its own.
+// anything is read. How Tailscale really forwards a request is NOT exercised here; it stays with the real-device
+// check. No connection to Tailscale is made. Each test has an entrance and a data area of its own.
 test.use({ viewport: { width: 375, height: 812 }, locale: 'en-US', timezoneId: 'UTC' });
 
 // A card of the sample board that the phone shows on its first lane (Doing).
@@ -84,19 +84,19 @@ test('five wrong passcodes close the run, even to the right one, until the conne
   await expect(page.getByRole('article', { name: card })).toBeVisible();
 });
 
-test('nothing is read or answered without a session', async ({ remote }) => {
+test('nothing is read or written without a session', async ({ remote }) => {
   const entrance = await remote.start();
   const bare = await playwrightRequest.newContext();
   const base = `${entrance.phoneOrigin}/api`;
-  for (const path of [`/projects/${remote.project}/summary`, `/projects/${remote.project}/tasks/12/detail`, '/events', '/remote/session']) {
+  for (const path of [`/projects/${remote.project}/summary`, `/projects/${remote.project}/tasks/12/detail`, '/events', '/remote/session', '/lamp/sessions']) {
     const response = await bare.get(`${base}${path}`);
     expect(response.status(), path).toBe(401);
     expect((await response.json()).error?.code ?? (await response.json()).code).toBe('session_required');
     expect(response.headers()['set-cookie']).toBeUndefined();
   }
-  const forged = await bare.post(`${base}/projects/${remote.project}/messages/answers`, {
+  const forged = await bare.post(`${base}/projects/${remote.project}/tasks/14/move`, {
     headers: { Cookie: `agboard_remote_session=${'0'.repeat(64)}`, 'X-Agboard-Csrf': '0'.repeat(64) },
-    data: { answers: [{ questionId: 'Q-1', text: 'forged' }] },
+    data: { taskStatus: 'doing', fromStatus: 'todo' },
   });
   expect(forged.status()).toBe(401);
   await bare.dispose();

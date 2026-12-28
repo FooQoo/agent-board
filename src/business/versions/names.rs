@@ -100,7 +100,7 @@ pub(in crate::business) fn apply_version_in(
     task.history.push(HistoryRecord {
         at,
         reason,
-        by: crate::business::store::writer::by(),
+        by: None,
     });
     task.planned_version = target;
     task.updated_at = at;

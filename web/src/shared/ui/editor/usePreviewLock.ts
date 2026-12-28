@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { HttpError } from '../../api/errors';
 
-export type PreviewProblem = 'running' | 'conflict' | 'failed' | null;
+export type PreviewProblem = 'conflict' | 'failed' | null;
 
 export interface UsePreviewLockOptions {
   /** The item was already a draft when the modal opened. */
   draftAtOpen: boolean;
-  /** Running or archived: nothing can be edited. */
+  /** Archived: nothing can be edited. */
   readOnly: boolean;
   /** The editor differs from what it showed. */
   dirty: boolean;
@@ -23,7 +22,7 @@ export interface PreviewLock {
   problem: PreviewProblem;
   canSave: boolean;
   release: () => Promise<void>;
-  /** Enters again after `running` or `failed`; nothing otherwise. */
+  /** Enters again after `failed`; nothing otherwise. */
   retry: () => void;
   /**
    * Forgets the draft after the save finalized it: the next input enters a draft again and is
@@ -33,9 +32,9 @@ export interface PreviewLock {
 }
 
 /**
- * The draft lock of the preview modal. The first difference enters a draft once. A refusal
- * because the item is running reports `running`, any other failure `failed`; both leave the
- * input as it is and enter again at the next input (or when the modal stops being read-only).
+ * The draft lock of the preview modal. The first difference enters a draft once. A failure reports
+ * `failed`, leaves the input as it is, and enters again at the next input (or when the modal stops
+ * being read-only).
  * A draft whose content differs from what the modal showed before the edit is a `conflict`,
  * which stays while the modal is open.
  */
@@ -71,9 +70,8 @@ export function usePreviewLock({
         enteredRef.current = true;
         setEntered(true);
         setProblem(held === before ? null : 'conflict');
-      } catch (error) {
-        const refused = error instanceof HttpError && error.code === 'invalid_state_for_draft';
-        setProblem(refused ? 'running' : 'failed');
+      } catch {
+        setProblem('failed');
       }
     })();
     pending.current = run;
@@ -82,7 +80,7 @@ export function usePreviewLock({
     });
   }, []);
 
-  // `snapshot` is a trigger only: the next input enters again after `running` or `failed`.
+  // `snapshot` is a trigger only: the next input enters again after `failed`.
   // biome-ignore lint/correctness/useExhaustiveDependencies: see above
   useEffect(() => {
     // A conflict stays until the modal is closed: only a discard and a reopen resolve it.
@@ -92,7 +90,7 @@ export function usePreviewLock({
 
   const retry = useCallback(() => {
     const now = view.current;
-    if (now.problem === 'running' || now.problem === 'failed') attempt();
+    if (now.problem === 'failed') attempt();
   }, [attempt]);
 
   const release = useCallback(async () => {

@@ -3,9 +3,6 @@ import type { ConnectionStatus } from './ui/connectionProgress';
 
 /** The fixed reasons a start can fail; the server never sends anything else. */
 export type FailureCode =
-  | 'connect_failed'
-  | 'endpoint_failed'
-  | 'public_url_invalid'
   | 'internal'
   | 'config_unreadable'
   | 'config_invalid'
@@ -15,14 +12,12 @@ export type FailureCode =
   | 'tailscale_serve_failed'
   | 'tailscale_serve_busy';
 
-/** How the phone reaches the board. */
-export type Provider = 'ngrok' | 'tailscale';
-
-export type TokenSource = 'env' | 'keychain' | 'session';
+/** How the phone reaches the board: Tailscale is the only way. */
+export type Provider = 'tailscale';
 
 /**
- * What `GET /api/monitor-connections` returns. The ngrok token is never in it. The passcode is,
- * for the PC to show, while the connection is ready.
+ * What `GET /api/monitor-connections` returns. The passcode is in it, for the PC to show, while
+ * the connection is ready.
  */
 export interface ConnectionSnapshot {
   status: ConnectionStatus;
@@ -31,22 +26,10 @@ export interface ConnectionSnapshot {
   settings: {
     enabled: boolean;
     provider: Provider;
-    /** The saved ngrok domain, or null when none is saved (ngrok then chooses the address). */
-    domain: string | null;
   };
   /** The provider of the connection that is starting, ready or reconnecting; null when none runs.
    * It can differ from `settings.provider`, which is only what is saved. */
   activeProvider: Provider | null;
-  /** The domain from the AGBOARD_NGROK_DOMAIN environment variable; when set, it is the one used. */
-  domainEnv: string | null;
-  /** Whether a token is available: from the environment, this PC's secure storage or this run. */
-  tokenConfigured: boolean;
-  /** Where the token in use comes from; the value itself is never sent. */
-  tokenSource: TokenSource | null;
-  /** Whether this PC has a secure storage (the OS keychain) that can hold a token. */
-  keychainAvailable: boolean;
-  /** Whether a token is saved in this PC's secure storage. */
-  keychainTokenSaved: boolean;
   failure: FailureCode | null;
   /** The 4-digit passcode of the running connection; absent unless the status is `ready`. */
   passcode?: string;
@@ -78,27 +61,15 @@ export interface SettingsInput {
   revision: number;
   /** The way to connect; left out, the saved one is kept. */
   provider?: Provider;
-  /** A host name to save; an empty string clears it; left out, the saved one is kept. */
-  domain?: string;
 }
 
 export const saveSettings = (input: SettingsInput) =>
-  request(`${BASE}/settings/ngrok`, { method: 'PUT', body: input });
+  request(`${BASE}/settings`, { method: 'PUT', body: input });
 
-/**
- * The token goes in the body of this one request and is never stored by the page. `save` asks
- * the server to keep it in this PC's secure storage; it is sent only together with a token.
- */
-export const startConnection = (token: string | null, save = false) =>
-  request(`${BASE}/transports/ngrok/start`, {
-    method: 'POST',
-    body: token ? (save ? { token, save: true } : { token }) : undefined,
-  });
+/** Starts the Tailscale entrance with the saved settings. */
+export const startConnection = () => request(`${BASE}/start`, { method: 'POST' });
 
-export const stopConnection = () => request(`${BASE}/transports/ngrok/stop`, { method: 'POST' });
-
-/** Deletes the token saved in the secure storage; a connection that is running is not touched. */
-export const deleteSavedToken = () => request(`${BASE}/token`, { method: 'DELETE', body: {} });
+export const stopConnection = () => request(`${BASE}/stop`, { method: 'POST' });
 
 /** The registered devices, the one used last first. */
 export const getDevices = async () =>

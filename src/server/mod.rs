@@ -8,7 +8,6 @@ mod api;
 pub mod assets;
 pub(crate) mod bind;
 pub(crate) mod change_feed;
-pub(crate) mod cli_secret;
 pub mod contracts;
 pub mod detail;
 pub mod dist;
@@ -16,11 +15,8 @@ mod events;
 pub mod guard;
 pub mod idle;
 pub(crate) mod instance;
+pub(crate) mod lamp;
 mod launch;
-mod messages;
-mod messages_answer;
-mod messages_send;
-mod notice_actions;
 pub(crate) mod notification_settings;
 pub(crate) mod preferences;
 pub mod push_delivery;
@@ -32,21 +28,13 @@ pub mod monitor_auth {
     pub mod session;
 }
 pub(crate) mod epic_order;
-mod epic_run;
-mod finished_runs;
 pub mod monitor_connection;
-mod recovery;
 mod refusal_text;
 mod request;
 mod response;
-mod run_state_cache;
-mod run_state_sweep;
-pub(crate) mod runs;
-mod stale_runs;
 mod store;
 mod summary_response;
 pub mod web_assets;
-mod worktree_sweep;
 
 use std::future::Future;
 use std::net::SocketAddr;
@@ -62,7 +50,7 @@ use crate::error::CliError;
 use crate::paths;
 pub use idle::IdleStop;
 pub use launch::{BoardPages, Ended, Ready};
-use monitor_connection::lifecycle::{MonitorConnections, MonitorEnv};
+use monitor_connection::lifecycle::MonitorConnections;
 pub use monitor_connection::lifecycle::{MonitorOptions, MonitorReady};
 
 /// How the web server is started.
@@ -78,8 +66,6 @@ pub(crate) struct AppState {
     pub port: u16,
     /// Session token for browser deletes. Only `GET /` reveals it.
     pub token: String,
-    /// The secret of the `agboard` command on this computer, kept in the private `cli-secret` file.
-    pub cli_secret: String,
     /// The shared folder that holds every project's canonical files.
     pub shared: PathBuf,
     /// The index of the shared files, kept current by the watcher.
@@ -88,7 +74,7 @@ pub(crate) struct AppState {
     pub reloader: Reloader,
     /// The numbered change sets the reloader finds; each SSE connection subscribes.
     pub changed: change_feed::ChangeFeed,
-    /// The ngrok monitor connection: saved settings, memory-only secrets, supervisor.
+    /// The remote (Tailscale) connection: saved settings, the memory-only passcode, supervisor.
     pub monitor: Arc<MonitorConnections>,
     /// The saved language and theme, read and written by `/api/preferences` and the monitor.
     pub preferences: preferences::PreferencesStore,
@@ -100,10 +86,8 @@ pub(crate) struct AppState {
     pub docs_changed: broadcast::Sender<Option<ProjectId>>,
     /// When the server was last used; an automatic server stops after its idle time.
     pub activity: Arc<idle::Activity>,
-    /// Shared Agent Board SQLite store, scheduler, and post-commit event feed.
-    pub runtime: Arc<crate::system::store::RuntimeHost>,
-    /// The run states of the cards the board runs, as the last sweep derived them.
-    pub run_states: run_state_cache::RunStateCache,
+    /// Lamp: the status board of the agents' chats, in memory (`server::lamp`).
+    pub lamp: lamp::LampBoard,
 }
 
 pub fn is_serving(info: &crate::paths::ServeInfo) -> bool {
@@ -135,13 +119,13 @@ pub fn run_until_in<F: Future<Output = ()>>(
         data_dir,
         watch,
         config,
-        MonitorOptions::without_keychain(MonitorEnv::default(), false),
+        MonitorOptions::new(false),
         shutdown,
         |addr, _| on_ready(addr),
     )
 }
 
-/// [`run_until`] plus the ngrok monitor connection. With `--monitor ngrok` the
+/// [`run_until`] plus the remote connection. With `--monitor tailscale` the
 /// connection is up (or the run has failed) before `on_ready`.
 pub fn run_until_with_monitor<F: Future<Output = ()>>(
     config: ServeConfig,

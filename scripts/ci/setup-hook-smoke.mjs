@@ -6,7 +6,7 @@
 //   the plugin with them, and trusts the Codex hooks; update moves an older plugin to this
 //   version; an agent whose command is missing is reported with what to install.
 // - the hook, started from another folder, finds the project from the folder the agent works
-//   in, and gives the progress table with the project's open request; from the agent's own
+//   in, and gives the progress table with the project's task in progress; from the agent's own
 //   folder it finds the same project.
 //
 // The agents are scripts/ci/fake-agent.mjs, the only `claude` and `codex` on PATH, so nothing
@@ -163,10 +163,12 @@ try {
 
   step('the hook finds the project of the folder the agent works in');
   await agboard(['project', 'create', project], environment(systemPath), folder);
-  await agboard(['--project', project, 'message', 'send', '--actor', 'human', '--text', '画面の 依頼 です'], environment(systemPath), folder);
+  await agboard(['--project', project, 'add', '画面の 作業 です', '--assignee', 'human', '--actor', 'human'], environment(systemPath), folder);
+  await agboard(['--project', project, 'mv', '1', 'doing', '--actor', 'human', '--reason', 'Start'], environment(systemPath), folder);
   const fromElsewhere = progressOf(await hook({ hook_event_name: 'SessionStart', cwd: deep }, elsewhere));
   check(fromElsewhere.project?.name === project, `the hook found ${fromElsewhere.project?.name}`);
-  check(fromElsewhere.requests?.length === 1, `the progress table has no request: ${JSON.stringify(fromElsewhere.requests)}`);
+  const inProgress = [...(fromElsewhere.unassigned ?? []), ...(fromElsewhere.epics ?? []).flatMap((epic) => epic.tasks ?? [])];
+  check(inProgress.some((task) => task.title === '画面の 作業 です'), `the progress table has no task in progress: ${JSON.stringify(fromElsewhere)}`);
 
   step('the hook finds the same project from the agent\'s own folder');
   const fromInside = progressOf(await hook({ hook_event_name: 'SessionStart' }, deep));

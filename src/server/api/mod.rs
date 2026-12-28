@@ -1,10 +1,7 @@
 //! The board router and its routes; the handlers live in the submodules, grouped as the routes are.
 
-mod agent_change;
-mod agents;
 mod archive;
 mod archive_page;
-pub(in crate::server) mod cli_scope;
 mod detail;
 mod docs;
 mod draft_wire;
@@ -13,29 +10,13 @@ mod epics;
 mod finish;
 mod guards;
 mod local;
-mod messages;
 mod monitor_connections;
 mod multipart;
-mod notes;
 mod notification_settings;
 mod onboarding;
-pub(crate) mod orchestrator_scope;
-mod orchestrators;
 mod pages;
-pub(crate) mod plan_answers;
 mod preferences;
 mod projects;
-mod providers;
-pub(in crate::server) mod request_implement;
-pub(in crate::server) mod request_plan;
-mod request_plan_detail;
-pub(in crate::server) mod request_plan_end;
-pub(crate) mod request_run;
-pub(crate) mod run_answers;
-pub(crate) mod run_log;
-pub(crate) mod run_stop;
-mod runtime;
-pub(crate) mod runtime_bridge;
 mod send;
 mod summaries;
 mod summary;
@@ -47,11 +28,8 @@ mod task_id;
 pub(crate) use task_id::parse_task_id;
 mod task_multipart;
 mod tasks;
-mod usage;
 mod version_plan;
 mod versions;
-mod worktree_settings;
-mod worktrees;
 
 use std::sync::Arc;
 
@@ -59,15 +37,11 @@ use axum::routing::{delete, get, patch, post, put};
 use axum::{Router, middleware};
 
 use super::{AppState, events};
-use crate::business::store::ApprovedVia;
 use archive::*;
 use archive_page::archive;
 use detail::{epic_detail, task_detail};
 use finish::Finish;
-pub(crate) use guards::by_orchestrator;
 use guards::{GuardContext, host_guard, write_guard};
-use messages::*;
-use notes::list_task_notes;
 use onboarding::*;
 use pages::*;
 use projects::*;
@@ -86,7 +60,7 @@ use {epic_attachments::*, epics::*};
 /// The board router of the local entrance: the Host guard, the write guard and the page token.
 pub(crate) fn router(state: Arc<AppState>) -> Router {
     let guard_context = GuardContext::of(&state);
-    routes(get(index), ApprovedVia::Local)
+    routes(get(index))
         .merge(local::routes())
         .layer(middleware::from_fn_with_state(
             guard_context.clone(),
@@ -96,17 +70,14 @@ pub(crate) fn router(state: Arc<AppState>) -> Router {
         .finish(state)
 }
 
-/// The board router behind the ngrok entrance. The entrance has already checked the public Host,
+/// The board router behind the remote entrance. The entrance has already checked the public Host,
 /// the session, the Origin and the CSRF token, so the local guards and the page token are not
 /// used here. Whatever acts on the PC itself (see `local`) is not part of this router.
 pub(crate) fn remote_router(state: Arc<AppState>) -> Router {
-    routes(get(remote_index), ApprovedVia::Phone).finish(state)
+    routes(get(remote_index)).finish(state)
 }
 
-fn routes(
-    index_page: axum::routing::MethodRouter<Arc<AppState>>,
-    via: ApprovedVia,
-) -> Router<Arc<AppState>> {
+fn routes(index_page: axum::routing::MethodRouter<Arc<AppState>>) -> Router<Arc<AppState>> {
     Router::new()
         .route("/", index_page)
         .route("/assets/{name}", get(asset))
@@ -118,12 +89,10 @@ fn routes(
         .route("/home-icon-192.png", get(home_icon_192_png))
         .route("/home-icon-512.png", get(home_icon_512_png))
         .route("/api/events", get(events::events))
+        .merge(crate::server::lamp::read_routes())
         .route("/api/projects", get(projects))
         .route("/api/projects/{project_id}/archive", get(archive))
         .route("/api/projects/{project_id}/summary", get(summary))
-        .merge(agents::routes().merge(providers::routes()))
-        .merge(orchestrators::routes(via))
-        .merge(runtime::routes())
         .route(
             "/api/projects/{project_id}/tasks/{id}/detail",
             get(task_detail),
@@ -162,18 +131,6 @@ fn routes(
             get(list_task_attachments)
                 .post(add_task_attachment)
                 .patch(edit_task_multipart),
-        )
-        .route(
-            "/api/projects/{project_id}/tasks/{id}/notes",
-            get(list_task_notes),
-        )
-        .route(
-            "/api/projects/{project_id}/tasks/{id}/usage",
-            get(usage::task_usage),
-        )
-        .route(
-            "/api/projects/{project_id}/epics/{epic_id}/usage",
-            get(usage::epic_usage),
         )
         .route(
             "/api/projects/{project_id}/tasks/{id}/results",
@@ -240,48 +197,6 @@ fn routes(
         .route(
             "/api/projects/{project_id}/tasks/{id}/reorder",
             post(reorder_task),
-        )
-        .route(
-            "/api/projects/{project_id}/tasks/{id}/agent-status",
-            post(set_agent_status),
-        )
-        .route("/api/projects/{project_id}/messages", get(message_list))
-        .route(
-            "/api/projects/{project_id}/messages/answers",
-            post(message_answers),
-        )
-        .route(
-            "/api/projects/{project_id}/messages/answers/multipart",
-            post(message_answers_multipart),
-        )
-        .route(
-            "/api/projects/{project_id}/messages/requests",
-            post(message_send_request),
-        )
-        .route(
-            "/api/projects/{project_id}/messages/settled",
-            get(message_settled),
-        )
-        .route(
-            "/api/projects/{project_id}/messages/{message_id}",
-            get(request_plan_detail::message_detail),
-        )
-        .route(
-            "/api/projects/{project_id}/messages/{message_id}/set-aside",
-            post(message_set_aside),
-        )
-        .route(
-            "/api/projects/{project_id}/messages/{message_id}/plan",
-            post(request_plan::plan_request),
-        )
-        .merge(request_run::routes())
-        .route(
-            "/api/projects/{project_id}/messages/{message_id}/attachments/{name}",
-            get(message_attachment),
-        )
-        .route(
-            "/api/projects/{project_id}/messages/{message_id}/withdraw",
-            post(message_withdraw),
         )
         .route("/api/projects/{project_id}/summaries", get(list_summaries))
         .route(

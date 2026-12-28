@@ -802,7 +802,7 @@ A release with fixes for the board in Safari and on iPad, and a Skill that confi
 
 ### Changes
 
-- **Break a request into tasks.** When you ask an agent for work that is more than one task, the Skill now has it propose the tasks, their order, and the epic, and add them to the board only after you say yes. See [Break a request into tasks](./guide/delegate/agents.md#break-a-request-into-tasks).
+- **Break a request into tasks.** When you ask an agent for work that is more than one task, the Skill now has it propose the tasks, their order, and the epic, and add them to the board only after you say yes. See [Break a request into tasks](./guide/delegate/agents.md#the-work-loop).
 
 ### Fixes
 

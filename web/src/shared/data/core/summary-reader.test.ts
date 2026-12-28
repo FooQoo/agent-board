@@ -106,16 +106,10 @@ describe('the presentation gate holds the instruction, not the fetch', () => {
     expect(core.getSummary(P)).toMatchObject({ state: 'ready', version: 'sv3' });
   });
 
-  it('lets a manual refresh and a decision request through', async () => {
+  it('lets a manual refresh through', async () => {
     core.gate.acquire('modal');
     void core.refreshSummary(P);
     expect(adapter.summaryCalls).toHaveLength(2);
-    await answer(1, 'sv2');
-    adapter.handlers?.onChanged(
-      changed(++seq, [{ resource: 'task', id: 1, facets: ['summary', 'request'] }]),
-    );
-    await settle(0);
-    expect(adapter.summaryCalls).toHaveLength(3);
   });
 
   it('does not cancel a fetch a person asked for', async () => {

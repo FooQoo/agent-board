@@ -1,10 +1,10 @@
 # 入口のルート
 
-ngrokの入口の背後で配信する経路です。PCと同じアプリとAPIであるAgent Boardのアプリです。入口・Hostの検査・session・トンネルの関係は[リモートアクセス](../concepts/remote-access.md)にあります。接続設定のAPIはローカルの経路で、[Web API](./web-api.md#リモート接続)にあります。
+リモート（Tailscale）の入口の背後で配信する経路です。PCと同じアプリとAPIであるAgent Boardのアプリです。入口・Hostの検査・session・Tailscale Serveの関係は[リモートアクセス](../concepts/remote-access.md)にあります。接続設定のAPIはローカルの経路で、[Web API](./web-api.md#リモート接続)にあります。
 
-## 二つのprovider
+## 公開アドレス
 
-経路は、ngrokの入口の背後でもTailscaleの入口の背後でも同じです。違うのは公開アドレスだけで、ngrokではエンドポイントのホスト、Tailscaleではこのマシンの`ts.net`の名前です。Cookieの名前はどちらも`agboard_remote_session`と`agboard_remote_device`で、Cookieは設定されたホストに属します。`Tailscale-User-Login`ヘッダーも`X-Forwarded-*`ヘッダーも無視します。
+入口には、このマシンの`ts.net`の名前でアクセスします。Tailscale Serveがそれをカンバンへ転送します。Cookieの名前は`agboard_remote_session`と`agboard_remote_device`で、Cookieは設定されたホストに属します。`Tailscale-User-Login`ヘッダーも`X-Forwarded-*`ヘッダーも無視します。
 
 ## 入口から使うAgent Boardのアプリ
 
@@ -12,7 +12,7 @@ ngrokの入口の背後で配信する経路です。PCと同じアプリとAPI�
 
 | ルート | 内容 |
 | --- | --- |
-| GET/HEAD `/` | カンバンのページ。PCと同じHTMLで、`meta[name=agboard-token]`は空。トークン・session・Agent Boardのデータは含まない。ngrokの警告ページで**Visit Site**を押すとこのアドレスに戻る。 |
+| GET/HEAD `/` | カンバンのページ。PCと同じHTMLで、`meta[name=agboard-token]`は空。トークン・session・Agent Boardのデータは含まない。 |
 | GET/HEAD `/assets/{name}`、`/logo.png`、`/logo-white.png`、`/home-icon-{180,192,512}.png`、`/docs-sandbox`、`/docs-sandbox/{name}` | 内容で名前を付けたスクリプトとスタイルシート、ロゴ、背景が白で不透明なホーム画面用アイコン、固定のDocsサンドボックスのページ。どれもトークンやAgent Boardのデータを持たないので、入口の検査は通すがsessionは要らない。 |
 | GET `/api/remote/session` | Cookieの有効なsessionを知らせ、`csrfToken`・`expiresAt`・`expiresInSeconds`を返す。有効なsessionがなくても、有効な`agboard_remote_device`のCookie（登録済みの端末で、この公開アドレスに結び付く）があれば、ここで合言葉なしに新しいsessionを開き、同じ本文で200を返し、`agboard_remote_session`のCookieと更新した端末Cookieを設定する。なければ401 `session_required`で、何も設定しない。クロスサイトの`Sec-Fetch-Site`は403。 |
 | POST `/api/remote/unlock` | 合言葉をsessionと交換する。本文はJSONの`{"code":"1234"}`で256バイトまで。公開Originと`Sec-Fetch-Site: same-origin`が必要で、CSRFトークンは要らない。正しければCookie`agboard_remote_session`（`Path=/`）と、ブラウザが登録済みの端末のCookieをまだ持っていなければ新しい`agboard_remote_device`（`Secure; HttpOnly; SameSite=Lax; Path=/`、`Max-Age=34560000`）を設定し、`csrfToken`・`expiresAt`・`expiresInSeconds`を返す。間違いは手がかりを示さない403 `unlock_failed`。連続5回間違えたあとは、正しい合言葉も含むすべての試行が、接続を開始し直すまで429 `unlock_locked`になる。Originやフェッチサイトの不備は403 `forbidden`、JSONと宣言されていない本文は415、256バイトを超える本文は413、解釈できない本文は400（どれも推測として数えない）。 |
@@ -20,13 +20,12 @@ ngrokの入口の背後で配信する経路です。PCと同じアプリとAPI�
 | PUT `/api/remote/push/subscription` | sessionとCSRFトークンが必要。ブラウザの`PushSubscription.toJSON()`の本文（`endpoint`と`keys.p256dh`/`keys.auth`、JSONで4 KiBまで）を、sessionの端末のものとして保存し、古いものは置き換える。登録済みの端末がなければ409 `device_required`、公開`https`アドレスでないendpointや不正な鍵は400 `invalid_subscription`、ほかに400 `invalid_json`・413・415。`{"subscribed": true}`を返す。 |
 | DELETE `/api/remote/push/subscription` | sessionとCSRFトークンが必要。端末の購読を削除する（購読がなくても成功）。登録済みの端末がなければ409 `device_required`。 |
 | GET `/manifest.webmanifest`、`/sw.js` | sessionは不要。Webアプリのマニフェストと、ページがWeb Pushを受け取るためのService Worker。ローカルのリスナーでも提供する。 |
-| [Web API](./web-api.md)のそのほかの`/api/`の経路すべて | サーバー自身の経路。SummaryとDetail、イベント（`/api/events`）、書き込み、プロジェクトのドキュメント、ガイド、表示設定、プロジェクトのモード、通知設定。読み取りには有効なsessionが必要。変更にはさらに、公開Origin・`Sec-Fetch-Site: same-origin`・`X-Agboard-Csrf`のCSRFトークンが必要で、クライアントが送った`X-Agboard-Token`は取り除く。 |
+| [Web API](./web-api.md)のそのほかの`/api/`の経路すべて | サーバー自身の経路。SummaryとDetail、イベント（`/api/events`）、書き込み、プロジェクトのドキュメント、ガイド、表示設定、通知設定、ランプの読み取り（`/api/lamp/sessions`と`/api/lamp/stream`）。読み取りには有効なsessionが必要。変更にはさらに、公開Origin・`Sec-Fetch-Site: same-origin`・`X-Agboard-Csrf`のCSRFトークンが必要で、クライアントが送った`X-Agboard-Token`は取り除く。 |
 
 - sessionがないとき、ページの殻と上の静的ファイル、sessionの経路、unlockの経路以外はすべて401 `session_required`で、イベントのストリームも同じです。Cookieを設定するのは、正しい合言葉と、登録済みの端末のCookieだけです。
-- PC自身に作用する経路は、sessionがあっても入口には含めません。接続設定（`/api/monitor-connections`とその配下）、`POST /api/notify`、`POST /api/projects/{projectId}/docs/open`は、ここでは404です。
-- 利用者は、チャットのorchestratorの依頼をスマホから承認または拒否できます。`POST …/orchestrators/requests/{questionId}/approve`と`…/deny`はここで配信され、この方法で承認した接続には`approvedVia: "phone"`が記録されます（[orchestrator接続](../concepts/agents.md#orchestrator-connection)を参照）。
+- PC自身に作用する経路は、sessionがあっても入口には含めません。接続設定（`/api/monitor-connections`とその配下）、`POST /api/notify`、`POST /api/lamp/events`、`POST /api/projects/{projectId}/docs/open`は、ここでは404です。
 - ローカルのリスナーには`/api/remote/`はなく、Host・Origin・トークンの検査は変わりません。
-- イベントのストリームは、sessionの終了・実行の終了・5分で終わります（ページが再接続します）。
+- イベントのストリーム（`/api/events`と`/api/lamp/stream`）は、sessionの終了・実行の終了・5分で終わります（ページが再接続します）。
 
 ## プロジェクトの一覧と切り替え
 
@@ -49,26 +48,25 @@ ngrokの入口の背後で配信する経路です。PCと同じアプリとAPI�
 - **消去。** ドロワーを閉じるか別のプロジェクトを選ぶと、アドレスから`task`と`result`が外れるので、再読み込みしても開き直しません。
 - **読み取り。** 成果タブは`GET …/tasks/{id}/results`（[Web API](./web-api.md)を参照）を読みます。SummaryとDetailのストリームは成果を運ばないためです。画像は`GET …/tasks/{id}/attachments/{attachmentId}`から表示します。どちらもsessionの内側にある、カンバンの通常のルートです。
 
-### 履歴と質問のリンク
+### 履歴のリンク
 
-通知は、タスクをその履歴タブや、タスクの質問の1件で開くこともできます。どちらも同じページにクエリを変えたもので、`RemoteGate`、Hostの検査、上の消去の規則はそのまま当てはまります。Service Workerは通知の`url`をそのまま開くので、クエリはページに届きます。
+通知は、タスクをその履歴タブで開くこともできます。同じページにクエリを変えたもので、`RemoteGate`、Hostの検査、上の消去の規則はそのまま当てはまります。Service Workerは通知の`url`をそのまま開くので、クエリはページに届きます。
 
 | クエリ | 開くもの |
 | --- | --- |
 | `?project=<ProjectId>&task=<id>&tab=history` | タスクのドロワーを履歴タブで開きます（PCのカンバンではカードを選んで履歴タブ）。履歴の通知に使います。 |
-| `?project=<ProjectId>&task=<id>&question=<Q-n>` | メッセージの一覧をその質問で開きます（PCのカンバンもスマホも）。Summaryのメッセージにその質問がないとき（回答済み、取り下げ済み）は、代わりにカードを開きます。質問の通知に使います。 |
 
-クエリに`result`があるときは、`tab`と`question`より優先します。壊れた`result`、未知の`tab`の値、`Q-`と正の整数でない`question`は対象になりません。通常のカンバンを開きます。`useResultLink`は`tab`と`question`も読み、`task`や`result`と一緒に外します。
+クエリに`result`があるときは、`tab`より優先します。壊れた`result`や未知の`tab`の値は対象になりません。通常のカンバンを開きます。`useResultLink`は`tab`も読み、`task`や`result`と一緒に外します。
 
-**リンクの作り方。** `PublicOrigin::result_link(project_id, task_id, version)`（`src/server/monitor_connection/contracts/access.rs`）を使います。`https://<host>[:port]/?project=<id>&task=<n>&result=<version>`を返し、小文字16進32桁でないプロジェクトや、1未満のタスクまたはバージョンには`None`を返します。Web側では、同じ規則の`resultLinkQuery`（`web/src/shared/lib/result-link/resultLink.ts`）が同じクエリーを作ります。プッシュ通知は、このURLをクリック先に持たせます。ほかの2つ（`…&tab=history`、`…&question=<Q-n>`）は、同じ制限で`PublicOrigin::history_link(project_id, task_id)`と`PublicOrigin::question_link(project_id, task_id, question_id)`が作ります。`question_id`は`Q-`と正の整数でなければなりません。Web側には同じファイルに`historyLinkQuery`があります。
+**リンクの作り方。** `PublicOrigin::result_link(project_id, task_id, version)`（`src/server/monitor_connection/contracts/access.rs`）を使います。`https://<host>[:port]/?project=<id>&task=<n>&result=<version>`を返し、小文字16進32桁でないプロジェクトや、1未満のタスクまたはバージョンには`None`を返します。Web側では、同じ規則の`resultLinkQuery`（`web/src/shared/lib/result-link/resultLink.ts`）が同じクエリーを作ります。プッシュ通知は、このURLをクリック先に持たせます。履歴のリンク（`…&tab=history`）は、同じ制限で`PublicOrigin::history_link(project_id, task_id)`が作ります。Web側には同じファイルに`historyLinkQuery`があります。
 
-## 旧モニターのアドレスは廃止
+## `/monitor`のアドレス
 
-以前のスマホ用モニターは、`/monitor/`の下に独自のページ・API・資産を持っていました。いずれも配信しません。
+`/monitor`の下では何も配信しません。
 
 | ルート | 応答 |
 | --- | --- |
-| `/monitor`と`/monitor/`以下のすべてのパスへの、どのメソッドも | Hostの検査のあと、sessionの有無にかかわらず404。リダイレクトはなく、古いアドレスが新しいアドレスに転送されることもない。 |
+| `/monitor`と`/monitor/`以下のすべてのパスへの、どのメソッドも | Hostの検査のあと、sessionの有無にかかわらず404。リダイレクトはない。 |
 
 - ローカルのリスナーも、同じアドレスに404を返します。
 - すべての要求は、まずHostの検査を通ります（失敗は理由を示さない403）。そのうえで、ページの殻・静的ファイル・sessionの経路・unlockの経路を除くすべての経路に有効なsessionが必要で（なければ401 `session_required`）、変更には公開Origin・同一オリジンのメタデータ・CSRFトークンも必要です。一覧にないパスは404です。

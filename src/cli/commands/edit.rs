@@ -33,8 +33,7 @@ pub fn run(ctx: &mut Context, args: &EditArgs) -> Result<Outcome, CliError> {
         EditTarget::Card,
         ctx.clock.now(),
     )?;
-    let mut task = result.value;
-    crate::system::runs::state::view::put_on_task(ctx.files.shared_dir(), &project, &mut task);
+    let task = result.value;
     Ok(Outcome {
         changed: result.changed,
         human: format!("Updated #{}.\n", args.id),

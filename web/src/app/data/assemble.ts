@@ -7,7 +7,6 @@ import type {
   TaskSummary,
 } from '../../shared/model/types';
 import {
-  type Message,
   type Summary,
   type SummaryEpic,
   type SummaryProject,
@@ -30,8 +29,6 @@ export interface BoardView {
   epics: Epic[];
   epicTaskCounts: Record<string, EpicTaskCounts>;
   problems: Problem[];
-  /** The open questions, and requests of the project, oldest first. */
-  messages: Message[];
 }
 
 const refOf = (epic: SummaryEpic): EpicRef => ({
@@ -65,7 +62,6 @@ export function toBoardView(summary: Summary): BoardView {
     epics: summary.epics.map(toEpic),
     epicTaskCounts: counts,
     problems: summary.problems,
-    messages: summary.messages ?? [],
   };
 }
 
@@ -95,16 +91,9 @@ export function taskForEditor(card: TaskSummary, document: DocumentData): Task {
     taskStatus: card.taskStatus,
     taskStatusChangedAt: card.taskStatusChangedAt,
     position: card.position,
-    agentStatus: card.agentStatus,
-    runState: card.runState,
-    awaitingAnswer: card.awaitingAnswer,
-    pendingReason: card.pendingReason,
-    pendingRequestId: card.pendingRequestId,
-    pendingChoices: card.pendingChoices,
     epic: card.epic,
     createdAt: card.createdAt ?? card.updatedAt,
     updatedAt: card.updatedAt,
-    agentStatusChangedAt: card.agentStatusChangedAt,
     draft: card.draft,
     history: [],
     attachments: document.attachments ? [...document.attachments] : [],

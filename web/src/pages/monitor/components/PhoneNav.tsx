@@ -6,31 +6,27 @@ import { type PhoneNavItem, PhoneNavBar } from './PhoneNavBar';
 export interface PhoneNavProps {
   /** The settings drawer the Settings item opens. */
   settings: HeaderSettings;
-  /** The questions that wait for an answer (the count on Messages). */
-  questionCount: number;
   /** No way to read the archive. */
   archiveDisabled: boolean;
   /** What the screen has open above the board, for the open item of the bar. */
   open: Exclude<PhoneNavItem, 'board' | 'settings'> | null;
-  onMessages: () => void;
-  onAsk: () => void;
+  /** Shows the Lamp screen in place of the lanes. */
+  onLamp: () => void;
   onArchive: () => void;
-  /** Board: closes any non-exclusive screen state if needed. */
+  /** Board: closes any non-exclusive screen state, such as the Lamp screen. */
   onBoard?: () => void;
 }
 
 /**
  * The bottom bar with the settings drawer it opens. Every item switches drawers through the shared
- * exclusive modal rule so any open drawer (run logs, details, settings sub-sheets, confirmations,
+ * exclusive modal rule so any open drawer (details, settings sub-sheets, confirmations,
  * or another tab's drawer) closes cleanly before the chosen one opens.
  */
 export function PhoneNav({
   settings,
-  questionCount,
   archiveDisabled,
   open,
-  onMessages,
-  onAsk,
+  onLamp,
   onArchive,
   onBoard,
 }: PhoneNavProps) {
@@ -45,16 +41,12 @@ export function PhoneNav({
     <>
       <PhoneNavBar
         current={current}
-        questionCount={questionCount}
         archiveDisabled={archiveDisabled}
         onBoard={() => closeActiveModal(() => onBoard?.())}
-        onMessages={() => {
-          if (current === 'messages') return;
-          switchModal(onMessages);
-        }}
-        onAsk={() => {
-          if (current === 'ask') return;
-          switchModal(onAsk);
+        onLamp={() => {
+          if (current === 'lamp') return;
+          // The Lamp screen replaces the lanes, so it closes any drawer like Board does.
+          closeActiveModal(onLamp);
         }}
         onArchive={() => {
           if (current === 'archive') return;

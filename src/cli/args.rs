@@ -9,12 +9,9 @@ mod enums;
 mod epic;
 mod help;
 mod history;
-mod message;
-mod mode;
-mod orchestrate;
+mod inventory;
+mod lamp;
 mod project;
-mod provider;
-mod registry;
 mod release;
 mod result;
 mod spec;
@@ -28,12 +25,9 @@ pub use self::attachment::*;
 pub use self::enums::*;
 pub use self::epic::*;
 pub use self::history::*;
-pub use self::message::*;
-pub use self::mode::*;
-pub use self::orchestrate::*;
+pub use self::inventory::*;
+pub use self::lamp::*;
 pub use self::project::*;
-pub use self::provider::*;
-pub use self::registry::*;
 pub use self::release::*;
 pub use self::result::*;
 pub use self::spec::*;
@@ -81,20 +75,8 @@ pub enum Command {
     Acceptance(AcceptanceArgs),
     /// Move a task to todo, doing, or done (a person can also take an unstarted Todo task back to backlog)
     Mv(MvArgs),
-    /// Report a task's run state: idle or running
-    State(StateArgs),
-    /// List the project's agents
-    Agent(AgentArgs),
     /// Append a work note to a task history
     History(HistoryArgs),
-    /// Record a decision that a subagent made in the user's place
-    Decision(DecisionArgs),
-    /// Show or switch the mode: sparring (default) or sleep
-    Mode(ModeArgs),
-    /// Ask the user questions, wait for the answers, and handle requests from the user
-    Message(MessageArgs),
-    /// Ask the user to approve your own chat as an orchestrator, and wait for the answer
-    Orchestrate(OrchestrateArgs),
     /// Delete a task (humans only; asks for confirmation)
     Rm(RmArgs),
     /// List tasks
@@ -111,10 +93,12 @@ pub enum Command {
     Snapshot(SnapshotArgs),
     /// Add the current progress table to an agent hook
     Hook(HookArgs),
+    /// Take stock of many tasks in one call: lanes, text, plans, and work notes
+    Inventory(InventoryArgs),
+    /// Send an agent's hook events to the Lamp board (run by the plugin)
+    Lamp(LampArgs),
     /// Print the instructions of the agboard Skill
     Skills(SkillsArgs),
-    /// Register external ACP providers: list, add, remove, or test
-    Provider(ProviderArgs),
     /// Show the board in your browser
     Serve(ServeArgs),
     /// Open the project's board in your browser, starting the server when needed
@@ -130,7 +114,7 @@ pub enum Command {
     Workspace(WorkspaceArgs),
     /// Show the tasks an agent can pick up, by epic in wave order
     #[command(
-        after_help = "A version option only narrows what is shown: which tasks are ready is decided on the whole board first, so hiding a task never makes another one ready. Requests, answers, and epics to close are not narrowed.\n\nExamples:\n  agboard progress\n  agboard progress --json\n  agboard progress --include-awaiting-answer --include-done 5\n  agboard progress --release-version\n  agboard progress --version v1.8.0 --json\n  agboard progress --unplanned\n  agboard --project \"My project\" progress --json"
+        after_help = "A version option only narrows what is shown: which tasks are ready is decided on the whole board first, so hiding a task never makes another one ready. Epics to close are not narrowed.\n\nExamples:\n  agboard progress\n  agboard progress --json\n  agboard progress --include-done 5\n  agboard progress --release-version\n  agboard progress --version v1.8.0 --json\n  agboard progress --unplanned\n  agboard --project \"My project\" progress --json"
     )]
     Progress(ProgressCommandArgs),
     /// List the project's versions, add one, or show, set, or clear the release version
@@ -144,17 +128,14 @@ pub enum Command {
     Spec(SpecArgs),
 }
 
-pub const SUBCOMMAND_NAMES: [&str; 30] = [
+pub const SUBCOMMAND_NAMES: [&str; 28] = [
     "project",
     "init",
     "add",
     "edit",
     "acceptance",
     "mv",
-    "state",
     "history",
-    "message",
-    "orchestrate",
     "rm",
     "ls",
     "show",
@@ -166,7 +147,8 @@ pub const SUBCOMMAND_NAMES: [&str; 30] = [
     "open",
     "stop",
     "hook",
-    "provider",
+    "inventory",
+    "lamp",
     "workspace",
     "progress",
     "version",

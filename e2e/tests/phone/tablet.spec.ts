@@ -1,35 +1,16 @@
-import { openMessageList } from '../../helpers/answer';
-import { openAskAi } from '../../helpers/ask-ai';
-import { card, lane } from '../../helpers/board-ui';
+import { card, lane, openFreshBoard } from '../../helpers/board-ui';
 import { expect, test } from '../../helpers/fixtures';
 import { finger } from '../../helpers/phone';
-import { openFreshBoard } from '../../helpers/questions';
 import { settledBox } from '../../helpers/ui';
 
-// The PC board on a touch tablet: swipes in the Messages modal and the task details, the cue to lanes the open details
-// hide, and an Ask AI dialog that leaves the keyboard down. The phone's Messages sheet swipe is in messages/swipe-phone.spec.ts.
+// The PC board on a touch tablet: swipes in the task details, and the cue to lanes the open details hide.
 
 test.describe('an iPad held sideways', () => {
-  // A touch screen wide enough for the PC board, so Messages is a modal and the task details sit in the side panel.
+  // A touch screen wide enough for the PC board, so the task details sit in the side panel.
   test.use({ viewport: { width: 1180, height: 820 }, hasTouch: true });
 
   test.beforeEach(async ({ page }) => {
     await openFreshBoard(page);
-  });
-
-  test('a finger swipe anywhere in the Messages modal body switches the tabs', async ({ page }) => {
-    const modal = await openMessageList(page);
-    const [fromAi, fromYou] = await modal.getByRole('tab').all();
-    await expect(fromAi).toHaveAttribute('aria-selected', 'true');
-    // The shown tab's page holds the rows. Its grandparent is the swiped viewport, which has no role or name (the
-    // pages of the other tabs are hidden, and role queries leave them out).
-    const box = await settledBox(modal.getByRole('tabpanel').locator('xpath=../..'));
-    // Low in the body, well below the rows: the whole body is the swipe area.
-    const y = box.y + box.height - 30;
-    await finger(page, { x: box.x + box.width - 40, y }, { x: box.x + 40, y });
-    await expect(fromYou).toHaveAttribute('aria-selected', 'true');
-    await finger(page, { x: box.x + 40, y }, { x: box.x + box.width - 40, y });
-    await expect(fromAi).toHaveAttribute('aria-selected', 'true');
   });
 
   test('a finger swipe on the task details slides to the next tab and back', async ({ page }) => {
@@ -46,22 +27,6 @@ test.describe('an iPad held sideways', () => {
     await finger(page, { x: box.x + 30, y }, { x: box.x + box.width - 30, y });
     await expect(description).toHaveAttribute('aria-selected', 'true');
     await expect(panel.getByRole('tabpanel')).toContainText('Check the layout at 1280, 800, and 480 px.');
-  });
-});
-
-test.describe('an iPad held upright', () => {
-  test.use({ viewport: { width: 834, height: 1194 }, hasTouch: true, isMobile: true });
-
-  test('opening the Ask AI dialog leaves the software keyboard down', async ({ page }) => {
-    await openFreshBoard(page);
-    const dialog = await openAskAi(page);
-    await expect.poll(() => dialog.evaluate((el) => el.contains(document.activeElement))).toBe(true);
-    const focused = await page.evaluate(() => {
-      const active = document.activeElement as HTMLElement | null;
-      return { tag: active?.tagName, editable: active?.isContentEditable === true };
-    });
-    expect(['INPUT', 'TEXTAREA']).not.toContain(focused.tag);
-    expect(focused.editable).toBe(false);
   });
 });
 

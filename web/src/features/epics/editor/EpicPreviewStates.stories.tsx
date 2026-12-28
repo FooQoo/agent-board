@@ -51,7 +51,7 @@ function EpicPreview() {
     <EditorShell
       idLabel="PROGRESS-TABLE"
       title={t('editor.previewEpicTitle')}
-      badge={<StateChip kind="draft" />}
+      badge={<StateChip />}
       dirty={false}
       saving={false}
       error={null}

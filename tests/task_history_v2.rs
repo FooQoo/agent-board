@@ -1,11 +1,8 @@
-#[path = "support/qa.rs"]
-mod qa;
-
 use std::fs;
 use std::path::Path;
 
 use board_core::business::store::FileStore;
-use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState};
+use board_core::domain::{Actor, Assignee, NewTask, ProjectId};
 use board_core::error::CliError;
 use chrono::{TimeZone, Utc};
 
@@ -161,61 +158,6 @@ fn malformed_history_keeps_body_and_acceptance_but_blocks_updates() {
         task_record::read(fx.task_dir(id).join("task.json")).unwrap(),
         before_json
     );
-}
-
-#[test]
-fn state_history_and_questions_survive_reopen() {
-    let fx = fixture();
-    let id = fx.create(
-        "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n\nBody",
-    );
-    let moved = fx
-        .store
-        .move_work_task(
-            &fx.project,
-            id,
-            Column::Doing,
-            ChangeContext {
-                actor: Actor::Ai,
-                reason: "Start".into(),
-            },
-            Utc.with_ymd_and_hms(2026, 10, 14, 0, 1, 0).unwrap(),
-        )
-        .unwrap();
-    assert!(moved.changed);
-    qa::ask(
-        &fx.store,
-        &fx.project,
-        &[id],
-        "Continue?",
-        &[("yes", "Proceed"), ("other", "Other")],
-    );
-
-    let reopened = FileStore::open(&fx.shared);
-    let pending = reopened.task(&fx.project, id).unwrap();
-    assert!(pending.awaiting_answer);
-    assert_eq!(pending.pending_reason.as_deref(), Some("Continue?"));
-    assert_eq!(pending.pending_choices.len(), 2);
-    assert_eq!(pending.question_ids, vec!["Q-1".to_string()]);
-    qa::answer(&reopened, &fx.project, "Q-1", Some("yes"), Some("Proceed"));
-    let answered = reopened.task(&fx.project, id).unwrap();
-    assert_eq!(answered.agent_status, RunState::Idle);
-    let json: serde_json::Value =
-        serde_json::from_slice(&task_record::read(fx.task_dir(id).join("task.json")).unwrap())
-            .unwrap();
-    assert!(json.get("history").is_none());
-    assert!(
-        json.get("requestAnswers")
-            .is_none_or(|answers| answers == &serde_json::json!([]))
-    );
-    let history = board_core::business::store::history::parse_task(
-        &fs::read_to_string(fx.task_dir(id).join("TASK.md")).unwrap(),
-        board_core::business::store::history::ParseMode::Stored,
-    );
-    assert_eq!(history.history.len(), 4);
-    assert_eq!(history.history[1].reason, "Start");
-    assert!(history.history[2].reason.contains("Continue?"));
-    assert!(history.history[3].reason.contains("Proceed"));
 }
 
 #[path = "support/task_record.rs"]

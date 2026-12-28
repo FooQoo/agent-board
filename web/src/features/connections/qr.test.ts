@@ -48,7 +48,7 @@ function decode(url: string): string | undefined {
 
 describe('connection QR code', () => {
   it('decodes to exactly the public URL', () => {
-    const url = `${ORIGIN}example.ngrok.app/`;
+    const url = `${ORIGIN}example.ts.net/`;
     expect(decode(url)).toBe(url);
   });
 
@@ -58,7 +58,7 @@ describe('connection QR code', () => {
   });
 
   it('draws the same modules as the encoder matrix', () => {
-    const url = `${ORIGIN}example.ngrok.app/`;
+    const url = `${ORIGIN}example.ts.net/`;
     const code = qrcode(0, 'M');
     code.addData(url);
     code.make();
@@ -74,7 +74,7 @@ describe('connection QR code', () => {
   });
 
   it('carries only the public URL, never a token or an allowed email', () => {
-    const url = `${ORIGIN}example.ngrok.app/`;
+    const url = `${ORIGIN}example.ts.net/`;
     const decoded = decode(url) ?? '';
     expect(decoded).toBe(url);
     expect(decoded).not.toMatch(/token|@|[a-f0-9]{32,}/i);

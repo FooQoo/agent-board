@@ -8,9 +8,9 @@ use super::test_support::Scenario;
 use crate::domain::Column;
 
 /// A table whose last lane move was `minutes` ago, with the table's only task in Doing.
-fn doing_after(minutes: i64, running: bool, human: bool) -> Scenario {
+fn doing_after(minutes: i64, human: bool) -> Scenario {
     with(|p| {
-        doing(p, running);
+        doing(p);
         if human {
             task(p).assignee = crate::domain::Assignee::Human;
         }
@@ -19,8 +19,8 @@ fn doing_after(minutes: i64, running: bool, human: bool) -> Scenario {
     })
 }
 
-/// A table whose last lane move was an hour ago, Doing is all running, and the only task is in
-/// Todo with the given owner.
+/// A table whose last lane move was an hour ago and whose only task is in Todo with the given
+/// owner.
 fn todo_only(human: bool) -> Scenario {
     with(|p| {
         let t = task(p);
@@ -33,9 +33,9 @@ fn todo_only(human: bool) -> Scenario {
     })
 }
 
-/// `doing_after(60, false, false)` where the only task's latest history entry was `minutes_ago`.
+/// `doing_after(60, false)` where the only task's latest history entry was `minutes_ago`.
 fn reviewed(minutes_ago: i64) -> Scenario {
-    let mut s = doing_after(60, false, false);
+    let mut s = doing_after(60, false);
     let p = s.progress.as_mut().unwrap();
     task(p).last_history_at = Some(Utc::now() - Duration::minutes(minutes_ago));
     s
@@ -45,33 +45,21 @@ pub fn all() -> Vec<Case> {
     vec![
         case(
             "lane-review",
-            "an idle Doing card and no move for an hour",
+            "an AI card in Doing and no move for an hour",
             true,
-            doing_after(60, false, false),
+            doing_after(60, false),
         ),
         case(
             "lane-review",
             "a human card in Doing and no move for an hour",
             true,
-            doing_after(60, true, true),
-        ),
-        case(
-            "lane-review",
-            "an idle Doing card and no move for an hour, in a session the board launched",
-            false,
-            doing_after(60, false, false).in_board_session(),
+            doing_after(60, true),
         ),
         case(
             "lane-review",
             "a move within 30 minutes",
             false,
-            doing_after(5, false, false),
-        ),
-        case(
-            "lane-review",
-            "every Doing card is running",
-            false,
-            doing_after(60, true, false),
+            doing_after(5, false),
         ),
         case(
             "lane-review",
@@ -117,7 +105,7 @@ pub fn all() -> Vec<Case> {
             "no lane move recorded",
             false,
             with(|p| {
-                doing(p, false);
+                doing(p);
                 p.last_lane_move_at = None;
             }),
         ),
@@ -126,14 +114,13 @@ pub fn all() -> Vec<Case> {
 
 #[test]
 fn the_lane_review_reminder_lists_the_cards_and_the_choices() {
-    let scenario = doing_after(60, false, false);
+    let scenario = doing_after(60, false);
     let id = scenario.progress.as_ref().unwrap().unassigned[0].id;
     let findings = super::state_rules::lane_review(&scenario.facts());
     assert_eq!(findings.len(), 1);
     let text = &findings[0].text;
     assert!(text.contains(&format!("#{id}")), "{text}");
     assert!(text.contains("Resume"), "{text}");
-    assert!(text.contains("message ask"), "{text}");
     assert!(text.contains("Todo"), "{text}");
     assert!(text.contains("confirm"), "{text}");
 }

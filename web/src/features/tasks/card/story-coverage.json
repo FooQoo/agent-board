@@ -8,29 +8,24 @@
         {
           "name": "TaskCard",
           "stories": [],
-          "exclusion": "TaskCard is the sortable and answer-controller host; its visual states are rendered by TaskCardView Stories, and board composition is covered beside Board."
+          "exclusion": "TaskCard is the sortable card host; its visual states are rendered by TaskCardView Stories, and board composition is covered beside Board."
         },
         {
           "name": "TaskCardView",
           "stories": [
             {
               "id": "task-card-taskcard--default",
-              "states": ["doing", "running", "title", "updated time"],
+              "states": ["doing", "title", "updated time"],
               "interaction": false
             },
             {
-              "id": "task-card-taskcard--idle",
-              "states": ["doing", "idle run state"],
+              "id": "task-card-taskcard--doing-has-no-state",
+              "states": ["doing", "no state label"],
               "interaction": true
             },
             {
               "id": "task-card-taskcard--todo-has-no-state",
-              "states": ["todo", "no run state label"],
-              "interaction": true
-            },
-            {
-              "id": "task-card-taskcard--awaiting-answer-in-todo-owned-by-human",
-              "states": ["todo", "human owner", "awaiting answer label"],
+              "states": ["todo", "no state label"],
               "interaction": true
             },
             {
@@ -49,8 +44,8 @@
               "interaction": false
             },
             {
-              "id": "task-card-taskcard--pending-with-epic",
-              "states": ["pending reason", "epic label", "epic click does not select card"],
+              "id": "task-card-taskcard--with-epic",
+              "states": ["epic label", "epic click does not select card"],
               "interaction": true
             },
             {

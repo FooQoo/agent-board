@@ -133,13 +133,14 @@ describe('App', () => {
     setCurrent({
       ...current(),
       tasks: current().tasks.map((c) =>
-        c.id === 11 ? { ...c, awaitingAnswer: true, pendingReason: 'Waiting' } : c,
+        c.id === 11 ? { ...c, title: 'Implement task moves again' } : c,
       ),
     });
     act(() => FakeEventSource.latest.changed(PROJECT_A.id));
 
-    await waitFor(() => expect(screen.getAllByText('Awaiting answer').length).toBeGreaterThan(0));
-    expect(screen.getByRole('heading', { level: 2, name: 'Implement task moves' })).toBeTruthy();
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Implement task moves again' }),
+    ).toBeTruthy();
   });
 
   it('applies a change while the drawer is open', async () => {
@@ -280,11 +281,9 @@ describe('App', () => {
     setCurrent({ ...current(), tasks: [] });
     show();
     expect(await screen.findByText('No tasks yet.')).toBeTruthy();
-    expect(screen.getByText('Ask AI to get started.')).toBeTruthy();
+    expect(screen.getByText('Tasks your agents add will appear here.')).toBeTruthy();
     for (const lane of ['Todo', 'Doing', 'Done'])
       expect(screen.getByRole('region', { name: lane })).toBeTruthy();
-    // The band of messages keeps its place above the lanes, with nothing in it.
-    expect(screen.getByRole('region', { name: 'Messages' })).toBeTruthy();
     expect(screen.getByText('0 tasks')).toBeTruthy();
   });
 

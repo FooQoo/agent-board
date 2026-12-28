@@ -1,4 +1,4 @@
-//! A phone behind the ngrok entrance checks and unchecks an acceptance condition through the
+//! A phone behind the remote entrance checks and unchecks an acceptance condition through the
 //! board's own route, with the session and the checks every change there needs.
 
 #[path = "support/mobile_monitor.rs"]

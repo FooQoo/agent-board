@@ -1,4 +1,4 @@
-//! Header checks for requests that reach the ngrok monitor backend. Pure
+//! Header checks for requests that reach the remote monitor backend. Pure
 //! functions over header maps, so they can be tested without a server.
 
 use axum::http::{HeaderMap, HeaderName, header};
@@ -54,7 +54,7 @@ pub fn has_method_override(headers: &HeaderMap) -> bool {
         .any(|name| headers.contains_key(*name))
 }
 
-/// Remove what the ngrok Edge or a client adds and the app must never trust:
+/// Remove what a proxy or a client adds and the app must never trust:
 /// forwarding and identity headers, a client-chosen token, and authorization.
 /// Call it only after the Host has been checked.
 pub fn strip_untrusted(headers: &mut HeaderMap) {

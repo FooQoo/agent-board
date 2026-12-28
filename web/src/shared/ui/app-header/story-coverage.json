@@ -13,12 +13,17 @@
         },
         {
           "id": "shared-ui-header--board-not-ready",
-          "states": ["board not loaded", "menu with four items", "destinations disabled"],
+          "states": ["board not loaded", "menu with five items", "destinations disabled"],
           "interaction": true
         },
         {
           "id": "shared-ui-header--switch-disabled",
           "states": ["card form open", "switcher, add and menu items disabled"],
+          "interaction": true
+        },
+        {
+          "id": "shared-ui-header--lamp-view",
+          "states": ["Lamp", "back to board", "Lamp marked current"],
           "interaction": true
         },
         {

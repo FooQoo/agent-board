@@ -1,5 +1,5 @@
 // @vitest-environment node
-// The browser demo starts in the browser's language: the screens, the guide and the sample data.
+// The browser demo starts in the browser's language: the screens and the sample data.
 import { describe, expect, it } from 'vitest';
 import longMarkdown from '../fixtures/long-markdown.md?raw';
 import fixture from '../fixtures/board.json';
@@ -43,24 +43,20 @@ describe('Japanese sample data', () => {
       tasks.map((task) => ({
         id: task.id,
         lane: task.taskStatus,
-        agent: task.agentStatus,
         assignee: task.assignee,
         epic: task.epic?.id ?? null,
-        choices: task.pendingChoices.map((choice) => choice.id),
         conditions: task.acceptance.map((condition) => [condition.id, condition.done]),
         history: task.history.length,
       }));
     expect(shape(firstBoard('ja'))).toEqual(shape(firstBoard('en')));
   });
 
-  it('writes every title, reason, choice, condition and history entry in Japanese', () => {
+  it('writes every title, condition and history entry in Japanese', () => {
     for (const task of firstBoard('ja')) {
       const texts = [
         task.title,
         task.description,
-        task.pendingReason ?? '',
         task.epic?.name ?? '',
-        ...task.pendingChoices.map((choice) => choice.label),
         ...task.acceptance.map((condition) => condition.text),
         ...task.history.map((entry) => entry.reason),
       ].filter((text) => text !== '');

@@ -1,12 +1,10 @@
 import { useMemo } from 'react';
-import { modeIndicatorSlot } from '../modeSlot';
 import { BoardMessage } from '../../pages/board/ui/BoardMessage';
 import { MonitorScreen } from '../../pages/monitor/MonitorProject';
 import type { BuildReloadHook } from '../../pages/monitor/MonitorProject';
 import type { MonitorHeaderProps } from '../../pages/monitor/contracts';
 import { ProjectSwitcher } from '@/features/projects';
 import { Header } from '../../shared/ui/app-header/Header';
-import type { PhoneGuideLink } from '@/features/onboarding';
 import { isProjectId } from '../model/projectSession';
 import type { AppControllerModel, AppWorkspaceActions } from '../contracts';
 import { boardEnvironment } from './boardEnvironment';
@@ -19,18 +17,15 @@ const stays = () => undefined;
 
 /**
  * The board below 768px: the phone screen of the active project, drawn from the board's own data
- * layer and writing through the board's routes. The project, the held answers and the connection
+ * layer and writing through the board's routes. The project and the connection
  * come from the same controller as the PC board, so a change of width keeps them.
  */
 export default function MobileBoard({
   model,
   actions,
-  guideLink,
 }: {
   model: AppControllerModel;
   actions: AppWorkspaceActions;
-  /** The first-run guide's link to this screen. */
-  guideLink?: PhoneGuideLink;
 }) {
   const environment = useMemo(boardEnvironment, []);
   const { projects, session, activeId, known } = model;
@@ -39,12 +34,11 @@ export default function MobileBoard({
       projects.projects.length > 0 || model.view === 'no-projects' ? projects.projects : null,
     activeProjectId: known ? activeId : null,
     switchDisabled: session.operation !== null,
-    statusSlot: modeIndicatorSlot(known ? activeId : null),
     projectSwitcher: (
       <ProjectSwitcher
         projects={projects.projects}
         activeProjectId={known ? activeId : null}
-        disabled={session.operation !== null || session.answerLeases.length > 0}
+        disabled={session.operation !== null}
         onSelect={actions.onSelectProject}
       />
     ),
@@ -76,11 +70,8 @@ export default function MobileBoard({
       stream={model.streamDown ? 'disconnected' : 'connected'}
       onNotFound={stays}
       header={header}
-      guideLink={guideLink}
       resultLink={model.resultLink?.projectId === activeId ? model.resultLink : null}
       onResultLinkClose={model.clearResultLink}
-      summaryLink={model.summaryLink}
-      onSummaryLinkClose={model.clearSummaryLink}
     />
   );
 }

@@ -15,7 +15,7 @@ Two habits keep your own board safe while you work:
 
 - **Use a temporary data area.** The default data area (`~/.agent-board/` on macOS, `%USERPROFILE%\.agent-board\` on Windows) is your real board. For experiments and tests, set `AGBOARD_HOME` to a temporary directory. The variable applies to the current shell only.
 - **Leave port 7420 free.** It is the default port for normal use. Use another port, or port 0 in tests.
-- **Know that commands start a server.** A question that waits, `open`, and the hook start a background server for the data area when none runs. Such a server also opens the board in your browser. Set `AGBOARD_AUTOSTART=0` while you experiment if you do not want a server, or `AGBOARD_OPEN_BROWSER=0` if you only do not want the browser, and `agboard stop` ends one.
+- **Know that commands start a server.** `open`, the hook, and the Lamp hook start a background server for the data area when none runs. Such a server also opens the board in your browser. Set `AGBOARD_AUTOSTART=0` while you experiment if you do not want a server, or `AGBOARD_OPEN_BROWSER=0` if you only do not want the browser, and `agboard stop` ends one.
 
 ## Build
 
@@ -29,7 +29,7 @@ cargo build
 
 The binary is `target/debug/agboard`. If `cargo build` stops with `Run "pnpm --dir web build" first.`, the UI build is missing.
 
-Development builds keep only line tables as debug info (`[profile.dev]` in `Cargo.toml`), so panics and backtraces still name files and lines while `target/` stays smaller. `target/` still grows with every dependency or branch change, and each worktree has its own; remove it with `cargo clean` when disk space runs low.
+Development builds keep only line tables as debug info (`[profile.dev]` in `Cargo.toml`), so panics and backtraces still name files and lines while `target/` stays smaller. `target/` still grows with every dependency or branch change, and each Git worktree has its own; remove it with `cargo clean` when disk space runs low.
 
 ## Development
 
@@ -55,7 +55,7 @@ To work on the web UI alone with sample data:
 pnpm --dir web dev --mode mock --port <port>
 ```
 
-The sample data starts like a new data area: the [first-run guide](../../guide/quickstart.md#the-first-run-guide) opens on the first page load, runs in the page with a sample request and a plan that are not part of the board, and can be skipped. Once it is finished or skipped, it stays closed until the page is reloaded or `POST /api/__mock/reset` restores the sample data. The sample-data server runs in the page behind a Service Worker, so each page load, and each browser tab, starts from the sample data.
+The sample data is reset when the page is reloaded or `POST /api/__mock/reset` is called. The sample-data server runs in the page behind a Service Worker, so each page load, and each browser tab, starts from the sample data.
 
 For manual CLI experiments, use a temporary data area:
 
@@ -81,7 +81,7 @@ How it differs from the product build:
 
 - The pages are served from `/<repository name>/demo/`, taken from `GITHUB_REPOSITORY` and `/agent-board/demo/` when it is unset. Set `AGBOARD_DEMO_BASE` (for example `AGBOARD_DEMO_BASE=/demo/`) when building to use another folder.
 - The sample-data server runs in the page, behind a Service Worker (MSW) that answers `/api/` requests, the live stream, and attachment images. The worker script is emitted next to `index.html`. A browser with no Service Worker support shows a notice instead of the board.
-- The page has a fixed token and an empty build ID, so it never reloads for a new build. Reloading the page restores the sample data and opens the first-run guide again.
+- The page has a fixed token and an empty build ID, so it never reloads for a new build. Reloading the page restores the sample data.
 - Features that need a computer are hidden: project Docs (with its buttons that open files and folders), the remote access connection, and saving pasted or dropped images.
 
 The mock code lives in `web/src/app/development/mocks/` and loads only when Vite runs with `--mode demo` or `--mode mock`. `pnpm --dir web build` contains none of it, and `web/test/build-contract.test.ts` checks that. [The browser demo](../concepts/demo.md) explains how it works and how to test it the way it is published.

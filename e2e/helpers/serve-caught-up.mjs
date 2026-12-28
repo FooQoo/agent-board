@@ -4,7 +4,7 @@
 // the files directly the serve still shows the cards of the previous test. A page opened in that moment loads the
 // old board. `restoreProject` runs this script synchronously after it writes a fixture.
 //
-// Input on stdin: {"url", "project", "id", "tasks": [{"id", "title", "taskStatus", "agentStatus", "updatedAt"}]}.
+// Input on stdin: {"url", "project", "id", "tasks": [{"id", "title", "taskStatus", "updatedAt"}]}.
 // Exits 0 once the serve lists `project` under `id` and its summary lists exactly those cards (and no epics),
 // 1 after the deadline. The id matters when a project was deleted and created again under the same name.
 
@@ -16,7 +16,7 @@ const input = JSON.parse(await new Promise((resolve) => {
 }));
 const base = input.url.replace(/\/$/, '');
 const deadline = Date.now() + (input.timeoutMs ?? 15_000);
-const key = (task) => `${task.id}|${task.title}|${task.taskStatus}|${task.agentStatus}|${Math.floor(Date.parse(task.updatedAt) / 1000)}`;
+const key = (task) => `${task.id}|${task.title}|${task.taskStatus}|${Math.floor(Date.parse(task.updatedAt) / 1000)}`;
 const want = input.tasks.map(key).sort().join('\n');
 let last = 'no answer';
 

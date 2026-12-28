@@ -1,7 +1,7 @@
-//! The ngrok monitor connection: command line, saved settings, the PC-only API
+//! The remote connection: command line, saved settings, the PC-only API
 //! and the start/stop supervision, over real HTTP on loopback.
 //!
-//! No test connects to ngrok: the endpoint is opened by a mock connector, so a
+//! No test connects to Tailscale: the endpoint is opened by a mock connector, so a
 //! "ready" status here proves the supervision, not a real tunnel.
 
 #[path = "support/mobile_monitor.rs"]
@@ -10,7 +10,7 @@ mod support;
 use std::path::Path;
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, mpsc};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use assert_cmd::Command;
 use board_core::cli::args::{Command as CliCommand, Parsed, parse, validate_monitor_args};
@@ -54,7 +54,6 @@ fn run_cli(home: &Path) -> Command {
     cmd.env("AGBOARD_WATCH", "poll")
         .env("AGBOARD_HOME", home)
         .env("TZ", "UTC")
-        .env_remove("NGROK_AUTHTOKEN")
         .env_remove("AGBOARD_GOOGLE_CLIENT_ID")
         .env_remove("AGBOARD_GOOGLE_CLIENT_SECRET")
         .current_dir(home);
@@ -79,91 +78,38 @@ fn exit_of(args: &[&str], envs: &[(&str, &str)]) -> (i32, String) {
 }
 
 #[test]
-fn bad_command_lines_exit_with_2_and_never_print_the_token() {
-    let env = [("NGROK_AUTHTOKEN", TOKEN)];
+fn bad_command_lines_exit_with_2() {
     let cases: Vec<Vec<&str>> = vec![
         vec!["--monitor", "lan"],
         vec!["--monitor", "both"],
-        vec!["--monitor", "ngrok", "--lan-port", "8812"],
-        vec!["--monitor", "ngrok", "--lan-host", "0.0.0.0"],
-        vec![
-            "--monitor",
-            "ngrok",
-            "--remote-port",
-            "8813",
-            "--remote-origin",
-            "https://x.example",
-        ],
-        // The Google sign-in and its allow list are gone, with no stand-in.
-        vec![
-            "--monitor",
-            "ngrok",
-            "--ngrok-allow-email",
-            "me@example.com",
-        ],
-        vec!["--ngrok-allow-email", "me@example.com"],
-        vec!["--monitor", "ngrok", "--ngrok-oauth-app", "managed"],
-        vec!["--monitor", "ngrok", "--ngrok-oauth-app", "custom"],
+        vec!["--monitor", "tailscale", "--lan-port", "8812"],
     ];
     for case in cases {
-        let (code, text) = exit_of(&case, &env);
+        let (code, text) = exit_of(&case, &[]);
         assert_eq!(code, 2, "{case:?}: {text}");
-        assert!(!text.contains(TOKEN), "{case:?} printed the token");
     }
-    // The token must come from the environment, and the Google variables are not a substitute.
-    let (code, text) = exit_of(&["--monitor", "ngrok"], &[]);
-    assert_eq!(code, 2);
-    assert!(text.contains("NGROK_AUTHTOKEN"), "{text}");
-    let (code, text) = exit_of(
-        &["--monitor", "ngrok"],
-        &[
-            ("AGBOARD_GOOGLE_CLIENT_ID", "gid"),
-            ("AGBOARD_GOOGLE_CLIENT_SECRET", "gsecret"),
-        ],
-    );
-    assert_eq!(code, 2);
-    assert!(!text.contains("gsecret"));
-    let (code, text) = exit_of(&["--monitor", "ngrok", "--ngrok-token", TOKEN], &[]);
-    assert_eq!(code, 2);
-    assert!(!text.contains(TOKEN) || text.contains("--ngrok-token"));
 }
 
 #[test]
-fn a_valid_ngrok_command_line_is_accepted() {
-    let parse_serve = |extra: &[&str]| {
+fn a_valid_tailscale_command_line_is_accepted() {
+    let check = |extra: &[&str]| {
         let mut argv: Vec<std::ffi::OsString> =
             ["agboard", "serve"].iter().map(Into::into).collect();
         argv.extend(extra.iter().map(Into::into));
         let Ok(Parsed::Run(cli)) = parse(&argv) else {
             panic!("the command line must parse: {extra:?}");
         };
-        cli
-    };
-    // `validate` reads the real environment; the pure check below takes it as a parameter.
-    let env = |name: &str| match name {
-        "NGROK_AUTHTOKEN" => Some("set".to_string()),
-        _ => None,
-    };
-    let check = |extra: &[&str]| {
-        let cli = parse_serve(extra);
         let CliCommand::Serve(args) = &cli.command else {
             panic!("serve expected");
         };
-        validate_monitor_args(args, &env).unwrap()
+        validate_monitor_args(args)
     };
-    // The monitor needs no email, no Google app and nothing else on the command line.
-    assert!(check(&["--monitor", "ngrok"]));
+    assert!(check(&["--monitor", "tailscale"]).unwrap());
     // Without --monitor, plain serve has no monitor request.
-    assert!(!check(&[]));
-    // The token alone is not enough without the environment variable.
-    let cli = parse_serve(&["--monitor", "ngrok"]);
-    let CliCommand::Serve(args) = &cli.command else {
-        panic!("serve expected");
-    };
-    assert!(validate_monitor_args(args, &|_| None).is_err());
+    assert!(!check(&[]).unwrap());
 }
 
-#[path = "support/ngrok_harness.rs"]
+#[path = "support/remote_harness.rs"]
 mod harness;
 use harness::*;
 
@@ -180,22 +126,14 @@ fn get_returns_only_non_secret_state_and_only_to_the_local_page() {
         keys,
         [
             "activeProvider",
-            "domainEnv",
             "failure",
-            "keychainAvailable",
-            "keychainTokenSaved",
             "revision",
             "settings",
             "status",
-            "tokenConfigured",
-            "tokenSource",
             "url"
         ]
     );
     assert_eq!(v["status"], "disabled");
-    assert_eq!(v["tokenSource"], Value::Null);
-    assert_eq!(v["keychainAvailable"], true);
-    assert_eq!(v["keychainTokenSaved"], false);
     assert_eq!(v["settings"]["enabled"], false);
     let path = "/api/monitor-connections";
     assert_eq!(
@@ -228,18 +166,12 @@ fn get_returns_only_non_secret_state_and_only_to_the_local_page() {
     let bare = request(
         s.local,
         "PUT",
-        "/api/monitor-connections/settings/ngrok",
+        "/api/monitor-connections/settings",
         &[],
         "{}",
     );
     assert_eq!(bare.status, 403);
-    let bare = request(
-        s.local,
-        "POST",
-        "/api/monitor-connections/transports/ngrok/start",
-        &[],
-        "{}",
-    );
+    let bare = request(s.local, "POST", "/api/monitor-connections/start", &[], "{}");
     assert_eq!(bare.status, 403);
     assert_eq!(s.mock.opens.load(Ordering::SeqCst), 0);
 }
@@ -253,9 +185,9 @@ fn settings_use_revisions_validate_input_and_are_saved_privately() {
     assert_eq!(r.json()["revision"], 1);
     assert_eq!(
         r.json()["settings"],
-        json!({"enabled": true, "provider": "ngrok", "domain": null})
+        json!({"enabled": true, "provider": "tailscale"})
     );
-    assert_eq!(r.json()["status"], "needs_config");
+    assert_eq!(r.json()["status"], "disabled");
     // a stale revision conflicts and changes nothing
     let r = s.put(false, 0);
     assert_eq!(r.status, 409);
@@ -273,11 +205,11 @@ fn settings_use_revisions_validate_input_and_are_saved_privately() {
         body.as_object_mut()
             .unwrap()
             .extend(extra.as_object().unwrap().clone());
-        let r = s.write("PUT", "/api/monitor-connections/settings/ngrok", &body);
+        let r = s.write("PUT", "/api/monitor-connections/settings", &body);
         assert_eq!(r.status, 422, "{body}");
     }
     let settings = s.get()["settings"].clone();
-    assert_eq!(settings.as_object().unwrap().len(), 3);
+    assert_eq!(settings.as_object().unwrap().len(), 2);
     assert_eq!(s.get()["revision"], 2);
     let saved = ConfigStore::new(home.path()).load().unwrap();
     assert_eq!(saved.revision, 2);
@@ -288,13 +220,7 @@ fn settings_use_revisions_validate_input_and_are_saved_privately() {
 #[test]
 fn a_failed_save_changes_nothing_and_starts_nothing() {
     let home = home();
-    let s = Server::start(
-        home.path(),
-        Opts {
-            env_token: true,
-            ..Opts::default()
-        },
-    );
+    let s = Server::start(home.path(), Opts { ..Opts::default() });
     assert_eq!(s.put(false, 0).status, 200);
     let database =
         rusqlite::Connection::open(home.path().join(board_core::brand::DB_FILE)).unwrap();
@@ -323,139 +249,16 @@ fn a_failed_save_changes_nothing_and_starts_nothing() {
 // ------------------------------------------------------- start, stop, secrets
 
 #[test]
-fn start_keeps_the_token_in_memory_and_guards_the_backend() {
-    let home = home();
-    let s = Server::start(home.path(), Opts::default());
-    // no token held and none given
-    assert_eq!(s.put(true, 0).status, 200);
-    let r = s.start_ngrok(json!({}));
-    assert_eq!(r.status, 422);
-    assert_eq!(r.json()["error"]["code"], "token_required");
-    // a token that cannot be one
-    assert_eq!(s.start_ngrok(json!({"token": "a b"})).status, 422);
-    assert_eq!(s.start_ngrok(json!({"token": ""})).status, 422);
-    assert_eq!(
-        s.start_ngrok(json!({"token": TOKEN, "extra": 1})).status,
-        422
-    );
-    assert_eq!(s.mock.opens.load(Ordering::SeqCst), 0);
-
-    let (release, hold) = mpsc::channel();
-    *s.mock.hold.lock().unwrap() = Some(hold);
-    let r = s.start_ngrok(json!({"token": TOKEN}));
-    assert_eq!(r.status, 202, "{}", r.body);
-    assert!(!r.body.contains(TOKEN));
-    assert_eq!(r.json()["status"], "starting");
-    let start = s.wait_status("starting");
-    assert_eq!(start["tokenConfigured"], true);
-    assert_eq!(start["url"], Value::Null);
-    // No passcode is shown before the connection is up.
-    assert!(start.get("passcode").is_none(), "{start}");
-
-    // While the tunnel's public address is not known the backend refuses everything,
-    // even a request that names the address the tunnel will get.
-    let backend = {
-        let calls = s.mock.calls.lock().unwrap();
-        let call = calls.last().unwrap();
-        assert_eq!(call.token, TOKEN);
-        backend_addr(call)
-    };
-    assert_eq!(request(backend, "GET", "/", &[], "").status, 403);
-    let host = PUBLIC.trim_start_matches("https://");
-    let admitted = [("Host", host)];
-    assert_eq!(request(backend, "GET", "/", &admitted, "").status, 403);
-    release.send(()).unwrap();
-    let ready = s.wait_status("ready");
-    assert_eq!(ready["url"], PUBLIC);
-    // Once up, the PC is shown the four-digit passcode of this start.
-    let code = ready["passcode"].as_str().unwrap();
-    assert!(
-        code.len() == 4 && code.bytes().all(|b| b.is_ascii_digit()),
-        "{code}"
-    );
-
-    // With the public Host the entrance serves the board's page shell and answers 401 to every
-    // API until a passcode opens a session. Sessions, CSRF and the rest are covered in
-    // monitor_ngrok.rs.
-    for (path, want) in [
-        ("/", 200),
-        // Merely asking for a session starts none: the passcode is needed.
-        ("/api/remote/session", 401),
-        ("/", 200),
-        ("/api/projects", 401),
-        ("/api/monitor-connections", 401),
-    ] {
-        let r = request(backend, "GET", path, &admitted, "");
-        assert_eq!(r.status, want, "{path}");
-    }
-    // Any other Host is refused, and headers a client writes to look like the Edge's are not a Host.
-    for (path, headers) in [
-        ("/", vec![("Host", "127.0.0.1")]),
-        ("/", vec![("Host", "localhost")]),
-        (
-            "/",
-            vec![
-                ("ngrok-auth-user-email", "me@example.com"),
-                ("X-Forwarded-Host", host),
-            ],
-        ),
-    ] {
-        let r = request(backend, "GET", path, &headers, "");
-        assert_eq!(r.status, 403, "{path} {headers:?}");
-    }
-    assert_eq!(
-        request(
-            backend,
-            "POST",
-            "/api/projects/0123456789abcdef0123456789abcdef/messages/answers",
-            &admitted,
-            "{}"
-        )
-        .status,
-        401
-    );
-    // The old monitor's addresses are not found, even for the admitted public Host.
-    assert_eq!(
-        request(backend, "POST", "/monitor/api/answer", &admitted, "{}").status,
-        404
-    );
-
-    // The token is nowhere on disk and not in any API answer.
-    let disk = all_files_text(home.path());
-    assert!(!disk.contains(TOKEN));
-    assert!(!s.get().to_string().contains(TOKEN));
-    assert!(!s.put(true, 1).body.contains(TOKEN));
-
-    // Stopping closes the backend, forgets the URL and the passcode, and saves enabled: false.
-    let r = s.stop_ngrok();
-    assert_eq!(r.status, 200);
-    assert_eq!(r.json()["status"], "disabled");
-    assert_eq!(r.json()["url"], Value::Null);
-    assert!(r.json().get("passcode").is_none(), "{}", r.body);
-    assert_eq!(r.json()["settings"]["enabled"], false);
-    std::thread::sleep(Duration::from_millis(100));
-    assert!(std::net::TcpStream::connect_timeout(&backend, Duration::from_millis(500)).is_err());
-    assert!(!ConfigStore::new(home.path()).load().unwrap().enabled);
-    assert!(!all_files_text(home.path()).contains(TOKEN));
-}
-
-#[test]
 fn stopping_while_connecting_never_publishes_the_old_tunnel() {
     let home = home();
-    let s = Server::start(
-        home.path(),
-        Opts {
-            env_token: true,
-            ..Opts::default()
-        },
-    );
+    let s = Server::start(home.path(), Opts { ..Opts::default() });
     assert_eq!(s.put(true, 0).status, 200);
     let (release, hold) = mpsc::channel();
     *s.mock.hold.lock().unwrap() = Some(hold);
-    assert_eq!(s.start_ngrok(json!({})).status, 202);
+    assert_eq!(s.start_connection().status, 202);
     s.wait_status("starting");
     let backend = backend_addr(s.mock.calls.lock().unwrap().last().unwrap());
-    assert_eq!(s.stop_ngrok().json()["status"], "disabled");
+    assert_eq!(s.stop_connection().json()["status"], "disabled");
     let _ = release.send(());
     std::thread::sleep(Duration::from_millis(300));
     let v = s.get();
@@ -467,228 +270,26 @@ fn stopping_while_connecting_never_publishes_the_old_tunnel() {
 #[test]
 fn a_failed_start_is_reported_without_a_secret_and_can_be_retried() {
     let home = home();
-    let s = Server::start(
-        home.path(),
-        Opts {
-            env_token: true,
-            ..Opts::default()
-        },
-    );
+    let s = Server::start(home.path(), Opts { ..Opts::default() });
     assert_eq!(s.put(true, 0).status, 200);
     *s.mock.fail.lock().unwrap() = true;
-    assert_eq!(s.start_ngrok(json!({})).status, 202);
+    assert_eq!(s.start_connection().status, 202);
     let v = s.wait_status("failed");
-    assert_eq!(v["failure"], "connect_failed");
+    assert_eq!(v["failure"], "tailscale_serve_failed");
     assert_eq!(v["url"], Value::Null);
     // A connection that did not come up has no passcode to show.
     assert!(v.get("passcode").is_none(), "{v}");
-    assert!(!v.to_string().contains(TOKEN));
     // the PC entrance still works
     assert_eq!(
         request(s.local, "GET", "/api/projects", &[], "").status,
         200
     );
     *s.mock.fail.lock().unwrap() = false;
-    assert_eq!(s.start_ngrok(json!({})).status, 202);
+    assert_eq!(s.start_connection().status, 202);
     assert_eq!(s.wait_status("ready")["url"], PUBLIC);
-}
-
-#[test]
-fn a_new_token_replaces_the_tunnel_and_an_equal_save_does_not() {
-    let home = home();
-    let s = Server::start(
-        home.path(),
-        Opts {
-            env_token: true,
-            ..Opts::default()
-        },
-    );
-    assert_eq!(s.put(true, 0).status, 200);
-    assert_eq!(s.start_ngrok(json!({})).status, 202);
-    s.wait_status("ready");
-    let first = backend_addr(s.mock.calls.lock().unwrap().last().unwrap());
-    // Saving what is already saved keeps the tunnel (and so the passcode).
-    let before = s.passcode();
-    assert_eq!(s.put(true, 1).status, 200);
-    std::thread::sleep(Duration::from_millis(200));
-    assert_eq!(s.mock.opens.load(Ordering::SeqCst), 1);
-    assert_eq!(s.passcode(), before);
-    // A start with a new token is a new tunnel.
-    assert_eq!(
-        s.start_ngrok(json!({"token": "tok-NEW-9876543210"})).status,
-        202
-    );
-    let end = Instant::now() + Duration::from_secs(5);
-    while s.mock.opens.load(Ordering::SeqCst) < 2 {
-        assert!(Instant::now() < end);
-        std::thread::sleep(Duration::from_millis(20));
-    }
-    s.wait_status("ready");
-    let calls = s.mock.calls.lock().unwrap();
-    assert_ne!(calls[0].backend, calls[1].backend);
-    assert_eq!(calls[1].token, "tok-NEW-9876543210");
-    drop(calls);
-    std::thread::sleep(Duration::from_millis(100));
-    assert!(std::net::TcpStream::connect_timeout(&first, Duration::from_millis(500)).is_err());
-    // disabling stops it
-    let off = s.put(false, 2);
-    assert_eq!(off.json()["status"], "disabled");
-    assert!(off.json().get("passcode").is_none());
-}
-
-#[test]
-fn a_restart_with_a_held_token_never_waits_for_a_keychain_that_does_not_answer() {
-    let home = home();
-    let vault = MockVault::new(None, true);
-    // The keychain read stops, as it does while the OS asks the user for permission.
-    let (hold_tx, hold_rx) = mpsc::channel::<()>();
-    *vault.hold.lock().unwrap() = Some(hold_rx);
-    let s = Server::start(
-        home.path(),
-        Opts {
-            vault: vault.clone(),
-            env_token: true,
-            ..Opts::default()
-        },
-    );
-    assert_eq!(s.put(true, 0).status, 200);
-    // The read the settings page starts; it answers after its grace without the keychain.
-    let _ = s.get();
-    assert_eq!(s.start_ngrok(json!({})).status, 202);
-    s.wait_status("ready");
-    let first = backend_addr(s.mock.calls.lock().unwrap().last().unwrap());
-    // Save a fixed domain, then start again while running: it answers and replaces the tunnel.
-    assert_eq!(s.put_domain(true, 1, "fixed.example.ngrok.app").status, 200);
-    assert_eq!(s.start_ngrok(json!({})).status, 202);
-    s.wait_status("ready");
-    let calls = s.mock.calls.lock().unwrap();
-    assert_eq!(calls.len(), 2);
-    assert_eq!(calls[1].domain.as_deref(), Some("fixed.example.ngrok.app"));
-    assert_ne!(calls[0].backend, calls[1].backend);
-    drop(calls);
-    std::thread::sleep(Duration::from_millis(100));
-    assert!(std::net::TcpStream::connect_timeout(&first, Duration::from_millis(500)).is_err());
-    drop(hold_tx);
-}
-
-#[test]
-fn a_keychain_read_in_flight_cannot_bring_back_a_token_deleted_after_a_save() {
-    let home = home();
-    let vault = MockVault::new(Some(SAVED), true);
-    let (hold_tx, hold_rx) = mpsc::channel::<()>();
-    *vault.hold.lock().unwrap() = Some(hold_rx);
-    let s = Server::start(
-        home.path(),
-        Opts {
-            vault: vault.clone(),
-            ..Opts::default()
-        },
-    );
-    // The read starts and stays pending, holding the old saved token.
-    let _ = s.get();
-    assert_eq!(
-        s.start_ngrok(json!({"token": TOKEN, "save": true})).status,
-        202
-    );
-    let r = s.write("DELETE", "/api/monitor-connections/token", &json!({}));
-    assert_eq!(r.status, 200);
-    s.stop_ngrok();
-    drop(hold_tx);
-    std::thread::sleep(Duration::from_millis(300));
-    // The late read must not restore the deleted token.
-    assert_eq!(vault.saved(), None);
-    let v = s.get();
-    assert_eq!(v["keychainTokenSaved"], false);
-    assert_eq!(v["tokenConfigured"], false);
-}
-
-#[test]
-fn a_keychain_read_that_began_before_a_saving_start_cannot_clear_the_saved_flag() {
-    let home = home();
-    let vault = MockVault::new(None, true);
-    let (hold_tx, hold_rx) = mpsc::channel::<()>();
-    *vault.hold.lock().unwrap() = Some(hold_rx);
-    let s = Server::start(
-        home.path(),
-        Opts {
-            vault: vault.clone(),
-            ..Opts::default()
-        },
-    );
-    // The read starts, finds nothing, and stays pending.
-    let _ = s.get();
-    assert_eq!(
-        s.start_ngrok(json!({"token": TOKEN, "save": true})).status,
-        202
-    );
-    drop(hold_tx);
-    std::thread::sleep(Duration::from_millis(300));
-    // The late read must not say that no token is saved.
-    assert_eq!(vault.saved().as_deref(), Some(TOKEN));
-    assert_eq!(s.get()["keychainTokenSaved"], true);
-}
-
-#[test]
-fn a_retry_that_cannot_save_puts_back_the_token_an_earlier_pass_replaced() {
-    let home = home();
-    let vault = MockVault::new(Some(SAVED), true);
-    // The first save goes through; a settings change from the command line then moves the
-    // revision, so the start goes round again, and the second save fails.
-    vault.fail_second_save.store(true, Ordering::SeqCst);
-    let dir = home.path().to_path_buf();
-    *vault.after_first_save.lock().unwrap() = Some(Box::new(move || {
-        ConfigStore::new(&dir)
-            .save(&ConnectionConfig {
-                enabled: false,
-                provider: Default::default(),
-                revision: 1,
-                domain: None,
-            })
-            .unwrap();
-    }));
-    let s = Server::start(
-        home.path(),
-        Opts {
-            vault: vault.clone(),
-            ..Opts::default()
-        },
-    );
-    let r = s.start_ngrok(json!({"token": TOKEN, "save": true}));
-    assert!(r.status >= 400, "{} {}", r.status, r.body);
-    assert_eq!(s.mock.opens.load(Ordering::SeqCst), 0);
-    // What the keychain held before is back.
-    assert_eq!(vault.saved().as_deref(), Some(SAVED));
 }
 
 // ------------------------------------------------------- startup and restore
-
-#[test]
-fn a_saved_enabled_setting_is_restored_only_with_a_token() {
-    let home = home();
-    ConfigStore::new(home.path())
-        .save(&ConnectionConfig {
-            enabled: true,
-            provider: Default::default(),
-            revision: 4,
-            domain: None,
-        })
-        .unwrap();
-    {
-        let s = Server::start(home.path(), Opts::default());
-        let v = s.get();
-        assert_eq!(v["status"], "needs_config");
-        assert_eq!(v["revision"], 4);
-        assert_eq!(s.mock.opens.load(Ordering::SeqCst), 0);
-    }
-    let s = Server::start(
-        home.path(),
-        Opts {
-            env_token: true,
-            ..Opts::default()
-        },
-    );
-    assert_eq!(s.wait_status("ready")["url"], PUBLIC);
-}
 
 #[test]
 fn an_unreadable_settings_row_keeps_the_pc_entrance_and_can_be_replaced() {
@@ -698,13 +299,7 @@ fn an_unreadable_settings_row_keeps_the_pc_entrance_and_can_be_replaced() {
         "monitor_connection",
         "{ not json",
     );
-    let s = Server::start(
-        home.path(),
-        Opts {
-            env_token: true,
-            ..Opts::default()
-        },
-    );
+    let s = Server::start(home.path(), Opts { ..Opts::default() });
     let v = s.get();
     assert_eq!(v["status"], "failed");
     assert_eq!(v["failure"], "config_unreadable");
@@ -713,33 +308,27 @@ fn an_unreadable_settings_row_keeps_the_pc_entrance_and_can_be_replaced() {
         request(s.local, "GET", "/api/projects", &[], "").status,
         200
     );
-    assert_eq!(s.start_ngrok(json!({})).status, 409);
+    assert_eq!(s.start_connection().status, 409);
     assert_eq!(s.put(false, 0).status, 200);
     assert_eq!(s.get()["status"], "disabled");
 }
 
 #[test]
 fn settings_saved_from_the_command_line_show_in_a_running_board_without_a_reload() {
-    use board_core::server::monitor_connection::keychain::NoKeychain;
     use board_core::server::monitor_connection::settings::{Change, apply};
 
     let home = home();
     let s = Server::start(home.path(), Opts::default());
     let before = s.get();
     assert_eq!(before["settings"]["enabled"], false);
-    assert_eq!(before["settings"]["domain"], Value::Null);
     let saved = apply(
         home.path(),
-        &NoKeychain,
         Change {
-            domain: Some(Some("example.ngrok-free.dev".to_string())),
             enabled: Some(true),
-            ..Change::default()
         },
     )
     .unwrap();
     let after = s.get();
-    assert_eq!(after["settings"]["domain"], "example.ngrok-free.dev");
     assert_eq!(after["settings"]["enabled"], true);
     assert_eq!(after["revision"], saved.revision);
     // Saving does not start or replace a connection.
@@ -751,52 +340,13 @@ fn settings_saved_from_the_command_line_show_in_a_running_board_without_a_reload
 }
 
 #[test]
-fn a_stop_keeps_a_domain_saved_from_the_command_line_meanwhile() {
-    use board_core::server::monitor_connection::keychain::NoKeychain;
-    use board_core::server::monitor_connection::settings::{Change, apply};
-
-    let home = home();
-    let s = Server::start(home.path(), Opts::default());
-    assert_eq!(s.put(true, 0).status, 200);
-    apply(
-        home.path(),
-        &NoKeychain,
-        Change {
-            domain: Some(Some("example.ngrok-free.dev".to_string())),
-            ..Change::default()
-        },
-    )
-    .unwrap();
-    // No read in between: the stop must still see the newer file.
-    let stopped = s.stop_ngrok();
-    assert_eq!(stopped.status, 200);
-    let v = s.get();
-    assert_eq!(v["settings"]["domain"], "example.ngrok-free.dev");
-    assert_eq!(v["settings"]["enabled"], false);
-}
-
-#[test]
 fn a_start_on_a_disabled_setting_saves_it_as_enabled_first() {
     let home = home();
-    let s = Server::start(
-        home.path(),
-        Opts {
-            env_token: true,
-            ..Opts::default()
-        },
-    );
+    let s = Server::start(home.path(), Opts { ..Opts::default() });
     assert_eq!(s.put(false, 0).status, 200);
     assert!(!ConfigStore::new(home.path()).load().unwrap().enabled);
-    // Without a token the start is refused and nothing is saved.
-    let bare = self::home();
-    let t = Server::start(bare.path(), Opts::default());
-    assert_eq!(t.put(false, 0).status, 200);
-    assert_eq!(t.start_ngrok(json!({})).status, 422);
-    assert!(!ConfigStore::new(bare.path()).load().unwrap().enabled);
-    assert_eq!(t.mock.opens.load(Ordering::SeqCst), 0);
-    drop(t);
-    // With one, the start saves enabled under the next revision.
-    let r = s.start_ngrok(json!({}));
+    // The start saves enabled under the next revision.
+    let r = s.start_connection();
     assert_eq!(r.status, 202, "{}", r.body);
     assert_eq!(r.json()["revision"], 2);
     s.wait_status("ready");
@@ -805,13 +355,7 @@ fn a_start_on_a_disabled_setting_saves_it_as_enabled_first() {
     assert_eq!(saved.revision, 2);
     // The enabled setting survives a restart and the connection is restored.
     drop(s);
-    let s = Server::start(
-        home.path(),
-        Opts {
-            env_token: true,
-            ..Opts::default()
-        },
-    );
+    let s = Server::start(home.path(), Opts { ..Opts::default() });
     assert_eq!(s.wait_status("ready")["url"], PUBLIC);
 }
 
@@ -821,15 +365,12 @@ fn an_explicit_start_announces_after_it_is_up_and_overrides_a_saved_off_setting(
     ConfigStore::new(home.path())
         .save(&ConnectionConfig {
             enabled: false,
-            provider: Default::default(),
             revision: 2,
-            domain: None,
         })
         .unwrap();
     let s = Server::start(
         home.path(),
         Opts {
-            env_token: true,
             explicit: true,
             ..Opts::default()
         },
@@ -863,7 +404,6 @@ fn a_failed_explicit_start_ends_the_run_and_leaves_no_serve_file() {
     let result = Server::try_start(
         home.path(),
         Opts {
-            env_token: true,
             mock,
             explicit: true,
             ..Opts::default()
@@ -871,7 +411,6 @@ fn a_failed_explicit_start_ends_the_run_and_leaves_no_serve_file() {
     );
     let error = result.err().expect("the run must fail");
     assert_eq!(error.exit_code(), 1);
-    assert!(!error.message().contains(TOKEN));
     assert!(!home.path().join("serve.json").exists());
 }
 
@@ -893,8 +432,6 @@ fn the_local_entrance_serves_no_pairing_or_device_routes() {
 }
 
 // ------------------------------------------------- internal area and keychain
-
-const SAVED: &str = "tok-KEYCHAIN-9876543210";
 
 #[test]
 fn settings_live_in_the_internal_area_and_no_settings_file_is_made() {
@@ -931,13 +468,7 @@ fn a_settings_row_written_for_the_google_sign_in_is_unreadable_and_can_be_replac
         "monitor_connection",
         r#"{"formatVersion":1,"revision":3,"enabled":true,"allowEmails":["a@x.com"],"oauthApp":"managed"}"#,
     );
-    let s = Server::start(
-        home.path(),
-        Opts {
-            env_token: true,
-            ..Opts::default()
-        },
-    );
+    let s = Server::start(home.path(), Opts { ..Opts::default() });
     // Not started with half-understood settings; the PC says so and can start over.
     let v = s.get();
     assert_eq!(v["status"], "failed");
@@ -945,197 +476,4 @@ fn a_settings_row_written_for_the_google_sign_in_is_unreadable_and_can_be_replac
     assert_eq!(s.mock.opens.load(Ordering::SeqCst), 0);
     assert_eq!(s.put(true, 0).status, 200);
     assert_eq!(s.get()["failure"], Value::Null);
-}
-
-#[test]
-fn a_token_is_saved_to_the_keychain_only_when_asked() {
-    let home = home();
-    let vault = MockVault::new(None, true);
-    let s = Server::start(
-        home.path(),
-        Opts {
-            vault: vault.clone(),
-            ..Opts::default()
-        },
-    );
-    assert_eq!(s.put(true, 0).status, 200);
-    // default: not saved
-    assert_eq!(s.start_ngrok(json!({"token": TOKEN})).status, 202);
-    assert_eq!(vault.saved(), None);
-    let v = s.wait_status("ready");
-    assert_eq!(v["tokenSource"], "session");
-    assert_eq!(v["keychainTokenSaved"], false);
-    assert_eq!(s.stop_ngrok().status, 200);
-    // save: true stores it and reports the keychain as the source
-    let r = s.start_ngrok(json!({"token": TOKEN, "save": true}));
-    assert_eq!(r.status, 202, "{}", r.body);
-    assert_eq!(vault.saved().as_deref(), Some(TOKEN));
-    assert_eq!(r.json()["tokenSource"], "keychain");
-    assert_eq!(r.json()["keychainTokenSaved"], true);
-    assert!(!r.body.contains(TOKEN));
-    s.wait_status("ready");
-    // never on disk, in GET or in PUT
-    assert!(!all_files_text(home.path()).contains(TOKEN));
-    assert!(!s.get().to_string().contains(TOKEN));
-    assert!(!s.put(true, 2).body.contains(TOKEN));
-    // save without a token is a bad request
-    assert_eq!(s.start_ngrok(json!({"save": true})).status, 422);
-}
-
-#[test]
-fn a_saved_token_is_found_at_the_next_run_and_the_environment_wins() {
-    // keychain only
-    let home1 = home();
-    let vault = MockVault::new(Some(SAVED), true);
-    let s = Server::start(
-        home1.path(),
-        Opts {
-            vault: vault.clone(),
-            ..Opts::default()
-        },
-    );
-    let v = s.get();
-    assert_eq!(v["tokenConfigured"], true);
-    assert_eq!(v["tokenSource"], "keychain");
-    assert_eq!(v["keychainTokenSaved"], true);
-    assert_eq!(s.put(false, 0).status, 200);
-    assert_eq!(s.start_ngrok(json!({})).status, 202);
-    s.wait_status("ready");
-    assert_eq!(s.mock.calls.lock().unwrap()[0].token, SAVED);
-    drop(s);
-    // environment and keychain both: the environment is used
-    let home2 = home();
-    let s = Server::start(
-        home2.path(),
-        Opts {
-            vault: MockVault::new(Some(SAVED), true),
-            env_token: true,
-            ..Opts::default()
-        },
-    );
-    let v = s.get();
-    assert_eq!(v["tokenSource"], "env");
-    assert_eq!(v["keychainTokenSaved"], true);
-    assert_eq!(s.put(false, 0).status, 200);
-    assert_eq!(s.start_ngrok(json!({})).status, 202);
-    s.wait_status("ready");
-    assert_eq!(s.mock.calls.lock().unwrap()[0].token, TOKEN);
-}
-
-#[test]
-fn a_saved_token_restores_an_enabled_connection_at_startup() {
-    let home = home();
-    ConfigStore::new(home.path())
-        .save(&ConnectionConfig {
-            enabled: true,
-            provider: Default::default(),
-            revision: 1,
-            domain: None,
-        })
-        .unwrap();
-    let s = Server::start(
-        home.path(),
-        Opts {
-            vault: MockVault::new(Some(SAVED), true),
-            ..Opts::default()
-        },
-    );
-    s.wait_status("ready");
-    assert_eq!(s.mock.calls.lock().unwrap()[0].token, SAVED);
-}
-
-#[test]
-fn a_saved_token_can_be_deleted_and_is_then_forgotten() {
-    let home = home();
-    let vault = MockVault::new(Some(SAVED), true);
-    let s = Server::start(
-        home.path(),
-        Opts {
-            vault: vault.clone(),
-            ..Opts::default()
-        },
-    );
-    assert_eq!(s.get()["tokenSource"], "keychain");
-    let r = s.write("DELETE", "/api/monitor-connections/token", &json!({}));
-    assert_eq!(r.status, 200, "{}", r.body);
-    assert_eq!(vault.saved(), None);
-    assert_eq!(r.json()["tokenConfigured"], false);
-    assert_eq!(r.json()["tokenSource"], Value::Null);
-    assert_eq!(r.json()["keychainTokenSaved"], false);
-    assert_eq!(s.start_ngrok(json!({})).status, 422);
-    // deleting again is fine; a delete is a guarded write
-    assert_eq!(
-        s.write("DELETE", "/api/monitor-connections/token", &json!({}))
-            .status,
-        200
-    );
-    assert_eq!(
-        request(s.local, "DELETE", "/api/monitor-connections/token", &[], "").status,
-        403
-    );
-}
-
-#[test]
-fn deleting_keeps_the_environment_token() {
-    let home = home();
-    let s = Server::start(
-        home.path(),
-        Opts {
-            vault: MockVault::new(Some(SAVED), true),
-            env_token: true,
-            ..Opts::default()
-        },
-    );
-    let r = s.write("DELETE", "/api/monitor-connections/token", &json!({}));
-    assert_eq!(r.status, 200);
-    assert_eq!(r.json()["tokenSource"], "env");
-    assert_eq!(r.json()["keychainTokenSaved"], false);
-}
-
-#[test]
-fn without_a_keychain_saving_is_refused_with_a_fixed_code_and_nothing_starts() {
-    let home = home();
-    let vault = MockVault::new(None, false);
-    let s = Server::start(
-        home.path(),
-        Opts {
-            vault: vault.clone(),
-            ..Opts::default()
-        },
-    );
-    assert_eq!(s.put(true, 0).status, 200);
-    let v = s.get();
-    assert_eq!(v["keychainAvailable"], false);
-    let r = s.start_ngrok(json!({"token": TOKEN, "save": true}));
-    assert_eq!(r.status, 409, "{}", r.body);
-    assert_eq!(r.json()["error"]["code"], "keychain_unavailable");
-    assert!(!r.body.contains(TOKEN));
-    assert_eq!(s.mock.opens.load(Ordering::SeqCst), 0);
-    assert_eq!(s.get()["tokenConfigured"], false);
-    assert_eq!(s.get()["revision"], 1);
-    // entering the token each time still works
-    assert_eq!(s.start_ngrok(json!({"token": TOKEN})).status, 202);
-    s.wait_status("ready");
-    // and a delete says the keychain is not there
-    let r = s.write("DELETE", "/api/monitor-connections/token", &json!({}));
-    assert_eq!(r.status, 409);
-    assert_eq!(r.json()["error"]["code"], "keychain_unavailable");
-}
-
-#[test]
-fn a_run_that_never_needs_a_token_does_not_read_the_keychain() {
-    let home = home();
-    let vault = MockVault::new(Some(SAVED), true);
-    let s = Server::start(
-        home.path(),
-        Opts {
-            vault: vault.clone(),
-            ..Opts::default()
-        },
-    );
-    assert_eq!(
-        request(s.local, "GET", "/api/projects", &[], "").status,
-        200
-    );
-    assert_eq!(vault.loads.load(Ordering::SeqCst), 0);
 }

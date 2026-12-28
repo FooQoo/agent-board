@@ -3,9 +3,6 @@
 
 mod common;
 
-#[path = "support/qa.rs"]
-mod qa;
-
 use std::path::PathBuf;
 
 use board_core::business::store::model::{AttachmentOwner, NewEpic};
@@ -112,7 +109,6 @@ impl Fx {
         &self,
         id: i64,
         actor: Actor,
-        ack: bool,
     ) -> Result<
         board_core::domain::Changed<board_core::business::store::model::TaskView>,
         board_core::error::CliError,
@@ -121,13 +117,8 @@ impl Fx {
             actor,
             reason: String::new(),
         };
-        if ack {
-            self.store
-                .move_work_task_confirmed(&self.project, id, Column::Todo, ctx, now())
-        } else {
-            self.store
-                .move_work_task(&self.project, id, Column::Todo, ctx, now())
-        }
+        self.store
+            .move_work_task(&self.project, id, Column::Todo, ctx, now())
     }
 
     fn lane(&self, id: i64) -> Column {
@@ -173,10 +164,9 @@ fn a_plan_only_request_is_created_in_the_backlog_and_an_execute_request_in_todo(
 }
 
 #[test]
-fn saving_and_answering_never_move_a_plan_and_it_is_all_there_after_a_restart() {
+fn saving_never_moves_a_plan_and_it_is_all_there_after_a_restart() {
     let f = fx();
     let id = f.plan("Plan");
-    let question = qa::ask(&f.store, &f.project, &[id], "Which way?", &[]);
 
     // A person edits (the lock), saves, and finalizes: the card stays in the Backlog.
     f.store
@@ -195,8 +185,6 @@ fn saving_and_answering_never_move_a_plan_and_it_is_all_there_after_a_restart() 
         .unwrap();
     assert_eq!(saved.value.task_status, Column::Backlog);
     assert_eq!(saved.value.draft, None);
-    qa::answer(&f.store, &f.project, &question.id, None, Some("Plan A."));
-    assert_eq!(f.lane(id), Column::Backlog, "an answer is not a start");
 
     // A restart reads everything again from the files.
     let reopened = FileStore::open(&f.shared);
@@ -205,21 +193,16 @@ fn saving_and_answering_never_move_a_plan_and_it_is_all_there_after_a_restart() 
     assert_eq!(task.title, "Better plan");
     assert!(task.description.contains("Read this."));
     assert!(!task.history.is_empty());
-    assert_eq!(task.question_ids, vec![question.id.clone()]);
 }
 
 #[test]
-fn an_agent_can_send_a_plan_but_cannot_confirm_a_warning() {
+fn an_agent_can_send_a_plan() {
     let f = fx();
     let first = f.plan("First");
     let second = f.plan("Second");
     let third = f.plan("Third");
 
-    let refused = f.send(first, Actor::Ai, true).unwrap_err();
-    assert_eq!(refused.code(), "human_only");
-    assert_eq!(f.lane(first), Column::Backlog);
-
-    let by_agent = f.send(third, Actor::Ai, false).unwrap();
+    let by_agent = f.send(third, Actor::Ai).unwrap();
     assert!(by_agent.changed);
     assert_eq!(by_agent.value.task_status, Column::Todo);
     assert!(
@@ -232,7 +215,7 @@ fn an_agent_can_send_a_plan_but_cannot_confirm_a_warning() {
             .contains("An agent")
     );
 
-    let sent = f.send(second, Actor::Human, false).unwrap();
+    let sent = f.send(second, Actor::Human).unwrap();
     assert!(sent.changed);
     assert_eq!(sent.value.task_status, Column::Todo);
     assert!(
@@ -243,33 +226,13 @@ fn an_agent_can_send_a_plan_but_cannot_confirm_a_warning() {
             .reason
             .contains("A person")
     );
-    let sent_first = f.send(first, Actor::Human, false).unwrap();
+    let sent_first = f.send(first, Actor::Human).unwrap();
     // Todo is ordered by the send: the second one is last.
     assert!(sent_first.value.position > f.store.task(&f.project, second).unwrap().position);
 
     // A retry changes nothing.
-    let again = f.send(first, Actor::Human, false).unwrap();
+    let again = f.send(first, Actor::Human).unwrap();
     assert!(!again.changed);
-}
-
-#[test]
-fn an_open_question_is_a_warning_a_person_confirms() {
-    let f = fx();
-    let id = f.plan("Plan");
-    let q = qa::ask(&f.store, &f.project, &[id], "Which way?", &[]);
-
-    let warned = f.send(id, Actor::Human, false).unwrap_err();
-    assert_eq!(warned.code(), "send_with_open_questions");
-    assert_eq!(f.lane(id), Column::Backlog);
-
-    // The person confirms. The question stays, so the agent cannot run it yet.
-    f.send(id, Actor::Human, true).unwrap();
-    assert_eq!(f.lane(id), Column::Todo);
-    let view = f.store.task(&f.project, id).unwrap();
-    assert_eq!(view.open_question_ids, vec![q.id.clone()]);
-    // It waits for the answer in Todo, so no agent can run it.
-    assert!(view.awaiting_answer);
-    assert_eq!(view.agent_status, board_core::domain::RunState::Idle);
 }
 
 #[test]
@@ -280,7 +243,7 @@ fn a_card_a_person_is_editing_is_not_sent_and_the_edit_is_kept() {
         .set_draft(&f.project, id, Some(Draft::Human), false, now())
         .unwrap();
     for actor in [Actor::Human, Actor::Ai] {
-        let refused = f.send(id, actor, false).unwrap_err();
+        let refused = f.send(id, actor).unwrap_err();
         assert_eq!(refused.code(), "task_is_draft");
     }
     let task = f.store.task(&f.project, id).unwrap();
@@ -313,24 +276,6 @@ fn mv_from_the_backlog_to_todo_follows_the_rules_of_a_send() {
     assert!(moved.changed);
     assert_eq!(f.lane(plan), Column::Todo);
 
-    // An open question is refused until the person confirms with --force.
-    let asked = f.plan("Asked");
-    let q = qa::ask(&f.store, &f.project, &[asked], "Which way?", &[]);
-    let warned = f
-        .store
-        .move_work_task(&f.project, asked, Column::Todo, ctx(Actor::Human), now())
-        .unwrap_err();
-    assert_eq!(warned.code(), "send_with_open_questions");
-    assert_eq!(f.lane(asked), Column::Backlog);
-    f.store
-        .move_work_task_confirmed(&f.project, asked, Column::Todo, ctx(Actor::Human), now())
-        .unwrap();
-    assert_eq!(f.lane(asked), Column::Todo);
-    assert_eq!(
-        f.store.task(&f.project, asked).unwrap().open_question_ids,
-        vec![q.id.clone()]
-    );
-
     // A card a person is editing is refused, even for a person.
     let editing = f.plan("Editing");
     f.store
@@ -338,7 +283,7 @@ fn mv_from_the_backlog_to_todo_follows_the_rules_of_a_send() {
         .unwrap();
     let refused = f
         .store
-        .move_work_task_confirmed(&f.project, editing, Column::Todo, ctx(Actor::Human), now())
+        .move_work_task(&f.project, editing, Column::Todo, ctx(Actor::Human), now())
         .unwrap_err();
     assert_eq!(refused.code(), "task_is_draft");
     assert_eq!(f.lane(editing), Column::Backlog);
@@ -366,15 +311,7 @@ fn an_epic_is_sent_whole_or_by_chosen_cards_and_a_failure_sends_nothing() {
     // A person sends the chosen cards only; the rest stay in the Backlog.
     let sent = f
         .store
-        .send_epic(
-            &f.project,
-            &epic,
-            Some(&[b]),
-            Actor::Human,
-            false,
-            "",
-            now(),
-        )
+        .send_epic(&f.project, &epic, Some(&[b]), Actor::Human, "", now())
         .unwrap();
     assert_eq!(sent.value.sent, vec![b]);
     assert_eq!(f.lane(a), Column::Backlog);
@@ -389,7 +326,6 @@ fn an_epic_is_sent_whole_or_by_chosen_cards_and_a_failure_sends_nothing() {
             &epic,
             Some(&[a, outside]),
             Actor::Human,
-            false,
             "",
             now(),
         )
@@ -403,19 +339,11 @@ fn an_epic_is_sent_whole_or_by_chosen_cards_and_a_failure_sends_nothing() {
         .unwrap();
     let refused = f
         .store
-        .send_epic(&f.project, &epic, None, Actor::Human, false, "", now())
+        .send_epic(&f.project, &epic, None, Actor::Human, "", now())
         .unwrap_err();
     assert_eq!(refused.code(), "task_is_draft");
     assert_eq!(f.lane(a), Column::Backlog);
     f.store.set_draft(&f.project, c, None, true, now()).unwrap();
-
-    // An agent cannot confirm a warning when it sends an epic.
-    let refused = f
-        .store
-        .send_epic(&f.project, &epic, None, Actor::Ai, true, "", now())
-        .unwrap_err();
-    assert_eq!(refused.code(), "human_only");
-    assert_eq!(f.lane(a), Column::Backlog);
 
     // An agent sends every Backlog card that is left, with the user's instruction in the
     // reason. A second send changes nothing.
@@ -426,7 +354,6 @@ fn an_epic_is_sent_whole_or_by_chosen_cards_and_a_failure_sends_nothing() {
             &epic,
             None,
             Actor::Ai,
-            false,
             "The user said to start the plan",
             now(),
         )
@@ -451,7 +378,7 @@ fn an_epic_is_sent_whole_or_by_chosen_cards_and_a_failure_sends_nothing() {
     );
     let again = f
         .store
-        .send_epic(&f.project, &epic, None, Actor::Human, false, "", now())
+        .send_epic(&f.project, &epic, None, Actor::Human, "", now())
         .unwrap();
     assert!(!again.changed);
 }
@@ -476,17 +403,6 @@ fn nothing_leaves_the_backlog_by_a_move_or_a_run_state_except_a_persons_move() {
         go(Actor::Ai, Column::Doing).unwrap_err().code(),
         "task_in_backlog"
     );
-    let state = f.store.set_agent_status(
-        &f.project,
-        id,
-        board_core::domain::RunState::Running,
-        ChangeContext {
-            actor: Actor::Ai,
-            reason: "go".into(),
-        },
-        now(),
-    );
-    assert_eq!(state.unwrap_err().code(), "task_in_backlog");
     // An agent may make the send itself, on the user's instruction.
     let other = f.plan("Sent by an agent");
     assert!(
@@ -562,24 +478,13 @@ fn a_persons_move_to_doing_or_done_follows_the_rules_of_a_send() {
         reason: "drag".into(),
     };
     let id = f.plan("Plan");
-    let q = qa::ask(&f.store, &f.project, &[id], "Which way?", &[]);
     let from = Column::Backlog;
 
-    // An open question is confirmed first, as for a send; nothing moved.
-    let warned = f
-        .store
-        .move_work_task_for_user_from(&f.project, id, from, Column::Doing, ctx(), now())
-        .unwrap_err();
-    assert_eq!(warned.code(), "send_with_open_questions");
-    assert_eq!(f.lane(id), Column::Backlog);
-
-    // The confirmed move goes through and the question stays.
+    // The move goes through.
     f.store
-        .move_work_task_for_user_confirmed(&f.project, id, from, Column::Doing, ctx(), now())
+        .move_work_task_for_user_from(&f.project, id, from, Column::Doing, ctx(), now())
         .unwrap();
-    let view = f.store.task(&f.project, id).unwrap();
-    assert_eq!(view.task_status, Column::Doing);
-    assert_eq!(view.open_question_ids, vec![q.id]);
+    assert_eq!(f.lane(id), Column::Doing);
 
     // A card a person is editing is not moved.
     let editing = f.plan("Editing");
@@ -616,7 +521,7 @@ fn only_a_person_takes_an_unstarted_todo_card_back_to_the_backlog() {
     let moved = back(Actor::Human).unwrap();
     assert_eq!(moved.value.task_status, Column::Backlog);
     // An agent can send it again, on the user's instruction.
-    assert!(f.send(id, Actor::Ai, false).unwrap().changed);
+    assert!(f.send(id, Actor::Ai).unwrap().changed);
 
     // A started card cannot go back.
     let started = f.human_task("Started");
@@ -667,7 +572,7 @@ fn the_agent_surfaces_ignore_the_backlog() {
         .collect();
     assert!(!listed.contains(&plan));
     // After the send it is a candidate like any Todo card.
-    f.send(plan, Actor::Human, false).unwrap();
+    f.send(plan, Actor::Human).unwrap();
     let snapshot = f.store.board(&f.project).unwrap();
     let table = board_core::business::progress::build(&snapshot, &f.shared, now());
     let next: Vec<i64> = table.next_tasks.iter().map(|t| t.id).collect();

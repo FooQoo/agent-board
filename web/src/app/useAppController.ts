@@ -10,7 +10,6 @@ import { toTaskSummary } from '../shared/data/api';
 import { useDataCore, usePresentationHold } from '../shared/data/react';
 import { useDetailWidth } from '../shared/lib/detail-width/useDetailWidth';
 import { useProjectSession } from './model/useProjectSession';
-import { useMessagesController } from './model/useMessagesController';
 import { useMovedCards } from './model/useMovedCards';
 import { useStreamSubscriptions } from './model/useStreamSubscriptions';
 import { useLinkedTaskSelection, useResultLink } from './model/useResultLink';
@@ -77,6 +76,8 @@ export function useAppController(initial: AppInitial | undefined): AppController
 
   const archiveVisible = session.viewMode === 'archive' && known && view !== 'not-found';
   const epicsVisible = session.viewMode === 'epics' && known && view !== 'not-found';
+  // The Lamp screen is not about one project, so it shows whatever the board's state is.
+  const lampVisible = session.viewMode === 'lamp';
   const reloadProjects = projects.reload;
   useEffect(() => {
     if (board.error === 'not_found') reloadProjects();
@@ -88,7 +89,6 @@ export function useAppController(initial: AppInitial | undefined): AppController
   );
   const boardData = view === 'board' ? boardView : null;
   const { tasks, ...moves } = useMovedCards(isProjectId(activeId) ? boardData?.tasks : undefined);
-  const messages = useMessagesController(activeId, boardData?.messages ?? null, link);
 
   const selected = findTask(tasks, session.selectedId);
   useLinkedTaskSelection(link.resultLink, boardData, session, dispatch);
@@ -193,16 +193,12 @@ export function useAppController(initial: AppInitial | undefined): AppController
   // epic panels sit beside the board and do not hold them: a person reading a task there watches the
   // agent's progress on the board and in the panel at the same time.
   usePresentationHold(session.operation !== null || session.dialog !== null, 'modal');
-  useBuildReload(
-    serverBuild,
-    session.operation !== null || session.answerLeases.length > 0,
-    core.gate,
-  );
+  useBuildReload(serverBuild, session.operation !== null, core.gate);
   useEffect(preloadBoardCode, []);
   const openDialog = useCallback(
     (dialog: DialogAction) => {
       if (session.operation !== null || !isProjectId(activeId)) return;
-      operations.begin(dialog.kind === 'request' ? 'create' : dialog.kind, activeId, dialog);
+      operations.begin(dialog.kind, activeId, dialog);
     },
     [activeId, operations, session.operation],
   );
@@ -238,7 +234,6 @@ export function useAppController(initial: AppInitial | undefined): AppController
     projects,
     board,
     archive,
-    messages,
     tasks,
     ...moves,
     selected,
@@ -251,6 +246,7 @@ export function useAppController(initial: AppInitial | undefined): AppController
     view,
     archiveVisible,
     epicsVisible,
+    lampVisible,
     detailShown,
     stalePage,
     isMockTask,
@@ -276,8 +272,6 @@ export function useAppController(initial: AppInitial | undefined): AppController
     setRequested: link.selectRequested,
     resultLink: link.resultLink,
     clearResultLink: link.clearResultLink,
-    summaryLink: link.summary.requested,
-    clearSummaryLink: link.summary.clear,
     restoreFailure,
     setRestoreFailure,
     projectName: (projectId) => projects.projects.find((project) => project.id === projectId)?.name,

@@ -9,7 +9,6 @@
       "id": 302,
       "title": "Write the data contracts",
       "taskStatus": "doing",
-      "agentStatus": "running",
       "assignee": "ai",
       "draft": null,
       "position": 1,
@@ -22,14 +21,7 @@
       "plannedVersion": null,
       "createdAt": 5,
       "updatedAt": "2026-10-22T09:57:52Z",
-      "awaitingAnswer": false,
-      "pendingRequestId": null,
-      "pendingReason": null,
-      "pendingChoices": [],
-      "questionIds": [],
-      "openQuestionIds": [],
       "taskStatusChangedAt": "2026-10-22T09:57:52Z",
-      "agentStatusChangedAt": "2026-10-22T09:57:53Z",
       "detailVersions": {
         "document": "1a2b3c4d5e6f7081",
         "history": "8091a2b3c4d5e6f7"
@@ -39,7 +31,6 @@
       "id": 303,
       "title": "Which transport should the stream use?",
       "taskStatus": "doing",
-      "agentStatus": "idle",
       "assignee": "ai",
       "draft": null,
       "position": 2,
@@ -52,23 +43,7 @@
       "plannedVersion": null,
       "createdAt": "2026-10-22T09:58:00Z",
       "updatedAt": "2026-10-22T10:01:00Z",
-      "awaitingAnswer": true,
-      "pendingRequestId": "req-7",
-      "pendingReason": "Pick the transport.",
-      "pendingChoices": [
-        {
-          "id": "a",
-          "label": "NDJSON"
-        },
-        {
-          "id": "b",
-          "label": "WebSocket"
-        }
-      ],
-      "questionIds": [],
-      "openQuestionIds": [],
       "taskStatusChangedAt": "2026-10-22T09:58:00Z",
-      "agentStatusChangedAt": "2026-10-22T10:01:00Z",
       "onboardingSample": {
         "runId": "run-1",
         "ordinal": 1
@@ -105,6 +80,5 @@
       "field": "acceptance",
       "reason": "The list is not valid YAML."
     }
-  ],
-  "questions": []
+  ]
 }

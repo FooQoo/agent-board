@@ -49,7 +49,6 @@ html {
  * inputs and textareas are not listed, so they stay selectable. */
 button,
 [role="tab"],
-.message-band__header,
 .mobile-drawer__handle {
   -webkit-user-select: none;
   user-select: none;
@@ -183,22 +182,11 @@ ol {
   flex: 1;
 }
 
-/* Ask AI and the menu button sit side by side, so both take the m button height and one centre line. */
-.header__add,
+/* The menu button takes the m button height and sits on the header's centre line. */
 .header__menu {
   align-self: center;
   box-sizing: border-box;
   height: var(--btn-m-h);
-}
-
-.header__add {
-  flex: none;
-  gap: 6px;
-}
-
-.header__add svg {
-  width: 14px;
-  height: 14px;
 }
 
 .header__settings {
@@ -408,21 +396,6 @@ ol {
   pointer-events: auto;
 }
 
-.board--with-band {
-  display: flex;
-  flex-direction: column;
-}
-
-.board--with-band > .message-band {
-  margin: 24px 24px 0;
-}
-
-.board--with-band > .board__lanes {
-  flex: 1 1 0;
-  height: auto;
-  padding-top: 12px;
-}
-
 .board--centered {
   display: flex;
   align-items: center;
@@ -597,52 +570,14 @@ ol {
   opacity: 0.85;
 }
 
-.card--pending {
-  border-color: var(--r-pend-bd);
-  background: var(--r-pend-bg);
-}
-
-.card__item:has(.card--pending) {
-  gap: 0;
-  overflow: hidden;
-  border: 1px solid var(--r-pend-bd);
-  border-radius: var(--radius-card);
-  background: var(--r-pend-bg);
-}
-
-.card__item:has(.card--pending) .card--pending {
-  border: 0;
-  border-radius: 0;
-}
-
-.card__item:has(.card--pending:focus-visible) {
-  outline: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
-
-.card__item:has(.card--pending:focus-visible) .card--pending {
-  outline: none;
-}
-
 /* The selected border (1.5px) grows inward so the card keeps its size. */
 .card--selected {
   border-color: var(--r-accent);
   box-shadow: inset 0 0 0 0.5px var(--r-accent);
 }
 
-/* A pending card's frame is its item, so the selected border goes there and surrounds the answer button. */
-.card__item:has(.card--pending.card--selected) {
-  border-color: var(--r-accent);
-  box-shadow: inset 0 0 0 0.5px var(--r-accent);
-}
-
-.card__item:has(.card--pending.card--selected) .card--pending {
-  background: transparent;
-  box-shadow: none;
-}
-
 .card__item {
-  /* Keep the full question and answer form; the lane owns vertical scrolling. */
+  /* The lane owns vertical scrolling. */
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
@@ -739,37 +674,11 @@ ol {
   overflow-wrap: anywhere;
 }
 
-.card__reason {
-  font-size: 12px;
-  line-height: 17px;
-  color: var(--r-pend-tx);
-  overflow-wrap: anywhere;
-}
-
 .card__updated {
   font-family: var(--font-mono);
   font-size: 11px;
   line-height: 16px;
   color: var(--r-muted);
-}
-
-/* The loader turns on the board card and the phone lane card only; elsewhere it stays still. */
-.card .spinner,
-.monitor-card .spinner {
-  animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .card .spinner,
-  .monitor-card .spinner {
-    animation: none;
-  }
 }
 
 /* ---- Detail column ---- */
@@ -1003,7 +912,7 @@ ol {
 
 /* ---- Project switcher and its menu (paddings are measured from the outer edge, as in the rest of this file) ---- */
 
-/* The project switcher is a Button of size M, as Ask AI and the menu beside it are, so the three share
+/* The project switcher is a Button of size M, as the menu beside it is, so the two share
    one height. Only what the Button does not know is set here: the name is cut, never the chevron. */
 .project-switcher {
   min-width: 0;

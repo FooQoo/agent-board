@@ -3,8 +3,6 @@
 //! change set and the versions the index reports.
 
 mod common;
-#[path = "support/qa.rs"]
-mod qa;
 
 use std::fs;
 use std::path::PathBuf;
@@ -158,40 +156,6 @@ fn projection_a_status_change_is_summary_and_history_and_leaves_the_document_ver
     assert_ne!(after.history_version, before.history_version);
     assert_ne!(after.summary_hash, before.summary_hash);
     assert_eq!(after.document_version.len(), 32);
-}
-
-#[test]
-fn projection_asking_and_answering_a_question_add_the_request_facet_and_a_qa_change() {
-    let mut fx = Fx::new();
-    fx.doing();
-    fx.reload();
-    let project = fx.project.as_str().to_string();
-    let qa_change = |sets: &[ChangeSet]| {
-        facets_of(sets, Resource::Messages, ResourceId::Named(project.clone()))
-    };
-    qa::ask(
-        &fx.store,
-        &fx.project,
-        &[1],
-        "Which plan?",
-        &[("a", "Plan A"), ("b", "Plan B")],
-    );
-    let sets = fx.reload();
-    assert_eq!(
-        task_facets(&sets, 1),
-        Some(vec![Facet::Summary, Facet::Request, Facet::History])
-    );
-    assert_eq!(qa_change(&sets), Some(vec![Facet::Summary]));
-    assert_eq!(fx.projection().questions.len(), 1);
-
-    qa::answer(&fx.store, &fx.project, "Q-1", Some("a"), None);
-    let sets = fx.reload();
-    assert_eq!(
-        task_facets(&sets, 1),
-        Some(vec![Facet::Summary, Facet::Request, Facet::History])
-    );
-    assert_eq!(qa_change(&sets), Some(vec![Facet::Summary]));
-    assert!(fx.projection().questions.is_empty());
 }
 
 #[test]

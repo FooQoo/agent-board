@@ -84,16 +84,8 @@ describe('app.css', () => {
     expect(css).not.toMatch(/\.icon-button\s*\{/);
   });
 
-  it('keeps the line breaks of a plain history reason and stops the spinner for reduced motion', () => {
+  it('keeps the line breaks of a plain history reason', () => {
     expect(css).toMatch(/\.history__plain\s*\{[^}]*white-space:\s*pre-wrap/);
-    expect(css).toMatch(
-      /prefers-reduced-motion:\s*reduce\)\s*\{[^}]*\.spinner[^}]*animation:\s*none/,
-    );
-  });
-
-  it('spins the loader on the board task and the phone lane card only', () => {
-    expect(css).toMatch(/\.card \.spinner,\s*\.monitor-card \.spinner\s*\{[^}]*animation:\s*spin/);
-    expect(css).not.toMatch(/(^|\n)\.spinner\s*\{[^}]*animation:\s*spin/);
   });
 });
 
@@ -108,13 +100,6 @@ describe('source rules', () => {
   it('does not load anything from outside (CDN, web fonts, remote images)', () => {
     const offenders = files.filter((f) => /https?:\/\/(?!www\.w3\.org)/.test(read(f)));
     expect(offenders).toEqual([]);
-  });
-});
-
-describe('message list tabs', () => {
-  it('lets a hidden tab page add no height, so each tab is as tall as its own content', () => {
-    const css = read('src/features/messages/center/messages.css');
-    expect(css).toMatch(/\.message-list__page\[aria-hidden="true"\]\s*\{[^}]*contain:\s*size/);
   });
 });
 

@@ -1,7 +1,7 @@
 //! The text and the link of one notification.
 //!
 //! A message is short on purpose: the card's title as the title, and one line under it. That line
-//! is the first sentence of the summary, the question, or the history entry, cut short, or, when
+//! is the first sentence of the summary or the history entry, cut short, or, when
 //! the event has no text of its own, what happened to the card. The wording follows the board's
 //! language setting. The link is built on the public address while the entrance is up; what is
 //! kept for a retry is only the path, so a retry after the address changed still opens the board.
@@ -13,7 +13,7 @@ use crate::domain::ResultKind;
 use crate::server::monitor_connection::contracts::PublicOrigin;
 
 const TITLE_CHARS: usize = 60;
-/// The summary, question, or history entry is cut short: the board has the whole text.
+/// The summary or history entry is cut short: the board has the whole text.
 const DETAIL_CHARS: usize = 40;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -35,7 +35,8 @@ impl Lang {
 
 /// What a device shows: the title and body, where it opens (`path` is the path and query on the
 /// public address), the tag that makes a newer message for the same event replace the older
-/// one, and whether the push service should deliver it at once.
+/// one, and whether the push service should deliver it at once. Every message this build makes
+/// is ordinary (`urgent` is false); the field stays so retries saved by earlier builds still read.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct Payload {
@@ -73,8 +74,6 @@ pub(super) fn shorten(text: &str, max: usize) -> String {
 
 fn what_happened(kind: Kind, lang: Lang) -> &'static str {
     match (kind, lang) {
-        (Kind::Question, Lang::En) => "Your decision is needed",
-        (Kind::Question, Lang::Ja) => "判断をお願いします",
         (Kind::Result(ResultKind::Progress), Lang::En) => "A result is ready to look at",
         (Kind::Result(ResultKind::Progress), Lang::Ja) => "途中の成果が届きました",
         (Kind::Result(ResultKind::Final), Lang::En) => "The final result is ready",
@@ -112,9 +111,6 @@ fn path_of(origin: &PublicOrigin, link: &str) -> Option<String> {
 pub(super) fn payload_of(event: &Event, lang: Lang, origin: &PublicOrigin) -> Option<Payload> {
     let link = match (event.kind, event.version) {
         (Kind::Result(_), Some(version)) => origin.result_link(&event.project, event.task, version),
-        (Kind::Question, _) if event.question_id.is_some() => {
-            origin.question_link(&event.project, event.task, event.question_id.as_deref()?)
-        }
         (Kind::History, _) => origin.history_link(&event.project, event.task),
         _ => origin.task_link(&event.project, event.task),
     }?;
@@ -130,7 +126,7 @@ pub(super) fn payload_of(event: &Event, lang: Lang, origin: &PublicOrigin) -> Op
         body,
         path: path_of(origin, &link)?,
         tag: event.key.clone(),
-        urgent: event.kind == Kind::Question,
+        urgent: false,
     })
 }
 

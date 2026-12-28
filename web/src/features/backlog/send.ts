@@ -1,4 +1,4 @@
-import type { ProjectId, Task, TaskSummary } from '../../shared/model/types';
+import type { ProjectId, Task } from '../../shared/model/types';
 import { projectPath } from '../../shared/api/http';
 import { postTask } from '../../shared/api/write';
 import { HttpError } from '../../shared/api/errors';
@@ -9,21 +9,15 @@ export type BacklogTarget = 'todo' | 'doing' | 'done';
 
 /**
  * Sends one Backlog card to Todo, as a person, or moves it to Doing or Done. Only that card goes:
- * the other Backlog cards of its epic stay. `ack` confirms the warning about open questions.
+ * the other Backlog cards of its epic stay.
  */
-export function sendTask(
-  projectId: ProjectId,
-  id: number,
-  ack: boolean,
-  to: BacklogTarget = 'todo',
-) {
+export function sendTask(projectId: ProjectId, id: number, to: BacklogTarget = 'todo') {
   const base = `${projectPath(projectId)}/tasks/${id}`;
   return to === 'todo'
-    ? postTask<{ task: Task; changed: boolean; sent: number[] }>(`${base}/send`, { ack })
+    ? postTask<{ task: Task; changed: boolean; sent: number[] }>(`${base}/send`, {})
     : postTask<{ task: Task; changed: boolean }>(`${base}/move`, {
         taskStatus: to,
         fromStatus: 'backlog',
-        ack,
       });
 }
 
@@ -37,10 +31,9 @@ export interface SentCards {
  * Sends Backlog cards to Todo as a person, in one request and one save. The server brings the other
  * Backlog cards of each card's epic along and answers every card that moved.
  */
-export function sendCards(projectId: ProjectId, ids: readonly number[], ack: boolean) {
+export function sendCards(projectId: ProjectId, ids: readonly number[]) {
   return postTask<SentCards & { changed: boolean }>(`${projectPath(projectId)}/tasks/send`, {
     taskIds: [...ids],
-    ack,
   });
 }
 
@@ -50,10 +43,10 @@ export function movedOf(answer: SentCards): MovedEpics | null {
 }
 
 /** Sends the Backlog cards of an epic to Todo in one save. */
-export function sendEpic(projectId: ProjectId, epicId: string, ack: boolean, taskIds?: number[]) {
+export function sendEpic(projectId: ProjectId, epicId: string, taskIds?: number[]) {
   return postTask<{ sent: number[]; changed: boolean }>(
     `${projectPath(projectId)}/epics/${encodeURIComponent(epicId)}/send`,
-    taskIds ? { taskIds, ack } : { ack },
+    taskIds ? { taskIds } : {},
   );
 }
 
@@ -79,12 +72,11 @@ export interface SendOutcome {
 export async function sendTasks(
   projectId: ProjectId,
   ids: readonly number[],
-  ack: boolean,
   to: BacklogTarget = 'todo',
 ): Promise<SendOutcome> {
   if (to === 'todo') {
     try {
-      const answer = await sendCards(projectId, ids, ack);
+      const answer = await sendCards(projectId, ids);
       // A card that had already left the Backlog changes nothing and counts as sent.
       return {
         sent: answer.sent.length > 0 ? answer.sent : [...ids],
@@ -98,7 +90,7 @@ export async function sendTasks(
   const outcome: SendOutcome = { sent: [], failed: [] };
   for (const id of ids) {
     try {
-      await sendTask(projectId, id, ack, to);
+      await sendTask(projectId, id, to);
       outcome.sent.push(id);
     } catch (cause) {
       outcome.failed.push(id);
@@ -113,17 +105,11 @@ export async function sendEpicTasks(
   projectId: ProjectId,
   epicId: string,
   ids: readonly number[],
-  ack: boolean,
 ): Promise<SendOutcome> {
   try {
-    const { sent } = await sendEpic(projectId, epicId, ack, [...ids]);
+    const { sent } = await sendEpic(projectId, epicId, [...ids]);
     return { sent, failed: ids.filter((id) => !sent.includes(id)) };
   } catch (cause) {
     return { sent: [], failed: [...ids], ...refusalOf(cause) };
   }
-}
-
-/** The cards among `ids` that still have an open question: sending them needs a confirmation. */
-export function withOpenQuestions(tasks: readonly TaskSummary[], ids: readonly number[]) {
-  return tasks.filter((task) => ids.includes(task.id) && (task.openQuestionIds?.length ?? 0) > 0);
 }

@@ -74,26 +74,6 @@
       ]
     },
     {
-      "file": "features/backlog/SendConfirm.tsx",
-      "exports": [
-        {
-          "name": "SendConfirm",
-          "stories": [
-            {
-              "id": "backlog-send--confirm-dialog",
-              "states": ["open question warning", "named cards", "acknowledgement required"],
-              "interaction": true
-            },
-            {
-              "id": "backlog-send--confirm-sheet",
-              "states": ["phone sheet", "named cards"],
-              "interaction": true
-            }
-          ]
-        }
-      ]
-    },
-    {
       "file": "features/backlog/BacklogSendLayer.tsx",
       "exports": [
         {

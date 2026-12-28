@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { chromium, expect } from '@playwright/test';
 import { setPreferences } from '../helpers/preferences.mjs';
-import { browserArgs, cli, copy, markdown, newPinnedContext, project, repo, seed, seedProposal, settle, startServer, stop } from './lib/sample-board.mjs';
+import { browserArgs, cli, copy, lampChat, markdown, newPinnedContext, project, repo, seed, seedProposal, settle, startServer, stop } from './lib/sample-board.mjs';
 import { captureLaunchOptions } from './lib/capture-fonts.mjs';
 import { captureTracker } from './lib/capture-step.mjs';
 
@@ -22,10 +22,7 @@ const extra = {
     archived: ['Set up the repository', 'Choose the color palette', 'Write the first draft'],
     archive: { trigger: 'Archive completed tasks', bar: 'Archive the picked completed tasks', submit: /^Archive \(\d+\)$/, open: 'Archive', doneLane: 'Done' },
     preview: 'Open full screen (task)', close: 'Close', settings: 'Settings', menu: 'Menu',
-    notificationRow: 'Notification settings', notificationDialog: 'Notifications',
-    askAi: 'Ask AI', promptLabel: 'What would you like done?',
-    messages: 'Messages', later: 'Later', discard: 'Discard and close',
-    attachLabel: 'Image attachments', requestText: 'Review the attached logo and prepare a short launch checklist.',
+    notificationRow: 'Notification settings', notificationDialog: 'Notifications', lamp: 'Lamp',
     docs: 'Docs', docsFile: 'launch-plan.md', docsFiles: {
       'strategy/launch-plan.md': '---\nowner: Product\nstatus: draft\nreview: 2026-11-02\n---\n# Launch plan\n\nShip the new website in three steps, and keep the old pages reachable until the new ones are reviewed.\n\n## Steps\n\n```mermaid\nflowchart LR\n  Draft --> Review --> Publish\n```\n\n| Step | Owner | State |\n| --- | --- | --- |\n| Draft the pages | Design | Done |\n| Review the copy | Product | Doing |\n| Publish | Engineering | Todo |\n\n## Risks\n\n- The pricing page needs legal review.\n- Old links must redirect to the new pages.\n',
       'strategy/goals.md': '# Goals\n\n- Halve the time to find the pricing page.\n',
@@ -40,10 +37,7 @@ const extra = {
     archived: ['リポジトリを準備する', '配色を決める', '最初の下書きを書く'],
     archive: { trigger: '完了タスクをアーカイブ', bar: '選んだ完了タスクをアーカイブする', submit: /^アーカイブ \(\d+\)$/, open: 'アーカイブ', doneLane: '完了' },
     preview: '全画面で開く（タスク）', close: '閉じる', settings: '設定', menu: 'メニュー',
-    notificationRow: '通知の設定', notificationDialog: '通知',
-    askAi: 'AI に依頼', promptLabel: '何をしてほしいですか？',
-    messages: 'メッセージ', later: 'あとでやる', discard: '破棄して閉じる',
-    attachLabel: '画像添付', requestText: '添付したロゴを確認して、公開前の短いチェックリストを作成してください。',
+    notificationRow: '通知の設定', notificationDialog: '通知', lamp: 'ランプ',
     docs: 'ドキュメント', docsFile: 'launch-plan.md', docsFiles: {
       'strategy/launch-plan.md': '---\nowner: プロダクト\nstatus: draft\nreview: 2026-11-02\n---\n# 公開計画\n\n新しいWebサイトを三段階で公開する。新しいページの確認が終わるまで、古いページにもたどり着けるようにしておく。\n\n## 手順\n\n```mermaid\nflowchart LR\n  下書き --> 確認 --> 公開\n```\n\n| 手順 | 担当 | 状態 |\n| --- | --- | --- |\n| ページの下書き | デザイン | 完了 |\n| 文章の確認 | プロダクト | 作業中 |\n| 公開 | エンジニアリング | 未着手 |\n\n## リスク\n\n- 料金ページには法務の確認が必要。\n- 古いリンクは新しいページへ転送する。\n',
       'strategy/goals.md': '# 目標\n\n- 料金ページにたどり着くまでの時間を半分にする。\n',
@@ -102,7 +96,7 @@ try {
       };
       const errors = [];
       const suffix = locale === 'ja' ? '.ja' : '';
-      // Docs, Epics, Archive and Settings are in the header's menu.
+      // Docs, Epics, Archive, Lamp and Settings are in the header's menu.
       const openMenuItem = async (target, byClass = false) => {
         await page.getByRole('banner').getByRole('button', { name: more.menu, exact: true }).click();
         const item = byClass ? page.locator(`.header-menu ${target}`) : page.getByRole('menuitem', { name: target, exact: true });
@@ -115,44 +109,6 @@ try {
       track.at('guide/board-open');
       const page = await open('light');
       const task = (n) => page.getByRole('button', { name: new RegExp(`^#${n}(?!\\d)`) });
-
-      track.at('guide/ask-ai');
-      // ask-ai: the request dialog with an image attached.
-      await page.getByRole('button', { name: more.askAi, exact: true }).click();
-      const request = page.getByRole('dialog', { name: more.askAi });
-      const field0 = request.getByRole('textbox', { name: more.promptLabel });
-      await field0.fill(more.requestText);
-      await request.locator('input[type="file"]').setInputFiles(path.join(repo, 'docs/public/logo.png'));
-      await expect(request.getByRole('button', {
-        name: locale === 'ja' ? 'logo.pngを削除' : 'Remove logo.png',
-      })).toBeVisible();
-      await expect(request.getByRole('list', { name: more.attachLabel })).toBeVisible();
-      await field0.blur();
-      await shot('ask-ai', request, page);
-      await request.getByRole('button', { name: more.close, exact: true }).click();
-      // The request has text, so closing asks before it discards the draft.
-      await page.getByRole('button', { name: more.discard, exact: true }).click();
-      await expect(request).toHaveCount(0);
-
-      track.at('guide/question');
-      // question: the answer dialog, opened from the Pending card's answer button.
-      await expect(task(3)).toBeVisible();
-      const answerButton = page.locator('[data-decision-answer][data-task-id="3"]');
-      await expect(answerButton).toBeVisible();
-      await answerButton.click();
-      const answerDialog = page.getByRole('dialog', { name: more.messages });
-      await expect(answerDialog.getByText(text.question, { exact: true })).toBeVisible();
-      await shot('question', answerDialog, page);
-      await answerDialog.getByRole('button', { name: more.later, exact: true }).click();
-      await expect(answerDialog).toHaveCount(0);
-
-      track.at('guide/messages-list');
-      // messages-list: the band's list with a question and a request.
-      await page.getByRole('region', { name: more.messages }).getByRole('button').last().click();
-      await expect(answerDialog.getByRole('tablist')).toBeVisible();
-      await shot('messages-list', answerDialog, page);
-      await page.keyboard.press('Escape');
-      await expect(answerDialog).toHaveCount(0);
 
       track.at('guide/card-detail');
       // card-detail: the Conditions tab of the selected card.
@@ -246,9 +202,39 @@ try {
       await expect(docsDialog.locator('.ProseMirror h1').first()).toBeVisible();
       await expect(docsDialog.locator('.rich-mermaid svg').first()).toBeVisible();
       await shot('docs', page, page);
+      await page.keyboard.press('Escape');
+      await expect(docsDialog).toHaveCount(0);
+
+      track.at('guide/lamp');
+      // lamp: the chats of this computer as the plugin's hook reports them. Each chat sends its events to
+      // `agboard lamp hook --agent claude`, in this order: the chat that waits longest comes first.
+      await openMenuItem(more.lamp);
+      const lamp = page.getByRole('region', { name: more.lamp });
+      await expect(lamp).toBeVisible();
+      const website = lampChat(home, 'website');
+      website.send('UserPromptSubmit');
+      website.send('PermissionRequest', { tool_name: 'Bash' });
+      const pricing = lampChat(home, 'pricing-page');
+      pricing.send('UserPromptSubmit');
+      pricing.send('PreToolUse', { tool_name: 'AskUserQuestion' });
+      const api = lampChat(home, 'api-server');
+      api.send('UserPromptSubmit');
+      api.send('Stop');
+      const mobile = lampChat(home, 'mobile-app');
+      mobile.send('UserPromptSubmit');
+      mobile.send('PreToolUse', { tool_name: 'Edit' });
+      mobile.send('SubagentStart', { agent_id: 'sample-explore', agent_type: 'Explore' });
+      const designSystem = lampChat(home, 'design-system');
+      designSystem.send('UserPromptSubmit');
+      designSystem.send('PreToolUse', { tool_name: 'Read' });
+      await expect(lamp.locator('[data-state]')).toHaveCount(5);
+      await expect(lamp.locator('[data-state="waiting"]')).toHaveCount(2);
+      await expect(lamp.locator('[data-state="done"]')).toHaveCount(1);
+      await expect(lamp.locator('[data-state="working"]')).toHaveCount(2);
+      await shot('lamp', page, page);
 
       expect(errors).toEqual([]);
-      console.log(`${locale}: captured 11 guide screenshots; no browser errors.`);
+      console.log(`${locale}: captured 10 guide screenshots; no browser errors.`);
     } catch (error) {
       throw track.fail(error);
     } finally {

@@ -1,4 +1,4 @@
-import { phoneBar } from '../../helpers/answer';
+import { phoneBar } from '../../helpers/board-ui';
 import { expect, test } from '../../helpers/phone';
 
 // The Home Screen app on an iPhone with a Dynamic Island. The browser reports no safe area, so the test sets the

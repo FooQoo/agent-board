@@ -166,12 +166,10 @@ describe('task preview', () => {
 });
 
 describe('task preview states', () => {
-  it('opens a running task read-only, with the chip and the reason, and still moves by outline', async () => {
-    const { user, enterDraft } = setup({ readOnlyReason: 'running' });
-    const dialog = screen.getByRole('dialog');
-    expect(dialog.hasAttribute('data-read-only')).toBe(true);
-    expect(within(dialog).getAllByText('Running').length).toBeGreaterThan(0);
-    expect(screen.getByText('Read-only while an agent is working.')).toBeTruthy();
+  it('opens an archived task read-only with its reason, and still moves by outline', async () => {
+    const { user, enterDraft } = setup({ readOnlyReason: 'archived' });
+    expect(screen.getByRole('dialog').hasAttribute('data-read-only')).toBe(true);
+    expect(screen.getByText('Read-only because it is archived.')).toBeTruthy();
     expect(titleInput().hasAttribute('disabled')).toBe(true);
     expect(save().hasAttribute('disabled')).toBe(true);
     const outline = screen.getByRole('navigation', { name: 'Outline' });
@@ -179,25 +177,6 @@ describe('task preview states', () => {
     expect(item.hasAttribute('disabled')).toBe(false);
     await user.click(item);
     expect(enterDraft).not.toHaveBeenCalled();
-  });
-
-  it('opens an archived task read-only with its reason', () => {
-    setup({ readOnlyReason: 'archived' });
-    expect(screen.getByRole('dialog').hasAttribute('data-read-only')).toBe(true);
-    expect(screen.getByText('Read-only because it is archived.')).toBeTruthy();
-    expect(screen.queryByText('Running')).toBeNull();
-  });
-
-  it('keeps the input and stops saving when the task started running at the first change', async () => {
-    const enterDraft = vi.fn(async () => {
-      throw new HttpError('running', 409, 'invalid_state_for_draft');
-    });
-    const { user } = setup({ enterDraft });
-    await user.type(titleInput(), '!');
-    await screen.findByText("An agent started working on this task, so it can't be saved.");
-    expect((titleInput() as HTMLInputElement).value).toBe('Original title!');
-    expect(save().hasAttribute('disabled')).toBe(true);
-    expect(screen.getByText('You have unsaved changes.')).toBeTruthy();
   });
 
   it('shows the error band with Retry when the draft could not be entered', async () => {
@@ -224,9 +203,9 @@ describe('task preview states', () => {
     expect((titleInput() as HTMLInputElement).value).toBe('Original title!');
   });
 
-  it('does not treat a change of state or dates alone as a conflict', async () => {
+  it('does not treat a change of the draft mark or dates alone as a conflict', async () => {
     const enterDraft = vi.fn(async () =>
-      base({ updatedAt: '2030-01-01T00:00:00Z', agentStatus: 'running', draft: 'human' }),
+      base({ updatedAt: '2030-01-01T00:00:00Z', draft: 'human' }),
     );
     const { user } = setup({ enterDraft });
     await user.type(titleInput(), '!');

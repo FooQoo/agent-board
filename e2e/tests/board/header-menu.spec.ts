@@ -2,8 +2,8 @@ import { expect, test } from '../../helpers/fixtures';
 import { mainProject, resetBoard } from '../../helpers/cli';
 import { openHeaderMenu } from '../../helpers/ui';
 
-// The PC header keeps the product name, the project, the version and Ask AI; Docs, Epics, Archive and
-// Settings are in one menu at its right end.
+// The PC header keeps the product name, the project and the version; Docs, Epics, Archive, Lamp and Settings are in
+// one menu at its right end.
 test.beforeEach(async ({ page }) => {
   resetBoard(mainProject);
   await page.goto('/');
@@ -19,7 +19,6 @@ for (const viewport of [
     await page.setViewportSize(viewport);
     const header = page.getByRole('banner');
     await expect(header.getByRole('button', { name: /^Version filter:/ })).toBeVisible();
-    await expect(header.getByRole('button', { name: 'Ask AI' })).toBeVisible();
     await expect(header.getByRole('button', { name: 'Menu', exact: true })).toBeVisible();
     // No label of the header is clipped: every box shows its whole content.
     const clipped = await header.evaluate((root) =>
@@ -38,27 +37,27 @@ test('the version button shows the flag and the version, named as the version fi
   await expect(button).toHaveText('All');
 });
 
-test('the menu holds Docs, Epics, Archive and Settings, in that order', async ({ page }) => {
+test('the menu holds Docs, Epics, Archive, Lamp and Settings, in that order', async ({ page }) => {
   const menu = await openHeaderMenu(page);
-  await expect(menu.getByRole('menuitem')).toHaveText(['Docs', 'Epics', 'Archive', 'Settings']);
+  await expect(menu.getByRole('menuitem')).toHaveText(['Docs', 'Epics', 'Archive', 'Lamp', 'Settings']);
   await page.keyboard.press('Escape');
   await expect(page.getByRole('menu')).toHaveCount(0);
   await expect(page.getByRole('banner').getByRole('button', { name: 'Menu', exact: true })).toBeFocused();
 });
 
-test('the menu keeps the same four items on Epics and Archive, marks the open one, and moves between screens', async ({ page }) => {
+test('the menu keeps the same five items on Epics and Archive, marks the open one, and moves between screens', async ({ page }) => {
   let menu = await openHeaderMenu(page);
   await menu.getByRole('menuitem', { name: 'Epics' }).click();
   await expect(page.getByRole('button', { name: 'Back to board' })).toBeVisible();
 
   menu = await openHeaderMenu(page);
-  await expect(menu.getByRole('menuitem')).toHaveText(['Docs', 'Epics', 'Archive', 'Settings']);
+  await expect(menu.getByRole('menuitem')).toHaveText(['Docs', 'Epics', 'Archive', 'Lamp', 'Settings']);
   await expect(menu.getByRole('menuitem', { name: 'Epics' })).toHaveAttribute('aria-current', 'page');
   await expect(menu.getByRole('menuitem', { name: 'Epics' })).toHaveAttribute('aria-disabled', 'true');
   await menu.getByRole('menuitem', { name: 'Archive' }).click();
 
   menu = await openHeaderMenu(page);
-  await expect(menu.getByRole('menuitem')).toHaveText(['Docs', 'Epics', 'Archive', 'Settings']);
+  await expect(menu.getByRole('menuitem')).toHaveText(['Docs', 'Epics', 'Archive', 'Lamp', 'Settings']);
   await expect(menu.getByRole('menuitem', { name: 'Archive' })).toHaveAttribute('aria-current', 'page');
   await expect(menu.getByRole('menuitem', { name: 'Epics' })).not.toHaveAttribute('aria-disabled', 'true');
   await menu.getByRole('menuitem', { name: 'Docs' }).click();

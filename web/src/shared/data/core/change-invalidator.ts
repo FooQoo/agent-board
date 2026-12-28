@@ -15,18 +15,13 @@ export interface Invalidation {
 
 const NONE = (): Invalidation => ({ reset: null, summary: false });
 
-const FACETS: readonly Facet[] = ['summary', 'document', 'history', 'deleted', 'runState'];
+const FACETS: readonly Facet[] = ['summary', 'document', 'history', 'deleted'];
 const FOR_RESOURCE: Record<string, readonly Facet[]> = {
   project: ['summary', 'deleted'],
   messages: ['summary'],
-  task: [...FACETS, 'request'],
+  task: FACETS,
   epic: FACETS,
 };
-
-/** The event asks or settles a decision: a person waiting for it should see it at once. */
-export function changesRequest(event: ChangedEvent): boolean {
-  return event.changes.some((change) => change.facets.includes('request'));
-}
 
 export interface InvalidatorOptions {
   /** Events of other projects are ignored. */
@@ -91,7 +86,7 @@ export class ChangeInvalidator {
       change.resource === 'task'
         ? { kind: 'task', projectId, id: change.id as number }
         : { kind: 'epic', projectId, id: String(change.id) };
-    if (facets.has('summary') || facets.has('runState')) out.summary = true;
+    if (facets.has('summary')) out.summary = true;
     if (facets.has('deleted')) {
       out.summary = true;
       return;
@@ -137,12 +132,7 @@ export function contradictsSummary(
         if (entry) return true;
         continue;
       }
-      if (
-        (facets.includes('summary') || facets.includes('runState')) &&
-        unchanged(previous, next)
-      ) {
-        return true;
-      }
+      if (facets.includes('summary') && unchanged(previous, next)) return true;
       if (!entry) continue;
       const key: ResourceKey =
         change.resource === 'task'

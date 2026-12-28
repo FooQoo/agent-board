@@ -62,9 +62,8 @@ class {klass} < Formula
 
   def caveats
     <<~EOS
-      To check the board from your phone, Agent Board can connect through ngrok
-      or through Tailscale. Tailscale is optional and is not installed with this
-      formula. Install either the Tailscale Mac app (App Store or tailscale.com)
+      To check the board from your phone, Agent Board connects through
+      Tailscale. Tailscale is optional and is not installed with this formula. Install either the Tailscale Mac app (App Store or tailscale.com)
       or the command-line tool:
         brew install tailscale
         sudo brew services start tailscale

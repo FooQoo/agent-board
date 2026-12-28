@@ -6,8 +6,6 @@ import type { ConnectionDevice } from './connectionTypes';
 
 export interface ConnectionDevicesProps {
   devices: ConnectionDevice[];
-  /** The connection is paused: say that registered phones come back on resume. */
-  paused?: boolean;
   /** A save or stop request is in flight. */
   busy?: boolean;
   onRemove?: (id: string) => void;
@@ -20,7 +18,6 @@ export interface ConnectionDevicesProps {
  */
 export function ConnectionDevices({
   devices,
-  paused = false,
   busy = false,
   onRemove,
   onBack,
@@ -32,7 +29,6 @@ export function ConnectionDevices({
         <div className="connection-dialog__devices">
           <h3>{t('monitorConnection.devices.title')}</h3>
           <p>{t('monitorConnection.devices.body')}</p>
-          {paused && <p>{t('monitorConnection.devices.pausedNote')}</p>}
           {devices.length === 0 ? (
             <p className="connection-dialog__devices-empty">
               {t('monitorConnection.devices.empty')}

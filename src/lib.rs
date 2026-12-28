@@ -16,4 +16,3 @@ pub mod plugin_hash;
 pub mod server;
 pub mod setup;
 pub mod skills;
-pub mod system;

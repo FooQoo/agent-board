@@ -4,7 +4,6 @@ export { BacklogSendLayer } from './BacklogSendLayer';
 export { BacklogSheet } from './BacklogSheet';
 export { EpicGroups } from './EpicGroups';
 export { SelectionSummary } from './SelectionSummary';
-export { SendConfirm } from './SendConfirm';
 export { movingIds, pickedEpics } from './epicSelection';
 export type { SelectionAction } from './selectionAction';
 export type { BacklogTarget } from './send';

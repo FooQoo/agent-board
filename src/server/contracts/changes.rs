@@ -42,21 +42,15 @@ pub enum ChangeId {
     Named(String),
 }
 
-/// What changed. `summary`: title, status, position, epic, pending question, acceptance counts.
-/// `request`: a task's pending decision request was asked, answered, or withdrawn (always with
-/// `summary`). `document`: the body and the acceptance text. `history`: the history.
+/// What changed. `summary`: title, status, position, epic, acceptance counts. `document`: the body and the acceptance text. `history`: the history.
 /// `deleted`: removal.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Facet {
     Summary,
-    Request,
     Document,
     History,
     Deleted,
-    /// The card's derived run state (`runState` of its Summary entry) changed.
-    #[serde(rename = "runState")]
-    RunState,
 }
 
 impl Changed {
@@ -89,17 +83,6 @@ impl Changed {
                 }
                 if change.resource == ChangeResource::Messages && *facet != Facet::Summary {
                     return Some("a messages change has only summary".into());
-                }
-                if *facet == Facet::RunState && change.resource != ChangeResource::Task {
-                    return Some("only a task change has runState".into());
-                }
-                if *facet == Facet::Request {
-                    if change.resource != ChangeResource::Task {
-                        return Some("only a task change has request".into());
-                    }
-                    if !change.facets.contains(&Facet::Summary) {
-                        return Some("request comes with summary".into());
-                    }
                 }
             }
         }

@@ -30,7 +30,7 @@ Every project starts with two epics, `BUG` (named Bug) and `ENHANCEMENT` (named 
 
 The agent skill treats these two IDs as ongoing classification epics with fixed bodies. `BUG` collects defects in existing behavior; `ENHANCEMENT` collects requests for new capabilities and improvements. Empty details are initialized once from the skill’s fixed template in the board’s language. Per-task plans, decisions, and verification stay in task bodies and history. Agents do not append progress or completion summaries to these epic bodies. They preserve a non-empty body unless you explicitly request replacing or changing it, and keep useful existing records in relevant task bodies before a replacement. Task order can still be changed. This is a skill workflow; the browser editor remains available.
 
-The cards of these two epics are independent pieces of work, so each runs on its own. A card never waits for an earlier card of the same epic, and its details show **Run now** and the card's own **Execution log**, as a card outside an epic does (see [Start from a card](#start-from-a-card)).
+The cards of these two epics are independent pieces of work. A card never waits for an earlier card of the same epic, and no wave order holds one back.
 
 ## Browse all epics
 
@@ -42,7 +42,7 @@ An epic whose cards are all Done or archived shows a **Complete** mark in the li
 
 Select an epic to read its name, details, and images in the details column beside the list. The column stays in place, as it does in the archive, and reads "Select an epic to see its cards and details." until you select one. The pencil button in the detail header (**Edit epic**) opens the same preview as the epic label. The trash button next to it (**Delete epic**), which `BUG` and `ENHANCEMENT` do not have, opens a confirmation in the details column, as the task details do, and then deletes the epic with its details and images. Nothing is deleted while a task still belongs to the epic, archived tasks included; the confirmation says so, and you move or clear those tasks first. The edit, delete, and close icons use the same style and spacing as task and archive details. Close the details or select the row again to return to the prompt. **Back to board** returns to the board.
 
-The details of an epic that has cards in the Backlog show a **Send N to Todo** button. It sends all of those cards in one save: either every card goes, or none does. If a card still has an open question, a window asks you to confirm it first, as when you send cards from the board (see [Backlog plans](./board#backlog-plans)). Sending a single Backlog card of an epic from the board moves only that card; to send the epic's cards together, use this button or pick the epic in the selection mode (see [An epic moves as a whole](./board#epic-moves-whole)).
+The details of an epic that has cards in the Backlog show a **Send N to Todo** button. It sends all of those cards in one save: either every card goes, or none does. Sending a single Backlog card of an epic from the board moves only that card; to send the epic's cards together, use this button or pick the epic in the selection mode (see [An epic moves as a whole](./board#epic-moves-whole)).
 
 ## Order the work
 
@@ -90,41 +90,6 @@ On a tablet in portrait, such as a 768-pixel-wide window, the right column moves
 - While a person has an epic in draft, `agboard epic edit` refuses changes to its details and task order with `epic_is_draft`. Attachments and a task's membership in the epic still change.
 - If a draft is left behind, choose **Finalize** in the epic's details to release it.
 
-## Epic usage {#epic-usage}
-
-The **Epic** tab of a card and the **Progress** panel of the epic editor show how many tokens the epic used, and the cost when the provider reported one. **Total** is split into **Cards**, with the number of cards, and **Epic run**, the run of the epic itself. Nothing is shown until something has been recorded. **Not recorded** and the cost rules are the same as for a card (see [Read the usage](./board#read-the-usage)); a cost is never estimated.
-
-## Run an epic {#run-in-order}
-
-One epic is one session. The session works through the epic's cards, and the run belongs to the epic, not to a card. The agent gets the plan (the cards, their acceptance conditions, their planned results, and their order) and where the run stands, and chooses how to work: it may do the cards itself or hand some to subagents. The whole epic is worked on one branch. The agent pushes the branch and merges the latest main into it at each checkpoint, when a card's acceptance conditions are checked or a result is registered, and opens a pull request only when a planned result says so. You start the run from the **Run epic** button of any of the epic's cards (see the next section). There is no confirmation: the press is your go-ahead.
-
-The epic has no agent of its own. Its cards share one: change the agent of any card that is not done, and every card of the epic that is not done or archived gets the same agent (see [When a card changes hands](../delegate/agents#when-a-card-changes-hands)). The run goes with that agent. If a card has no agent yet, the first agent with the execution role runs the epic, and the run gives it every card.
-
-The cards move on the board as the run reaches them. A queued run leaves every card in Todo. When the session starts, the board moves the first card of the plan to Doing and shows it Running, with one history entry. The cards the run has not reached stay in Todo and idle; when the session takes one up, it moves that card to Doing, and the card shows Running too. When the run stops or ends, the cards it took up stay in Doing and no longer show Running: they show the run's state, such as Paused after you stop it. The board and the command line (`agboard show` and `agboard ls`) agree on this.
-
-When the run stops, the board explains why and resumes some stops by itself, as for a card (see [Why a run stopped](../delegate/agents#why-a-run-stopped) and [Automatic recovery and hand-over](../delegate/agents#automatic-recovery)). When every card of the epic is Done or archived, the epic is complete; it has no planned results of its own, so a pull request for the whole epic belongs in the planned result of its last card (see [When a card is done](../delegate/agents#when-a-card-is-done)).
-
-You follow the run in its log, which opens from the **Execution log** button of any of the epic's cards (see the next section). The epic dialog and the Epic tab of a card's details on a phone have no log button of their own.
-
-- The run is the epic's own, so it goes on when a card becomes done or moves, and the log and the branch stay the same until the epic is done. You stop the run, continue it, and send it a note from that log; when you continue it you can choose another agent.
-- The log shows the card being worked on, or why the run stopped: a card waits for your answer, the run failed, the session ended before a card was done, you stopped it, no agent can run the epic, or no card is left to run.
-- The state is kept with the board, so closing the page or restarting the server does not lose it and never starts a card twice.
-
-### Start from a card {#start-from-a-card}
-
-The button beside a card's agent in its details usually reads **Execution log**. On a card of an epic it opens the log of the epic's run, the same log from whichever of the epic's cards you open it; on a card outside an epic it opens the card's own log. Three cases differ:
-
-- **A card of an epic that has never run.** On every card of the epic that is not done, the button reads **Run epic** instead, at the same size. Pressing it starts the run of the whole epic, not only that card, and opens the log of that run. When the epic cannot start yet, for example because no agent can run it, the button is disabled and the line beside it says why. Once the epic has run, the button reads **Execution log** again, also after you stop the run. While the card itself runs or waits to run alone, for example when the board starts it after `agboard mv <id> todo --force`, the button reads **Execution log** and opens the card's own log.
-- **A card whose earlier card is not done.** The card shows **Waiting for its turn**, but its **Execution log** still opens. The log says "Card #N is not done yet." and keeps its **Run** (or **Resume**) button. Pressing it asks "Run this card before card #N is done?"; choose **Run it now** to run the card out of order, or **Cancel** to leave it. The choice is recorded in the card's history.
-- **A completed card.** When the card or its epic has a recorded run, **Execution log** stays available and opens the log read-only, without the message field or the run, stop, and resume controls. Even while the epic's session is working on the next card, opening the log from a completed card is read-only and still follows new output; open it from an in-progress card to send a note or control the run. A completed card with no recorded run hides the button.
-
-A card outside an epic that has never run shows **Run now** instead; see [Choose the tool of an agent](../delegate/agents#choose-the-tool). A card of the `BUG` or `ENHANCEMENT` epic behaves like a card outside an epic: it shows **Run now** until it has run and then its own **Execution log**, never **Run epic** or **Waiting for its turn**, even when the epic has run as a whole before.
-
-The cards of any other epic run only in the epic's run, and the board never starts one of them alone. A note to a stopped card of the epic waits for the epic's run instead of resuming the card's own session, the board's automatic recovery leaves the card to the epic's run, and a start of the card alone through the API is refused. To carry out such a card, start the epic's run with **Run epic**, or continue it with **Resume** in the epic's log. An orchestrator chat you approved can start it too, when you ask it to run the epic (`orchestrate run-epic`; see [Manage the board from a chat](../reference/cli#orchestrate)).
-
-The one exception is a card you explicitly asked an orchestrator chat to run alone (`orchestrate run <id> --force`; see [Manage the board from a chat](../reference/cli#orchestrate)). Its **Execution log** opens the card's own log instead of the epic's, and that run continues the usual way: **Resume** in the log, a note, the answer to a question, and the board's automatic recovery all continue it, also after the server restarts. The exception ends once the epic's run takes the card over; after that, the card follows the epic's run again.
-
-
 ## Plan an epic at once {#plan-an-epic}
 
 On the PC board, the epic's preview dialog has a folded **Planned versions** section in its right column, under the label row. Open it to give every task of the epic the same planned version in one save. It is a single dropdown. Its choices are:
@@ -146,22 +111,23 @@ agboard progress --json
 agboard --project "My project" progress --json
 ```
 
-The progress table is what agents read to choose their next task. It groups Todo and Doing tasks under their epics, with a separate group for work without an epic. Done, archived, and Awaiting answer tasks are left out; an open question stays on the board until it is answered, and `show` or `snapshot` shows it. User-owned tasks and drafts stay in the table for context, but agents skip them when choosing work.
+The progress table is what agents read to choose their next task. It groups Todo and Doing tasks under their epics, with a separate group for work without an epic. Backlog, Done, and archived tasks are left out. User-owned tasks and drafts stay in the table for context, but agents skip them when choosing work.
 
-Each entry lists the task ID, title, owner, column, agent state, acceptance counts, and the path of its `TASK.md`. Epic entries include the path of `EPIC.md` (`documentPath` in JSON). Bodies, history, and images are not included: the agent reads only the files it needs for the work it chose. Hooks give agents this same table.
+Each entry lists the task ID, title, owner, column, acceptance counts, and the path of its `TASK.md`. Epic entries include the path of `EPIC.md` (`documentPath` in JSON). Bodies, history, and images are not included: the agent reads only the files it needs for the work it chose. Hooks give agents this same table.
 
-The table also has a `nextTasks` list (`Next tasks` in the text output) of up to three recommended tasks: a Running AI task in Doing with no history entry for 30 minutes comes first (`why: stalled`), then AI-owned Doing tasks that are idle or paused and do not wait for an answer (`why: resume`, work to pick up again), then AI-owned Todo tasks (`why: next_in_epic`), each in the table's order. Each entry also shows the task's run state (`agentStatus`). Drafts, tasks that are Awaiting answer, Running tasks that are not stalled, and your own tasks are never listed. Dependencies between tasks are written in the epic details and are not evaluated, so agents read the `EPIC.md` before they start one.
+The table also has a `nextTasks` list (`Next tasks` in the text output) of up to three recommended tasks: AI-owned Doing tasks come first (`why: resume`, work to pick up again), then AI-owned Todo tasks (`why: next_in_epic`), each in the table's order. Drafts and your own tasks are never listed. Dependencies between tasks are written in the epic details and are not evaluated, so agents read the `EPIC.md` before they start one.
 
-By default the table leaves out tasks waiting for a decision and finished tasks. Add them when you need the whole picture:
+By default the table leaves out finished tasks. Add the most recent ones when you need them for context:
 
 ```sh
-agboard progress --include-awaiting-answer --include-done 5
+agboard progress --include-done 5
 ```
 
-- `--include-awaiting-answer` adds a "Waiting for a decision" section. Each task shows the start of its question (`question` in JSON).
 - `--include-done COUNT` adds a "Recently done" section with the most recently completed tasks, newest first. Only tasks of epics that still have Todo or Doing work are included, so finished epics and tasks without an epic stay out. Archived tasks are never included.
-- Without these options the output is the same as before. To give agents these sections, add the same options to the hook command, for example `agboard hook --agent claude --include-awaiting-answer --include-done 5`.
-- A session that the board started with **Run now** or **Run epic** sees only its own cards in the table the hook adds (the card, or the cards of the epic), including these sections. `agboard progress` always prints the whole table.
+- To give agents this section, add the same option to the hook command, for example `agboard hook --agent claude --include-done 5`.
+- `--version VERSION`, `--release-version`, and `--unplanned` narrow the table to the tasks planned for a version, the release version, or no version. Which tasks are ready is still decided on the whole board.
+
+Besides the table, the hook reminds the agent about every 30 minutes, while the project has tasks in Doing, to take stock of them in one call. See [Planned tasks and inventory](../delegate/inventory).
 
 Epics appear in ID order. Within an epic, the `waves` list decides the order of its tasks, and tasks not listed follow in ascending ID order. Work without an epic is also sorted by ID. Epics with no listed tasks are left out.
 

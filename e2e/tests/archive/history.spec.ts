@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { cliOk, connectFixtureAgent, createEmptyProject, projectId, replaceFileAtomically, workspace } from '../../helpers/cli';
+import { cliOk, createEmptyProject, projectId, replaceFileAtomically, workspace } from '../../helpers/cli';
 import { expect, test, type OwnServe, type Page } from '../../helpers/own-serve';
 import { openHeaderItem, waitForSync } from '../../helpers/ui';
 
@@ -28,7 +28,6 @@ function setup(serve: OwnServe) {
   /** An AI card in Doing whose every condition is met by editing TASK.md; the card is Done once its final result is in. */
   const finishedCard = async (title: string): Promise<{ id: number; file: string }> => {
     const added = JSON.parse(run(['add', title, `--desc=${CONDITIONS}`, '--assignee', 'ai', '--actor', 'human', '--json'])) as { task: { id: number } };
-    connectFixtureAgent(serve.home, PROJECT);
     const id = added.task.id;
     run(['mv', String(id), 'doing', '--actor', 'ai', '--reason', 'Start completed work']);
     const file = path.join(workspace(PROJECT, serve.home).folder, 'tasks', String(id), 'TASK.md');

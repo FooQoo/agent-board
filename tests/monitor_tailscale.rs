@@ -2,11 +2,11 @@
 //! real one. No test runs `tailscale serve` for real or touches the tailnet.
 //!
 //! The backend is spoken to as `tailscale serve` would: with the machine's `ts.net` Host. The
-//! protections are the ngrok entrance's, so these tests show that they hold for this address
+//! protections are the remote entrance's, so these tests show that they hold for this address
 //! and that the Tailscale-specific parts (the command lines, the origin, the refusals) are right.
 #![cfg(unix)]
 
-#[path = "support/ngrok_harness.rs"]
+#[path = "support/remote_harness.rs"]
 mod harness;
 #[path = "support/mobile_monitor.rs"]
 mod support;
@@ -64,11 +64,11 @@ fn server(home: &Path, cli: Option<PathBuf>) -> Server {
 fn choose_tailscale(s: &Server) {
     let r = s.write(
         "PUT",
-        "/api/monitor-connections/settings/ngrok",
-        &json!({"enabled": true, "revision": 0, "provider": "tailscale"}),
+        "/api/monitor-connections/settings",
+        &json!({"enabled": true, "revision": 0}),
     );
     assert_eq!(r.status, 200, "{}", r.body);
-    assert_eq!(r.json()["settings"]["provider"], "tailscale");
+    assert_eq!(r.json()["settings"]["enabled"], true);
 }
 
 #[test]
@@ -77,9 +77,7 @@ fn it_serves_the_backend_on_the_tailnet_and_turns_serve_off_on_stop() {
     let home = home();
     let s = server(home.path(), Some(fake_cli(tools.path(), RUNNING)));
     choose_tailscale(&s);
-    // No ngrok token is held or asked for.
-    assert_eq!(s.get()["tokenConfigured"], false);
-    let r = s.start_ngrok(json!({}));
+    let r = s.start_connection();
     assert_eq!(r.status, 202, "{}", r.body);
     let ready = s.wait_status("ready");
     assert_eq!(ready["url"], format!("https://{HOST}"));
@@ -147,7 +145,7 @@ fn it_serves_the_backend_on_the_tailnet_and_turns_serve_off_on_stop() {
         "{cookie}"
     );
 
-    assert_eq!(s.stop_ngrok().status, 200);
+    assert_eq!(s.stop_connection().status, 200);
     s.wait_status("disabled");
     // Turning serve off runs on its own thread, so give it a moment.
     let end = std::time::Instant::now() + std::time::Duration::from_secs(5);
@@ -170,7 +168,7 @@ fn it_does_not_replace_a_handler_another_program_already_serves_on_443() {
     .unwrap();
     let s = server(home.path(), Some(cli));
     choose_tailscale(&s);
-    assert_eq!(s.start_ngrok(json!({})).status, 202);
+    assert_eq!(s.start_connection().status, 202);
     assert_eq!(s.wait_status("failed")["failure"], "tailscale_serve_busy");
     // Nothing was changed, and a failed start turns nothing off either.
     assert!(calls(tools.path()).is_empty(), "{:?}", calls(tools.path()));
@@ -184,7 +182,7 @@ fn it_refuses_to_start_when_https_certificates_are_not_enabled() {
         r#"{"BackendState":"Running","Self":{"DNSName":"mac.tail1234.ts.net."},"CertDomains":[]}"#;
     let s = server(home.path(), Some(fake_cli(tools.path(), status)));
     choose_tailscale(&s);
-    assert_eq!(s.start_ngrok(json!({})).status, 202);
+    assert_eq!(s.start_connection().status, 202);
     let v = s.wait_status("failed");
     assert_eq!(v["failure"], "tailscale_https_disabled");
     assert!(calls(tools.path()).is_empty(), "serve must not run");
@@ -197,7 +195,7 @@ fn it_refuses_to_start_when_tailscale_is_not_logged_in() {
     let status = r#"{"BackendState":"NeedsLogin","Self":null,"CertDomains":null}"#;
     let s = server(home.path(), Some(fake_cli(tools.path(), status)));
     choose_tailscale(&s);
-    assert_eq!(s.start_ngrok(json!({})).status, 202);
+    assert_eq!(s.start_connection().status, 202);
     assert_eq!(
         s.wait_status("failed")["failure"],
         "tailscale_not_logged_in"
@@ -210,7 +208,7 @@ fn it_reports_a_missing_tailscale_tool() {
     let home = home();
     let s = server(home.path(), None);
     choose_tailscale(&s);
-    assert_eq!(s.start_ngrok(json!({})).status, 202);
+    assert_eq!(s.start_connection().status, 202);
     assert_eq!(
         s.wait_status("failed")["failure"],
         "tailscale_not_installed"
@@ -228,60 +226,17 @@ fn a_saved_tailscale_setting_comes_back_up_at_startup_without_a_token() {
     let s = server(home.path(), Some(fake_cli(tools.path(), RUNNING)));
     let v = s.wait_status("ready");
     assert_eq!(v["url"], format!("https://{HOST}"));
-    assert_eq!(v["settings"]["provider"], "tailscale");
+    assert_eq!(v["settings"]["enabled"], true);
 }
 
 #[test]
-fn the_provider_must_be_ngrok_or_tailscale() {
-    let home = home();
-    let s = server(home.path(), None);
-    let r = s.write(
-        "PUT",
-        "/api/monitor-connections/settings/ngrok",
-        &json!({"enabled": false, "revision": 0, "provider": "zerotier"}),
-    );
-    assert_eq!(r.status, 422, "{}", r.body);
-    assert_eq!(r.json()["error"]["code"], "invalid_provider");
-}
-
-#[test]
-fn the_snapshot_names_the_provider_that_is_running_not_the_one_that_is_saved() {
-    let tools = tempfile::tempdir().unwrap();
-    let home = home();
-    let s = server(home.path(), Some(fake_cli(tools.path(), RUNNING)));
-    // Nothing runs yet.
-    assert_eq!(s.get()["activeProvider"], serde_json::Value::Null);
-    choose_tailscale(&s);
-    assert_eq!(s.get()["activeProvider"], serde_json::Value::Null);
-    assert_eq!(s.start_ngrok(json!({})).status, 202);
-    let ready = s.wait_status("ready");
-    assert_eq!(ready["activeProvider"], "tailscale");
-
-    // Saving another provider does not touch the live connection, and the snapshot says so.
-    let r = s.write(
-        "PUT",
-        "/api/monitor-connections/settings/ngrok",
-        &json!({"enabled": true, "revision": ready["revision"], "provider": "ngrok"}),
-    );
-    assert_eq!(r.status, 200, "{}", r.body);
-    let v = r.json();
-    assert_eq!(v["settings"]["provider"], "ngrok");
-    assert_eq!(v["status"], "ready");
-    assert_eq!(v["activeProvider"], "tailscale");
-
-    s.stop_ngrok();
-    assert_eq!(s.get()["activeProvider"], serde_json::Value::Null);
-}
-
-#[test]
-fn a_start_that_fails_leaves_no_active_provider_and_names_the_failure() {
+fn a_start_that_fails_names_the_failure() {
     let home = home();
     let s = server(home.path(), None);
     choose_tailscale(&s);
-    assert_eq!(s.start_ngrok(json!({})).status, 202);
+    assert_eq!(s.start_connection().status, 202);
     let v = s.wait_status("failed");
     assert_eq!(v["failure"], "tailscale_not_installed");
-    assert_eq!(v["activeProvider"], serde_json::Value::Null);
 }
 
 /// The data area of the fixture: one project with one AI card that carries an acceptance condition.

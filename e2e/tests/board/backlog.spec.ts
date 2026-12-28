@@ -6,7 +6,7 @@ import { waitForSync } from '../../helpers/ui';
 // The Backlog lane and the send-to-Todo operation on the PC board: a selection that sends several cards, a
 // drag that sends one or the picked ones, the details' button, and the way back from Todo.
 
-/** Three plans in the Backlog; the second has an open question. */
+/** Three plans in the Backlog. */
 function seedBacklog(): number[] {
   resetBoard(mainProject);
   const first = nextTaskId(mainProject);
@@ -15,18 +15,14 @@ function seedBacklog(): number[] {
     cliOk(mainProject, ['add', `Backlog plan ${index + 1}`, `--desc=${defaultAcceptanceBody}`, '--assignee', 'ai', '--actor', 'ai', '--backlog']);
     expect(laneOf(id)).toBe('backlog');
   }
-  cliOk(mainProject, [
-    'message', 'ask', '--actor', 'ai', '--no-wait', '--kind', 'decision', '--task', String(ids[1]), '--questions-json',
-    JSON.stringify({ questions: [{ body: 'Which release name should the plan use?' }] }),
-  ]);
   return ids;
 }
 
 async function openBoard(page: import('@playwright/test').Page): Promise<void> {
   await page.goto('/');
   await waitForSync(page);
-  // The board reads the question through the server's index, which can lag the CLI by a moment.
-  await expect(lane(page, 'Backlog').getByText('Open question')).toBeVisible();
+  // The board reads the cards through the server's index, which can lag the CLI by a moment.
+  await expect(laneCount(page, 'Backlog', 3)).toBeVisible();
 }
 
 const selectCards = (page: import('@playwright/test').Page) =>
@@ -47,28 +43,6 @@ test('the Backlog lane sends the picked cards to Todo', async ({ page }) => {
   await expect.poll(() => [laneOf(a), laneOf(b), laneOf(c)]).toEqual(['todo', 'backlog', 'todo']);
   await expect(laneCount(page, 'Backlog', 1)).toBeVisible();
   // A send that went through says nothing: the cards moving is the answer.
-  await expect(notice(page)).toHaveCount(0);
-});
-
-test('a card with an open question is sent only after the warning is confirmed', async ({ page }) => {
-  const [, b] = seedBacklog();
-  await openBoard(page);
-  const backlog = lane(page, 'Backlog');
-  await selectCards(page);
-  await backlog.getByRole('checkbox', { name: `Select #${b}` }).click();
-  await backlog.getByRole('button', { name: 'Send to Todo (1)' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Send to Todo' });
-  await expect(dialog.getByRole('alert')).toContainText(`#${b}`);
-  const send = dialog.getByRole('button', { name: 'Send to Todo' });
-  await expect(send).toBeDisabled();
-  // Cancelling changes nothing, and the selection stays.
-  await dialog.getByRole('button', { name: 'Cancel' }).click();
-  expect(laneOf(b)).toBe('backlog');
-  await expect(backlog.getByRole('checkbox', { name: `Select #${b}` })).toBeChecked();
-  await backlog.getByRole('button', { name: 'Send to Todo (1)' }).click();
-  await dialog.getByRole('checkbox').check();
-  await send.click();
-  await expect.poll(() => laneOf(b)).toBe('todo');
   await expect(notice(page)).toHaveCount(0);
 });
 
@@ -150,19 +124,6 @@ test('the card details say the plan is not started yet and send it to Todo', asy
   await expect(detail.getByText('not started yet', { exact: false })).toBeVisible();
   await detail.getByRole('button', { name: 'Send to Todo' }).click();
   await expect.poll(() => laneOf(a)).toBe('todo');
-});
-
-test('a single Backlog card with an open question is dropped on Done only after the warning is confirmed', async ({ page }) => {
-  const [, b] = seedBacklog();
-  await openBoard(page);
-  await dragCardToLane(page, card(page, 'Backlog', /Backlog plan 2/), lane(page, 'Done'));
-  const dialog = page.getByRole('dialog', { name: 'Move to Done' });
-  await expect(dialog.getByRole('alert')).toContainText(`#${b}`);
-  expect(laneOf(b)).toBe('backlog');
-  await dialog.getByRole('checkbox').check();
-  await dialog.getByRole('button', { name: 'Move to Done' }).click();
-  await expect.poll(() => laneOf(b)).toBe('done');
-  await expect(notice(page)).toHaveCount(0);
 });
 
 test('a Todo card that has not been started is dropped back on the Backlog lane', async ({ page }) => {

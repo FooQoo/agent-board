@@ -7,7 +7,6 @@ import type { Locale } from '@/shared/i18n';
  */
 export const PREVIEW_FEATURES = {
   notifications: { anchor: 'notifications' },
-  summary: { anchor: 'summary' },
 } as const;
 
 export type PreviewFeature = keyof typeof PREVIEW_FEATURES;

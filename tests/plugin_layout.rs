@@ -59,7 +59,12 @@ fn every_plugin_version_is_the_crate_version() {
             "{path}: set the version to {VERSION} when the crate version changes"
         );
     }
-    let expected = |agent: &str| format!("agboard hook --agent {agent}");
+    let expected = |agent: &str| {
+        [
+            format!("agboard hook --agent {agent}"),
+            format!("agboard lamp hook --agent {agent}"),
+        ]
+    };
     for (path, agent) in [
         ("plugins/agboard/hooks/claude.json", "claude"),
         ("plugins/agboard/hooks/codex.json", "codex"),
@@ -75,7 +80,7 @@ fn every_plugin_version_is_the_crate_version() {
         }
         assert!(!commands.is_empty(), "{path}");
         for command in commands {
-            assert_eq!(command, expected(agent), "{path}");
+            assert!(expected(agent).contains(&command), "{path}: {command}");
         }
     }
 }
@@ -149,36 +154,9 @@ fn the_remote_skill_hands_out_the_address_without_starting_anything() {
         "`ready`",
         "anyone who can read this chat",
         "remote_unavailable",
-        "Never ask for, print, or store the ngrok token",
         "Never start `agboard serve`",
     ] {
         assert!(skill.contains(needed), "the remote Skill omits {needed}");
-    }
-}
-
-#[test]
-fn the_orchestrate_skill_asks_for_approval_and_never_approves_or_changes_settings() {
-    let skill =
-        std::fs::read_to_string(repo("plugins/agboard/skills/orchestrate/SKILL.md")).unwrap();
-    assert!(skill.starts_with("---\nname: orchestrate\n"));
-    assert!(skill.contains("/orchestrate") && skill.contains("$orchestrate"));
-    for needed in [
-        "orchestrate request --no-wait --json",
-        "orchestrate request --json",
-        "`approved` (exit 0)",
-        "`denied` (exit 7)",
-        "`withdrawn` (exit 6)",
-        "`expired` or `timeout` (exit 5)",
-        "Ask the user before you delete a card",
-        "Never try to approve a request",
-        "settings, notifications, remote access, sleep mode",
-        "orchestrator_refused",
-        "not_connected",
-    ] {
-        assert!(
-            skill.contains(needed),
-            "the orchestrate Skill omits {needed}"
-        );
     }
 }
 

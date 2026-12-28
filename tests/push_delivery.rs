@@ -2,8 +2,6 @@
 //! for the tunnel and a recording transport for the push services, so nothing leaves the machine.
 //! The test phone holds a real P-256 key and opens the messages the way a browser does.
 
-#[path = "support/qa.rs"]
-mod qa;
 #[path = "support/mobile_monitor.rs"]
 mod support;
 
@@ -23,7 +21,7 @@ use ring::rand::{SecureRandom, SystemRandom};
 use serde_json::{Value, json};
 use support::home;
 
-#[path = "support/ngrok_harness.rs"]
+#[path = "support/remote_harness.rs"]
 mod harness;
 use harness::*;
 
@@ -128,7 +126,7 @@ fn subscribed_phone(s: &Server) -> Phone {
             s.put(true, s.get()["revision"].as_u64().unwrap()).status,
             200
         );
-        assert_eq!(s.start_ngrok(json!({})).status, 202);
+        assert_eq!(s.start_connection().status, 202);
     }
     s.wait_status("ready");
     let unlock = call(
@@ -209,13 +207,7 @@ fn settled(s: &Server) -> usize {
 }
 
 fn start(home: &Path) -> Server {
-    Server::start(
-        home,
-        Opts {
-            env_token: true,
-            ..Opts::default()
-        },
-    )
+    Server::start(home, Opts { ..Opts::default() })
 }
 
 fn ctx(reason: &str) -> ChangeContext {
@@ -239,7 +231,7 @@ fn progress(summary: &str) -> ResultInput {
 }
 
 #[test]
-fn results_questions_and_chosen_changes_reach_the_phone_once_each() {
+fn results_and_chosen_changes_reach_the_phone_once_each() {
     let home = home();
     let store = FileStore::open(&home.path().join("shared"));
     let project = store.project_by_name("monitor").unwrap().id;
@@ -293,46 +285,13 @@ fn results_questions_and_chosen_changes_reach_the_phone_once_each() {
 }
 
 #[test]
-fn a_question_is_urgent_and_one_event_is_one_notification() {
-    let home = home();
-    let store = FileStore::open(&home.path().join("shared"));
-    let project = store.project_by_name("monitor").unwrap().id;
-    let s = start(home.path());
-    let mut phone = subscribed_phone(&s);
-    // Every kind is on, so one question matches several of them: it also adds history.
-    settings(
-        &s,
-        json!({"kinds": {"results": true, "questions": true, "history": true}}),
-    );
-    qa::ask(
-        &store,
-        &project,
-        &[1],
-        "Pick one",
-        &[("a", "A"), ("b", "B")],
-    );
-    let sent = wait_for(&s, 1);
-    assert_eq!(settled(&s), 1, "one notification for the one event");
-    assert_eq!(sent[0].urgency, "high");
-    let message = phone.open(&sent[0]);
-    assert_eq!(
-        message["url"],
-        format!("{PUBLIC}/?project={project}&task=1&question=Q-1")
-    );
-    assert!(message["tag"].as_str().unwrap().starts_with("question:"));
-}
-
-#[test]
 fn kinds_that_are_off_send_nothing() {
     let home = home();
     let store = FileStore::open(&home.path().join("shared"));
     let project = store.project_by_name("monitor").unwrap().id;
     let s = start(home.path());
     let _phone = subscribed_phone(&s);
-    settings(
-        &s,
-        json!({"kinds": {"results": false, "questions": false, "history": false}}),
-    );
+    settings(&s, json!({"kinds": {"results": false, "history": false}}));
     store
         .move_work_task(
             &project,

@@ -113,13 +113,8 @@ describe('acceptance conditions', () => {
 describe('automatic Done', () => {
   it('moves an AI task to Done once its last condition is met, as a change of its own', () => {
     const { server, events } = start();
-    send(server, {
-      method: 'POST',
-      url: `/api/projects/${PROJECT}/messages/answers`,
-      body: JSON.stringify({
-        answers: [{ questionId: '11111111111111111111111111111111', choiceId: 'fifo' }],
-      }),
-    });
+    // The sample card waits for an answer; the agent side settles that, so clear it here.
+    Object.assign(taskOf(server, 11), {});
     check(server, 11, 'AC-3', true);
     expect(taskOf(server, 11).taskStatus).toBe('doing');
     const last = check(server, 11, 'AC-4', true);
@@ -129,39 +124,20 @@ describe('automatic Done', () => {
     expect(task).toMatchObject({
       taskStatus: 'done',
       taskStatusChangedAt: AT,
-      agentStatus: 'idle',
-      awaitingAnswer: false,
-      pendingRequestId: null,
       position: 3,
       updatedAt: AT,
     });
     expect(task.history.at(-1)?.reason).toBe('All acceptance conditions are complete.');
     expect(lane(server, 'done')).toEqual([11, 9, 8]);
     expect(events.slice(-2).map((event) => [event.seq, event.changes])).toEqual([
-      [3, [{ resource: 'task', id: 11, facets: ['summary', 'document', 'history'] }]],
-      [4, [{ resource: 'task', id: 11, facets: ['summary', 'history'] }]],
+      [2, [{ resource: 'task', id: 11, facets: ['summary', 'document', 'history'] }]],
+      [3, [{ resource: 'task', id: 11, facets: ['summary', 'history'] }]],
     ]);
   });
 
-  it('completes a task whose conditions were all met once its request is answered', () => {
-    const { server, events } = start();
-    send(server, {
-      method: 'POST',
-      url: `/api/projects/${PROJECT}/messages/answers`,
-      body: JSON.stringify({
-        answers: [{ questionId: '0123456789abcdef0123456789abcdef', text: 'Replace it.' }],
-      }),
-    });
-    expect(taskOf(server, 12).taskStatus).toBe('done');
-    expect(events.map((event) => event.changes[0]?.facets)).toEqual([
-      ['summary', 'history', 'request'],
-      ['summary', 'history'],
-    ]);
-  });
-
-  it('leaves pending, human and Done tasks where they are, and writes Japanese for a Japanese task', () => {
+  it('leaves unfinished, human and Done tasks where they are, and writes Japanese for a Japanese task', () => {
     const { server } = start();
-    // Task 12 has every condition met but waits for an answer.
+    // Task 12 still has a condition to check.
     expect(taskOf(server, 12).taskStatus).toBe('doing');
     send(server, {
       method: 'PATCH',

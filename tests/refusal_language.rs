@@ -18,8 +18,8 @@ fn project_id(home: &std::path::Path) -> String {
 fn refuse(server: &Running, project: &str) -> serde_json::Value {
     let reply = server.write(
         "POST",
-        &format!("/api/projects/{project}/tasks/999/agent-status"),
-        Some(&json!({"agentStatus": "running"}).to_string()),
+        &format!("/api/projects/{project}/tasks/999/move"),
+        Some(&json!({"taskStatus": "todo"}).to_string()),
     );
     assert_eq!(reply.status, 404, "{}", reply.body);
     reply.json()
@@ -72,17 +72,6 @@ fn a_board_saved_in_japanese_shows_the_reason_in_japanese() {
         "タスク ID が正しくありません。"
     );
 
-    // A request that carries the `agboard` command's header keeps English.
-    let mut headers = server.page_headers(&server.token());
-    headers.push(("X-Agboard-Cli".into(), "x".into()));
-    let program = server.request(
-        "POST",
-        &format!("/api/projects/{project}/tasks/abc/reorder"),
-        Some(&json!({"beforeId": null}).to_string()),
-        &headers,
-        Some("application/json"),
-    );
-    assert_eq!(program.json()["error"]["reason"], "Task ID is invalid.");
     server.stop();
 }
 
@@ -106,11 +95,6 @@ fn zero_and_negative_task_ids_are_not_found_on_every_route() {
                 "POST",
                 &format!("{base}/reorder"),
                 Some(r#"{"beforeId":null}"#),
-            ),
-            server.write(
-                "POST",
-                &format!("{base}/agent-status"),
-                Some(r#"{"agentStatus":"running"}"#),
             ),
             server.write(
                 "PUT",

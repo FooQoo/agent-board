@@ -67,7 +67,6 @@ fn ids(list: &Value) -> Vec<i64> {
 
 struct Board {
     home: TempDir,
-    waiting: i64,
     first: i64,
     second: i64,
     open: i64,
@@ -93,7 +92,6 @@ fn board() -> Board {
             &["epic", "add", epic, "--name", epic, "--actor", "ai"],
         ));
     }
-    let waiting = add(home.path(), "waiting", Some("ALPHA"));
     let first = add(home.path(), "first done", Some("ALPHA"));
     let second = add(home.path(), "second done", Some("ALPHA"));
     let open = add(home.path(), "open", Some("ALPHA"));
@@ -107,21 +105,6 @@ fn board() -> Board {
         let (code, _, err) = common::run_cli_with_connection(home.path(), &secret, &args);
         assert_eq!(code, 0, "{args:?} failed: {err}");
     };
-    let w = waiting.to_string();
-    agent_write(&["mv", &w, "doing", "--actor", "ai", "--reason", "start"]);
-    agent_write(&[
-        "message",
-        "ask",
-        "--actor",
-        "ai",
-        "--task",
-        &w,
-        "--questions-json",
-        r#"{"questions":[{"body":"Proceed?","choices":[{"id":"y","label":"Yes"},{"id":"n","label":"No"}]}]}"#,
-        "--no-wait",
-        "--kind",
-        "decision",
-    ]);
     for id in [first, second, closed, stray] {
         agent_write(&[
             "mv",
@@ -137,7 +120,6 @@ fn board() -> Board {
     }
     Board {
         home,
-        waiting,
         first,
         second,
         open,
@@ -145,46 +127,26 @@ fn board() -> Board {
 }
 
 #[test]
-fn the_default_table_has_no_pending_or_done_sections() {
+fn the_default_table_has_no_done_section() {
     let b = board();
     let table = json(run_cli(b.home.path(), &["progress", "--json"]));
-    assert!(table.get("awaitingAnswer").is_none());
     assert!(table.get("done").is_none());
     assert_eq!(ids(&table["epics"][0]["tasks"]), vec![b.open]);
     let text = out(run_cli(b.home.path(), &["progress"]));
-    assert!(!text.contains("Waiting for a decision"));
     assert!(!text.contains("Recently done"));
 }
 
 #[test]
-fn include_flags_add_the_waiting_question_and_the_newest_done_tasks() {
+fn include_done_adds_the_newest_done_tasks() {
     let b = board();
     let table = json(run_cli(
         b.home.path(),
-        &[
-            "progress",
-            "--include-awaiting-answer",
-            "--include-done",
-            "1",
-            "--json",
-        ],
+        &["progress", "--include-done", "1", "--json"],
     ));
-    assert_eq!(ids(&table["awaitingAnswer"]), vec![b.waiting]);
-    assert_eq!(table["awaitingAnswer"][0]["question"], "Proceed?");
     assert_eq!(ids(&table["done"]), vec![b.second]);
     assert_eq!(ids(&table["epics"][0]["tasks"]), vec![b.open]);
 
-    let text = out(run_cli(
-        b.home.path(),
-        &[
-            "progress",
-            "--include-awaiting-answer",
-            "--include-done",
-            "2",
-        ],
-    ));
-    assert!(text.contains("Waiting for a decision"));
-    assert!(text.contains("question: Proceed?"));
+    let text = out(run_cli(b.home.path(), &["progress", "--include-done", "2"]));
     assert!(text.contains("Recently done"));
     assert!(text.contains("first done"));
     assert!(text.find("second done") < text.find("first done"));
@@ -205,18 +167,14 @@ fn the_hook_passes_the_flags_through() {
         Some("Demo"),
     )
     .unwrap();
-    assert!(!default.contains("Proceed?"));
+    assert!(!default.contains("second done"));
     let with = board_core::agent::hook::run_with(
         "claude",
         &mut Cursor::new(input),
         &b.home.path().join("shared"),
         Some("Demo"),
-        board_core::business::progress::Include {
-            awaiting_answer: true,
-            done: 1,
-        },
+        board_core::business::progress::Include { done: 1 },
     )
     .unwrap();
-    assert!(with.contains("Proceed?"));
     assert!(with.contains("second done"));
 }

@@ -1,8 +1,7 @@
 import { mainProject, resetBoard } from '../../helpers/cli';
-import { openAnswer } from '../../helpers/answer';
 import { expect, test, type Page } from '../../helpers/fixtures';
 import { expectTheme, openFresh, openSettings, openThemeDialog } from '../../helpers/settings-ui';
-import { openHeaderItem, readBoardAfterReset } from '../../helpers/ui';
+import { openHeaderItem } from '../../helpers/ui';
 
 // Where the focus goes when a dialog of the header opens, that it stays inside while the dialog is open, and that it
 // goes back to what opened the dialog.
@@ -24,7 +23,7 @@ test('the settings dialog takes the focus, keeps it inside, and gives it back', 
   await expect(dialog).toBeVisible();
   // The focus goes to the chosen language, and the board behind is not reachable.
   await expect(dialog.getByRole('radio', { name: 'English' })).toBeFocused();
-  await expect(page.getByRole('button', { name: 'Ask AI' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Menu', exact: true })).toHaveCount(0);
 
   // Tab and Shift+Tab wrap around inside the dialog.
   for (const key of ['Tab', 'Tab', 'Tab', 'Tab', 'Shift+Tab', 'Shift+Tab', 'Shift+Tab', 'Shift+Tab', 'Shift+Tab']) {
@@ -62,35 +61,4 @@ test('the arrow keys move between the themes, and Escape drops the preview and r
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expectTheme(page, 'Light', 'Blue');
   await expect(page.getByRole('button', { name: 'Menu', exact: true })).toBeFocused();
-});
-
-test('the Ask AI dialog takes focus, keeps it inside, and gives it back', async ({ page }) => {
-  await openFresh(page);
-  const add = page.getByRole('button', { name: 'Ask AI' });
-  await add.focus();
-  await page.keyboard.press('Enter');
-  const request = page.getByRole('dialog', { name: 'Ask AI' });
-  // The dialog takes the focus and Tab keeps it inside until Escape gives it back to the button.
-  await expect.poll(() => focusIsInDialog(page)).toBe(true);
-  for (let step = 0; step < 8; step += 1) {
-    await page.keyboard.press('Tab');
-    expect(await focusIsInDialog(page)).toBe(true);
-  }
-  await page.keyboard.press('Escape');
-  await expect(request).toHaveCount(0);
-  await expect(add).toBeFocused();
-});
-
-test('the answer dialog takes the focus and gives it back', async ({ page }) => {
-  await openFresh(page);
-  await readBoardAfterReset(page);
-  // The reset board's card #12 waits on a question.
-  const answer = await openAnswer(page, 12);
-  await expect.poll(() => focusIsInDialog(page)).toBe(true);
-  for (let step = 0; step < 8; step += 1) {
-    await page.keyboard.press('Tab');
-    expect(await focusIsInDialog(page)).toBe(true);
-  }
-  await page.keyboard.press('Escape');
-  await expect(answer).toHaveCount(0);
 });

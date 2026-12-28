@@ -10,18 +10,12 @@ import mobile from '../../images/mobile.png'
 import mobileJa from '../../images/mobile.ja.png'
 import mobileCards from '../../images/mobile-cards.png'
 import mobileCardsJa from '../../images/mobile-cards.ja.png'
-import mobileQuestion from '../../images/mobile-question.png'
-import mobileQuestionJa from '../../images/mobile-question.ja.png'
 import tablet from '../../images/tablet.png'
 import tabletJa from '../../images/tablet.ja.png'
 import boardDark from '../../images/guide/board-dark.png'
 import boardDarkJa from '../../images/guide/board-dark.ja.png'
 import docs from '../../images/guide/docs.png'
 import docsJa from '../../images/guide/docs.ja.png'
-import question from '../../images/guide/question.png'
-import questionJa from '../../images/guide/question.ja.png'
-import messages from '../../images/guide/messages-list.png'
-import messagesJa from '../../images/guide/messages-list.ja.png'
 
 // The copy lives in the `landing` frontmatter of each language's index.md; this component only lays it out.
 type Link = { text: string; link: string }
@@ -47,12 +41,12 @@ const ja = computed(() => lang.value === 'ja')
 
 const images = computed(() =>
   ja.value
-    ? { board: boardJa, boardDark: boardDarkJa, messages: messagesJa, question: questionJa, epic: epicJa, docs: docsJa }
-    : { board, boardDark, messages, question, epic, docs },
+    ? { board: boardJa, boardDark: boardDarkJa, epic: epicJa, docs: docsJa }
+    : { board, boardDark, epic, docs },
 )
-// The phone feature shows, from the left, the card list, a question being answered, and a task in the drawer.
+// The phone feature shows, from the left, the card list and a task in the drawer.
 const phones = computed(() =>
-  ja.value ? [mobileCardsJa, mobileQuestionJa, mobileJa] : [mobileCards, mobileQuestion, mobile],
+  ja.value ? [mobileCardsJa, mobileJa] : [mobileCards, mobile],
 )
 // The same board opened at a tablet width (1024 x 768): the three lanes sit side by side.
 const tabletShot = computed(() => (ja.value ? tabletJa : tablet))
@@ -66,7 +60,7 @@ const laneTone = ['todo', 'doing', 'done']
 const statusTone = ['backlog', 'todo', 'doing', 'done']
 // The loop has four lanes: plan, start, work, and result.
 const loopTone = ['todo', 'todo', 'doing', 'done']
-const featureTone: Record<string, string> = { board: 'doing', messages: 'pending', epic: 'todo', mobile: 'pending', docs: 'done' }
+const featureTone: Record<string, string> = { board: 'doing', epic: 'todo', mobile: 'pending', docs: 'done' }
 
 // Copy a command and show the copied state briefly.
 const copied = ref('')
@@ -178,14 +172,6 @@ onMounted(() => {
             <figcaption>{{ c.problem.board.caption }}</figcaption>
           </figure>
         </div>
-        <figure class="lp-question-fig">
-          <div class="lp-question-shot">
-            <div class="lp-question-pane">
-              <img :src="images.question" :alt="c.problem.question.alt" loading="lazy" />
-            </div>
-          </div>
-          <figcaption>{{ c.problem.question.caption }}</figcaption>
-        </figure>
         <ul class="lp-questions">
           <li v-for="(q, i) in c.problem.questions" :key="q.title">
             <LandingIcon :name="['circle-pause', 'message-circle', 'list-checks'][i]" :size="22" :class="`lp-ink--${['pending', 'doing', 'done'][i]}`" />

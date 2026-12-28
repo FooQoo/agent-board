@@ -4,47 +4,43 @@ Start here. This page gives you the mental model: what Agent Board is for, what 
 
 ## Names
 
-**Agent Board** is the product, and `agboard` is its command. Inside the code, the engine that runs work lives in `src/system/` (the SQLite database `agboard.db`, `RuntimeStore`, the scheduler, and the workspace leases), and the run operations in `src/server/runs/` connect the web server to it. When a page says "the runtime" or "runtime work", it means that part, not the whole product.
+**Agent Board** is the product, and `agboard` is its command. The same binary is the CLI and the web server.
 
-## The agent's runtime and the project around it
+## The agent's runtime and the board around it
 
-An AI agent such as Claude Code or Codex runs inside its own runtime: the tools it can call, the context it holds, and the loop that drives it. That runtime decides how the agent works inside one session. It does not decide what the work is, when it is finished, or when to ask a person, and it does not outlive the session.
+An AI agent such as Claude Code or Codex runs inside its own runtime: the tools it can call, the context it holds, and the loop that drives it. That runtime decides how the agent works inside one session. It does not keep the plan, decide when a task is finished, or outlive the session.
 
-Agent Board is the **project management** layer on top of it, shared by the agent and a person: the agent plans and reports, and the person answers. It keeps the plan, the acceptance conditions that say when a task is finished, the questions that stop the agent until a person answers, and the history that lets the next session continue. These live in files, outside any one agent, so a different agent or a new session can pick the work up where the last one stopped.
+Agent Board is a local task board shared by a person and the agents. It keeps the plan, the acceptance conditions that say when a task is finished, the history that lets the next session continue, and the results delivered for each task. The board never starts, stops, or supervises an agent, and it never touches the agent's processing: agents read their tasks with the `agboard` command and report on them themselves. When an agent needs the person, it asks in its own chat.
 
 ```mermaid
 flowchart LR
-    Agent["Agent runtime<br/>tools, context, loop"] --> Work["Agent Board<br/>plan, conditions,<br/>questions, history"]
-    Work --> Monitors["Monitors<br/>board, phone, chat, CLI"]
-    Person["Person"] --> Monitors
+    Agent["Agent chat"] -->|"reads, reports"| Board["Agent Board<br/>plan, conditions,<br/>history, results"]
+    Person["Person"] --> Monitors["Board, phone, CLI"]
+    Monitors --> Board
 ```
 
-The board, the phone, the chat, and the `agboard` command are monitors for the same work model, places to watch, answer, and step in, not separate features. Each one reads and writes the same files through the same operations, so a rule holds the same way whichever monitor you use. [The work model in code](./work-model.md) lists those rules, where the code enforces each one, and which parts still rely on the agent. The user's view of the model is in [The work model](../../guide/work-model.md).
-
-The rest of this page describes the implementation that carries the model.
+The board, the phone, and the `agboard` command read and write the same data through the same operations, so a rule holds the same way whichever one you use. [The work model in code](./work-model.md) lists those rules, where the code enforces each one, and which parts rely on the agent. The user's view of the model is in [The work model](../../guide/work-model.md).
 
 ## The big picture
 
-Agent Board is a single Rust executable, `agboard`. The same binary is the CLI that agents and people run, and the web server (`agboard serve`) that shows the board in a browser.
+Agent Board is a single Rust executable, `agboard`. It is the CLI that agents and people run, and the web server (`agboard serve`) that shows the board in a browser.
 
-There is no database. Every project lives as plain files in the shared area, `.agent-board/shared/` in the user's home directory (or under `AGBOARD_HOME`). Markdown holds what people and agents write: task bodies, acceptance conditions, history, and epic details. JSON holds the operational state: lanes, run states, and the project's questions and answers. Because the files are the source of truth, agents may also edit `TASK.md` and `EPIC.md` directly, and the server notices.
+The data area (`.agent-board/` in the user's home directory, or `AGBOARD_HOME`) holds one SQLite database, `agboard.db`, and the shared folder `shared/`. The database keeps the state the board manages: projects, each task's lane, epics, settings, and folder bindings. The files keep what people and agents write: `TASK.md` (body, acceptance conditions, history), `EPIC.md`, attachments, and each project's `docs/`. Agents may edit `TASK.md` and `EPIC.md` directly, and the server notices. See [Saving and recovery](./saving-and-recovery.md#where-the-state-lives).
 
 ### Reading and writing data
 
-The CLI and browser read and write the same local data. Task state is stored as one row per task in `agboard.db`; bodies, acceptance conditions, and history in `TASK.md`; and epic details in `EPIC.md`.
-
 ```mermaid
 flowchart LR
-    CLI["CLI"] --> Files[("Shared files")]
-    Files <--> Serve["agboard serve"]
+    CLI["CLI"] --> Data[("agboard.db<br/>and shared/")]
+    Data <--> Serve["agboard serve"]
     Serve <--> Browser["Browser"]
 ```
 
-Agents use commands such as `agboard add`, `mv`, and `state`; users work in the browser. Users run `rm` and `init` in the CLI for deletion and resets. `TASK.md` and `EPIC.md` can also be edited directly, and the server detects the changes. CLI saves use locks and temporary-file renames.
+Agents use commands such as `agboard add`, `mv`, `history add`, and `inventory`; people work in the browser or the CLI. Deletion and resets (`rm`, `init`) are for people. Every save takes the project's write lease and commits the database rows and the file writes as one change.
 
 ### Change notifications
 
-The CLI notifies the server through `POST /api/notify`; direct file edits are detected through OS change events. The server reloads the changed project, and when the data a screen shows has changed, it sends `SSE: changed` with the changed resources. Browsers then read the Summary again and only the open details that changed.
+The CLI notifies the server through `POST /api/notify`; direct file edits are detected through OS change events. The server reloads the changed project, and when the data a screen shows has changed, it sends `SSE: changed` with the changed resources. Browsers then read the Summary again and only the open details that changed. See [Change notifications](./notifications.md).
 
 ```mermaid
 flowchart LR
@@ -56,50 +52,59 @@ flowchart LR
 
 ### From a change to the screen
 
-The server never sends the data itself in the notification. It sends the names of what changed. The browser then reads what it needs, and keeps the result in a cache.
+The server never sends the data itself in the notification. It sends the names of what changed. The browser then reads what it needs and keeps the result in a cache.
 
 ```mermaid
 flowchart LR
-    Files[("Shared files")] --> Index["Index projection<br/>Summary and versions"]
+    Data[("Board data")] --> Index["Index projection<br/>Summary and versions"]
     Index --> Cache[("Query cache<br/>Summary, Detail")]
-    Cache --> Screen["Board, monitor,<br/>detail panels"]
+    Cache --> Screen["Board, phone,<br/>detail panels"]
 ```
 
 - **Summary.** Every card and list row is drawn from the project's Summary. It holds no body text, so the board loads quickly, and a change to one task does not re-read the bodies of the other tasks.
 - **Detail.** The body, acceptance text, and history are read only when a card or an epic is opened. The browser stores each section by its version.
 - **SSE.** One `changed` event names the tasks, epics, and facets that changed, with an `instanceId` and a `seq`. A gap in `seq`, or a new `instanceId`, tells the browser to drop its cache and read the Summary again.
-- **Cache.** The browser keeps what it reads in a [TanStack Query](https://tanstack.com/query) cache. Data stays fresh until a change notification says otherwise, and a query that no screen shows is dropped after 30 minutes (a Summary) or 5 minutes (a Detail). A change never updates the cache from the notification alone: the browser marks the affected queries stale and reads the data again.
+- **Cache.** The browser keeps what it reads in a [TanStack Query](https://tanstack.com/query) cache. Data stays fresh until a change notification says otherwise, and a query that no screen shows is dropped after 30 minutes (a Summary) or 5 minutes (a Detail). A notification never updates the cache by itself: the browser marks the affected queries stale and reads the data again.
 
-### A run from start to finish
+### Agents and the plugin
 
-The board starts every run. A person starts one with **Run now** or **Run epic**, or the board resumes one by itself after a stop (see [Automatic recovery](./agents.md#automatic-recovery)); nothing is connected by hand, and there is no connection code. The scheduler in `src/system/scheduler/` launches the agent's tool as a child process and, just before it does, opens a connection for that run and hands its secret to the child in `AGBOARD_CONNECTION_SECRET`. The connection lets the session write its own agent's cards and nothing else, and it is revoked when the process exits (see [Agents and connections](./agents.md#agents-and-connections)).
+Agents learn how to use the board from the Agent Board plugin, which `agboard setup` installs for Claude Code and Codex. Its Skill tells the agent how to choose work and report it. Its hooks run on the agent's own events and never block it:
 
 ```mermaid
 flowchart LR
-    Person["Person<br/>Run now, Run epic"] --> Scheduler["Scheduler<br/>in serve"]
-    Scheduler -->|"connection secret"| Session["Agent session<br/>provider CLI over ACP"]
-    Session -->|"agboard commands"| Files[("Shared files")]
-    Session -->|"output file"| Log["Run log stream"]
-    Log --> Screen["Run log<br/>on the board"]
-    Ask["Person<br/>Ask AI"] -->|"note"| Inbox[("Notes inbox<br/>of the card")]
-    Inbox -->|"live, resume,<br/>hook, brief"| Session
+    Agent["Agent chat"] -->|"SessionStart,<br/>PostToolUse"| Hook["agboard hook"]
+    Hook -->|"progress table,<br/>inventory reminder"| Agent
+    Agent -->|"chat events"| LampHook["agboard lamp hook"]
+    LampHook -->|"state only"| Lamp["Lamp board"]
 ```
 
-- **Watching.** The session's output is written to a per-attempt file, and the server streams it to the board as provider-neutral events. A card that is already complete opens the same log read-only. See [The run log stream](./agents.md#run-log-stream).
-- **Intervening.** A person steps in from the one request screen, Ask AI: a request to a card becomes a note in the card's inbox, and the board delivers it by the way that fits the card's state, or stops the run. See [Notes sent to a card](./agents.md#notes-to-a-card) and, for the screen, [Ask AI](../../guide/watch/editing.md#ask-ai).
-- **Recovering.** The scheduler records each child's process id, so after a restart it finds and stops the processes left over (orphan collection), and the run resumes. See [Orphan collection](./agents.md#orphan-collection).
-- **Finishing.** A card completes when its reserved results are delivered. See [Acceptance conditions and automatic Done](./history-and-decisions.md#acceptance-conditions-and-automatic-done).
-- **Chat.** A person's own chat can also work the board through an approved orchestrator connection. See [The orchestrator connection](./agents.md#orchestrator-connection).
+- **Progress hook.** `agboard hook` adds the progress table (the tasks the agent can pick up, with reminders) to the agent's context at session start and after tool calls, and about every 30 minutes an inventory reminder that asks the agent to take stock of the tasks in Doing in one `agboard inventory` call.
+- **Lamp hook.** `agboard lamp hook` sends only the state of each chat to the server's Lamp board.
+
+See [Agent integration](./agents.md).
+
+### Lamp
+
+The Lamp is a session status board of the Claude Code and Codex chats on this computer: one card per chat, showing whether it waits for the person, is done, or is working. It is separate from the task board and stores nothing in the database. The server keeps the cards in memory, fed by `POST /api/lamp/events` from the Lamp hook on this PC, and serves them with `GET /api/lamp/sessions` and the live feed `GET /api/lamp/stream`. When the server stops, it hands the cards to the next server through `lamp-board.json` in the data area.
+
+```mermaid
+flowchart LR
+    Hook["agboard lamp hook"] -->|"POST events"| Board["Lamp board<br/>in memory"]
+    Board -->|"GET sessions,<br/>SSE stream"| Screen["Lamp screen"]
+    Board -->|"on stop"| File[("lamp-board.json")]
+```
+
+The implementation is in [Server and web UI](./server-and-ui.md#lamp), the privacy boundary in [Security model](./security.md#lamp), and the screen in [Lamp](../../guide/watch/lamp.md).
 
 ### Remote access
 
-A phone browser reaches the board through an ngrok tunnel that runs inside `serve`. You start it from **Settings** or with `agboard serve --monitor ngrok`; the exact public Host and a 4-digit passcode made for each start guard it. The tunnel forwards to a dedicated loopback entry. That entry uses the same FileStore, file watcher, and notifications as local access. See [Remote access](./remote-access.md).
+A phone reaches the board through Tailscale Serve, which forwards HTTPS from this machine's tailnet name to a dedicated loopback entrance inside `serve`. A 4-digit passcode made for each start, and registered devices, guard it. You start it from **Settings**, with `agboard setup remote`, or with `agboard serve --monitor tailscale`. The entrance uses the same index, file watcher, and notifications as local access. See [Remote access](./remote-access.md).
 
 ```mermaid
 flowchart LR
-    Browser["Phone browser"] --> Tunnel["ngrok<br/>tunnel"]
-    Tunnel --> Entry["Monitor<br/>entry"]
-    Entry --> Shared["FileStore"]
+    Phone["Phone on<br/>the tailnet"] --> TS["Tailscale<br/>Serve"]
+    TS --> Entry["Entrance<br/>127.0.0.1"]
+    Entry --> Shared["Shared index"]
 ```
 
 ### Project docs
@@ -117,9 +122,9 @@ flowchart LR
 
 Three ideas run through the whole design:
 
-- **Every operation names its project.** Projects are identified by an immutable ProjectId, and commands never guess the target from the working folder or a selection. Folder bindings exist only to help the hook find the right project.
-- **A task is saved as a pair.** The task's record in `agboard.db` (state) and `TASK.md` (body, conditions, history) are committed together under a lock and one database transaction, so nobody ever sees one without the other. See [Storage and consistency](./saving-and-recovery.md).
-- **The server is a cache, not an owner.** `serve` keeps an in-memory index for fast reads, but the files decide. If the server is stopped, the CLI still works; when it starts again, it reads the files. A command that needs the server (a wait, or a question that waits) starts it, and a server started that way stops by itself after it has gone unused.
+- **Every operation names its project.** Projects are identified by an immutable ProjectId, and commands never guess the target from a selection. Folder bindings exist only to help the hook and `progress` find the right project.
+- **A task is saved as a pair.** The task's record in `agboard.db` and its `TASK.md` are committed together under the project's write lease, so nobody ever sees one without the other. See [Saving and recovery](./saving-and-recovery.md).
+- **The server is a cache, not an owner.** `serve` keeps an in-memory index for fast reads, but the database and the files decide. If the server is stopped, the CLI still works; when it starts again, it reads them. The hooks and `open` start a server when none runs, and a server started that way stops by itself after it has gone unused.
 
 ## Follow one change
 
@@ -128,24 +133,24 @@ Three ideas run through the whole design:
 When an agent runs `agboard --project demo mv 12 doing --actor ai`:
 
 1. The CLI resolves the project by name to its ProjectId.
-2. It takes the project's write lock (its write lease in `agboard.db`), waiting up to 5 seconds.
-3. Under the lock it re-reads the latest task record and `TASK.md`, checks the rules (for example, that an AI may not move this task to Done while conditions are unmet), and computes the new state and a history entry.
-4. It saves the task's record and `TASK.md` together in one database transaction, applies the file write, then releases the lock.
+2. It takes the project's write lease in `agboard.db`, waiting up to 5 seconds.
+3. Under the lease it re-reads the latest task record and `TASK.md`, checks the rules (for example, that the task is not a draft or in the Backlog), and computes the new state and a history entry.
+4. It saves the task's record and `TASK.md` together in one database transaction, applies the file write, then releases the lease.
 5. If something actually changed, it reads `serve.json` and sends `POST /api/notify` to the running server. If no server runs, that is fine.
 6. The server reloads the project, sees that the data changed, and sends SSE `changed` with the changed tasks and facets to every browser. Each browser reads the project's Summary again and re-fetches only the open details that changed.
 
-### A person answers a question in the browser
+### A person sends a task in the browser
 
-1. The browser sends `POST /api/projects/{projectId}/messages/answers` with the question ID and the chosen option or text, plus the write token embedded in the page.
-2. The server checks Host, Origin, `Sec-Fetch-Site`, and the token before it reads any file.
-3. Under the write lock it confirms that the question is still open, stores the reply in the question's record, appends history to each task that refers to the question, and commits these records and files as one change.
-4. The version changes, browsers update through SSE, and a waiting `message ask` or `message wait` command wakes on the same SSE stream and reads its questions. It ends with the answers once none of its questions is open. `--no-wait` returns after saving and notifying.
+1. The browser sends `POST /api/projects/{projectId}/tasks/{id}/send` with the write token embedded in the page.
+2. The server checks Host, Origin, `Sec-Fetch-Site`, and the token before it reads anything.
+3. Under the write lease it confirms that the task is still in the Backlog, moves it to Todo, appends the history entry, and commits the record and the file as one change.
+4. The version changes, and every browser updates through SSE. An agent sees the task in its next progress table.
 
 ### An agent edits TASK.md directly
 
-1. The editor writes the file. No lock is involved; the last save wins.
+1. The editor writes the file. No lease is involved; the last save wins.
 2. The server's file watcher receives an OS event and waits 200 ms for related events.
-3. It reloads the project, re-evaluates automatic Done for eligible tasks, and, if the data changed, notifies browsers and waiting agents.
+3. It reloads the project, re-evaluates automatic Done for eligible tasks, and, if the data changed, notifies browsers.
 
 ## Development policies
 
@@ -162,9 +167,9 @@ When a design depends on an external service, such as an API, a hosted platform,
 
 - [Follow your first change](../getting-started/first-change.md): trace one rule from the command to the file and its test.
 - [Tasks and states](./tasks-and-states.md): what a task is and which states are valid.
-- [History and decisions](./history-and-decisions.md): history, messages, and automatic Done.
+- [History and acceptance conditions](./history-and-decisions.md): history, results, and automatic Done.
 - [Saving and recovery](./saving-and-recovery.md): locks, atomic saves, and failures.
-- [Change notifications](./notifications.md): how a change reaches browsers and waiting agents.
-- [Agent integration](./agents.md): connections, runs, notes, recovery, and epic runs.
+- [Change notifications](./notifications.md): how a change reaches browsers.
+- [Agent integration](./agents.md): the Skills, the hooks, the inventory reminder, and setup.
 - [Server and web UI](./server-and-ui.md), [Remote access](./remote-access.md), and [Security model](./security.md).
 - [Code map](../reference/code-map.md) when you need to find a file.

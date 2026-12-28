@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeftIcon, SettingsIcon, SparklesIcon } from 'lucide-react';
+import { ArrowLeftIcon, SettingsIcon } from 'lucide-react';
 import { Button, type ButtonSize } from '@/shared/ui/button';
 import { IconLabel } from '@/shared/ui/icon-label';
 import { HeaderMenu } from './headermenu';
@@ -8,7 +8,7 @@ import type { Project, ProjectId } from '../../model/types';
 import { BRAND } from '../../brand';
 import { switchModal } from '../../lib/modals/modalSwitch';
 
-export type ViewMode = 'board' | 'archive' | 'epics';
+export type ViewMode = 'board' | 'archive' | 'epics' | 'lamp';
 
 /** What the header hands to the settings dialog it hosts. */
 export interface SettingsSlotState {
@@ -31,12 +31,12 @@ export interface HeaderProps {
   activeProjectId?: ProjectId | null;
   /** A card form or confirmation is open, so the project cannot change. */
   switchDisabled?: boolean;
-  /** Add card is offered only once the board of the project has loaded. */
-  canAdd?: boolean;
-  /** Opens "Ask AI". */
-  onAdd?: () => void;
+  /** The board of the project has loaded; until then the menu's destinations wait. */
+  boardReady?: boolean;
   onArchive?: () => void;
   onEpics?: () => void;
+  /** Opens the Lamp screen from the menu; the item is left out without it. */
+  onLamp?: () => void;
   /** Opens the project's docs, from the menu, on every screen. The item is left out without it. */
   onDocs?: () => void;
   viewMode?: ViewMode;
@@ -67,10 +67,10 @@ export interface HeaderProps {
 export function Header({
   projects = null,
   switchDisabled = false,
-  canAdd = false,
-  onAdd = () => {},
+  boardReady = false,
   onArchive = () => {},
   onEpics = () => {},
+  onLamp,
   onDocs,
   viewMode = 'board',
   onBack = () => {},
@@ -114,17 +114,7 @@ export function Header({
       )}
       <span className="header__spacer" aria-hidden="true" />
       {statusSlot}
-      {viewMode === 'board' && canAdd && (
-        <Button
-          type="button"
-          className="header__add"
-          disabled={switchDisabled}
-          onClick={() => switchModal(onAdd)}
-        >
-          <IconLabel icon={SparklesIcon}>{t('askAi.button')}</IconLabel>
-        </Button>
-      )}
-      {viewMode === 'archive' || viewMode === 'epics' ? (
+      {viewMode !== 'board' ? (
         <Button
           type="button"
           variant="outline"
@@ -132,20 +122,19 @@ export function Header({
           disabled={switchDisabled}
           onClick={onBack}
         >
-          <IconLabel icon={ArrowLeftIcon}>
-            {viewMode === 'epics' ? t('epics.back') : t('archive.back')}
-          </IconLabel>
+          <IconLabel icon={ArrowLeftIcon}>{t(`${viewMode}.back`)}</IconLabel>
         </Button>
       ) : null}
       {menu ? (
         <HeaderMenu
           triggerRef={menuButtonRef}
           // Before the board has loaded its destinations wait; the Epics and Archive screens are already loaded.
-          switchDisabled={switchDisabled || (viewMode === 'board' && !canAdd)}
+          switchDisabled={switchDisabled || (viewMode === 'board' && !boardReady)}
           current={viewMode === 'board' ? undefined : viewMode}
           onDocs={onDocs ? () => switchModal(onDocs) : undefined}
           onEpics={onEpics}
           onArchive={onArchive}
+          onLamp={onLamp}
           onSettings={withSettings ? () => switchModal(() => setSettingsOpen(true)) : undefined}
         />
       ) : (

@@ -1,4 +1,4 @@
-//! `agboard show remote`: the saved ngrok settings, the connection state, and, with a project,
+//! `agboard show remote`: the saved remote settings, the connection state, and, with a project,
 //! the public address of the board and the 4-digit passcode, so that an agent can hand the user
 //! a link to open the board on a phone.
 //!
@@ -23,7 +23,6 @@ use serde_json::{Value, json};
 
 use crate::cli::Outcome;
 use crate::error::CliError;
-use crate::server::monitor_connection::keychain::TokenVault;
 use crate::server::monitor_connection::settings::{self as saved, Saved};
 
 /// How long the server gets to answer, in total for each step.
@@ -31,12 +30,8 @@ const TIMEOUT: Duration = Duration::from_secs(3);
 /// The status carries no secret but the passcode and is small.
 const MAX_REPLY: usize = 64 * 1024;
 
-pub fn run(
-    data_dir: &Path,
-    project: Option<(String, String)>,
-    vault: &dyn TokenVault,
-) -> Result<Outcome, CliError> {
-    let settings = saved::read(data_dir, vault)?;
+pub fn run(data_dir: &Path, project: Option<(String, String)>) -> Result<Outcome, CliError> {
+    let settings = saved::read(data_dir)?;
     let info = crate::paths::read_serve_info_in(data_dir).filter(crate::server::is_serving);
     let Some(project) = project else {
         let status = info.map(|info| fetch_status(info.port));
@@ -44,7 +39,7 @@ pub fn run(
     };
     let info = info.ok_or_else(|| {
         unavailable(
-            "No server is running, so there is no ngrok connection. Start one with \"agboard serve\" and turn the connection on in the board's settings, or with \"NGROK_AUTHTOKEN=... agboard serve --monitor ngrok\".",
+            "No server is running, so there is no remote connection. Start one with \"agboard serve\" and turn the connection on in the board's settings, or with \"agboard serve --monitor tailscale\".",
         )
     })?;
     let status = fetch_status(info.port)?;
@@ -105,20 +100,20 @@ fn build(status: &Value, (id, name): (String, String)) -> Result<Outcome, CliErr
         .as_str()
         .map(|url| url.trim_end_matches('/'))
         .filter(|url| url.starts_with("https://") && !url.contains(['?', '#']))
-        .ok_or_else(|| unavailable("The ngrok connection is ready but has no public address yet. Try again in a moment."))?;
+        .ok_or_else(|| unavailable("The remote connection is ready but has no public address yet. Try again in a moment."))?;
     let passcode = status["passcode"]
         .as_str()
         .filter(|code| !code.is_empty())
         .ok_or_else(|| {
             unavailable(
-                "The ngrok connection is ready but has no passcode. Restart the connection.",
+                "The remote connection is ready but has no passcode. Restart the connection.",
             )
         })?;
 
     let url = format!("{entrance}/?project={id}");
     Ok(Outcome {
         changed: false,
-        human: format!("ngrok: {state}\nURL: {url}\nPasscode: {passcode}\nProject: {name}\n"),
+        human: format!("Remote: {state}\nURL: {url}\nPasscode: {passcode}\nProject: {name}\n"),
         json: json!({
             "status": state,
             "url": url,
@@ -130,12 +125,12 @@ fn build(status: &Value, (id, name): (String, String)) -> Result<Outcome, CliErr
 }
 
 fn not_ready_reason(status: &Value, state: &str) -> String {
-    let mut reason = format!("The ngrok connection is not ready (status: {state}).");
+    let mut reason = format!("The remote connection is not ready (status: {state}).");
     if let Some(failure) = status["failure"].as_str() {
         reason.push_str(&format!(" Failure: {failure}."));
     }
     reason.push_str(
-        " Start it with \"NGROK_AUTHTOKEN=... agboard serve --monitor ngrok\" or from the board's connection settings, and run this again once it is ready. \"agboard show remote\" without --project shows the saved settings.",
+        " Start it with \"agboard serve --monitor tailscale\" or from the board's connection settings, and run this again once it is ready. \"agboard show remote\" without --project shows the saved settings.",
     );
     reason
 }
@@ -150,7 +145,7 @@ fn unavailable(reason: &str) -> CliError {
 fn fetch_status(port: u16) -> Result<Value, CliError> {
     let failed = |why: String| {
         unavailable(&format!(
-            "The server on port {port} did not give its ngrok status: {why}."
+            "The server on port {port} did not give its remote status: {why}."
         ))
     };
     let addr = SocketAddr::from((Ipv4Addr::LOCALHOST, port));
@@ -208,7 +203,7 @@ mod tests {
         );
         assert_eq!(
             out.human,
-            "ngrok: ready\nURL: https://abc.ngrok-free.app/?project=p1\nPasscode: 2418\nProject: Demo\n"
+            "Remote: ready\nURL: https://abc.ngrok-free.app/?project=p1\nPasscode: 2418\nProject: Demo\n"
         );
     }
 

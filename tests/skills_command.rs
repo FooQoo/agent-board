@@ -50,9 +50,7 @@ fn skills_prints_the_skill_body_without_frontmatter_and_writes_nothing() {
         "project",
         "language",
         "files",
-        "requests",
         "work-loop",
-        "questions",
     ] {
         assert!(
             out.contains(&format!("agboard skills {topic}")),
@@ -76,9 +74,7 @@ fn every_topic_prints_its_text() {
         ("project", "# Resolve the project"),
         ("language", "# Language of board content"),
         ("files", "# Find and edit the shared files"),
-        ("requests", "# Accept a request"),
         ("work-loop", "# The work loop in detail"),
-        ("questions", "# Ask the user on the board"),
         ("task-template", "# New task template"),
         ("epic-template", "# New epic template"),
         ("bug-epic-template", "# Fixed body of the BUG epic"),
@@ -153,16 +149,13 @@ fn the_return_topic_saves_one_report_and_goes_back_to_the_chat() {
         // A passing mention of a card saves nothing.
         "A card number alone is not such a request",
         // Confirmations stay in the chat.
-        "do not use `message ask` for this",
+        "Ask in this chat, not on the board",
         "result return <id>",
-        "--no-wait --json",
-        "approval_requested",
-        "Nothing is written before the user approves it",
+        "finds the result already saved",
         // The answer names the card and says when it did not complete.
         "the card is not complete",
         // The report ends, and nothing is sent later.
         "The next request of the user is ordinary chat work again",
-        "never run the return again later on your own",
     ] {
         assert!(out.contains(needed), "the return topic omits {needed}");
     }
@@ -194,7 +187,6 @@ fn the_reverse_spec_topic_reads_the_commit_and_marks_every_statement() {
         "`Result: OK`",
         // The draft is review material and nothing is saved.
         "nothing was saved in the Docs and the existing spec is unchanged",
-        "Do not use `message ask`",
     ] {
         assert!(
             out.contains(needed),

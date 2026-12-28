@@ -33,18 +33,15 @@ describe('Task epic label', () => {
     expect(container.querySelector('.card')?.getAttribute('style')).toBeNull();
   });
 
-  it('keeps the pending look of a task that belongs to an epic', () => {
+  it('keeps the selected look of a task that belongs to an epic', () => {
     const task = makeTask({
       id: 22,
       epic,
       taskStatus: 'doing',
-      awaitingAnswer: true,
-      pendingReason: 'Waiting',
     });
     const { container } = render(
       <TaskCard task={task} selected={true} onSelect={() => {}} renderEpic={renderEpicLabel()} />,
     );
-    expect(container.querySelector('.card--pending')).not.toBeNull();
     expect(container.querySelector('.card--selected')).not.toBeNull();
     expect(screen.getByRole('button', { name: 'FILE-SHARE' })).toBeTruthy();
   });

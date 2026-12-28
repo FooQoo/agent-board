@@ -10,52 +10,18 @@
           "stories": [
             {
               "id": "monitor-connections-connectionsettingsview--needs-config",
-              "states": [
-                "two setup steps",
-                "token page link",
-                "token masked",
-                "connect action",
-                "design size",
-                "domain field",
-                "recommended marker"
-              ],
+              "states": ["one Tailscale step", "save and connect action", "design size"],
               "interaction": true
             },
             {
-              "id": "monitor-connections-connectionsettingsview--with-domain",
-              "states": ["domain typed", "recommended domain"],
-              "interaction": true
-            },
-            {
-              "id": "monitor-connections-connectionsettingsview--tailscale-chosen",
-              "states": ["provider choice", "token and domain hidden", "connects without a token"],
-              "interaction": true
-            },
-            {
-              "id": "monitor-connections-connectionsettingsview--tailscale-saved",
-              "states": ["tailscale saved", "token field hidden"],
-              "interaction": true
-            },
-            {
-              "id": "monitor-connections-connectionsettingsview--domain-from-environment",
-              "states": ["domain from environment", "domain field read-only"],
-              "interaction": true
-            },
-            {
-              "id": "monitor-connections-connectionsettingsview--empty",
-              "states": ["empty token field", "placeholder"],
+              "id": "monitor-connections-connectionsettingsview--needs-config-ja",
+              "states": ["Japanese wording of the Tailscale step"],
               "interaction": false
             },
             {
-              "id": "monitor-connections-connectionsettingsview--stopped",
-              "states": [
-                "stopped wording",
-                "saved token kept",
-                "reconnect and change settings actions",
-                "reconnect as wide as save",
-                "design size"
-              ],
-              "interaction": true
+              "id": "monitor-connections-connectionsettingsview--empty",
+              "states": ["connection off", "save and connect action"],
+              "interaction": false
             },
             {
               "id": "monitor-connections-connectionsettingsview--starting",
@@ -64,7 +30,7 @@
             },
             {
               "id": "monitor-connections-connectionsettingsview--saving",
-              "states": ["save in flight", "fields locked"],
+              "states": ["save in flight", "action locked"],
               "interaction": true
             },
             {
@@ -84,13 +50,7 @@
             },
             {
               "id": "monitor-connections-connectionsettingsview--connected",
-              "states": [
-                "QR code",
-                "passcode",
-                "sharing notice",
-                "reset token and stop actions",
-                "design size"
-              ],
+              "states": ["QR code", "passcode", "sharing notice", "stop action", "design size"],
               "interaction": true
             },
             {
@@ -101,11 +61,6 @@
             {
               "id": "monitor-connections-connectionsettingsview--connected-without-passcode",
               "states": ["connected", "no passcode sent yet"],
-              "interaction": true
-            },
-            {
-              "id": "monitor-connections-connectionsettingsview--keeps-input-on-rerender",
-              "states": ["equal draft on re-render keeps input"],
               "interaction": true
             },
             {
@@ -135,11 +90,6 @@
               "interaction": true
             },
             {
-              "id": "monitor-connections-connectionsettingsview--paused-with-devices",
-              "states": ["paused view keeps registered phones", "paused note in the list"],
-              "interaction": true
-            },
-            {
               "id": "monitor-connections-connectionsettingsview--connected-with-devices-ja",
               "states": ["japanese wording of the device list"],
               "interaction": true
@@ -156,13 +106,7 @@
           "stories": [
             {
               "id": "monitor-connections-connectionsettingsview--connected",
-              "states": [
-                "QR code",
-                "passcode",
-                "sharing notice",
-                "reset token and stop actions",
-                "design size"
-              ],
+              "states": ["QR code", "passcode", "sharing notice", "stop action", "design size"],
               "interaction": true
             },
             {
@@ -198,33 +142,27 @@
           "stories": [
             {
               "id": "monitor-connections-connectionsettingsview--needs-config",
-              "states": [
-                "two setup steps",
-                "token page link",
-                "token masked",
-                "connect action",
-                "design size"
-              ],
+              "states": ["one Tailscale step", "save and connect action", "design size"],
               "interaction": true
             },
             {
+              "id": "monitor-connections-connectionsettingsview--needs-config-ja",
+              "states": ["Japanese wording of the Tailscale step"],
+              "interaction": false
+            },
+            {
               "id": "monitor-connections-connectionsettingsview--empty",
-              "states": ["empty token field", "placeholder"],
+              "states": ["connection off", "save and connect action"],
               "interaction": false
             },
             {
               "id": "monitor-connections-connectionsettingsview--saving",
-              "states": ["save in flight", "fields locked"],
+              "states": ["save in flight", "action locked"],
               "interaction": true
             },
             {
               "id": "monitor-connections-connectionsettingsview--failed",
               "states": ["start failed", "retry with the connect action"],
-              "interaction": true
-            },
-            {
-              "id": "monitor-connections-connectionsettingsview--keeps-input-on-rerender",
-              "states": ["equal draft on re-render keeps input"],
               "interaction": true
             }
           ]
@@ -254,12 +192,7 @@
           "stories": [
             {
               "id": "monitor-connections-connectionsettings--save-and-connect",
-              "states": [
-                "save then start",
-                "token only in start body",
-                "QR image",
-                "connected view"
-              ],
+              "states": ["save then start", "QR image", "connected view"],
               "interaction": true
             },
             {
@@ -269,12 +202,7 @@
             },
             {
               "id": "monitor-connections-connectionsettings--stop-connection",
-              "states": ["stop", "stopped view with saved token", "passcode gone", "token kept"],
-              "interaction": true
-            },
-            {
-              "id": "monitor-connections-connectionsettings--reset-token",
-              "states": ["setup shown again", "new token starts again", "not stopped"],
+              "states": ["stop", "stopped view", "passcode gone"],
               "interaction": true
             },
             {
@@ -284,66 +212,12 @@
             },
             {
               "id": "monitor-connections-connectionsettings--start-fails",
-              "states": ["failed with fixed reason", "token cleared"],
+              "states": ["failed with the Tailscale reason"],
               "interaction": true
             },
             {
               "id": "monitor-connections-connectionsettings--settings-conflict",
               "states": ["revision conflict", "not started"],
-              "interaction": true
-            },
-            {
-              "id": "monitor-connections-connectionsettings--save-box-off-by-default",
-              "states": ["save off by default", "token only body"],
-              "interaction": true
-            },
-            {
-              "id": "monitor-connections-connectionsettings--save-token-to-secure-storage",
-              "states": ["save true in start body", "token not in settings"],
-              "interaction": true
-            },
-            {
-              "id": "monitor-connections-connectionsettings--delete-saved-token",
-              "states": [
-                "change settings opens setup",
-                "saved in secure storage note",
-                "delete saved token"
-              ],
-              "interaction": true
-            },
-            {
-              "id": "monitor-connections-connectionsettings--connect-with-saved-token",
-              "states": ["reconnect with saved token", "no token body"],
-              "interaction": true
-            },
-            {
-              "id": "monitor-connections-connectionsettings--secure-storage-unavailable",
-              "states": ["cannot save note", "save disabled"],
-              "interaction": true
-            },
-            {
-              "id": "monitor-connections-connectionsettings--secure-storage-save-refused",
-              "states": ["secure storage error message", "not started"],
-              "interaction": true
-            },
-            {
-              "id": "monitor-connections-connectionsettings--token-from-environment",
-              "states": ["environment note", "no delete", "save off"],
-              "interaction": true
-            },
-            {
-              "id": "monitor-connections-connectionsettings--token-required",
-              "states": ["empty token refused"],
-              "interaction": true
-            },
-            {
-              "id": "monitor-connections-connectionsettings--save-box-on",
-              "states": ["save box on", "nothing sent yet"],
-              "interaction": true
-            },
-            {
-              "id": "monitor-connections-connectionsettings--saved-token-form",
-              "states": ["change settings opens setup", "secure storage note", "delete offered"],
               "interaction": true
             },
             {
@@ -383,11 +257,6 @@
                 "remove action per phone",
                 "dialog keeps its size"
               ],
-              "interaction": true
-            },
-            {
-              "id": "monitor-connections-connectionsettingsview--paused-with-devices",
-              "states": ["paused view keeps registered phones", "paused note in the list"],
               "interaction": true
             },
             {

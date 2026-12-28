@@ -1,4 +1,4 @@
-//! The request handling of `/api/notification-settings`, served on the PC and through the ngrok
+//! The request handling of `/api/notification-settings`, served on the PC and through the remote
 //! entrance. Each entrance checks its own guards first; these functions only read and save.
 
 use axum::http::StatusCode;
@@ -35,6 +35,6 @@ fn invalid() -> Response {
         StatusCode::UNPROCESSABLE_ENTITY,
         "invalid_notification_settings",
         "notification settings are invalid.",
-        "Send kinds with all of its fields (results, questions, history, and summary, each true or false), summary.intervalMinutes (0, 30, 60, 120, or 240), or both.",
+        "Send kinds with all of its fields (results, history, and summary, each true or false), summary.intervalMinutes (0, 30, 60, 120, or 240), or both.",
     )
 }

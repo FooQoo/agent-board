@@ -110,21 +110,6 @@ fn doing(home: &Path, id: i64) {
     );
 }
 
-fn running(home: &Path, id: i64) {
-    agent_write(
-        home,
-        &[
-            "state",
-            &id.to_string(),
-            "running",
-            "--actor",
-            "ai",
-            "--reason",
-            "go",
-        ],
-    );
-}
-
 fn next(home: &Path) -> Vec<(i64, String)> {
     let table = run_cli(home, &["progress", "--json"]);
     table["nextTasks"]
@@ -196,17 +181,19 @@ fn todo_follows_the_epic_waves_and_unassigned_comes_last() {
 }
 
 #[test]
-fn running_human_owned_and_backlog_tasks_are_left_out() {
+fn doing_work_comes_first_and_human_owned_and_backlog_tasks_are_left_out() {
     let home = board(&["ALPHA"]);
     let run = ready(home.path(), Some("ALPHA"));
     doing(home.path(), run);
-    running(home.path(), run);
     add(home.path(), Some("ALPHA"), "human", "human");
     add(home.path(), Some("ALPHA"), "ai", "ai");
     let candidate = ready(home.path(), Some("ALPHA"));
     assert_eq!(
         next(home.path()),
-        vec![(candidate, "next_in_epic".to_string())]
+        vec![
+            (run, "resume".to_string()),
+            (candidate, "next_in_epic".to_string())
+        ]
     );
 }
 
@@ -287,7 +274,7 @@ fn the_cards_of_an_open_ended_epic_keep_no_order() {
 }
 
 #[test]
-fn stalled_doing_work_is_resumed_even_when_its_wave_is_not_open_and_unlisted_tasks_are_not_gated() {
+fn doing_work_is_resumed_even_when_its_wave_is_not_open_and_unlisted_tasks_are_not_gated() {
     let home = board(&["ALPHA"]);
     let first = ready(home.path(), Some("ALPHA"));
     let second = ready(home.path(), Some("ALPHA"));

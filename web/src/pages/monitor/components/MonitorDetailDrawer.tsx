@@ -1,9 +1,8 @@
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { TaskAgentRun, AssigneeLabel, StatusLabel } from '@/features/tasks';
-import { renderRunTaskButton } from '@/features/runs';
+import { AssigneeLabel, StatusLabel } from '@/features/tasks';
 import { setTaskPlannedVersion, type VersionChoice, PlanTagPicker } from '@/features/versions';
-import { useDataCore, useTaskDetail } from '../../../shared/data/react';
+import { useDataCore } from '../../../shared/data/react';
 import { Drawer } from '../../../shared/ui/drawer';
 import { noDrawerPull } from '../../../shared/ui/drawer-gesture';
 import { EpicLabel } from '@/features/epics';
@@ -14,8 +13,7 @@ import type { MonitorTask, MonitorDetailTab, MonitorReadResolvers } from '../con
 
 /**
  * The card's planned version, changed from its tag. The Summary is read again after a save, or
- * after a refused one, so the card and the tag show what the server has. A running card holds its
- * plan, as the PC editor does.
+ * after a refused one, so the card and the tag show what the server has.
  */
 function MonitorPlan({ projectId, task }: { projectId: string; task: MonitorTask['task'] }) {
   const core = useDataCore();
@@ -29,26 +27,7 @@ function MonitorPlan({ projectId, task }: { projectId: string; task: MonitorTask
     },
     [core, projectId, task.id],
   );
-  return (
-    <PlanTagPicker
-      planned={task.plannedVersion ?? null}
-      disabled={task.agentStatus === 'running'}
-      onSave={save}
-    />
-  );
-}
-
-/** The agent and run button of the drawer, fed by the card's Detail that the tabs read too. */
-function MonitorAgentRun({ projectId, task }: { projectId: string; task: MonitorTask['task'] }) {
-  const detail = useTaskDetail(projectId, task.id);
-  return (
-    <TaskAgentRun
-      projectId={projectId}
-      task={task}
-      compact
-      runButton={renderRunTaskButton({ projectId, task, compact: true, document: detail.document })}
-    />
-  );
+  return <PlanTagPicker planned={task.plannedVersion ?? null} onSave={save} />;
 }
 
 export { shouldIgnoreTabSwipe } from '../hooks/useMonitorTabSwipe';
@@ -118,14 +97,10 @@ export function MonitorDetailDrawer({
       title={task.title}
       label={
         <>
-          {/* Under the title: one state, then the assigned agent and the run button, or a person's icon. */}
+          {/* Under the title: one state, then a person's icon on a person's card. */}
           <div className="monitor-detail-drawer__meta">
             <StatusLabel status={cardStatusOf(task)} />
-            {task.assignee === 'human' ? (
-              <AssigneeLabel assignee="human" />
-            ) : (
-              <MonitorAgentRun projectId={item.projectId} task={task} />
-            )}
+            {task.assignee === 'human' && <AssigneeLabel assignee="human" />}
           </div>
           {/* The fourth row: the planned version, on its own line whatever the tag says. */}
           <div className="monitor-detail-drawer__plan">

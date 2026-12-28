@@ -1,8 +1,8 @@
 //! Starting the one shared server of a data directory when a command needs it.
 //!
-//! A command that cannot work without a server (a wait, a question that waits
-//! for its answer) starts one and waits until it accepts connections. The agent
-//! hook starts one without waiting. Every other command works on the files
+//! A command that cannot work without a server (`agboard open`) starts one and
+//! waits until it accepts connections. The agent hook starts one without
+//! waiting. Every other command works on the files
 //! alone and starts nothing. A server started this way stops by itself after it
 //! has gone unused (see `server::idle`).
 //!

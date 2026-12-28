@@ -1,4 +1,4 @@
-import { phoneBar } from '../../helpers/answer';
+import { phoneBar } from '../../helpers/board-ui';
 import { expect, finger, swipeOver, test, type PhoneBoard } from '../../helpers/phone';
 import { settledBox } from '../../helpers/ui';
 

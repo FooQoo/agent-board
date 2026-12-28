@@ -8,7 +8,7 @@ use serde_json::json;
 use crate::business::progress::{self, Include, Progress, ProgressTask};
 use crate::cli::args::ProgressCommandArgs;
 use crate::cli::{Context, Outcome};
-use crate::domain::{Assignee, Column, RunState};
+use crate::domain::{Assignee, Column};
 use crate::error::CliError;
 
 pub fn run(ctx: &Context, args: &ProgressCommandArgs) -> Result<Outcome, CliError> {
@@ -16,30 +16,19 @@ pub fn run(ctx: &Context, args: &ProgressCommandArgs) -> Result<Outcome, CliErro
     let filter = args
         .version
         .resolve(|| Ok(ctx.files.project_versions(project)?.release))?;
-    // The end of a sleep window is noticed here: held questions are delivered before the table.
-    let released = crate::system::mode::release_held(ctx.files.shared_dir(), project)?;
-    let snapshot = crate::system::runs::state::view::board(&ctx.files, project)?;
-    let scope =
-        crate::business::store::session_secret::session_scope(ctx.files.shared_dir(), project);
-    let mut table = progress::build_scoped(
+    let snapshot = ctx.files.board(project)?;
+    let mut table = progress::build_filtered(
         &snapshot,
         ctx.files.shared_dir(),
         ctx.clock.now(),
         Include {
-            awaiting_answer: args.progress.include_awaiting_answer,
             done: args.progress.include_done,
         },
         filter.as_ref(),
-        scope.as_ref(),
     );
     table.locale = crate::foundation::lang::saved_language(ctx.files.shared_dir());
-    crate::system::mode::fill_progress(
-        &mut table,
-        ctx.files.shared_dir(),
-        ctx.project_id()?.as_str(),
-    );
     Ok(Outcome {
-        changed: !released.is_empty(),
+        changed: false,
         human: render(&table),
         json: json!(table),
     })
@@ -52,7 +41,6 @@ pub fn render(table: &Progress) -> String {
         out.push_str("Next tasks\n");
         for task in &table.next_tasks {
             let why = match task.why {
-                progress::NextReason::Stalled => "stalled",
                 progress::NextReason::Resume => "resume",
                 progress::NextReason::NextInEpic => "next_in_epic",
             };
@@ -80,13 +68,6 @@ pub fn render(table: &Progress) -> String {
             write_task(&mut out, task);
         }
     }
-    if let Some(pending) = &table.awaiting_answer {
-        out.push_str("Waiting for a decision\n");
-        for task in pending {
-            write_task(&mut out, task);
-        }
-        out.push('\n');
-    }
     if let Some(done) = &table.done {
         out.push_str("Recently done\n");
         for task in done {
@@ -111,19 +92,6 @@ fn write_task(out: &mut String, task: &ProgressTask) {
         Column::Doing => "doing",
         Column::Done => "done",
     };
-    let state = match task.agent_status {
-        RunState::Idle => "idle",
-        RunState::Running => "running",
-        RunState::Paused => "paused",
-    };
-    let state = match task
-        .run_state
-        .as_ref()
-        .and_then(crate::cli::output::reason_text)
-    {
-        Some(reason) => format!("{state}: {reason}"),
-        None => state.to_owned(),
-    };
     let draft = match task.draft {
         None => "",
         Some(crate::domain::Draft::Human) => ", draft",
@@ -134,12 +102,9 @@ fn write_task(out: &mut String, task: &ProgressTask) {
         .map_or(String::new(), |version| format!(", plan {version}"));
     let _ = writeln!(
         out,
-        "  #{} {} [{assignee}, {column}, {state}{draft}{plan}] acceptance {}/{}",
+        "  #{} {} [{assignee}, {column}{draft}{plan}] acceptance {}/{}",
         task.id, task.title, task.acceptance.done, task.acceptance.total
     );
-    if let Some(question) = &task.question {
-        let _ = writeln!(out, "    question: {question}");
-    }
     for plan in &task.result_plans {
         let kind = if plan.is_final { " (final)" } else { "" };
         let _ = writeln!(

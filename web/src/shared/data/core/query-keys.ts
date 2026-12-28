@@ -30,17 +30,8 @@ export const queryKeys = {
   taskNotes: (projectId: ProjectId, taskId: number) => ['task-notes', projectId, taskId] as const,
   /** The latest board run of a task, with whether a note can resume its session. */
   taskRun: (projectId: ProjectId, taskId: number) => ['task-run', projectId, taskId] as const,
-  /** The planning run of a request that names no card. */
-  requestRun: (projectId: ProjectId, requestId: string) =>
-    ['request-run', projectId, requestId] as const,
   /** The run of an epic, as the footer of its log reads it. */
   epicRun: (projectId: ProjectId, epicId: string) => ['epic-run', projectId, epicId] as const,
-  /** The periodic summaries of a project's messages. */
-  messageSummaries: (projectId: ProjectId) => ['message-summaries', projectId] as const,
-  /** The finished questions and requests of a project's messages. */
-  messageSettled: (projectId: ProjectId) => ['message-settled', projectId] as const,
-  /** One message of a project. */
-  message: (projectId: ProjectId, messageId: string) => ['message', projectId, messageId] as const,
   /** The file list of a project's Docs. */
   docsTree: (projectId: ProjectId) => ['docs-tree', projectId] as const,
   /** One file of a project's Docs. */

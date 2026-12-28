@@ -41,7 +41,7 @@ fn the_documented_stages_match_the_confirmed_classification() {
         .filter_map(|line| line.split_once("anchor: '"))
         .map(|(_, rest)| rest.split('\'').next().unwrap().to_string())
         .collect();
-    assert_eq!(in_product, ["notifications", "summary"]);
+    assert_eq!(in_product, ["notifications"]);
     // Writing a current spec is a preview of the CLI and the skill, with no
     // screen: its notice is in the help of `agboard spec` and in the skill.
     let cli_only = ["reverse-spec"];

@@ -1,14 +1,6 @@
 import type { DialogAction, ProjectId } from './types';
 
-export type OperationKind =
-  | 'create'
-  | 'answer'
-  | 'edit'
-  | 'epic'
-  | 'delete'
-  | 'archive'
-  | 'restore'
-  | 'archive-done';
+export type OperationKind = 'edit' | 'epic' | 'delete' | 'archive' | 'restore' | 'archive-done';
 
 /** What a form or confirmation reports to the app, so the project cannot change under it. */
 export interface OperationControls {

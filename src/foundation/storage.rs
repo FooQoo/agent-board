@@ -27,17 +27,3 @@ pub(crate) fn create_new_owner_only(path: &Path) -> std::io::Result<std::fs::Fil
     }
     options.open(path)
 }
-
-/// Makes a folder owner-only where the platform has file modes, whatever mode it had.
-pub(crate) fn restrict_dir(dir: &Path) -> std::io::Result<()> {
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700))
-    }
-    #[cfg(not(unix))]
-    {
-        let _ = dir;
-        Ok(())
-    }
-}

@@ -34,18 +34,6 @@ fn messages_and_reasons_follow_the_design_table() {
         ),
         ("title is invalid.", "r"),
         (
-            "cannot set #11 to running.",
-            "Only tasks in Doing can be running or paused. #11 is in Todo.",
-        ),
-        (
-            "state is invalid for this assignee.",
-            "Only an AI-owned task in Doing can be running or paused.",
-        ),
-        (
-            "cannot change the state from running to idle.",
-            "In Doing a task goes from idle to running, from running to paused, and from paused to running. Move the card to change the other states.",
-        ),
-        (
             "the project has no release version.",
             "Set one with \"version release <VERSION>\", or name a version.",
         ),
@@ -62,16 +50,8 @@ fn messages_and_reasons_follow_the_design_table() {
             "Wait for the user to finalize it, then try again.",
         ),
         (
-            "the plan has open questions: Q-1.",
-            "Check the questions, then send again with --force (the API takes ack: true).",
-        ),
-        (
             "start is for a person only.",
             "Ask the user to do this in the web UI or run it with --actor human.",
-        ),
-        (
-            "task #5 is done or archived and takes no note.",
-            "Send the note to a card that is not Done, or send it without a card.",
         ),
         (
             "task #5 is done and read-only for agents.",
@@ -90,77 +70,12 @@ fn messages_and_reasons_follow_the_design_table() {
             "Only a draft can be saved or finalized this way. #5 is not a draft.",
         ),
         (
-            "cannot make #6 a draft while it is running.",
-            "Only tasks whose agent status is idle can become drafts. #6 is not idle.",
-        ),
-        (
-            "task #5 waits for answers to its questions.",
-            "Wait for the answers with \"agboard message wait\", or see the questions with \"agboard message ls --task ID\".",
-        ),
-        (
-            "Q-1 already answered.",
-            "The first recorded answer is kept. Compare it with the answer you have, and ask again if they differ.",
-        ),
-        (
-            "Q-2 withdrawn.",
-            "A withdrawn question takes no answer. Ask a new question if one is still needed.",
-        ),
-        (
-            "cannot send while Q-2 has no answer.",
-            "Answer the questions (the board, or \"agboard message answer\"), then send again.",
-        ),
-        (
             "message Q-3 not found.",
             "Run \"agboard message ls --status all\" to see the messages of the project.",
         ),
         (
-            "message Q-3 already has its reply.",
-            "The message already has its reply; there is nothing to withdraw.",
-        ),
-        (
-            "message Q-3 still waits for an answer or an agent.",
-            "Answer the question or withdraw the request first, then set it aside.",
-        ),
-        ("Q-3 is not a request.", "Name a request for this command."),
-        (
-            "request Q-4 was already accepted.",
-            "Another agent accepted this request first. Leave it to that agent.",
-        ),
-        (
-            "the answer of Q-4 was already accepted.",
-            "An agent took this answer in before. Read it with \"agboard message show ID\".",
-        ),
-        (
-            "question Q-4 has no answer yet.",
-            "Only an answered question can be accepted. Wait for the answer with \"agboard message wait\".",
-        ),
-        (
-            "request Q-4 was withdrawn.",
-            "The person withdrew this request. Nothing is written to a withdrawn request.",
-        ),
-        (
-            "withdrawing a question is for an agent only.",
-            "An agent does this with --actor ai; a person has no way to do it.",
-        ),
-        (
-            "the request to become an orchestrator was refused (board_session).",
-            "A session the board started works as its card's agent and cannot become an orchestrator. Open your own chat and run it there.",
-        ),
-        (
-            "the report was not written (not_approved).",
-            "The user has not approved this report. Nothing was written; run the same command again to ask.",
-        ),
-        (
             "task #5 is now done.",
             "Another change moved the task first. Check its current status and move it again.",
-        ),
-        (
-            "Card #5 is running on the board.",
-            "The board is running this card. Stop the run, then change the agent again.",
-        ),
-        (
-            "Card #5 is running.",
-            "The cards of an epic share one agent. Stop the running card, then change the agent again.",
         ),
         (
             "the planned version of task #5 changed.",
@@ -185,10 +100,6 @@ fn messages_and_reasons_follow_the_design_table() {
         (
             "workspace.json has an unsupported format version.",
             "Only formatVersion 1 is supported, found 2. The file is not converted.",
-        ),
-        (
-            "the choice is not part of this question.",
-            "Choose one of the choices of the question.",
         ),
         (
             "the board is busy.",
@@ -243,16 +154,8 @@ fn messages_and_reasons_follow_the_design_table() {
             "The file changed while it was generated.",
         ),
         (
-            "the ngrok connection is not available.",
+            "the remote connection is not available.",
             "No server is running.",
-        ),
-        (
-            "the ngrok domain is not valid.",
-            "Give a host name only, such as example.ngrok-free.dev, without https://, a path, or a port.",
-        ),
-        (
-            "secure storage on this computer is not available.",
-            "The keychain is not available.",
         ),
         (
             "cannot open the browser.",

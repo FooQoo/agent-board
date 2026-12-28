@@ -1,16 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { useLayoutEffect, useMemo } from 'react';
-import { expect, userEvent, within } from 'storybook/test';
+import { useLayoutEffect } from 'react';
+import { expect, within } from 'storybook/test';
 import { makeEpic, makeProject, makeTask } from '../../.storybook/support/fixtures';
-import {
-  SAMPLE_PROJECT,
-  sampleMessages,
-  sampleMessagesApi,
-  sampleSummaries,
-  firstQuestionOfTask,
-  useMessagesPanel,
-} from '@/features/messages';
-import type { Message } from '../shared/data/api/contracts';
 import { initSession } from './model/projectSession';
 import type { AppControllerModel, AppView } from './contracts';
 import { detailFixtureOf, withDetailFixture } from '@/features/tasks';
@@ -47,14 +38,7 @@ const history = Array.from({ length: 7 }, (_, index) => ({
   at: timestamp,
   reason: `作業記録 ${index + 1}`,
 }));
-const makeBoardTask = (
-  id: number,
-  title: string,
-  taskStatus: 'todo' | 'doing' | 'done',
-  agentStatus: 'idle' | 'running' | 'paused' = 'idle',
-  pendingReason: string | null = null,
-  awaitingAnswer = false,
-) =>
+const makeBoardTask = (id: number, title: string, taskStatus: 'todo' | 'doing' | 'done') =>
   makeTask({
     id,
     title,
@@ -65,10 +49,6 @@ const makeBoardTask = (
     taskStatusChangedAt: timestamp,
     updatedAt: timestamp,
     createdAt: timestamp,
-    agentStatus,
-    awaitingAnswer,
-    agentStatusChangedAt: timestamp,
-    pendingReason,
     history,
   });
 const selectedTask = makeBoardTask(8, 'Initialize the board', 'done');
@@ -77,7 +57,7 @@ const boardTasks = [
   makeBoardTask(15, 'Write the setup guide', 'todo'),
   makeBoardTask(16, 'Refine the empty board', 'todo'),
   makeBoardTask(11, 'Implement card moves', 'doing'),
-  makeBoardTask(12, 'Restore a board from JSON', 'doing', 'paused', '置き換え方法の確認待ち', true),
+  makeBoardTask(12, 'Restore a board from JSON', 'doing'),
   makeBoardTask(13, 'Check the board display', 'doing'),
   makeBoardTask(9, 'Return the card list as JSON', 'done'),
   selectedTask,
@@ -90,34 +70,9 @@ const boardData = {
   epics: [epic],
   problems: [],
   epicTaskCounts: { release: { todo: 0, doing: 1, done: 0 } },
-  messages: [] as Message[],
 };
 
-/** The board with a list of messages that opens and closes, as the app's controller keeps it. */
-function WithMessages(props: Parameters<typeof BoardWorkspace>[0]) {
-  const panel = useMessagesPanel();
-  const model = {
-    ...props.model,
-    messages: {
-      panel,
-      openForTask: (taskId: number) =>
-        panel.open({
-          tab: 'fromAi' as const,
-          openId: firstQuestionOfTask(props.model.boardData?.messages ?? [], taskId)?.id ?? null,
-        }),
-    },
-  };
-  const api = useMemo(
-    () =>
-      sampleMessagesApi('ja', {
-        summaries: { list: async () => sampleSummaries('ja'), dismiss: async () => undefined },
-      }),
-    [],
-  );
-  return <BoardWorkspace {...props} model={model} messagesApi={api} />;
-}
-
-function makeModel(viewMode: 'board' | 'archive' | 'epics' = 'board'): AppControllerModel {
+function makeModel(viewMode: 'board' | 'archive' | 'epics' | 'lamp' = 'board'): AppControllerModel {
   const session = { ...initSession(project.id, task.id), viewMode, epicSelectedId: 'release' };
   return {
     session,
@@ -153,7 +108,6 @@ function makeModel(viewMode: 'board' | 'archive' | 'epics' = 'board'): AppContro
       lastSyncedAt: null,
       reload: () => {},
     },
-    messages: { panel: { target: null, open: () => {}, close: () => {} }, openForTask: () => {} },
     tasks: boardTasks,
     selected: task,
     archivedSelected: task,
@@ -165,6 +119,7 @@ function makeModel(viewMode: 'board' | 'archive' | 'epics' = 'board'): AppContro
     view: 'board',
     archiveVisible: viewMode === 'archive',
     epicsVisible: viewMode === 'epics',
+    lampVisible: viewMode === 'lamp',
     detailShown: true,
     stalePage: false,
     isMockTask: false,
@@ -275,7 +230,7 @@ const meta = {
     withDetailFixture(
       detailFixtureOf(boardTasks, [epic]),
       <div className="app" data-layout="desktop">
-        <WithMessages {...args} />
+        <BoardWorkspace {...args} />
       </div>,
     ),
   args: { model: makeModel(), actions: { onArchiveSelected: async () => true } as never },
@@ -288,13 +243,22 @@ export const Board: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getAllByText(taskTitle).length).toBeGreaterThan(0);
     await expect(canvas.getByText('Prepare the Windows build')).toBeInTheDocument();
-    await expect(canvas.getByText('置き換え方法の確認待ち')).toBeInTheDocument();
     await expect(canvas.queryByRole('textbox')).not.toBeInTheDocument();
     await expect(canvas.getByRole('contentinfo')).toBeInTheDocument();
   },
 };
 export const Archive: Story = { args: { model: makeModel('archive') } };
 export const Epics: Story = { args: { model: makeModel('epics') } };
+/** Lamp, chosen from the header menu, takes the place of the lanes; the arrow goes back to the board. */
+export const Lamp: Story = {
+  args: { model: makeModel('lamp') },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole('region', { name: 'Lamp' })).toBeInTheDocument();
+    await expect(canvas.getByRole('button', { name: 'Back to board' })).toBeInTheDocument();
+    await expect(canvas.queryByText('Prepare the Windows build')).not.toBeInTheDocument();
+  },
+};
 export const ProjectsLoading: Story = { args: { model: makeStateModel('projects-loading') } };
 export const ProjectsError: Story = { args: { model: makeStateModel('projects-error') } };
 export const NoProjects: Story = { args: { model: makeStateModel('no-projects') } };
@@ -327,89 +291,13 @@ export const BoardErrorWholeScreen: Story = {
 };
 export const Disconnected: Story = { args: { model: makeStateModel('disconnected') } };
 
-/** The board of the approved mock: two questions wait, and one request is not picked up. */
-function makeMessageModel(empty = false): AppControllerModel {
-  const base = makeModel();
-  const messages = empty ? [] : sampleMessages('ja');
-  const card = (
-    id: number,
-    title: string,
-    taskStatus: 'todo' | 'doing' | 'done',
-    agentStatus: 'idle' | 'paused' = 'idle',
-  ) => {
-    const open = firstQuestionOfTask(messages, id);
-    return {
-      ...makeBoardTask(
-        id,
-        title,
-        taskStatus,
-        open && taskStatus === 'doing' ? 'paused' : agentStatus,
-        null,
-        open !== undefined,
-      ),
-      openQuestionIds: open ? [open.id] : [],
-      questionIds: open ? [open.id] : [],
-    };
-  };
-  const tasks = [
-    card(14, 'Prepare the Windows build', 'todo'),
-    card(15, 'Write the setup guide', 'todo'),
-    card(16, 'Refine the empty board', 'todo'),
-    card(11, 'APIリファクタリング', 'doing'),
-    card(12, 'Restore a board from JSON', 'doing'),
-    card(13, 'Check the board display', 'doing'),
-    card(9, 'Return the card list as JSON', 'done'),
-    card(8, 'Initialize the board', 'done'),
-  ];
-  const project = makeProject({ id: SAMPLE_PROJECT, name: 'agent-board' });
-  const data = { ...boardData, tasks, messages };
-  return {
-    ...base,
-    session: { ...base.session, projectId: SAMPLE_PROJECT },
-    projects: { ...base.projects, projects: [project] },
-    board: { ...base.board, board: data },
-    activeId: SAMPLE_PROJECT,
-    boardData: data,
-    tasks,
-    selected: null,
-    detailShown: false,
-  } as unknown as AppControllerModel;
-}
-
-/** The band above the lanes counts what waits on you; "質問・依頼を確認" opens the list. */
-export const MessageBandOpen: Story = {
-  args: { model: makeMessageModel() },
-  globals: { locale: 'ja' },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const band = within(canvas.getByRole('region', { name: 'メッセージ' }));
-    await expect(canvas.getByText('未回答の質問 1 件')).toBeInTheDocument();
-    await userEvent.click(band.getByRole('button', { name: '質問・依頼を確認' }));
-    const list = await within(document.body).findByRole('dialog', { name: 'メッセージ' });
-    // The AI's questions, your requests, and the summaries.
-    await expect(within(list).getAllByRole('tab')).toHaveLength(3);
-  },
-};
-
-/** Nothing is open: the band keeps its place above the lanes with a count of 0. */
-export const MessageBandEmpty: Story = {
-  args: { model: makeMessageModel(true) },
-  globals: { locale: 'ja' },
-  play: async ({ canvasElement }) => {
-    const band = within(canvasElement).getByRole('region', { name: 'メッセージ' });
-    await expect(within(band).getByText(/AI の質問/)).toHaveTextContent('0');
-  },
-};
-
-/** The board with its band in dark mode. */
-export const MessageBandDark: Story = {
-  args: { model: makeMessageModel() },
+/** The board in dark mode. */
+export const BoardDark: Story = {
   globals: { locale: 'ja', mode: 'dark' },
 };
 
 /** A landscape iPhone in the Home Screen app: the wide frame keeps clear of the notch and the home indicator. */
 export const LandscapeSafeArea: Story = {
-  args: { model: makeMessageModel() },
   globals: { locale: 'ja' },
   decorators: [
     (Story) => {

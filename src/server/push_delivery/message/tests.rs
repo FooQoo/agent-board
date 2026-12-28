@@ -15,13 +15,12 @@ fn event(kind: Kind, version: Option<u32>, detail: &str) -> Event {
         kind,
         key: "key-1".to_string(),
         version,
-        question_id: None,
         detail: detail.to_string(),
     }
 }
 
 #[test]
-fn a_result_links_to_its_version_and_a_question_to_the_card() {
+fn a_result_links_to_its_version_and_one_without_a_version_to_the_card() {
     let result = payload_of(
         &event(Kind::Result(ResultKind::Progress), Some(3), "Looks good"),
         Lang::En,
@@ -34,18 +33,14 @@ fn a_result_links_to_its_version_and_a_question_to_the_card() {
     assert_eq!(result.tag, "key-1");
     assert!(!result.urgent);
 
-    let question = payload_of(&event(Kind::Question, None, "Which?"), Lang::En, &origin()).unwrap();
-    assert_eq!(question.path, format!("/?project={PROJECT}&task=12"));
-    assert!(question.urgent);
-
-    let mut asked = event(Kind::Question, None, "Which?");
-    asked.question_id = Some("Q-7".to_string());
-    let asked = payload_of(&asked, Lang::En, &origin()).unwrap();
-    assert_eq!(
-        asked.path,
-        format!("/?project={PROJECT}&task=12&question=Q-7")
-    );
-    assert!(asked.urgent);
+    let unversioned = payload_of(
+        &event(Kind::Result(ResultKind::Final), None, "Done"),
+        Lang::En,
+        &origin(),
+    )
+    .unwrap();
+    assert_eq!(unversioned.path, format!("/?project={PROJECT}&task=12"));
+    assert!(!unversioned.urgent);
 }
 
 #[test]
@@ -107,7 +102,7 @@ fn the_json_has_the_full_address_and_nothing_else_is_added() {
 
 #[test]
 fn an_event_without_a_valid_link_is_not_sent() {
-    let mut e = event(Kind::Question, None, "x");
+    let mut e = event(Kind::History, None, "x");
     e.project = "nope".to_string();
     assert_eq!(payload_of(&e, Lang::En, &origin()), None);
 }
@@ -123,7 +118,7 @@ fn text_is_one_short_line() {
 
 #[test]
 fn the_detail_is_cut_to_forty_characters() {
-    let e = event(Kind::Question, None, &"y".repeat(300));
+    let e = event(Kind::History, None, &"y".repeat(300));
     let body = payload_of(&e, Lang::En, &origin()).unwrap().body;
     assert_eq!(body.chars().count(), 40);
     assert!(body.ends_with('…'));
@@ -150,7 +145,7 @@ fn markdown_marks_are_not_shown_in_the_line() {
         ("## Use `cargo test`. Then more", "Use cargo test."),
         ("- See [the docs](https://x.y) now", "See the docs now"),
     ] {
-        let p = payload_of(&event(Kind::Question, None, detail), Lang::En, &origin()).unwrap();
+        let p = payload_of(&event(Kind::History, None, detail), Lang::En, &origin()).unwrap();
         assert_eq!(p.body, line);
     }
 }

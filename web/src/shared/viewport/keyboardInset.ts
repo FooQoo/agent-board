@@ -89,7 +89,22 @@ export function watchKeyboardInset(target: Window = window): () => void {
   target.document.addEventListener('pointerdown', press, true);
   target.document.addEventListener('pointerup', release, true);
   target.document.addEventListener('pointercancel', release, true);
+  // WebKit sends no focusout when the focused field leaves the DOM (a sheet that closes on submit),
+  // so the marks would stay and hide the phone bar. Look again whenever the page changes while a
+  // mark is set and the focus is no longer on a text field.
+  const stale = () =>
+    (root.hasAttribute('data-text-focus') || root.hasAttribute('data-visual-keyboard')) &&
+    !editingText(target.document.activeElement);
+  const MutationObserverCtor =
+    (target as Window & typeof globalThis).MutationObserver ?? globalThis.MutationObserver;
+  const observer = MutationObserverCtor
+    ? new MutationObserverCtor(() => {
+        if (stale()) update();
+      })
+    : undefined;
+  observer?.observe(target.document.body, { childList: true, subtree: true });
   return () => {
+    observer?.disconnect();
     target.document.removeEventListener('pointerdown', press, true);
     target.document.removeEventListener('pointerup', release, true);
     target.document.removeEventListener('pointercancel', release, true);

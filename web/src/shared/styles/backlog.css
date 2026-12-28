@@ -1,16 +1,7 @@
-/* The Backlog lane, its selection mode, and the send confirmation. */
+/* The Backlog lane and its selection mode. */
 
 .card[data-lane="backlog"] {
   border-style: dashed;
-}
-
-.card__open-question {
-  padding: 1px 6px;
-  border: 1px solid var(--r-pend-bd);
-  border-radius: 999px;
-  font-size: 11px;
-  color: var(--r-pend-tx);
-  background: var(--r-pend-bg);
 }
 
 /* The lane header buttons are Button (ghost, S size, icon only); they overlap the header padding so the header keeps its height. */
@@ -214,45 +205,6 @@ body:has(.backlog-sheet) .phone-nav {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.backlog-send__scope {
-  margin: 0 0 12px;
-}
-
-.backlog-send__warn {
-  display: flex;
-  gap: 10px;
-  padding: 10px 12px;
-  border: 1px solid var(--r-pend-bd);
-  border-radius: 8px;
-  font-size: 13px;
-  color: var(--r-pend-tx);
-  background: var(--r-pend-bg);
-}
-
-.backlog-send__warn > svg {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  margin-top: 1px;
-}
-
-.backlog-send__list {
-  margin: 4px 0 6px;
-  padding-left: 18px;
-}
-
-.backlog-send__id {
-  color: var(--r-muted);
-}
-
-.backlog-send__ack {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 8px;
-  font-weight: 600;
 }
 
 .backlog-detail {

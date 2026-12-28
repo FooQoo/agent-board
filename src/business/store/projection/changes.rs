@@ -28,15 +28,9 @@ pub enum ResourceId {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Facet {
     Summary,
-    /// The task's pending decision request was asked, answered, or withdrawn: its ID changed.
-    /// Always sent together with `Summary`, which carries the request.
-    Request,
     Document,
     History,
     Deleted,
-    /// The card's derived run state changed. Sent by the server's sweep of the scheduler's
-    /// facts, never by a reload of the files.
-    RunState,
 }
 
 /// One changed resource and the facets that changed.

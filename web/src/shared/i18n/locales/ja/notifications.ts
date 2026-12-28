@@ -24,10 +24,6 @@ export const notificationsJa = {
         label: '成果',
         hint: '途中の成果と最終成果',
       },
-      questions: {
-        label: '判断が必要な質問',
-        hint: 'あなたの判断を待つ質問があるとき',
-      },
       history: {
         label: '履歴の追加',
         hint: 'カードの履歴に項目が増えたとき',

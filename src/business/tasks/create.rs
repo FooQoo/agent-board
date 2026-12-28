@@ -13,7 +13,7 @@ use crate::business::store::layout;
 use crate::business::store::model::{TaskFile, TaskView};
 use crate::business::store::reader;
 use crate::business::store::validate;
-use crate::domain::{Column, NewTask, ProjectId, RunState, validate_title};
+use crate::domain::{Column, NewTask, ProjectId, validate_title};
 use crate::error::CliError;
 
 use super::{normalize_description, view};
@@ -71,7 +71,6 @@ pub(in crate::business) struct NewTaskFields {
     pub lane: Column,
     pub position: i64,
     pub at: DateTime<Utc>,
-    pub agent_id: Option<String>,
     pub language: HistoryLanguage,
 }
 
@@ -84,7 +83,6 @@ pub(in crate::business) fn new_task_file(fields: NewTaskFields) -> Result<TaskFi
         lane,
         position,
         at,
-        agent_id,
         language,
     } = fields;
     Ok(TaskFile {
@@ -94,14 +92,12 @@ pub(in crate::business) fn new_task_file(fields: NewTaskFields) -> Result<TaskFi
         assignee,
         epic_id: None,
         task_status: lane,
-        agent_status: RunState::Idle,
         position,
         draft: None,
         archived_at: None,
         request_answers: Vec::new(),
         created_at: at,
         updated_at: at,
-        agent_status_changed_at: at,
         task_status_changed_at: at,
         attachments: Vec::new(),
         results: Vec::new(),
@@ -111,9 +107,6 @@ pub(in crate::business) fn new_task_file(fields: NewTaskFields) -> Result<TaskFi
         held_final: None,
         plan_request_id: None,
         release_notes_version: None,
-        agent_id,
-        assignment_generation: 1,
-        run_connection_id: None,
         content_digest: None,
         external_edit: false,
         release_completed_at: None,
@@ -123,8 +116,6 @@ pub(in crate::business) fn new_task_file(fields: NewTaskFields) -> Result<TaskFi
             reason: None,
             from_task: None,
             to_task: lane,
-            from_agent: None,
-            to_agent: RunState::Idle,
             at,
         })?],
     })
@@ -231,20 +222,7 @@ impl FileStore {
         } else {
             body
         };
-        let agent_id = if new.assignee == crate::domain::Assignee::Ai {
-            crate::business::store::ops::assignment::new_task_agent_id_locked(
-                shared,
-                project_dir,
-                language,
-                now,
-            )?
-        } else {
-            None
-        };
-        // A task the planning session of a request creates is that request's, read from the
-        // session's connection under the lock and saved with the task itself.
-        let plan_request_id =
-            crate::business::store::ops::assignment::session_request_locked(shared, project_dir);
+        let plan_request_id = None;
         let mut task = TaskFile {
             draft: new.draft,
             planned_version: release_notes_version.clone(),
@@ -257,7 +235,6 @@ impl FileStore {
                 lane,
                 position,
                 at,
-                agent_id,
                 language,
             })?
         };

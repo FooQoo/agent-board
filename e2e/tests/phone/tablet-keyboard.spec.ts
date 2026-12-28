@@ -1,8 +1,6 @@
-import { answerNote, openAnswer } from '../../helpers/answer';
-import { openAskAi } from '../../helpers/ask-ai';
+import { openFreshBoard } from '../../helpers/board-ui';
 import { expect, test, type Locator, type Page } from '../../helpers/fixtures';
 import { installKeyboardStandIn, setKeyboard } from '../../helpers/keyboard';
-import { openFreshBoard } from '../../helpers/questions';
 
 // The soft keyboard on iPad-sized touch screens, wide enough for the PC layout, so dialogs are centered, not sheets.
 // With the keyboard up, the header and the submit button of every dialog a person types into stay in the visible area.
@@ -38,8 +36,6 @@ const dialogs: {
   /** The box the field scrolls in, when it is not the field itself. */
   area?: (dialog: Locator) => Locator;
 }[] = [
-  { name: 'Ask AI', open: openAskAi, submit: 'Send request', field: (d) => d.getByRole('textbox').first() },
-  { name: 'answer', open: (page) => openAnswer(page), submit: 'Send answer', field: (_d, page) => answerNote(page) },
   {
     name: 'task editor',
     open: openTaskEditor,

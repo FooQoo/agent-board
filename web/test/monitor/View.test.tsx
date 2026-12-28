@@ -6,29 +6,20 @@ import type { MonitorViewProps } from '../../src/pages/monitor/contracts';
 import { makeTask, PROJECT_A } from '../fixtures';
 
 function props(): MonitorViewProps {
-  const item = (
-    id: number,
-    taskStatus: 'todo' | 'doing' | 'done',
-    agentStatus: 'idle' | 'running' | 'waiting',
-  ) => ({
+  const item = (id: number, taskStatus: 'todo' | 'doing' | 'done') => ({
     projectId: PROJECT_A.id,
     projectName: PROJECT_A.name,
     task: makeTask({
       id,
       taskStatus,
-      agentStatus: agentStatus === 'waiting' ? 'paused' : agentStatus,
-      awaitingAnswer: agentStatus === 'waiting',
-      pendingReason: agentStatus === 'waiting' ? 'Waiting for decision' : null,
-      pendingRequestId: agentStatus === 'waiting' ? `request-${id}` : null,
-      pendingChoices: agentStatus === 'waiting' ? [{ id: 'choice', label: 'Continue' }] : [],
     }),
   });
   return {
     summary: { backlog: 0, todo: 1, doing: 3, done: 1 },
     backlog: [],
-    todo: [item(1, 'todo', 'idle')],
-    doing: [item(2, 'doing', 'running'), item(4, 'doing', 'waiting'), item(5, 'doing', 'idle')],
-    done: [item(3, 'done', 'idle')],
+    todo: [item(1, 'todo')],
+    doing: [item(2, 'doing'), item(4, 'doing'), item(5, 'doing')],
+    done: [item(3, 'done')],
     freshness: {
       state: 'fresh',
       lastFetchedAt: '2026-10-11T00:00:00Z',
@@ -38,16 +29,9 @@ function props(): MonitorViewProps {
   };
 }
 
-/** The view with the messages routes the page gives it. */
+/** The view as the page gives it. */
 function Connected() {
-  return (
-    <MonitorView
-      {...props()}
-      projectId="p"
-      messages={[]}
-      messagesApi={{ read: vi.fn(), answer: vi.fn(), withdraw: vi.fn() }}
-    />
-  );
+  return <MonitorView {...props()} projectId="p" />;
 }
 
 describe('MonitorView', () => {
@@ -58,23 +42,13 @@ describe('MonitorView', () => {
     const tabs = screen.getAllByRole('tab').map((tab) => tab.getAttribute('aria-label'));
     expect(tabs).toEqual(['Backlog 0', 'Todo 1', 'Doing 3', 'Done 1']);
     expect(screen.getAllByRole('article', { name: /^#4 / })).toHaveLength(1);
-    const pendingTask = screen.getByRole('article', { name: /^#4 Doing Awaiting answer / });
-    expect(pendingTask.querySelector('.status-label')?.textContent).toBe('Awaiting answer');
-    // A decision card shows the button only: no question, no choices, no note.
-    expect(within(pendingTask).getByRole('button', { name: 'Answer the question' })).toBeTruthy();
-    expect(within(pendingTask).queryByText('Waiting for decision')).toBeNull();
-    expect(within(pendingTask).queryByRole('textbox')).toBeNull();
-    expect(within(pendingTask).queryByRole('button', { name: 'Send' })).toBeNull();
-    expect(pendingTask.getAttribute('data-awaiting-answer')).toBe('true');
-    // Only cards in Doing show a run state; a Todo card shows none.
-    const idleTodo = screen.getByRole('article', { name: /^#1 Todo Task/ });
-    expect(idleTodo.getAttribute('data-agent-status')).toBeNull();
-    expect(idleTodo.querySelector('.status-label')).toBeNull();
+    // The section names the lane, so no card carries a state label.
+    const doingTask = screen.getByRole('article', { name: /^#4 Doing Task/ });
+    expect(doingTask.querySelector('.status-label')).toBeNull();
+    const todoTask = screen.getByRole('article', { name: /^#1 Todo Task/ });
+    expect(todoTask.querySelector('.status-label')).toBeNull();
     // Every card shows who owns it, as on the PC board.
-    expect(within(idleTodo).getByRole('img', { name: 'AI' })).toBeTruthy();
-    const idleDoing = screen.getByRole('article', { name: /^#5 Doing Idle / });
-    expect(idleDoing.getAttribute('data-agent-status')).toBe('idle');
-    expect(idleDoing.querySelector('.status-label')?.textContent).toBe('Idle');
+    expect(within(todoTask).getByRole('img', { name: 'AI' })).toBeTruthy();
 
     const doneTask = screen.getByRole('article', { name: /^#3 Done / });
     expect(doneTask.querySelector('.status-label')).toBeNull();
@@ -92,7 +66,7 @@ describe('MonitorView', () => {
     ).toEqual(['Archive']);
   });
 
-  it('changes lane tab and run state labels with the locale', () => {
+  it('changes lane tab and card labels with the locale', () => {
     render(<MonitorView {...props()} />);
     const tabs = {
       en: ['Backlog 0', 'Todo 1', 'Doing 3', 'Done 1'],
@@ -105,9 +79,8 @@ describe('MonitorView', () => {
       expect(screen.getAllByRole('tab').map((tab) => tab.getAttribute('aria-label'))).toEqual(
         tabs[locale],
       );
-      const runningLabel = locale === 'ja' ? '稼働中' : 'Running';
-      const running = screen.getByRole('article', { name: new RegExp(`^#2 .*${runningLabel} `) });
-      expect(running.querySelector('.status-label')?.textContent).toBe(runningLabel);
+      const lane = locale === 'ja' ? '進行中' : 'Doing';
+      expect(screen.getByRole('article', { name: new RegExp(`^#2 ${lane} `) })).toBeTruthy();
     }
   });
 });

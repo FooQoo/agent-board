@@ -95,84 +95,7 @@ fn creating_in_the_backlog_and_sending_to_todo_are_different_operations() {
 }
 
 #[test]
-fn mv_to_todo_warns_about_an_open_question_until_the_person_forces_it() {
-    let home = tempfile::tempdir().unwrap();
-    let (code, _, err) = run_cli(home.path(), &["project", "create", "Demo"]);
-    assert_eq!(code, 0, "{err}");
-    run(
-        home.path(),
-        &[
-            "add",
-            "Plan",
-            "--assignee",
-            "ai",
-            "--actor",
-            "ai",
-            DESC_ARG,
-            "--backlog",
-        ],
-    );
-    let (code, _, err) = run_cli(
-        home.path(),
-        &[
-            "--project",
-            "Demo",
-            "message",
-            "ask",
-            "--no-wait",
-            "--kind",
-            "decision",
-            "--actor",
-            "ai",
-            "--task",
-            "1",
-            "--questions-json",
-            r#"{"questions":[{"body":"Which?"}]}"#,
-        ],
-    );
-    assert_eq!(code, 0, "{err}");
-
-    let (code, name) = json_error(
-        home.path(),
-        &[
-            "--project",
-            "Demo",
-            "mv",
-            "1",
-            "todo",
-            "--actor",
-            "human",
-            "--json",
-        ],
-    );
-    assert_eq!((code, name.as_str()), (1, "send_with_open_questions"));
-    // An agent cannot confirm the warning.
-    let (code, name) = json_error(
-        home.path(),
-        &[
-            "--project",
-            "Demo",
-            "mv",
-            "1",
-            "todo",
-            "--actor",
-            "ai",
-            "--force",
-            "--reason",
-            "go",
-            "--json",
-        ],
-    );
-    assert_eq!((code, name.as_str()), (1, "human_only"));
-    let moved = run(
-        home.path(),
-        &["mv", "1", "todo", "--actor", "human", "--force"],
-    );
-    assert_eq!(moved["task"]["taskStatus"], "todo");
-}
-
-#[test]
-fn the_api_sends_a_card_and_the_cards_of_an_epic_with_the_warning_for_open_questions() {
+fn the_api_sends_a_card_and_the_cards_of_an_epic() {
     let home = tempfile::tempdir().unwrap();
     let (code, _, err) = run_cli(home.path(), &["project", "create", "Demo"]);
     assert_eq!(code, 0, "{err}");
@@ -211,26 +134,6 @@ fn the_api_sends_a_card_and_the_cards_of_an_epic_with_the_warning_for_open_quest
             "--backlog",
         ],
     );
-    let (code, _, err) = run_cli(
-        home.path(),
-        &[
-            "--project",
-            "Demo",
-            "message",
-            "ask",
-            "--actor",
-            "ai",
-            "--task",
-            "2",
-            "--questions-json",
-            r#"{"questions":[{"body":"Which?"}]}"#,
-            "--no-wait",
-            "--kind",
-            "decision",
-            "--json",
-        ],
-    );
-    assert_eq!(code, 0, "{err}");
     let pid = project_id(home.path());
     let server = Running::start(home.path());
     let base = format!("/api/projects/{pid}");
@@ -240,23 +143,16 @@ fn the_api_sends_a_card_and_the_cards_of_an_epic_with_the_warning_for_open_quest
     assert_eq!(reply.status, 200, "{}", reply.body);
     assert_eq!(reply.json()["task"]["taskStatus"], "todo");
     assert_eq!(reply.json()["changed"], true);
-    // Card 1 belongs to the epic but goes alone, so the open question of card 2 does not stop it.
+    // Card 1 belongs to the epic but goes alone.
     let with_epic = server.write("POST", &format!("{base}/tasks/1/send"), Some("{}"));
     assert_eq!(with_epic.status, 200, "{}", with_epic.body);
     assert_eq!(with_epic.json()["sent"], json!([1]));
-    // Card 2 has the open question: warned about it until `ack`.
-    let warned_card = server.write("POST", &format!("{base}/tasks/2/send"), Some("{}"));
-    assert_eq!(warned_card.status, 409, "{}", warned_card.body);
-    assert_eq!(warned_card.code(), "send_with_open_questions");
     let again = server.write("POST", &format!("{base}/tasks/4/send"), Some("{}"));
     assert_eq!(again.json()["changed"], false, "a retry changes nothing");
     let bad = server.write("POST", &format!("{base}/tasks/2/send"), Some(r#"{"x":1}"#));
     assert_eq!(bad.status, 400, "{}", bad.body);
 
-    // The epic send names the open question and sends nothing until `ack`.
-    let warned = server.write("POST", &format!("{base}/epics/PLAN/send"), Some("{}"));
-    assert_eq!(warned.status, 409, "{}", warned.body);
-    assert_eq!(warned.code(), "send_with_open_questions");
+    // The epic send takes chosen cards, or every card still in the Backlog.
     let one = server.write(
         "POST",
         &format!("{base}/epics/PLAN/send"),
@@ -264,11 +160,7 @@ fn the_api_sends_a_card_and_the_cards_of_an_epic_with_the_warning_for_open_quest
     );
     assert_eq!(one.status, 200, "{}", one.body);
     assert_eq!(one.json()["sent"], json!([3]));
-    let all = server.write(
-        "POST",
-        &format!("{base}/epics/PLAN/send"),
-        Some(r#"{"ack":true}"#),
-    );
+    let all = server.write("POST", &format!("{base}/epics/PLAN/send"), Some("{}"));
     assert_eq!(all.status, 200, "{}", all.body);
     assert_eq!(all.json()["sent"], json!([2]));
     server.stop();

@@ -6,9 +6,7 @@ import { DocsDialogView } from '../../src/features/docs/ui/shell/DocsDialogView'
 import { ConnectionSettingsView } from '../../src/features/connections/ui/ConnectionSettingsView';
 import { DEFAULT_NOTIFICATION_SETTINGS } from '../../src/features/notifications/settings/model';
 import { NotificationDialogView } from '../../src/features/notifications/settings/ui/NotificationDialogView';
-import { OnboardingWelcome } from '../../src/features/onboarding/ui/OnboardingWelcome';
 import { PushPromptDialogView } from '../../src/features/notifications/push/ui/PushPromptDialogView';
-import { SummaryList } from '../../src/features/messages/center/SummaryList';
 import { Header } from '../../src/shared/ui/app-header/Header';
 import {
   FEATURE_STAGES_URL,
@@ -42,36 +40,19 @@ afterEach(async () => {
 
 describe('the list of preview features', () => {
   it('names exactly the approved features, each with its own anchor', () => {
-    expect(Object.keys(PREVIEW_FEATURES).sort()).toEqual(['notifications', 'summary']);
-    expect(Object.values(PREVIEW_FEATURES).map((f) => f.anchor)).toEqual([
-      'notifications',
-      'summary',
-    ]);
+    expect(Object.keys(PREVIEW_FEATURES).sort()).toEqual(['notifications']);
+    expect(Object.values(PREVIEW_FEATURES).map((f) => f.anchor)).toEqual(['notifications']);
   });
 
   it('builds the documentation link from the language and the anchor', () => {
     expect(FEATURE_STAGES_URL).toEqual({ en: EN, ja: JA });
     expect(featureStagesUrl('notifications', 'en')).toBe(`${EN}#notifications`);
     expect(featureStagesUrl('notifications', 'ja')).toBe(`${JA}#notifications`);
-    expect(featureStagesUrl('summary', 'en')).toBe(`${EN}#summary`);
-    expect(featureStagesUrl('summary', 'ja')).toBe(`${JA}#summary`);
   });
 });
 
 const entries = {
   notifications: () => <PushPromptDialogView onEnable={() => {}} onClose={() => {}} />,
-  summary: () => (
-    <SummaryList
-      variant="dialog"
-      controller={{
-        projectId: 'p1',
-        summaries: [],
-        loading: false,
-        dismissFailed: false,
-        dismiss: () => {},
-      }}
-    />
-  ),
 } satisfies Record<PreviewFeature, () => React.ReactElement>;
 
 const WORDS = {
@@ -175,10 +156,8 @@ describe('a generally available screen', () => {
           open
           onOpenChange={() => {}}
           status="needs_config"
-          draft={{ provider: 'ngrok', token: '', save: false, domain: '' }}
           onConnect={() => {}}
           onStop={() => {}}
-          onResetToken={() => {}}
         />,
       );
       const dialog = screen.getByRole('dialog');
@@ -193,13 +172,5 @@ describe('a generally available screen', () => {
     expect(container.querySelector('[data-preview-feature]')).toBeNull();
     expect(screen.queryByText('Public preview')).toBeNull();
     expect(screen.queryByText(/public preview/i)).toBeNull();
-  });
-
-  it.each(['en', 'ja'] as const)('the first-run welcome shows none in %s', async (locale) => {
-    await i18n.changeLanguage(locale);
-    render(<OnboardingWelcome onStart={() => {}} onSkip={() => {}} />);
-    const dialog = screen.getByRole('dialog');
-    expect(within(dialog).queryByText(WORDS[locale].badge)).toBeNull();
-    expect(within(dialog).queryByRole('link')).toBeNull();
   });
 });

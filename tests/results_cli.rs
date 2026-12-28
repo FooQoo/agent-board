@@ -61,7 +61,6 @@ fn text_only_result_keeps_lane_and_state_and_retry_changes_nothing() {
     let shown = run(&home, &["show", "1"]);
     let task = &shown["task"];
     assert_eq!(task["taskStatus"], before["task"]["taskStatus"]);
-    assert_eq!(task["agentStatus"], before["task"]["agentStatus"]);
     assert_eq!(task["results"].as_array().unwrap().len(), 1);
     let history = task["history"].as_array().unwrap();
     assert_eq!(

@@ -2,17 +2,7 @@
 // The shapes are checked against the golden examples in `tests/fixtures/data-layer/`.
 // This file has types only; parsing is in `parse.ts` and the Detail order checks in
 // `detail-stream.ts`.
-import type {
-  AssignedAgent,
-  Assignee,
-  Attachment,
-  Choice,
-  ColumnName,
-  Draft,
-  ProjectId,
-  RunState,
-  RunStateInfo,
-} from '../../model/types';
+import type { Assignee, Attachment, ColumnName, Draft, ProjectId } from '../../model/types';
 
 /** An opaque content hash. Compare for equality; never read it. */
 export type Version = string;
@@ -45,13 +35,7 @@ export interface SummaryTask {
   id: number;
   title: string;
   taskStatus: ColumnName;
-  agentStatus: RunState;
-  /** Why the card is in its run state; absent for a card without a run. */
-  runState?: RunStateInfo;
-  /** The task refers to an open question (or its questions cannot be read). */
-  awaitingAnswer: boolean;
   assignee: Assignee;
-  assignedAgent?: AssignedAgent;
   draft: Draft | null;
   externalEdit?: boolean;
   position: number;
@@ -64,12 +48,6 @@ export interface SummaryTask {
   /** When the task was created. */
   createdAt: string;
   updatedAt: string;
-  pendingRequestId: string | null;
-  pendingReason: string | null;
-  pendingChoices: Choice[];
-  /** The questions the task refers to, and those of them still open. */
-  questionIds?: string[];
-  openQuestionIds?: string[];
   /**
    * For a Todo card of an ordered epic, the first unfinished card of the waves before its own,
    * which keeps it from running yet; absent when nothing does. The server judges it.
@@ -78,7 +56,6 @@ export interface SummaryTask {
   /** A person may take the card back to the Backlog: a Todo card nobody has started. */
   canReturnToBacklog: boolean;
   taskStatusChangedAt: string;
-  agentStatusChangedAt: string;
   /** Written by older versions for the guide's sample cards; the app no longer reads it. */
   onboardingSample?: { runId: string; ordinal: number };
   detailVersions: TaskDetailVersions;
@@ -114,85 +91,12 @@ export interface SummaryProblem {
   reason: string;
 }
 
-/** An open question of the project; the full text is read with `GET .../messages/{questionId}`. */
-export interface SummaryQuestion {
-  id: string;
-  /** The first line of the question, up to 200 characters. */
-  title: string;
-  recommendedChoiceId: string | null;
-  /** The unarchived tasks that wait on the question. */
-  referencedBy: number[];
-  createdAt: string;
-}
-
-export type MessageType = 'question' | 'request';
-export type MessageParty = 'ai' | 'human';
-
-/**
- * How the planning of a request that names no card stands. `awaiting`: the session ended without
- * a card and left a question it asked for the request unanswered; answering it resumes the plan.
- */
-export type MessagePlanState = 'planning' | 'awaiting' | 'done' | 'failed';
-/** Why a plan made no card: the session failed, a person stopped it, or it made none. */
-export type MessagePlanFailure = 'error' | 'stopped' | 'empty';
-
-/** The planning of a request that names no card: it stays listed while a session plans it, and after. */
-export interface MessagePlan {
-  state: MessagePlanState;
-  /** When the planning session ended; null while it plans. */
-  endedAt: string | null;
-  /** The cards the plan made. */
-  cards: number[];
-  /** The epic the plan made, when it made one. */
-  epicId: string | null;
-  failure: MessagePlanFailure | null;
-  /** The planning started a run, whose log can be opened. */
-  hasRun?: boolean;
-  /** Why the planning run stopped, as the run state's reason code; null while it has not. */
-  reason?: string | null;
-  /** The questions the planning session asked for the request, read with the opened request. */
-  questions?: MessagePlanQuestion[];
-}
-
-/** A question a planning session asked for its request. */
-export interface MessagePlanQuestion {
-  id: string;
-  status: 'open' | 'answered' | 'withdrawn' | 'held';
-}
-
-/**
- * A question or a request in one shape. `turn` is who has to act (`null`: over; the server lists
- * open items only). The `id` is `Q-<n>`.
- */
-export interface Message {
-  id: string;
-  type: MessageType;
-  from: MessageParty;
-  to: MessageParty;
-  turn: MessageParty | null;
-  /** The first line of a message. */
-  title: string;
-  createdAt: string;
-  tasks: number[];
-  epicId: string | null;
-  /** For a question a planning session asked: the ID of the request it was asked for. */
-  requestId?: string;
-  /** The planning of a request with no card; absent for every other message. */
-  plan?: MessagePlan;
-  /** A question that needs no answer: the work goes on. Absent for everything else. */
-  notice?: boolean;
-}
-
 export interface Summary {
   project: SummaryProject;
   version: Version;
   tasks: SummaryTask[];
   epics: SummaryEpic[];
   problems: SummaryProblem[];
-  /** The open questions, in ID order. */
-  questions?: SummaryQuestion[];
-  /** Open questions and requests, oldest first; a mock may leave it out. */
-  messages?: Message[];
 }
 
 // ---- Detail NDJSON: `.../tasks/{id}/detail`, `.../epics/{epicId}/detail`
@@ -255,14 +159,9 @@ export type DetailEvent =
 
 // ---- SSE `changed`
 
-/** `messages`: the project's questions or requests changed; its ID is the project's and its only facet `summary`. */
+/** `messages`: the project's periodic summaries changed; its ID is the project's and its only facet `summary`. */
 export type ChangeResource = 'task' | 'epic' | 'project' | 'messages';
-/**
- * `request`: a task's pending decision request was asked, answered, or withdrawn. It always comes
- * with `summary` and is applied even while a panel holds the other updates back. `runState`: the
- * card's derived run state changed; only a task has it, and it asks for the Summary like `summary`.
- */
-export type Facet = 'summary' | 'request' | 'document' | 'history' | 'deleted' | 'runState';
+export type Facet = 'summary' | 'document' | 'history' | 'deleted';
 
 export interface Change {
   resource: ChangeResource;

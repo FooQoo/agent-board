@@ -1,5 +1,4 @@
-//! Steps of recording a result that are shared by an agent's delivery and by the replay of a
-//! held final result: the publication line, the image files, and the history text.
+//! Steps of recording a result: the publication line, the image files, and the history text.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -16,16 +15,6 @@ use crate::domain::{
     Attachment, AttachmentInput, ProjectId, ResultKind, TaskResult, validate_version_name,
 };
 use crate::error::CliError;
-
-/// Who records the result.
-#[derive(Debug, Clone, Copy)]
-pub(in crate::business) enum Source<'a> {
-    /// An agent delivers it; the final-result gate applies.
-    Agent,
-    /// The board replays a held final result after the person answered. The gate does not apply
-    /// and the images are the attachments with these IDs, stored when the result was held.
-    Held(&'a [String]),
-}
 
 /// The summary of a publication record: the line that states the version, then the summary.
 pub(super) fn published_summary(

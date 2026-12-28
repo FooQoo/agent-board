@@ -14,10 +14,7 @@ use axum::http::{StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use futures_util::stream;
 
-mod run;
-
 use super::parse_task_id;
-use crate::business::store::reader::ProjectSnapshot;
 use crate::business::store::validate::EpicId;
 use crate::domain::ProjectId;
 use crate::error::CliError;
@@ -27,7 +24,6 @@ use crate::server::contracts::detail::{DetailEvent, Section, parse_sections};
 use crate::server::detail::DetailSnapshot;
 use crate::server::response::{invalid_sections, runtime_error_response};
 use crate::server::store::{indexed_view_in, parse_project_id};
-use run::run_event;
 
 /// About how many bytes one piece of the response holds.
 const CHUNK_BYTES: usize = 16 * 1024;
@@ -96,11 +92,7 @@ pub(crate) async fn detail_response(
             Resolved::Task(id) => DetailSnapshot::task(&state.shared, &snapshot, *id, &sections),
             Resolved::Epic(id) => DetailSnapshot::epic(&state.shared, &snapshot, id, &sections),
         }?;
-        let mut events = detail.events();
-        if let Resolved::Task(id) = &target {
-            add_run_event(&state, &snapshot, *id, &mut events);
-        }
-        Ok::<_, CliError>(events)
+        Ok::<_, CliError>(detail.events())
     })
     .await;
     match built {
@@ -109,27 +101,6 @@ pub(crate) async fn detail_response(
         Err(error) => runtime_error_response(&CliError::DatabaseError {
             reason: format!("The detail task failed: {error}"),
         }),
-    }
-}
-
-/// Put the `run` event after the document's `attachments`, for a card that shows a run button.
-fn add_run_event(
-    state: &AppState,
-    snapshot: &ProjectSnapshot,
-    id: i64,
-    events: &mut Vec<DetailEvent>,
-) {
-    let Some(at) = events
-        .iter()
-        .position(|event| matches!(event, DetailEvent::Attachments { .. }))
-    else {
-        return;
-    };
-    let Some(task) = snapshot.tasks.iter().find(|task| task.id == id) else {
-        return;
-    };
-    if let Some(run) = run_event(state, snapshot, task) {
-        events.insert(at + 1, run);
     }
 }
 

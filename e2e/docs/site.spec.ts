@@ -88,7 +88,7 @@ for (const lang of langs) {
     const landing = page.locator('.landing');
     await expect(landing.locator('h1')).toHaveCount(1);
     await expect(landing.locator('h1')).toHaveText(
-      en ? /^Big work moves on\s*without you driving it\.$/ : /^人が回さなくても、\s*大きな仕事が進む。$/,
+      en ? /^Big work stays on track,\s*while your agent does it\.$/ : /^エージェントに任せた大きな仕事を、\s*見失わない。$/,
     );
 
     // The install command is shown and copied as plain text.
@@ -110,8 +110,8 @@ for (const lang of langs) {
     await expect(landing.locator('.lp-loop .lp-card')).toHaveCount(6);
     await expect(landing.locator('.lp-loop .lp-card--human')).toHaveCount(3);
 
-    // Five features; none of them carries a public preview badge.
-    await expect(landing.locator('.lp-feature')).toHaveCount(5);
+    // Four features; none of them carries a public preview badge.
+    await expect(landing.locator('.lp-feature')).toHaveCount(4);
     const badges = landing.getByRole('link', { name: en ? 'Public preview' : 'パブリックプレビュー' });
     await expect(badges).toHaveCount(0);
 
@@ -131,7 +131,7 @@ for (const lang of langs) {
     const hrefs = await page.locator('.landing a').evaluateAll((els) => els.map((el) => el.getAttribute('href') ?? ''));
     const internal = [...new Set(hrefs.filter((href) => href.startsWith(siteBase)))];
     // The guide pages the sections link to: the steps, features, stages, and agents.
-    expect(internal.length).toBeGreaterThanOrEqual(8);
+    expect(internal.length).toBeGreaterThanOrEqual(7);
     for (const href of internal) {
       const [url, hash] = href.split('#');
       const res = await request.get(url.replace(siteBase, ''));
@@ -261,12 +261,10 @@ test('board, epic, and mobile screenshots appear on the home and feature pages',
       [pagePath(lang, 'home'), 'board'],
       [pagePath(lang, 'home'), 'epic'],
       [pagePath(lang, 'home'), 'mobile-cards'],
-      [pagePath(lang, 'home'), 'mobile-question'],
       [pagePath(lang, 'home'), 'mobile'],
       [pagePath(lang, 'home'), 'tablet'],
       [pagePath(lang, 'index'), 'board'],
       [pagePath(lang, 'watch/epics'), 'epic'],
-      [pagePath(lang, 'delegate/decisions'), 'mobile-question'],
       [pagePath(lang, 'watch/remote-access'), 'mobile'],
     ];
     for (const [url, name] of targets) {

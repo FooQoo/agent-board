@@ -4,10 +4,8 @@ import { useScrollCue } from '../../../shared/lib/scroll/useScrollCue';
 import type { TaskSummary as TaskModel, ColumnName, EpicRef } from '../../../shared/model/types';
 import { EpicLabel } from '@/features/epics';
 import { TaskCard } from '@/features/tasks';
-import { CardAnswerSlot } from './CardAnswerSlot';
 import { LaneHeader } from './LaneHeader';
 import { useDroppable } from '@dnd-kit/react';
-import type { ProjectId } from '../../../shared/model/types';
 import {
   BacklogBar,
   EpicGroups,
@@ -25,8 +23,6 @@ export interface LaneProps {
   selectedId: number | null;
   onSelect: (id: number) => void;
   onOpenEpic?: (epicId: string) => void;
-  projectId?: ProjectId;
-  onAnswer?: (taskId: number) => void;
   /** Draws the planned-version tag of a card, in the card's own slot. */
   renderVersion?: (task: TaskModel) => ReactNode;
   /**
@@ -50,8 +46,6 @@ export function Lane({
   selectedId,
   onSelect,
   onOpenEpic,
-  projectId,
-  onAnswer,
   renderVersion,
   picker,
 }: LaneProps) {
@@ -103,11 +97,6 @@ export function Lane({
       }
       renderEpic={renderEpic}
       renderVersion={renderVersion}
-      renderAnswer={
-        projectId && onAnswer
-          ? (card) => <CardAnswerSlot taskId={card.id} onAnswer={onAnswer} />
-          : undefined
-      }
     />
   );
   return (

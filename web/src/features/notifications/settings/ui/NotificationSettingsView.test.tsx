@@ -13,13 +13,14 @@ const ready = {
 } as const;
 
 describe('NotificationSettingsView', () => {
-  it('shows the three kinds with their defaults', () => {
+  it('shows the kinds with their defaults', () => {
     render(<NotificationSettingsView state={ready} onChange={vi.fn()} />);
     const on = (name: string) =>
       screen.getByRole('checkbox', { name: new RegExp(name) }).getAttribute('aria-checked');
     expect(on('^Results')).toBe('true');
-    expect(on('^Questions that need')).toBe('false');
     expect(on('^History additions')).toBe('false');
+    expect(on('^Periodic summary')).toBe('true');
+    expect(screen.queryByRole('checkbox', { name: /^Questions that need/ })).toBeNull();
   });
 
   it('sends the whole group when a flag changes', () => {

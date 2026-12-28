@@ -1,19 +1,15 @@
-import { CardAgent } from '../../../shared/ui/agent/CardAgent';
 import { useTranslation } from 'react-i18next';
 import type { ReactNode, RefCallback } from 'react';
-import { cardStatusOf } from '../../../shared/model/cardStatus';
 import { formatDateTime } from '../../../shared/lib/time/formatTime';
 import { AcceptanceProgress } from '../acceptance/AcceptanceProgress';
 import type { EpicRef, TaskSummary as TaskModel } from '../../../shared/model/types';
 import { GripVerticalIcon } from 'lucide-react';
 import { AssigneeLabel } from '../assignee/AssigneeLabel';
-import { StatusLabel } from '../status/StatusLabel';
 import { WaitingBadge } from '../status/WaitingBadge';
 import { useSortable } from '@dnd-kit/react/sortable';
 import { cardSensors } from '../../../shared/lib/gesture/sortableDrag';
 import { Checkbox } from '@/shared/ui/checkbox';
 import { RowButton } from '@/shared/ui/row-button';
-import './card-answer.css';
 
 export interface TaskCardProps {
   task: TaskModel;
@@ -25,11 +21,6 @@ export interface TaskCardProps {
   renderEpic?: (epic: EpicRef) => ReactNode;
   /** Draws the card's planned-version tag, in a slot of its own below the title. The board supplies it. */
   renderVersion?: (task: TaskModel) => ReactNode;
-  /**
-   * Draws the answer button under a card that waits on a question. The page that composes the board
-   * supplies it (the button opens the answer dialog above the board); without it no button shows.
-   */
-  renderAnswer?: (task: TaskModel) => ReactNode;
   /** The selection mode of the Backlog lane: a circle at the left of the card. */
   selection?: CardSelection;
 }
@@ -52,7 +43,6 @@ export interface TaskCardViewProps {
   cardRef?: RefCallback<HTMLDivElement>;
   renderEpic?: (epic: EpicRef) => ReactNode;
   renderVersion?: (task: TaskModel) => ReactNode;
-  showPendingReason?: boolean;
   selection?: CardSelection;
   children?: ReactNode;
 }
@@ -60,16 +50,12 @@ export interface TaskCardViewProps {
 export function TaskCardContent({
   task,
   titleClassName = 'card__title',
-  reasonClassName = 'card__reason',
-  showPendingReason = task.awaitingAnswer,
   titleActionDisabled,
   onTitleClick,
   children,
 }: {
   task: TaskModel;
   titleClassName?: string;
-  reasonClassName?: string;
-  showPendingReason?: boolean;
   /** Optional title action for monitor detail navigation. */
   titleActionDisabled?: boolean;
   onTitleClick?: () => void;
@@ -91,27 +77,8 @@ export function TaskCardContent({
       )}
       {task.waitingFor !== undefined && <WaitingBadge after={task.waitingFor} />}
       {children}
-      {showPendingReason && <PendingReason task={task} className={reasonClassName} />}
     </>
   );
-}
-
-/**
- * Why a pending card waits: the number of its open questions, or the older single question's text
- * for a card that does not list them. A pending card with neither shows no reason.
- */
-function PendingReason({ task, className }: { task: TaskModel; className: string }) {
-  const { t } = useTranslation();
-  const open = task.openQuestionIds?.length ?? 0;
-  if (open > 0)
-    return <span className={className}>{t('questions.card.waiting', { count: open })}</span>;
-  if (task.pendingReason) return <span className={className}>{task.pendingReason}</span>;
-  return null;
-}
-
-/** Whether a pending card offers the answer button: it waits on at least one open question. */
-export function waitsOnQuestion(task: TaskModel): boolean {
-  return (task.openQuestionIds?.length ?? 0) > 0 || task.pendingRequestId !== null;
 }
 
 /** Visual card shell, independent of drag-and-drop and inline answer controllers. */
@@ -123,17 +90,12 @@ export function TaskCardView({
   cardRef,
   renderEpic,
   renderVersion,
-  showPendingReason = task.awaitingAnswer,
   selection,
   children,
 }: TaskCardViewProps) {
   const { t } = useTranslation();
-  const status = cardStatusOf(task);
-  const showsState = status.shows !== 'lane';
-  const pending = status.shows === 'awaitingAnswer';
   const className = [
     'card',
-    pending ? 'card--pending' : '',
     task.waitingFor !== undefined ? 'card--waiting' : '',
     selected ? 'card--selected' : '',
     isDragging ? 'card--dragging' : '',
@@ -149,7 +111,6 @@ export function TaskCardView({
         selection && !selection.noCheck ? 'card__item card__item--selecting' : 'card__item'
       }
       role="group"
-      aria-description={task.assignedAgent?.name}
       tabIndex={-1}
     >
       {selection && !selection.noCheck && (
@@ -179,24 +140,14 @@ export function TaskCardView({
           </span>
           {/* The guide's sample cards have no number of their own. */}
           {task.id > 0 && <span className="card__id">#{task.id}</span>}
-          {task.assignedAgent ? (
-            <CardAgent agent={task.assignedAgent} />
-          ) : (
-            <AssigneeLabel assignee={task.assignee} />
-          )}
+          <AssigneeLabel assignee={task.assignee} />
           {task.draft !== null && <span className="card__draft">{t('draft.label')}</span>}
-          {task.taskStatus === 'backlog' && (task.openQuestionIds?.length ?? 0) > 0 && (
-            <span className="card__open-question">{t('backlog.openQuestion')}</span>
-          )}
           {/* The chips follow the id on the same line and wrap left to right, by one rule at every width. */}
           <span className="card__side">
-            {showsState && <StatusLabel status={status} />}
             <AcceptanceProgress task={task} />
           </span>
         </span>
-        <TaskCardContent task={task} showPendingReason={pending && showPendingReason}>
-          {task.epic && renderEpic?.(task.epic)}
-        </TaskCardContent>
+        <TaskCardContent task={task}>{task.epic && renderEpic?.(task.epic)}</TaskCardContent>
         <span className="card__foot">
           <span className="card__when">
             {renderVersion && (
@@ -225,11 +176,8 @@ export function TaskCard({
   onSelect,
   renderEpic,
   renderVersion,
-  renderAnswer,
   selection,
 }: TaskCardProps) {
-  const pending = cardStatusOf(task).shows === 'awaitingAnswer';
-  const showInlineAnswer = Boolean(renderAnswer && pending && waitsOnQuestion(task));
   const { ref, isDragging } = useSortable({
     id: `card-${task.id}`,
     index,
@@ -246,10 +194,7 @@ export function TaskCard({
       cardRef={ref}
       renderEpic={renderEpic}
       renderVersion={renderVersion}
-      showPendingReason
       selection={selection}
-    >
-      {renderAnswer && showInlineAnswer && <div className="card__answer">{renderAnswer(task)}</div>}
-    </TaskCardView>
+    />
   );
 }

@@ -1,5 +1,5 @@
 /*
- * The ngrok connection dialog and its entry row. Lengths follow the approved design (a 680x560
+ * The remote connection dialog and its entry row. Lengths follow the approved design (a 680x560
  * dialog with 28px padding measured from the outer edge, two steps of 280px with a divider
  * between them); colors come from the shared semantic tokens. The rules are unlayered on purpose
  * so they sit above the Tailwind utilities of the shared parts.
@@ -144,79 +144,6 @@
 
 .connection-dialog__step-text--note {
   line-height: 1.6;
-}
-
-.connection-dialog__field {
-  display: flex;
-  align-self: stretch;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.connection-dialog__field label {
-  line-height: 16px;
-}
-
-.connection-dialog__provider {
-  display: grid;
-  gap: 8px;
-  margin-bottom: 16px;
-}
-
-.connection-dialog__provider-label {
-  margin: 0;
-  font-weight: 600;
-}
-
-.connection-dialog__provider-option {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-}
-
-.connection-dialog__provider-option label {
-  display: grid;
-  gap: 2px;
-  line-height: 1.4;
-}
-
-.connection-dialog__provider-hint {
-  font-weight: 400;
-  color: var(--muted-foreground, inherit);
-}
-
-.connection-dialog__domain {
-  margin-top: 16px;
-  gap: 6px;
-}
-
-.connection-dialog__domain-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.connection-dialog__save label {
-  line-height: 1.4;
-}
-
-.connection-dialog__field:has(input:disabled) label {
-  color: var(--r-muted);
-}
-
-.connection-dialog__save {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.connection-dialog .connection-dialog__token-link {
-  text-decoration: none;
-}
-
-.connection-dialog .connection-dialog__token-link svg {
-  width: 16px;
-  height: 16px;
 }
 
 /* The QR code sits on a white tile that stays white in both themes, so a scanner can read it. */

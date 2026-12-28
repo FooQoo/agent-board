@@ -123,7 +123,7 @@ test('a task becomes a draft, is edited and saved, and finalized from the detail
   await dialog.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(dialog).toHaveCount(0);
   await expect.poll(() => show(id).description).toContain('Plan line.');
-  expect(show(id)).toMatchObject({ title: 'Draft me, rewritten', draft: 'human', taskStatus: 'todo', agentStatus: 'idle' });
+  expect(show(id)).toMatchObject({ title: 'Draft me, rewritten', draft: 'human', taskStatus: 'todo' });
   expect(show(id).description).toContain('## Notes');
   await expect(details(page).getByRole('region', { name: 'Draft' })).toBeVisible();
 
@@ -300,23 +300,21 @@ test('a body of exactly 50,000 characters saves, and one more cannot be saved', 
   expect(stored.draft).toBe('human');
 });
 
-test('every task offers Preview, and a running task opens it read-only', async ({ page }) => {
+test('every task offers Preview, and a task in Doing opens it editable', async ({ page }) => {
   await openCard(page);
   await task(page, 11).click();
   await expect(details(page).getByRole('heading', { level: 2 })).toBeVisible();
-  await expect(details(page).getByRole('button', { name: 'Make draft' }), 'running').toHaveCount(0);
-  expect(await toolbarLabels(page)).toEqual(['Open full screen (task)', 'Archive task']);
-  // An idle Doing card, a Pending card, and a Done card offer it too.
-  for (const idle of [13, 12, 8]) {
-    await task(page, idle).click();
+  // Cards in Doing and a Done card offer it.
+  for (const id of [13, 12, 8]) {
+    await task(page, id).click();
     await expect(details(page).getByRole('button', { name: 'Open full screen (task)', exact: true })).toBeVisible();
   }
-  // The running card opens the preview, but only to read it.
+  // A card in Doing opens the preview with its fields enabled; no run state locks it.
   await task(page, 11).click();
   await details(page).getByRole('button', { name: 'Open full screen (task)', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: /^#11 Task preview/ });
-  await expect(dialog).toHaveAttribute('data-read-only', '');
-  await expect(dialog.getByRole('textbox', { name: 'Title', exact: true })).toBeDisabled();
+  await expect(dialog).not.toHaveAttribute('data-read-only', '');
+  await expect(dialog.getByRole('textbox', { name: 'Title', exact: true })).toBeEnabled();
   expect(show(11).draft).toBeNull();
 });
 

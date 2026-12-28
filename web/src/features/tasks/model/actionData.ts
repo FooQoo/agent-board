@@ -16,13 +16,4 @@ export interface ActionDialogData {
   finalize?: boolean;
   attachments?: EditorAttachment[];
   removedAttachmentIds?: string[];
-  /** Ask AI: the Markdown text of the request; its images are in `attachments`. */
-  requestText?: string;
-  /** Ask AI: the card the request is for; absent for a request with no card. */
-  targetTaskId?: number;
-  ifAwaiting?: 'withdraw';
-  stop?: boolean;
-  implement?: boolean;
-  /** Ask AI, with no card: the agent that plans it, when one other than the default was chosen. */
-  agentId?: string;
 }

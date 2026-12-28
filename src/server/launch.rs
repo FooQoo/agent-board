@@ -127,12 +127,9 @@ pub(crate) fn run<F: Future<Output = ()>>(
             }),
         )?;
         let activity = Activity::new();
-        let runtime = crate::system::store::RuntimeHost::open(&data_dir.join(crate::brand::DB_FILE), &shared)
-            .map_err(|e| internal(format!("Cannot open the Agent Board database: {e}")))?;
         let state = Arc::new(AppState {
             port: addr.port(),
             token: assets::new_token()?,
-            cli_secret: assets::new_token()?,
             shared,
             index,
             reloader,
@@ -140,16 +137,13 @@ pub(crate) fn run<F: Future<Output = ()>>(
             monitor: MonitorConnections::new(
                 ConfigStore::new(&data_dir),
                 monitor.connector.clone(),
-                monitor.vault.clone(),
-                monitor.env.clone(),
             ),
             preferences: preferences::PreferencesStore::new(&data_dir),
             notification_settings: notification_settings::NotificationSettingsStore::new(&data_dir),
             preferences_changed: broadcast::channel(16).0,
             docs_changed,
             activity: activity.clone(),
-            runtime,
-            run_states: Default::default(),
+            lamp: super::lamp::LampBoard::load(&data_dir),
         });
         state.monitor.attach(&state);
         super::push_delivery::start(&state, &data_dir, monitor.push_transport.clone());
@@ -161,34 +155,18 @@ pub(crate) fn run<F: Future<Output = ()>>(
             Err(code) => {
                 state.monitor.shutdown();
                 return Err(internal(format!(
-                    "The ngrok connection could not be started ({}).",
+                    "The remote connection could not be started ({}).",
                     code.as_str()
                 )));
             }
         };
-        let (runtime_stop, runtime_rx) = tokio::sync::watch::channel(false);
-        let _runtime_worker = crate::system::execution::spawn_runtime_worker(
-            state.runtime.clone(),
-            state.shared.clone(),
-            data_dir.join(crate::id_name!("-logs")),
-            runtime_rx,
-        );
         let pid = std::process::id();
         let auto = Arc::new(AtomicBool::new(launch.auto.is_some()));
         if launch.auto.is_some() {
             switch_to_manual_on_signal(auto.clone(), serve_path.clone(), pid);
             count_changes_as_use(&state);
         }
-        super::run_state_sweep::spawn(&state);
-        super::stale_runs::release_stale_runs(&state);
-        super::worktree_sweep::spawn(&state);
-        super::api::request_implement::sweep_implementations(&state);
-        super::api::request_plan_end::sweep_plan_ends(&state);
-        super::api::plan_answers::sweep_plan_answers(&state);
-        super::api::run_answers::sweep_run_answers(&state);
-        // Before `serve.json`, so a command that finds the server also finds its secret. Without
-        // the file, only `message send --plan` is unavailable.
-        let _ = super::cli_secret::publish(&data_dir, &state.cli_secret);
+        super::lamp::spawn_prune(&state);
         paths::write_serve_info_in(
             &data_dir,
             &ServeInfo {
@@ -217,10 +195,9 @@ pub(crate) fn run<F: Future<Output = ()>>(
             () = shutdown => Ok(Ended::Shutdown),
             () = idle_stop => Ok(Ended::Idle),
         };
-        let _ = runtime_stop.send(true);
         state.monitor.shutdown();
         instance::remove_serve_info_of(&serve_path, pid);
-        super::cli_secret::remove_of(&data_dir, &state.cli_secret);
+        state.lamp.save(&data_dir);
         result
     });
     runtime.shutdown_timeout(Duration::from_secs(3));

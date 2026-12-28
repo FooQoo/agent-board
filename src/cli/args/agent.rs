@@ -12,9 +12,6 @@ pub enum AgentArg {
 /// Extra sections for the progress table, shared by `progress` and `hook`.
 #[derive(Args, Debug, Clone, Copy, Default)]
 pub struct ProgressArgs {
-    /// Also list the tasks waiting for a decision, with their questions
-    #[arg(long)]
-    pub include_awaiting_answer: bool,
     /// Also list this many of the most recently completed tasks
     #[arg(long, value_name = "COUNT", default_value_t = 0)]
     pub include_done: usize,
@@ -64,7 +61,7 @@ pub enum SetupAgentArg {
 #[derive(Args, Debug)]
 #[command(
     args_conflicts_with_subcommands = true,
-    after_help = "On a terminal, setup also offers to set up the ngrok connection for the phone (a fixed domain and the token); you can skip it. The same questions are in \"agboard setup remote\".\n\nExamples:\n  agboard setup\n  agboard setup --agent codex --dry-run\n  agboard setup --agent claude --yes --json\n  agboard setup remote"
+    after_help = "On a terminal, setup also offers to set up the Tailscale connection for the phone; you can skip it. The same questions are in \"agboard setup remote\".\n\nExamples:\n  agboard setup\n  agboard setup --agent codex --dry-run\n  agboard setup --agent claude --yes --json\n  agboard setup remote"
 )]
 pub struct SetupArgs {
     #[command(subcommand)]
@@ -82,40 +79,24 @@ pub struct SetupArgs {
 
 #[derive(clap::Subcommand, Debug)]
 pub enum SetupCommand {
-    /// Set up the remote (phone) access: ngrok or Tailscale, whether it is on, and for ngrok the fixed domain and the token
+    /// Set up the remote (phone) access through Tailscale: check Tailscale and whether it is on
     Remote(SetupRemoteArgs),
 }
 
 #[derive(Args, Debug)]
 #[command(
-    after_help = "With no option on a terminal it shows the saved settings and asks which way the phone connects (ngrok or Tailscale), then only the settings of that way: for ngrok the domain and the token (typed hidden), for Tailscale nothing more. Each question can be skipped, and an existing value is changed only when you say so.\nWithout a terminal it asks nothing: add one of the saving options. To only look at the settings, use \"agboard show remote\".\nThe settings are shared by every project and are saved whether or not a server runs; a running board shows the change without a reload. Saving does not replace a running connection: the settings apply the next time the connection starts.\nThe token is read from standard input only, never from an argument, and goes to the OS keychain. It is never printed.\n\nExamples:\n  agboard setup remote\n  agboard setup remote --provider tailscale --enabled true\n  agboard setup remote --domain example.ngrok-free.dev --enabled true\n  agboard setup remote --clear-domain\n  printf '%s' \"$NGROK_AUTHTOKEN\" | agboard setup remote --token-stdin"
+    after_help = "With no option on a terminal it shows the saved settings, checks Tailscale, and asks whether the connection should be on.\nWithout a terminal it asks nothing: add --enabled. To only look at the settings, use \"agboard show remote\".\nThe settings are shared by every project and are saved whether or not a server runs; a running board shows the change without a reload. Saving does not replace a running connection: the settings apply the next time the connection starts.\n\nExamples:\n  agboard setup remote\n  agboard setup remote --enabled true"
 )]
 pub struct SetupRemoteArgs {
-    /// Save how the phone connects: ngrok (the default) or tailscale. Tailscale needs no token or domain
-    #[arg(long, value_name = "NAME", value_parser = ["ngrok", "tailscale"])]
-    pub provider: Option<String>,
-    /// Save this fixed ngrok domain (a bare host name such as example.ngrok-free.dev)
-    #[arg(long, value_name = "HOST", conflicts_with = "clear_domain")]
-    pub domain: Option<String>,
-    /// Remove the saved domain; ngrok then chooses an address at each start
-    #[arg(long)]
-    pub clear_domain: bool,
     /// Save whether the connection is turned on: true or false
     #[arg(long, value_name = "BOOL")]
     pub enabled: Option<bool>,
-    /// Read the ngrok token from standard input and save it in the OS keychain
-    #[arg(long)]
-    pub token_stdin: bool,
 }
 
 impl SetupRemoteArgs {
     /// Whether any option asks for a save.
     pub fn saves(&self) -> bool {
-        self.provider.is_some()
-            || self.domain.is_some()
-            || self.clear_domain
-            || self.enabled.is_some()
-            || self.token_stdin
+        self.enabled.is_some()
     }
 }
 
@@ -142,13 +123,13 @@ pub struct UpdateArgs {
 
 #[derive(Args, Debug)]
 #[command(
-    after_help = "Examples:\n  agboard serve\n  agboard serve --port 7500\n  agboard serve -d\n  agboard stop\n  NGROK_AUTHTOKEN=... agboard serve --monitor ngrok"
+    after_help = "Examples:\n  agboard serve\n  agboard serve --port 7500\n  agboard serve -d\n  agboard stop\n  agboard serve --monitor tailscale"
 )]
 pub struct ServeArgs {
     /// Port to listen on (127.0.0.1 only) [default: 7420]
     #[arg(long, value_name = "PORT")]
     pub port: Option<u16>,
-    /// Built-in remote access connection; ngrok is the only mode (a 4-digit passcode is printed at startup)
+    /// Built-in remote access connection; tailscale is the only mode (a 4-digit passcode is printed at startup)
     #[arg(long, value_name = "MODE")]
     pub monitor: Option<String>,
     /// Run in the background and return once the server is ready; stop it with `agboard stop`. Output goes to serve.log in the data directory

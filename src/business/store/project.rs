@@ -222,8 +222,8 @@ impl FileStore {
         };
         let had_content = !reader::task_ids(&dir)?.is_empty()
             || has_entries(layout::epics_dir(&dir))
-            || has_entries(crate::business::decisions::record::qa_dir(&dir))
-            || !crate::business::decisions::record::message_ids(&dir)?.is_empty();
+            || has_entries(dir.join("qa"))
+            || !super::records::ids(&dir, super::records::Kind::Message)?.is_empty();
         // The records of the tasks, epics, and messages go first, so a failure below leaves
         // folders without records, which the board does not show, rather than records without
         // folders.
@@ -234,7 +234,7 @@ impl FileStore {
         for folder in [
             layout::tasks_dir(&dir),
             layout::epics_dir(&dir),
-            crate::business::decisions::record::qa_dir(&dir),
+            dir.join("qa"),
         ] {
             let label = layout::shared_label(shared, &folder);
             let trash = dir.join(format!(

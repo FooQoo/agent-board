@@ -2,7 +2,6 @@ import { useRef, useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { modalDocsParameters } from '../../../.storybook/support/modal-docs';
-import { onTutorialRequest } from '../onboarding/tutorialRequest';
 import {
   requestNotificationDialog,
   onNotificationDialogRequest,
@@ -49,33 +48,19 @@ function Header(args: { open: boolean; notification?: boolean }) {
   );
 }
 
-/**
- * The phone screen's settings offer the guide again below language and theme, as on the PC
- * board. Choosing it closes the dialog and asks the guide to start.
- */
-export const WithTutorialEntry: StoryObj<typeof meta> = {
+/** The phone screen's settings: language and theme, with no guide to start. */
+export const Default: StoryObj<typeof meta> = {
   args: { open: true, onOpenChange: () => {}, restoreFocusRef: { current: null } },
   render: (args) => <Header open={args.open} />,
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body);
     const dialog = await body.findByRole('dialog');
-    const start = within(dialog).getByRole('button', { name: /Try it|試してみる/ });
-    let requested = 0;
-    const stop = onTutorialRequest(() => {
-      requested += 1;
-    });
-    try {
-      await userEvent.click(start);
-      await waitFor(() => expect(body.queryByRole('dialog')).toBeNull());
-      expect(requested).toBe(1);
-    } finally {
-      stop();
-    }
+    await expect(within(dialog).queryByRole('button', { name: /Try it|試してみる/ })).toBeNull();
   },
 };
 
 /**
- * The notifications row below the tutorial. Choosing it closes the settings and
+ * The notifications row below language and theme. Choosing it closes the settings and
  * asks for the dialog, which holds the notification choices and, on the Home Screen app, the
  * control that turns notifications on.
  */

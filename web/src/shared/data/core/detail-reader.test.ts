@@ -25,7 +25,7 @@ const settle = (ms = 0) => vi.advanceTimersByTimeAsync(ms);
 const sv = (version: string, document: string, history = 'h1') =>
   summaryOf([{ id: 1, document, history }], version);
 const sectionsAsked = () => adapter.streamCalls.map((c) => c.request.sections.join());
-const note = (...facets: Array<'summary' | 'document' | 'history' | 'request'>) =>
+const note = (...facets: Array<'summary' | 'document' | 'history'>) =>
   adapter.handlers?.onChanged(changed(++seq, [{ resource: 'task', id: 1, facets }]));
 
 /** The board shows the project, and a task Detail is open with both sections whole. */
@@ -146,17 +146,13 @@ describe('the presentation gate', () => {
     expect(sectionOf(core.queryClient, task(1), 'document').version).toBe('d2');
   });
 
-  it('does not hold back a decision being asked, nor what a person asked for', async () => {
+  it('does not hold back what a person asked for', async () => {
     openTask();
     core.gate.acquire('drawer');
-    note('summary', 'request', 'document');
-    expect(adapter.summaryCalls).toHaveLength(1);
-    await answerSummary(0, sv('sv2', 'd2'));
-    expect(sectionsAsked()).toEqual(['document']);
     const refresh = core.details.fetch(task(1), ['history']);
     await settle(0);
-    expect(sectionsAsked()).toEqual(['document', 'history']);
-    adapter.streamCalls[1]?.respond(taskStream(1, { history: 'h1' }));
+    expect(sectionsAsked()).toEqual(['history']);
+    adapter.streamCalls[0]?.respond(taskStream(1, { history: 'h1' }));
     await refresh;
   });
 });

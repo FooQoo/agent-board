@@ -9,7 +9,6 @@ use std::{fs, path::Path};
 
 use chrono::{DateTime, Utc};
 
-use crate::business::decisions::record::{self, QaIndex};
 use crate::business::store::frontmatter;
 use crate::business::store::history::{ParseMode, parse_task};
 use crate::business::store::io;
@@ -132,7 +131,6 @@ pub(crate) fn task_view(
 ) -> TaskView {
     let updated_at = body_modified.map_or(task.updated_at, |m| m.max(task.updated_at));
     let parts = frontmatter::parse(&description);
-    let questions = frontmatter::questions_of(&description);
     let (result_plans, plan_defects) = frontmatter::result_plans_of(&description, true);
     let result_plans = result_plans
         .into_iter()
@@ -160,29 +158,16 @@ pub(crate) fn task_view(
         epic: None,
         task_status: task.task_status,
         position: task.position,
-        agent_status: task.agent_status,
         draft: task.draft,
-        questions_error: questions.is_err(),
-        question_ids: questions.unwrap_or_default(),
-        open_question_ids: Vec::new(),
-        awaiting_answer: false,
-        pending_request_id: None,
-        pending_reason: None,
-        pending_choices: Vec::new(),
         archived_at: task.archived_at,
         attachments: task.attachments,
         results: task.results,
         created_at: task.created_at,
         updated_at,
-        agent_status_changed_at: task.agent_status_changed_at,
-        run_state: None,
         task_status_changed_at: task.task_status_changed_at,
         onboarding_sample: task.onboarding_sample,
         planned_version: task.planned_version,
         plan_request_id: task.plan_request_id,
-        agent_id: task.agent_id,
-        assignment_generation: task.assignment_generation,
-        run_connection_id: task.run_connection_id,
         external_edit: task.external_edit,
         history: task.history,
     }
@@ -292,9 +277,6 @@ pub(crate) fn read_task_locked(
     let project_dir = layout::project_dir(shared, project_id);
     let md_path = layout::task_md(&layout::task_dir(&project_dir, task_id));
     let mut view = task_view(task, body, file_time(&md_path));
-    let agents = crate::business::store::ops::registered_agents(shared, &project_dir);
-    super::snapshot::fill_card_agent(&mut view, &agents);
     attach_epic(&mut view, &read_epics(shared, &project_dir).0);
-    record::apply(&mut view, &QaIndex::load(shared, &project_dir)?);
     Ok(view)
 }

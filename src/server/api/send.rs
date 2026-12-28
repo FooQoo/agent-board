@@ -35,13 +35,10 @@ pub(super) fn routes() -> Router<Arc<AppState>> {
         )
 }
 
-/// `ack` confirms the warning about an open question.
+/// The send of one card takes no options.
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub(super) struct SendTaskInput {
-    #[serde(default)]
-    ack: bool,
-}
+pub(super) struct SendTaskInput {}
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -49,8 +46,6 @@ pub(super) struct SendEpicInput {
     /// Only these cards; all the Backlog cards of the epic when absent.
     #[serde(default)]
     task_ids: Option<Vec<i64>>,
-    #[serde(default)]
-    ack: bool,
     /// Why the cards go; checked as the command line's `--reason` is.
     #[serde(default)]
     reason: String,
@@ -61,7 +56,7 @@ pub(super) async fn send_task(
     headers: HeaderMap,
     State(state): State<Arc<AppState>>,
     Path((raw_project, raw_id)): Path<(String, String)>,
-    StrictJson(input): StrictJson<SendTaskInput>,
+    StrictJson(_): StrictJson<SendTaskInput>,
 ) -> Response {
     let project_id = match parse_project_id(&raw_project) {
         Ok(id) => id,
@@ -76,9 +71,8 @@ pub(super) async fn send_task(
             actor: Actor::Human,
             reason: String::new(),
         };
-        let sent = store.send_task(&project_id, id, &ctx, input.ack, crate::clock::now())?;
-        let mut task = sent.value;
-        crate::system::runs::state::view::put_on_task(store.shared_dir(), &project_id, &mut task);
+        let sent = store.send_task(&project_id, id, &ctx, crate::clock::now())?;
+        let task = sent.value;
         Ok(Changed {
             value: task,
             changed: sent.changed,
@@ -117,8 +111,6 @@ fn group_json(sent: &GroupSent, changed: bool) -> serde_json::Value {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(super) struct SendTasksInput {
     task_ids: Vec<i64>,
-    #[serde(default)]
-    ack: bool,
 }
 
 /// Send several Backlog cards to Todo in one save, each with the other Backlog cards of its epic.
@@ -140,7 +132,7 @@ pub(super) async fn send_tasks(
         });
     }
     let result = with_request_files(&state, &headers, move |store| {
-        store.send_tasks_with_epics(&project_id, &input.task_ids, input.ack, crate::clock::now())
+        store.send_tasks_with_epics(&project_id, &input.task_ids, crate::clock::now())
     })
     .await;
     match result {
@@ -175,7 +167,6 @@ pub(super) async fn send_epic(
             &epic_id,
             input.task_ids.as_deref(),
             Actor::Human,
-            input.ack,
             &input.reason,
             crate::clock::now(),
         )

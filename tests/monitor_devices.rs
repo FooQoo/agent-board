@@ -1,10 +1,8 @@
-//! Registered devices of the ngrok entrance over real HTTP on loopback: a right passcode
+//! Registered devices of the remote entrance over real HTTP on loopback: a right passcode
 //! registers the phone, the phone comes back without the passcode after its session ended or
 //! the PC restarted, and unregistering ends it. A mock connector stands in for the tunnel; no
-//! test reaches ngrok.
+//! test reaches Tailscale.
 
-#[path = "support/qa.rs"]
-mod qa;
 #[path = "support/mobile_monitor.rs"]
 mod support;
 
@@ -17,7 +15,7 @@ use board_core::business::store::FileStore;
 use serde_json::json;
 use support::home;
 
-#[path = "support/ngrok_harness.rs"]
+#[path = "support/remote_harness.rs"]
 mod harness;
 use harness::*;
 
@@ -34,19 +32,13 @@ fn project_of(home: &Path) -> String {
 }
 
 fn up(home: &Path) -> Server {
-    let s = Server::start(
-        home,
-        Opts {
-            env_token: true,
-            ..Opts::default()
-        },
-    );
+    let s = Server::start(home, Opts { ..Opts::default() });
     if s.get()["status"] != "ready" {
         assert_eq!(
             s.put(true, s.get()["revision"].as_u64().unwrap()).status,
             200
         );
-        assert_eq!(s.start_ngrok(json!({})).status, 202);
+        assert_eq!(s.start_connection().status, 202);
     }
     s.wait_status("ready");
     s
@@ -125,17 +117,7 @@ fn read(s: &Server, home: &Path, cookies: &str) -> Reply {
 }
 
 fn fixture() -> tempfile::TempDir {
-    let home = home();
-    let store = FileStore::open(&home.path().join("shared"));
-    let project = store.project_by_name("monitor").unwrap().id;
-    qa::ask(
-        &store,
-        &project,
-        &[1],
-        "Pick one",
-        &[("a", "A"), ("b", "B")],
-    );
-    home
+    home()
 }
 
 /// Register a phone with the passcode: its two cookies as the browser would send them.
@@ -330,7 +312,7 @@ fn pausing_stops_public_access_and_resuming_brings_registered_devices_back() {
     let stream = open_events(&s, &session);
 
     // Pause: the connection stops, the open stream ends and nothing is served.
-    assert_eq!(s.stop_ngrok().status, 200);
+    assert_eq!(s.stop_connection().status, 200);
     s.wait_status("disabled");
     assert!(stream_ends(stream, Duration::from_secs(5)));
     std::thread::sleep(Duration::from_millis(100));
@@ -339,7 +321,7 @@ fn pausing_stops_public_access_and_resuming_brings_registered_devices_back() {
     assert_eq!(devices(&s).as_array().unwrap().len(), 1);
 
     // Resume: the same server starts the tunnel again with a new passcode.
-    assert_eq!(s.start_ngrok(json!({})).status, 202);
+    assert_eq!(s.start_connection().status, 202);
     s.wait_status("ready");
     assert_eq!(read(&s, home.path(), &session).status, 401);
     let back = ask_session(&s, &device);

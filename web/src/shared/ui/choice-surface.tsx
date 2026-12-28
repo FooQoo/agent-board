@@ -36,7 +36,7 @@ export function ChoiceSurface({
   options: readonly ChoiceOption[];
   /** The value that is chosen now, or `null` when none is. */
   value: string | null;
-  /** False when this choice picker sits inside another modal or drawer (such as Ask AI or Run log). */
+  /** False when this choice picker sits inside another modal or drawer (such as an editor). */
   exclusive?: boolean;
   onChoose: (value: string) => void;
   onClose: () => void;

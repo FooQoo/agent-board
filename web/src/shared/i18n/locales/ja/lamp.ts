@@ -1,0 +1,31 @@
+// Lamp: エージェントのチャットの状態。
+export const lampJa = {
+  lamp: {
+    title: 'ランプ',
+    back: 'カンバンに戻る',
+    state: { working: '作業中', waiting: '待っています', done: '完了' },
+    reason: {
+      thinking: '考え中',
+      tool: 'ツールを使用中',
+      tool_named: '{{what}}',
+      permission: '許可待ち',
+      permission_named: '{{what}} の許可待ち',
+      reply: '返事待ち',
+      interrupted: '中断',
+    },
+    seconds_one: '{{count}}秒',
+    seconds_other: '{{count}}秒',
+    minutes_one: '{{count}}分',
+    minutes_other: '{{count}}分',
+    hours: '{{hours}}時間{{minutes}}分',
+    ago: '{{time}}前から',
+    total: '合計 {{time}}',
+    subagents_one: 'サブエージェント {{count}} 稼働中（{{kinds}}）',
+    subagents_other: 'サブエージェント {{count}} 稼働中（{{kinds}}）',
+    separator: '・',
+    dismiss: '次に動くまで隠す',
+    hidden_one: '隠した{{count}}件を表示',
+    hidden_other: '隠した{{count}}件を表示',
+    empty: 'セッションはありません',
+  },
+};

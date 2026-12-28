@@ -1,11 +1,8 @@
 import type { ColumnName, ProjectId, TaskSummary } from '../../shared/model/types';
 import { projectPath } from '../../shared/api/http';
 import type { PreferencesEndpoint } from '../../shared/preferences';
-import type { PhoneGuideLink } from '@/features/onboarding';
 import type { HeaderProps, HeaderSettings } from '../../shared/ui/app-header/Header';
-import type { MessagesApi } from '@/features/messages';
 import type { ResultLinkTarget } from '../../shared/lib/result-link/resultLink';
-import type { Message } from '../../shared/data/api/contracts';
 
 export interface MonitorTask {
   projectId: ProjectId;
@@ -98,36 +95,13 @@ export interface MonitorViewProps {
   onRefresh(): void;
   /** True while that request runs; the lanes show the refreshing indicator. */
   refreshing?: boolean;
-  /** The project on the screen, its open messages and the routes for the band; no band without them. */
+  /** The project on the screen. */
   projectId?: ProjectId;
-  messages?: readonly Message[];
-  messagesApi?: MessagesApi;
-  /** An answer or a withdrawal was saved: the screen reads the project again without waiting. */
-  onMessagesChanged?(): void;
-  /** The address asks for the messages on the Summary tab: the list opens on it once. */
-  summaryLink?: boolean;
-  /** The list that opened for that request was closed. */
-  onSummaryLinkClose?(): void;
-  /** The bar's Ask item opens "Ask AI"; the screen leaves it to this callback. */
-  onAsk?(): void;
-  /**
-   * The bar leaves the Ask sheet: it closes through its discard question and calls `then` only once
-   * it has closed. A person who keeps the request stays on Ask and `then` is never called.
-   */
-  onAskClose?(then: () => void): void;
-  /** The Ask sheet is open, so the bar shows Ask as the open item. */
-  asking?: boolean;
-  /** Counts the requests the Ask sheet sent; each one opens the list on "Your requests". */
-  requestSent?: number;
   /** Read-only resolvers used by the monitor drawer. */
   readResolvers?: MonitorReadResolvers;
   onOpenDetail?(target: MonitorTask, tab: MonitorDetailTab): void;
-  /** The first-run guide's link to this screen: it asks for the lane its step is about. */
-  guideLink?: PhoneGuideLink;
   /** Told whenever the detail drawer opens or closes; the page does not reload while it is open. */
   onDetailOpenChange?(open: boolean): void;
-  /** Told whenever the list of messages opens or closes; an answer being written would be lost by a reload. */
-  onMessagesOpenChange?(open: boolean): void;
   /** Moves and archives from the lanes; without them the lanes only read. */
   writes?: MonitorWrites;
   /** The project's name, which the archive confirmations show. */

@@ -17,10 +17,10 @@ use crate::business::store::ops::save::save_changes;
 use crate::business::store::reader;
 use crate::business::store::validate::EpicId;
 use crate::business::versions::names::{current_release, plan_release_in};
-use crate::domain::{Actor, Changed, Column, Draft, ProjectId, check_send, check_sender};
+use crate::domain::{Actor, Changed, Column, Draft, ProjectId, check_send};
 use crate::error::CliError;
 
-use super::send::{move_to_todo, open_questions, series_note};
+use super::send::{move_to_todo, series_note};
 use crate::business::epics::read_epic_file;
 use crate::business::store::ops::save::task_pair_changes;
 use crate::business::store::ops::{lane_end, lock_project, stamp};
@@ -42,14 +42,12 @@ pub struct GroupSent {
 
 impl FileStore {
     /// Send `ids` to Todo as a person, with the other Backlog cards of their epics, in one save.
-    /// Nothing is sent when any of the asked cards cannot be (archived, a person's draft) or when an
-    /// open question needs a confirmation (`ack`). An asked card that is not in the Backlog is left
+    /// Nothing is sent when any of the asked cards cannot be (archived, a person's draft). An asked card that is not in the Backlog is left
     /// alone; when none moved the result is unchanged and `sent` is empty.
     pub fn send_tasks_with_epics(
         &self,
         project: &ProjectId,
         ids: &[i64],
-        ack: bool,
         now: DateTime<Utc>,
     ) -> Result<Changed<GroupSent>, CliError> {
         let shared = self.shared_dir();
@@ -106,7 +104,6 @@ impl FileStore {
                 changed: false,
             });
         }
-        check_sender(Actor::Human, ack, open_questions(shared, project, &sent)?)?;
 
         let at = stamp(now);
         let first = lane_end(shared, project, Column::Todo)?;

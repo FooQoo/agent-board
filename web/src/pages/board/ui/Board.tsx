@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
@@ -39,10 +39,7 @@ export interface BoardProps {
   /** The EPIC-ID label of a card was pressed. */
   onOpenEpic?: (epicId: string) => void;
   projectId?: ProjectId;
-  onAnswer?: (taskId: number) => void;
   layoutRef?: (node: HTMLDivElement | null) => void;
-  /** The band of unanswered questions above the lanes. */
-  band?: ReactNode;
   /** Draws the planned-version tag of a card. */
   renderVersion?: LaneProps['renderVersion'];
 }
@@ -69,10 +66,7 @@ function ProjectBoard({
   onMoveBacklog,
   sendBusy = false,
   onOpenEpic,
-  projectId,
-  onAnswer,
   layoutRef,
-  band,
   renderVersion,
 }: BoardProps) {
   const { t } = useTranslation();
@@ -118,11 +112,8 @@ function ProjectBoard({
     .map((task) => `${task.id}:${task.taskStatus}`)
     .sort()
     .join('|');
-  // The band and the list it opens stay outside the keyed provider: a card changing lane resets the
-  // drag controller, and must not close or reset a message list open above the board.
   return (
-    <main className={band ? 'board board--with-band' : 'board'}>
-      {band}
+    <main className="board">
       <DragDropProvider
         key={laneMembership}
         onDragStart={(event) => {
@@ -184,8 +175,6 @@ function ProjectBoard({
               selectedId={selectedId}
               onSelect={onSelect}
               onOpenEpic={onOpenEpic}
-              projectId={projectId}
-              onAnswer={onAnswer}
               renderVersion={renderVersion}
               picker={
                 column === 'backlog' && onSend

@@ -4,9 +4,7 @@ use chrono::{TimeZone, Utc};
 
 use crate::business::results::ResultInput;
 use crate::business::store::FileStore;
-use crate::domain::{
-    Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, ResultKind, RunState,
-};
+use crate::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, ResultKind};
 
 pub(super) fn at(day: u32) -> chrono::DateTime<Utc> {
     Utc.with_ymd_and_hms(2026, 10, day, 0, 0, 0).unwrap()
@@ -197,7 +195,6 @@ fn completed_ai_todo_moves_once_and_records_a_reasoned_lane_event() {
 
     let task = f.store.task(&f.project, id).unwrap();
     assert_eq!(task.task_status, Column::Done);
-    assert_eq!(task.agent_status, RunState::Idle);
     let completed: Vec<_> = task
         .history
         .iter()
@@ -256,6 +253,5 @@ fn only_valid_fully_done_ai_cards_with_a_final_result_are_eligible() {
 }
 
 mod external_edit;
-mod pending;
 mod registration;
 mod results;

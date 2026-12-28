@@ -1,6 +1,15 @@
 # The Agent Board plugin
 
-This folder is the Agent Board plugin for Claude Code and Codex. It holds the `agboard` Skill, the `remote` Skill (the phone address and passcode, `/agboard:remote` in Claude Code), and the Hook. Install it with:
+This folder is the Agent Board plugin for Claude Code and Codex. It holds four Skills and two hooks:
+
+- The `agboard` Skill: how to work with the board.
+- The `return` Skill: puts the outcome of an ordinary chat on an existing card.
+- The `reverse-spec` Skill: writes the current spec of a feature from its code.
+- The `remote` Skill: the phone address and passcode (`/agboard:remote` in Claude Code).
+- The progress Hook, `agboard hook`: hands the agent the progress table and the inventory reminder.
+- The Lamp Hook, `agboard lamp hook`: sends the chat's state to the Lamp board.
+
+The board never starts, stops, or supervises an agent; the agent reads the board with `agboard` and reports on it. Install the plugin with:
 
 ```sh
 agboard setup
@@ -8,15 +17,25 @@ agboard setup
 
 For browser operations, CLI examples, and shared-file editing, see the [usage guide](https://fooqoo.github.io/agent-board/guide/), in particular [CLI reference](https://fooqoo.github.io/agent-board/guide/reference/cli) and [Editing and image attachments](https://fooqoo.github.io/agent-board/guide/watch/editing).
 
-Agent Board hooks read the same read-only progress table as `agboard progress --json` after tools run and pass it to the agent as `additionalContext`. The `agboard` skill (its text is printed by `agboard skills`) describes how to choose work from that table, read only the needed plan and task files, record work, and verify acceptance conditions.
+The progress Hook reads the same read-only progress table as `agboard progress --json` when a session starts and after tools run, and passes it to the agent as `additionalContext`. The `agboard` skill (its text is printed by `agboard skills`) describes how to choose work from that table, read only the needed plan and task files, record work, and verify acceptance conditions.
 
 ## Resolve the project from the working folder
 
-The Hook runs a fixed command such as `agboard hook --agent claude`; it contains no project name, session ID, shell variables, or substitutions. The hook reads `cwd` from its JSON input and resolves the nearest registered ancestor folder. If `cwd` is absent, it uses the hook process's current folder. An explicit `--project NAME` overrides folder bindings. A folder with no binding at all produces no output and exit code 0, so a Global Hook does not disturb other folders. A malformed binding, a deleted bound project, or an unreadable `cwd` produces `AGBOARD_ERROR`; the hook never guesses another project.
+The progress Hook runs a fixed command such as `agboard hook --agent claude`; it contains no project name, session ID, shell variables, or substitutions. The hook reads `cwd` from its JSON input and resolves the nearest registered ancestor folder. If `cwd` is absent, it uses the hook process's current folder. An explicit `--project NAME` overrides folder bindings. A folder with no binding at all produces no output and exit code 0, so a Global Hook does not disturb other folders. A malformed binding, a deleted bound project, or an unreadable `cwd` produces `AGBOARD_ERROR`; the hook never guesses another project.
 
-The `AGBOARD_PROGRESS` payload contains project metadata, versions, paths to each epic `EPIC.md` and task `TASK.md`, and each eligible task's ID, title, owner, status, and acceptance count. It excludes Done, archived, and waiting (`awaitingAnswer`) tasks, and omits bodies, history, and image data. Human-owned tasks and a person's drafts remain visible, each with its `draft` owner (`null` or `human`); do not take work assigned to a person or a draft. Backlog tasks are not eligible work and are never started by an agent. When a person has sent a request, a `requests` array lists it; accept it with `agboard message accept` and plan it. Read only the plan and task files needed for the selected work. If the complete progress table exceeds 256 KiB or cannot be read, the agent gets `AGBOARD_ERROR` and must not make board-dependent changes. The hook never truncates the table and never blocks or changes the original tool result.
+The `AGBOARD_PROGRESS` payload contains project metadata, versions, paths to each epic `EPIC.md` and task `TASK.md`, and each eligible task's ID, title, owner, lane, run state, and acceptance count. It excludes Done and archived tasks, and omits bodies, history, and image data. Human-owned tasks and a person's drafts remain visible, each with its `draft` owner (`null` or `human`); do not take work assigned to a person or a draft. Backlog tasks are not eligible work and are never started by an agent. Read only the plan and task files needed for the selected work. If the complete progress table exceeds 256 KiB or cannot be read, the agent gets `AGBOARD_ERROR` and must not make board-dependent changes. The hook never truncates the table and never blocks or changes the original tool result.
 
-Image attachments follow the same project and task boundaries. Use `agboard --project NAME attachment add <task-id> --file PATH --actor ai|human` to add an image, `agboard --project NAME attachment ls <task-id>` to read metadata, and `agboard --project NAME attachment get <task-id> <attachment-id> --output PATH` to retrieve bytes. Snapshot and wait payloads contain attachment metadata only; progress and hook payloads omit attachments. Image bytes are returned only by `get`. Draft tasks, invalid or oversized image files, and tasks outside the named project are rejected. Retrieval never overwrites an existing output file.
+## The inventory reminder
+
+When the project has tasks in Doing, the progress Hook also adds an `AGBOARD_INVENTORY` reminder about every 30 minutes after a tool. It lists the Doing tasks and asks the agent, at its next natural pause and without stopping its work, to read them with `agboard --project NAME ls --json` and send every update in one call to `agboard --project NAME inventory --file -`. Hooks run on agent events, so the reminder comes with the first tool use after the 30 minutes. The time is kept once per project and shared by every session, so two chats are not both asked; the first time a project is seen only starts the clock, and an `agboard inventory` call restarts it.
+
+## The Lamp Hook
+
+`agboard lamp hook --agent claude|codex` is registered as an asynchronous hook on the chat's events. It sends the chat's name (or its folder), its state, the tool name, and the kinds of running subagents to the local board's Lamp. It prints nothing, always exits 0, never blocks the chat, and never sends a prompt, an answer, a command, file contents, tool input or output, or subagent instructions. See [Lamp](https://fooqoo.github.io/agent-board/guide/watch/lamp).
+
+## Image attachments
+
+Image attachments follow the same project and task boundaries. Use `agboard --project NAME attachment add <task-id> --file PATH --actor ai|human` to add an image, `agboard --project NAME attachment ls <task-id>` to read metadata, and `agboard --project NAME attachment get <task-id> <attachment-id> --output PATH` to retrieve bytes. Snapshot payloads contain attachment metadata only; progress and hook payloads omit attachments. Image bytes are returned only by `get`. Draft tasks, invalid or oversized image files, and tasks outside the named project are rejected. Retrieval never overwrites an existing output file.
 
 ## Install
 
@@ -43,6 +62,7 @@ The plugin is installed for your user, so it works in every folder. In a folder 
 | `plugins/agboard/.codex-plugin/plugin.json` | The Codex plugin manifest |
 | `plugins/agboard/.claude-plugin/plugin.json` | The Claude Code plugin manifest |
 | `plugins/agboard/skills/agboard/SKILL.md` | A thin entry for the Skill, shared by both agents; the instructions themselves come from `agboard skills` |
+| `plugins/agboard/skills/return/`, `skills/reverse-spec/` | Thin entries for the `return` and `reverse-spec` Skills; their instructions come from `agboard skills return` and `agboard skills reverse-spec` |
 | `plugins/agboard/skills/remote/` | The Skill that gives the phone address and passcode, shared by both agents |
 | `plugins/agboard/hooks/codex.json`, `hooks/claude.json` | The Hook of each agent |
 
@@ -65,33 +85,32 @@ Use the `agboard` CLI for every change to a task, an epic, or a project. Never d
 
 Keep your own settings. The plugin brings its own Hook, so your settings files keep your other hooks. `agboard setup` changes user-level agent settings only to add the data folder and, for Codex, to allow the `agboard` command. If `agboard` is not on the agent's `PATH`, fix your `PATH`; do not copy a machine-specific absolute path into a shared file.
 
-Done tasks are read-only for agents and do not return to progress unless a user reopens them. Tasks that wait for an answer also stay out of the progress table until answered; their questions are kept on the board. Use `show <id> --json` for a known waiting task or `snapshot --json` to inspect all current questions, then `wait` when no work can proceed. Do not infer that a question expired because it is absent from progress.
+Done tasks are read-only for agents and do not return to progress unless a user reopens them.
 
 ## Claude Code
 
-`hooks/claude.json` registers the fixed command for:
+`hooks/claude.json` registers `agboard hook --agent claude` for:
 
 - `SessionStart` (startup, resume, clear, compact): the first progress table and the table after compaction.
-- `PostToolUse`: a fresh progress table after each tool.
-- `PostToolUseFailure`: a fresh progress table after a failed tool.
-- `Stop`: reminds the agent once at the end of a turn, with a list of rules: a question asked only in the chat, and a result that was not recorded (see the developer guide).
+- `PostToolUse`: a fresh progress table after each tool, when the board changed or a reminder is due.
+- `PostToolUseFailure`: the same after a failed tool.
 
-Inspect `/hooks` and review the fixed command. The `agboard` Skill does not register hooks itself.
+It registers `agboard lamp hook --agent claude` as an asynchronous hook for `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `PermissionRequest`, `PermissionDenied`, `Notification`, `Elicitation`, `SubagentStart`, `SubagentStop`, `Stop`, `StopFailure`, `Interrupt`, and `SessionEnd`.
+
+Inspect `/hooks` and review the fixed commands. The `agboard` Skill does not register hooks itself.
 
 ## Codex CLI and Codex App
 
-`hooks/codex.json` registers the fixed command for `SessionStart` (startup, resume, clear, compact) `PostToolUse`, and `Stop`. The `SessionStart` and `PostToolUse` handlers set `additionalContextLimit` to `0`, leaving the 256 KiB check in `agboard` as the limit on additional context. The `Stop` handler uses the continuation response supported by that event.
+`hooks/codex.json` registers `agboard hook --agent codex` for `SessionStart` (startup, resume, clear, compact) and `PostToolUse`. Both handlers set `additionalContextLimit` to `0`, leaving the 256 KiB check in `agboard` as the limit on additional context. It registers `agboard lamp hook --agent codex` for `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `PermissionRequest`, `SubagentStart`, `SubagentStop`, `Stop`, `Interrupt`, and `SessionEnd`.
 
 ## After renaming a project
 
 A rename keeps the project's ID and its folder bindings. If you explicitly pass `--project`, use the new name. A project created later with the former name is a different project.
 
-## Waiting for a user response
+## Asking the user and the local server
 
-Ask the user with `agboard message ask` and wait for the answer with it, or with `agboard message wait <Q-id>` after a timeout. The command listens for a local board-change event from the server of the same data area, which it starts in the background when none runs; it does not poll or update tasks. The Hook also starts that server, without waiting, so automatic Done works while an agent only edits files. After `agboard stop`, the Hook does not start it until a command that needs it or `agboard serve` does. Set `AGBOARD_AUTOSTART=0` to turn this off. When the command returns, read the full snapshot and history, reconsider the user's reason, then continue or ask a follow-up question.
-
-`timeout`, `board_unavailable`, and `local_network_denied` are not answers.
+The board takes no questions. Ask the user in the chat. The progress Hook starts the local server in the background when none runs, without waiting, so automatic Done works while an agent only edits files. After `agboard stop`, the Hook does not start it until a command that needs it or `agboard serve` does. Set `AGBOARD_AUTOSTART=0` to turn this off.
 
 ## Verification status
 
-The repository tests exercise the hook payloads and the question wait/SSE round trip with a real local server and temporary data. They do not prove that a particular Claude Code or Codex installation trusted the hook or delivered the entire context to a model. Complete the in-session check for your installed agent after reviewing the hook in `/hooks`. The Codex App cannot be checked automatically; verify it by hand.
+The repository tests exercise the hook payloads with a real local server and temporary data. They do not prove that a particular Claude Code or Codex installation trusted the hook or delivered the entire context to a model. Complete the in-session check for your installed agent after reviewing the hook in `/hooks`. The Codex App cannot be checked automatically; verify it by hand.

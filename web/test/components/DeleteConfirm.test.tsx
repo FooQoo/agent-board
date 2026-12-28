@@ -8,17 +8,11 @@ import { PROJECT_A, fixtureTask, makeTask } from '../fixtures';
 
 const CONFIRM_TEXT = 'Archive #11 "Implement task moves"? You can restore it from the archive.';
 
-// The fixture's task 11 is running, and a running task cannot be archived; this one has stopped.
-const STOPPED_TASK = { ...fixtureTask(11), agentStatus: 'paused' as const };
+const TASK = fixtureTask(11);
 
 function renderPanel(onRemove = vi.fn(async () => true)) {
   renderDetail(
-    <DetailPanel
-      projectId={PROJECT_A.id}
-      task={STOPPED_TASK}
-      onClose={() => {}}
-      onRemove={onRemove}
-    />,
+    <DetailPanel projectId={PROJECT_A.id} task={TASK} onClose={() => {}} onRemove={onRemove} />,
   );
   return onRemove;
 }
@@ -79,7 +73,7 @@ describe('inline archive confirmation', () => {
     expect(screen.getByText(CONFIRM_TEXT)).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: 'Archive' }));
     expect(onRemove).toHaveBeenCalledTimes(2);
-    expect(onRemove).toHaveBeenLastCalledWith('archive', STOPPED_TASK);
+    expect(onRemove).toHaveBeenLastCalledWith('archive', TASK);
     expect(screen.queryByRole('alert')).toBeNull();
   });
 

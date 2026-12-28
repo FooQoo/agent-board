@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-use super::contracts::{ConnectionConfig, Provider};
+use super::contracts::ConnectionConfig;
 use crate::foundation::database::documents;
 
 /// The only format this build reads and writes.
@@ -26,11 +26,14 @@ struct StoredFile {
     format_version: u32,
     revision: u64,
     enabled: bool,
-    /// Absent means ngrok.
-    #[serde(default)]
-    provider: Provider,
-    /// Absent in rows written before the domain was a setting.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    /// The connection provider of older builds (`ngrok` or `tailscale`). Read so that an older
+    /// row still loads, never written: Tailscale is the only way now.
+    #[serde(default, skip_serializing)]
+    #[allow(dead_code)]
+    provider: Option<String>,
+    /// The ngrok domain of older builds. Read so that an older row still loads, never written.
+    #[serde(default, skip_serializing)]
+    #[allow(dead_code)]
     domain: Option<String>,
 }
 
@@ -106,12 +109,6 @@ impl ConfigStore {
         Ok(ConnectionConfig {
             enabled: stored.enabled,
             revision: stored.revision,
-            provider: stored.provider,
-            // A saved value that is not a plain host name is not used.
-            domain: stored
-                .domain
-                .as_deref()
-                .and_then(super::types::parse_domain),
         })
     }
 
@@ -121,8 +118,8 @@ impl ConfigStore {
             format_version: FORMAT_VERSION,
             revision: config.revision,
             enabled: config.enabled,
-            provider: config.provider,
-            domain: config.domain.clone(),
+            provider: None,
+            domain: None,
         };
         let mut text =
             serde_json::to_string_pretty(&stored).map_err(|e| ConfigError::Io(e.to_string()))?;
@@ -168,8 +165,6 @@ mod tests {
         ConnectionConfig {
             enabled: true,
             revision: 3,
-            provider: Provider::Tailscale,
-            domain: Some("example.ngrok-free.dev".to_string()),
         }
     }
 
@@ -223,31 +218,23 @@ mod tests {
             .map(String::as_str)
             .collect();
         keys.sort();
-        assert_eq!(
-            keys,
-            ["domain", "enabled", "formatVersion", "provider", "revision"]
-        );
+        assert_eq!(keys, ["enabled", "formatVersion", "revision"]);
     }
 
     #[test]
-    fn a_row_without_a_domain_loads_and_a_bad_domain_is_dropped() {
+    fn a_row_of_an_older_build_with_a_provider_and_a_domain_still_loads() {
         let dir = tempfile::tempdir().unwrap();
         let store = ConfigStore::new(dir.path());
-        store
-            .save(&ConnectionConfig {
-                enabled: true,
-                revision: 1,
-                provider: Provider::Ngrok,
-                domain: None,
-            })
-            .unwrap();
-        assert!(!row(dir.path()).contains("domain"));
-        assert_eq!(store.load().unwrap().domain, None);
-        assert_eq!(store.load().unwrap().provider, Provider::Ngrok);
         put(
             dir.path(),
-            r#"{"formatVersion":1,"revision":1,"enabled":true,"domain":"https://a.ngrok.app/x"}"#,
+            r#"{"formatVersion":1,"revision":4,"enabled":true,"provider":"ngrok","domain":"a.ngrok.app"}"#,
         );
-        assert_eq!(store.load().unwrap().domain, None);
+        assert_eq!(
+            store.load().unwrap(),
+            ConnectionConfig {
+                enabled: true,
+                revision: 4
+            }
+        );
     }
 }

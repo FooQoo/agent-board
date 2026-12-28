@@ -1,10 +1,10 @@
 // Names the capture and the element when a capture step fails, so a missing element reads
-// "docs-screenshots: guide/ask-ai [en]: the element getByRole('button', { name: 'Ask AI' }) is missing or not ready",
+// "docs-screenshots: guide/lamp [en]: the element getByRole('region', { name: 'Lamp' }) is missing or not ready",
 // and not a bare "Timeout 5000ms exceeded".
 //
 //   const track = captureTracker('docs-screenshots', locale);
 //   try {
-//     track.at('guide/ask-ai');   // the image or scene the next steps belong to
+//     track.at('guide/lamp');     // the image or scene the next steps belong to
 //     ...
 //   } catch (error) { throw track.fail(error); }
 //

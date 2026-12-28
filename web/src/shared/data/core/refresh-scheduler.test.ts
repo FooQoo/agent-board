@@ -76,10 +76,8 @@ const seed = (id: number) => {
   seedDetail(client, task(id), 'history', 'h1', 'a');
   showDetail(client, scheduler.details, task(id));
 };
-const note = (
-  id: number,
-  ...facets: Array<'summary' | 'request' | 'document' | 'history' | 'deleted'>
-) => scheduler.onChanged(changed(++seq, [{ resource: 'task', id, facets }]));
+const note = (id: number, ...facets: Array<'summary' | 'document' | 'history' | 'deleted'>) =>
+  scheduler.onChanged(changed(++seq, [{ resource: 'task', id, facets }]));
 const streams = () => adapter.streamCalls.map((c) => c.request.sections.join());
 const one = [{ id: 1, document: 'd1', history: 'h1' }];
 
@@ -279,30 +277,6 @@ describe('the presentation gate', () => {
     await refresh;
     await settle(0);
     expect(streams()).toEqual(['document']);
-  });
-
-  it('shows a decision being asked or answered at once, with the Details the Summary names', async () => {
-    seed(1);
-    seed(2);
-    watch([
-      { id: 1, document: 'd1', history: 'h1' },
-      { id: 2, document: 'd1', history: 'h1' },
-    ]);
-    gate.acquire('drawer');
-    note(2, 'document');
-    note(1, 'summary', 'request', 'history');
-    expect(adapter.summaryCalls).toHaveLength(1);
-    adapter.summaryCalls[0]?.resolve(
-      summaryOf([
-        { id: 1, document: 'd1', history: 'h2' },
-        { id: 2, document: 'd2', history: 'h1' },
-      ]),
-    );
-    await settle(0);
-    // The Summary is one snapshot: the Details it names other versions of are read with it.
-    expect(
-      adapter.streamCalls.map((c) => `${c.request.resource.id}:${c.request.sections}`),
-    ).toEqual(['1:history', '2:document']);
   });
 
   it('keeps the connection notifications coming: the sequence is checked while held', async () => {

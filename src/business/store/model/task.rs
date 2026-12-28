@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use super::{HeldFinal, HistoryRecord, RequestAnswer};
 use crate::business::store::onboarding_model::OnboardingSample;
-use crate::domain::{Assignee, Attachment, AttachmentInput, Column, Draft, RunState, TaskResult};
+use crate::domain::{Assignee, Attachment, AttachmentInput, Column, Draft, TaskResult};
 
 /// In-memory task aggregate. Metadata is in `task.json`; text and history are in TASK.md.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -18,7 +18,6 @@ pub struct TaskFile {
     pub assignee: Assignee,
     pub epic_id: Option<String>,
     pub task_status: Column,
-    pub agent_status: RunState,
     pub position: i64,
     pub draft: Option<Draft>,
     #[serde(with = "crate::clock::serde_opt_utc")]
@@ -29,8 +28,6 @@ pub struct TaskFile {
     pub created_at: DateTime<Utc>,
     #[serde(with = "crate::clock::serde_utc")]
     pub updated_at: DateTime<Utc>,
-    #[serde(with = "crate::clock::serde_utc")]
-    pub agent_status_changed_at: DateTime<Utc>,
     #[serde(with = "crate::clock::serde_utc")]
     pub task_status_changed_at: DateTime<Utc>,
     pub attachments: Vec<Attachment>,
@@ -67,13 +64,6 @@ pub struct TaskFile {
     /// any other way. Set once at creation and never changed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub plan_request_id: Option<String>,
-    /// The agent (`A-<n>`) that owns the task; `None` for an unassigned card and for every card
-    /// of a person.
-    pub agent_id: Option<String>,
-    /// Counts up from 1 at every claim, assignment, and handover.
-    pub assignment_generation: u32,
-    /// The connection that set the task running; `None` while it is not running.
-    pub run_connection_id: Option<String>,
     /// SHA-256 of the last accepted TASK.md bytes.
     #[serde(default, skip_serializing)]
     pub content_digest: Option<String>,
@@ -108,7 +98,10 @@ pub struct TaskMetadata {
     pub assignee: Assignee,
     pub epic_id: Option<String>,
     pub task_status: Column,
-    pub agent_status: RunState,
+    /// The run state that earlier versions stored (`idle`, `running`, `paused`). Read and
+    /// dropped: the board keeps no run state, and a save leaves the key out.
+    #[serde(default, skip_serializing)]
+    pub agent_status: Dropped,
     pub position: i64,
     /// Files of earlier versions hold `isDraft`, read as `draft`.
     #[serde(
@@ -125,8 +118,10 @@ pub struct TaskMetadata {
     pub created_at: DateTime<Utc>,
     #[serde(with = "crate::clock::serde_utc")]
     pub updated_at: DateTime<Utc>,
-    #[serde(with = "crate::clock::serde_utc")]
-    pub agent_status_changed_at: DateTime<Utc>,
+    /// When the run state of earlier versions last changed. Read and dropped, like
+    /// `agent_status`.
+    #[serde(default, skip_serializing)]
+    pub agent_status_changed_at: Dropped,
     #[serde(with = "crate::clock::serde_utc")]
     pub task_status_changed_at: DateTime<Utc>,
     pub attachments: Vec<Attachment>,
@@ -153,12 +148,16 @@ pub struct TaskMetadata {
     /// See `TaskFile::plan_request_id`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub plan_request_id: Option<String>,
-    /// See `TaskFile::agent_id`. Always written, `null` when there is none.
-    pub agent_id: Option<String>,
-    /// See `TaskFile::assignment_generation`.
-    pub assignment_generation: u32,
-    /// See `TaskFile::run_connection_id`.
-    pub run_connection_id: Option<String>,
+    /// The agent (`A-<n>`) that owned the task in earlier versions. Read and dropped, like
+    /// `agent_status`: the board keeps no agent record of a task.
+    #[serde(default, skip_serializing)]
+    pub agent_id: Dropped,
+    /// The assignment counter of earlier versions. Read and dropped.
+    #[serde(default, skip_serializing)]
+    pub assignment_generation: Dropped,
+    /// The connection that set the task running in earlier versions. Read and dropped.
+    #[serde(default, skip_serializing)]
+    pub run_connection_id: Dropped,
     /// SHA-256 of the last accepted TASK.md bytes.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub content_digest: Option<String>,
@@ -170,6 +169,17 @@ pub struct TaskMetadata {
     pub external_edit: bool,
 }
 
+/// A key of earlier versions that is read and dropped: any value loads, and nothing is written.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Dropped;
+
+impl<'de> Deserialize<'de> for Dropped {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        serde::de::IgnoredAny::deserialize(deserializer)?;
+        Ok(Dropped)
+    }
+}
+
 impl TaskFile {
     /// What the operation rules of `domain` read of the card.
     pub fn snapshot(&self) -> crate::domain::CardSnapshot {
@@ -177,7 +187,6 @@ impl TaskFile {
             id: self.id,
             assignee: self.assignee,
             status: self.task_status,
-            agent_status: self.agent_status,
             draft: self.draft,
             archived: self.archived_at.is_some(),
             has_results: !self.results.is_empty(),
@@ -197,14 +206,14 @@ impl From<&TaskFile> for TaskMetadata {
             assignee: task.assignee,
             epic_id: task.epic_id.clone(),
             task_status: task.task_status,
-            agent_status: task.agent_status,
+            agent_status: Dropped,
             position: task.position,
             draft: task.draft,
             archived_at: task.archived_at,
             request_answers: task.request_answers.clone(),
             created_at: task.created_at,
             updated_at: task.updated_at,
-            agent_status_changed_at: task.agent_status_changed_at,
+            agent_status_changed_at: Dropped,
             task_status_changed_at: task.task_status_changed_at,
             attachments: task.attachments.clone(),
             results: task.results.clone(),
@@ -214,9 +223,9 @@ impl From<&TaskFile> for TaskMetadata {
             release_completed_at: task.release_completed_at,
             held_final: task.held_final.clone(),
             plan_request_id: task.plan_request_id.clone(),
-            agent_id: task.agent_id.clone(),
-            assignment_generation: task.assignment_generation,
-            run_connection_id: task.run_connection_id.clone(),
+            agent_id: Dropped,
+            assignment_generation: Dropped,
+            run_connection_id: Dropped,
             content_digest: task.content_digest.clone(),
             acceptance_digest: None,
             external_edit: task.external_edit,
@@ -234,14 +243,12 @@ impl TaskMetadata {
             assignee: self.assignee,
             epic_id: self.epic_id,
             task_status: self.task_status,
-            agent_status: self.agent_status,
             position: self.position,
             draft: self.draft,
             archived_at: self.archived_at,
             request_answers: self.request_answers,
             created_at: self.created_at,
             updated_at: self.updated_at,
-            agent_status_changed_at: self.agent_status_changed_at,
             task_status_changed_at: self.task_status_changed_at,
             attachments: self.attachments,
             results: self.results,
@@ -252,9 +259,6 @@ impl TaskMetadata {
             planned_version: None,
             held_final: self.held_final,
             plan_request_id: self.plan_request_id,
-            agent_id: self.agent_id,
-            assignment_generation: self.assignment_generation,
-            run_connection_id: self.run_connection_id,
             content_digest: self.content_digest,
             external_edit: self.external_edit,
             history,

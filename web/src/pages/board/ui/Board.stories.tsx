@@ -14,7 +14,6 @@ const meta = {
         id: 22,
         title: 'Build the UI',
         taskStatus: 'doing',
-        agentStatus: 'running',
         epic: makeEpic(),
       }),
       makeTask({ id: 23, title: 'Ship the change', taskStatus: 'done', assignee: 'human' }),
@@ -65,12 +64,7 @@ export const PersonDraftInTodo: Story = {
 
 const backlogTasks = [
   makeTask({ id: 31, title: 'Plan the release notes', taskStatus: 'backlog' }),
-  makeTask({
-    id: 32,
-    title: 'Plan the migration guide',
-    taskStatus: 'backlog',
-    openQuestionIds: ['Q-5'],
-  }),
+  makeTask({ id: 32, title: 'Plan the migration guide', taskStatus: 'backlog' }),
   makeTask({ id: 33, title: 'Plan the demo', taskStatus: 'backlog' }),
 ];
 
@@ -81,7 +75,6 @@ export const BacklogLane: Story = {
     const canvas = within(canvasElement);
     const backlog = canvas.getByRole('region', { name: 'Backlog' });
     await expect(backlog.querySelector('.lane-header__count')).toHaveTextContent('3');
-    await expect(within(backlog).getByText('Open question')).toBeVisible();
     await expect(canvas.queryByText(/AI draft/i)).toBeNull();
     const todo = canvas.getByRole('region', { name: 'Todo' });
     await expect(todo.querySelector('.lane-header__count')).toHaveTextContent('1');

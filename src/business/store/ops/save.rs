@@ -4,10 +4,8 @@ mod batch;
 mod digest;
 mod folder;
 
-pub(in crate::business) use crate::business::store::transaction::{BatchFailure, FileChange};
-pub(in crate::business) use batch::{
-    save_changes, save_changes_reporting, save_task_metadata_only,
-};
+pub(in crate::business) use crate::business::store::transaction::FileChange;
+pub(in crate::business) use batch::{save_changes, save_task_metadata_only};
 pub(in crate::business) use digest::{acceptance_digest, content_digest};
 pub(in crate::business) use folder::{NewAsset, create_task_folder, delete_task_folder};
 
@@ -35,7 +33,6 @@ pub(in crate::business) fn save_task_planning(
     project_dir: &Path,
     task: &TaskFile,
 ) -> Result<(), CliError> {
-    let _exempt = super::assignment::exempt();
     save_task(shared, project_dir, task)
 }
 
@@ -158,7 +155,6 @@ fn task_pair(
         })?;
     let old_meta: Option<crate::business::store::model::TaskMetadata> =
         serde_json::from_slice(&old.metadata).ok();
-    super::assignment::check_session_write(shared, project_dir, old_meta.as_ref(), task)?;
     let parsed = parse_task(text, ParseMode::Stored);
     if let Some(defect) = parsed.history_defects.first() {
         return Err(CliError::FileInvalid {

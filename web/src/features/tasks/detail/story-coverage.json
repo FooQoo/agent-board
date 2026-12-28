@@ -108,31 +108,13 @@
               "interaction": true
             },
             {
-              "id": "task-detail-detailpanel--agent-row",
-              "states": ["one state, the assigned agent, then the run button under the title"],
+              "id": "task-detail-detailpanel--ai-row",
+              "states": ["AI card", "one state under the title, nothing to choose"],
               "interaction": true
             },
             {
-              "id": "task-detail-detailpanel--agent-row-phone",
-              "states": ["agent row under the title", "phone 320", "Japanese", "dark"],
-              "interaction": true
-            },
-            {
-              "id": "task-detail-detailpanel--run-note-long-japanese",
-              "states": [
-                "long run note on its own line under the agent and the button",
-                "Japanese"
-              ],
-              "interaction": true
-            },
-            {
-              "id": "task-detail-detailpanel--run-note-long-narrow-pc-dark",
-              "states": ["long run note on its own line", "PC 900", "dark"],
-              "interaction": true
-            },
-            {
-              "id": "task-detail-detailpanel--run-start-failed-note",
-              "states": ["long start failure wraps under the agent and the button", "Japanese"],
+              "id": "task-detail-detailpanel--ai-row-phone",
+              "states": ["AI card's row under the title", "phone 320", "Japanese", "dark"],
               "interaction": true
             },
             {
@@ -156,123 +138,8 @@
               "interaction": true
             },
             {
-              "id": "task-detail-detailpanel--epic-card-run-epic",
-              "states": ["card of an epic that never ran", "Run epic"],
-              "interaction": true
-            },
-            {
-              "id": "task-detail-detailpanel--epic-card-run-epic-phone",
-              "states": ["Run epic", "phone 320", "Japanese", "dark"],
-              "interaction": true
-            },
-            {
-              "id": "task-detail-detailpanel--epic-card-run-epic-loading",
-              "states": ["epic run not read yet", "Loading holds the place", "Run epic"],
-              "interaction": true
-            },
-            {
-              "id": "task-detail-detailpanel--epic-card-run-epic-loading-japanese",
-              "states": ["epic run not read yet", "Run epic", "Japanese", "dark"],
-              "interaction": true
-            },
-            {
-              "id": "task-detail-detailpanel--epic-card-run-epic-loading-phone",
-              "states": ["epic run not read yet", "Run epic", "phone 320", "Japanese", "dark"],
-              "interaction": true
-            },
-            {
-              "id": "task-detail-detailpanel--epic-card-run-epic-loading-phone-english",
-              "states": ["epic run not read yet", "Run epic", "phone 320", "light"],
-              "interaction": true
-            },
-            {
-              "id": "task-detail-detailpanel--epic-later-card-run-epic",
-              "states": ["later card of the epic", "Run epic", "Japanese", "dark"],
-              "interaction": true
-            },
-            {
-              "id": "task-detail-detailpanel--open-ended-epic-card-run-now",
-              "states": ["card of the BUG epic that ran as a whole", "Run now"],
-              "interaction": true
-            },
-            {
-              "id": "task-detail-detailpanel--open-ended-epic-card-run-now-phone",
-              "states": [
-                "card of the ENHANCEMENT epic",
-                "Run now",
-                "phone 320",
-                "Japanese",
-                "dark"
-              ],
-              "interaction": true
-            },
-            {
-              "id": "task-detail-detailpanel--epic-running-shows-log",
-              "states": ["epic running", "Execution log"],
-              "interaction": true
-            },
-            {
-              "id": "task-detail-detailpanel--epic-card-running-alone-shows-log",
-              "states": ["card of an epic that never ran, running alone", "Execution log"],
-              "interaction": true
-            },
-            {
-              "id": "task-detail-detailpanel--epic-card-running-alone-shows-log-phone",
-              "states": ["running alone", "Execution log", "phone 320", "Japanese", "dark"],
-              "interaction": true
-            },
-            {
               "id": "task-detail-detailpanel--card-waiting-for-its-turn",
               "states": ["waiting for its turn badge", "with statuses"],
-              "interaction": true
-            },
-            {
-              "id": "task-detail-detailpanel--card-retry-wait-japanese-dark",
-              "states": ["retry wait state", "chips inside the panel", "Japanese", "dark"],
-              "interaction": false
-            },
-            {
-              "id": "task-detail-detailpanel--card-retry-wait-narrow-pc",
-              "states": ["retry wait state", "chips inside the panel", "PC 900"],
-              "interaction": false
-            },
-            {
-              "id": "task-detail-detailpanel--done-card-with-run",
-              "states": ["done card with run", "Execution log button", "room after the agent"],
-              "interaction": true
-            },
-            {
-              "id": "task-detail-detailpanel--done-card-with-run-japanese-dark",
-              "states": ["done card with run", "Japanese", "dark"],
-              "interaction": true
-            },
-            {
-              "id": "task-detail-detailpanel--header-even-spacing",
-              "states": ["even header spacing", "agent chooser button"],
-              "interaction": true
-            },
-            {
-              "id": "task-detail-detailpanel--header-even-spacing-narrow-pc-japanese-dark",
-              "states": ["even header spacing", "narrow PC", "Japanese", "dark"],
-              "interaction": true
-            },
-            {
-              "id": "task-detail-detailpanel--done-card-without-run",
-              "states": ["done card without run", "no Execution log button"],
-              "interaction": true
-            },
-            {
-              "id": "task-detail-detailpanel--running-card-locked",
-              "states": [
-                "agent running",
-                "conditions, agent and archive disabled",
-                "log and preview enabled"
-              ],
-              "interaction": true
-            },
-            {
-              "id": "task-detail-detailpanel--running-card-locked-phone",
-              "states": ["agent running", "controls disabled", "phone 320", "Japanese", "dark"],
               "interaction": true
             }
           ]

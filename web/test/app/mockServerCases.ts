@@ -79,9 +79,6 @@ export function transcript(): unknown[] {
     { url: `${base}/epics/FILE-SHARE/detail` },
     post(`${base}/tasks`, { title: 'New card', assignee: 'ai' }),
     post(`${base}/tasks/15/move`, { taskStatus: 'doing' }),
-    post(`${base}/messages/answers`, {
-      answers: [{ questionId: '13131313131313131313131313131313', choiceId: 'board' }],
-    }),
     { method: 'PATCH', url: `${base}/tasks/14`, body: JSON.stringify({ title: 'Edited' }) },
     { method: 'PUT', url: `${base}/tasks/14/epic`, body: JSON.stringify({ epicId: null }) },
     { method: 'PATCH', url: `${base}/epics/FILE-SHARE`, body: JSON.stringify({ name: 'Files' }) },
@@ -118,9 +115,8 @@ export function mockServerCases(): void {
       expect(summary.project.id).toBe(PROJECT);
       // The fixture cards and the long Markdown card.
       expect(summary.tasks.map((task) => task.id)).toEqual([8, 9, 11, 12, 13, 14, 15, 16, 17]);
-      expect(summary.tasks.find((task) => task.id === 11)?.awaitingAnswer).toBe(true);
       expect(summary.tasks.find((task) => task.id === 12)?.acceptance).toEqual({
-        done: 2,
+        done: 1,
         total: 2,
       });
       expect(summaryOf(server, SMALL).tasks).toHaveLength(3);
@@ -203,12 +199,8 @@ export function mockServerCases(): void {
         server,
         post(`/api/projects/${PROJECT}/tasks/15/move`, { taskStatus: 'done', reason: 'Checked.' }),
       );
-      expect(
-        bodyOf<{ task: { taskStatus: string; agentStatus: string } }>(response).task,
-      ).toMatchObject({
+      expect(bodyOf<{ task: { taskStatus: string } }>(response).task).toMatchObject({
         taskStatus: 'done',
-        agentStatus: 'idle',
-        awaitingAnswer: false,
       });
       expect(events[0]?.changes).toEqual([
         { resource: 'task', id: 15, facets: ['summary', 'history'] },
@@ -218,44 +210,6 @@ export function mockServerCases(): void {
         post(`/api/projects/${PROJECT}/tasks/15/move`, { taskStatus: 'done' }),
       );
       expect(same.status).toBe(422);
-    });
-
-    it('keeps an open question answerable when its card changes lanes', () => {
-      const { server } = start();
-      const before = taskOf(server, 13);
-      expect(before).toMatchObject({ taskStatus: 'doing', awaitingAnswer: true });
-      const moved = send(
-        server,
-        post(`/api/projects/${PROJECT}/tasks/13/move`, { taskStatus: 'todo' }),
-      );
-      expect(bodyOf<{ task: Record<string, unknown> }>(moved).task).toMatchObject({
-        taskStatus: 'todo',
-        agentStatus: 'idle',
-        awaitingAnswer: true,
-        pendingRequestId: before.pendingRequestId,
-        pendingReason: before.pendingReason,
-      });
-      const answer = send(
-        server,
-        post(`/api/projects/${PROJECT}/messages/answers`, {
-          answers: [{ questionId: '13131313131313131313131313131313', choiceId: 'board' }],
-        }),
-      );
-      expect(answer.status).toBe(200);
-      expect(taskOf(server, 13)).toMatchObject({ taskStatus: 'todo', awaitingAnswer: false });
-    });
-
-    it('answers an open question, and refuses an unknown one', () => {
-      const { server } = start();
-      const url = `/api/projects/${PROJECT}/messages/answers`;
-      const answer = (questionId: string) =>
-        post(url, { answers: [{ questionId, choiceId: 'board' }] });
-      expect(send(server, answer('old')).status).toBe(404);
-      const ok = send(server, answer('13131313131313131313131313131313'));
-      expect(ok.status).toBe(200);
-      const task = taskOf(server, 13);
-      expect(task.agentStatus).toBe('idle');
-      expect(task.history.at(-1)?.reason).toBe('The board view');
     });
 
     it('edits a card and an epic, and reports the changed sections', () => {

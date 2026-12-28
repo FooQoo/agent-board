@@ -11,26 +11,11 @@ export const backlogEn = {
     selectCards: 'Select cards',
     dropHint: 'Drop here to send to Todo',
     dragCount: '{{count}} cards',
-    openQuestion: 'Open question',
-    confirmTitle: 'Send to Todo',
-    confirmScope_one: 'Send the {{count}} selected card to Todo.',
-    confirmScope_other: 'Send the {{count}} selected cards to Todo.',
-    warnTitle: 'Some cards still have open questions',
-    warnBody:
-      'The questions stay after sending, and the agent cannot start the card until they are answered. Send anyway?',
-    warnAck: 'I know the questions are still open',
-    sendConfirm: 'Send to Todo',
     partial: 'Sent {{sent}} of {{total}} cards. {{failed}} could not be sent.',
     failed: 'Could not send to Todo. Nothing was changed.',
     acceptanceRequired:
       'Could not send to Todo. An AI card needs at least one acceptance condition first. Add one in the card, then send it again.',
     move: {
-      confirmTitle: 'Move to {{lane}}',
-      confirmScope_one: 'Move the {{count}} selected card to {{lane}}.',
-      confirmScope_other: 'Move the {{count}} selected cards to {{lane}}.',
-      warnBody:
-        'The questions stay after the move, and the agent cannot work on the card until they are answered. Move anyway?',
-      confirm: 'Move to {{lane}}',
       partial: 'Moved {{sent}} of {{total}} cards. {{failed}} could not be moved.',
       failed: 'Could not move to {{lane}}. Nothing was changed.',
       acceptanceRequired:

@@ -36,7 +36,6 @@ export interface MonitorLanesProps {
   /** The archive button of a card was tapped: the screen asks for the archive confirmation. */
   onArchive: (item: MonitorTaskModel) => void;
   onOpenDetail?: MonitorViewProps['onOpenDetail'];
-  onOpenAnswer?: (item: MonitorTaskModel) => void;
   /**
    * The picked Done cards were archived. Resolves with whether every card was archived, which ends the
    * selection mode. Swiping left on the last lane (Done) past its end, or the button after its cards,
@@ -81,7 +80,6 @@ export function MonitorLanes({
   onMove,
   onArchive,
   onOpenDetail,
-  onOpenAnswer,
   onArchiveSelected,
   archiveBusy = false,
   onSend,
@@ -246,12 +244,7 @@ export function MonitorLanes({
                         }
                         onArchive={() => onArchive(item)}
                       >
-                        <MonitorTask
-                          item={item}
-                          section={name}
-                          onOpenDetail={onOpenDetail}
-                          onOpenAnswer={onOpenAnswer}
-                        />
+                        <MonitorTask item={item} section={name} onOpenDetail={onOpenDetail} />
                       </SwipeableCard>
                     ))
                   )}

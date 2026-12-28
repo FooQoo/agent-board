@@ -32,11 +32,6 @@ export async function editorValue(editor: Locator): Promise<string> {
   });
 }
 
-/** The request of a pending card, above the tabs of the details, where an answer is typed in place. */
-export function decisionRequest(details: Locator, name = 'The agent is waiting for your answer'): Locator {
-  return details.getByRole('region', { name });
-}
-
 /** Wait for the board to show it is in sync, so the page is ready to use. */
 export async function waitForSync(page: Page): Promise<void> {
   await page.getByRole('contentinfo').getByRole('status').filter({ hasText: /^(Synced|同期済み)/ }).waitFor();
@@ -89,17 +84,14 @@ interface CardRow {
   id: number;
   title: string;
   taskStatus: string;
-  agentStatus: string;
   position: number;
   epicId: string | null;
-  awaitingAnswer: boolean;
-  openQuestionIds: string[];
   updatedAt: string;
   archivedAt?: string | null;
 }
 
 const rowKey = (row: CardRow) =>
-  [row.id, row.title, row.taskStatus, row.agentStatus, row.position, row.epicId, row.awaitingAnswer, row.openQuestionIds.join(','), row.updatedAt].join('|');
+  [row.id, row.title, row.taskStatus, row.position, row.epicId, row.updatedAt].join('|');
 
 /** The serve and the project a page shows. A spec with a serve of its own passes it; the default is the main serve. */
 export interface BoardTarget {
@@ -217,6 +209,8 @@ const HEADER_ITEM_CLASS: Record<string, string> = {
   エピック: 'epics',
   Archive: 'archive',
   アーカイブ: 'archive',
+  Lamp: 'lamp',
+  ランプ: 'lamp',
   Settings: 'settings',
   設定: 'settings',
 };

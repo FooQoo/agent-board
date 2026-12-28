@@ -1,7 +1,6 @@
 // The public entry of the tasks feature: what the app and the pages may import.
 export { AcceptanceProgress } from './acceptance/AcceptanceProgress';
 export {
-  assignAgent,
   confirmExternalEdit,
   editTask,
   editTaskMultipart,
@@ -29,7 +28,7 @@ export type { ArchivedTask, ArchivePage, ArchiveResponse } from './api/read';
 export { BulkArchiveDialog } from './archive/BulkArchiveDialog';
 export { useArchiveSelected } from './archive/useArchiveSelected';
 export { AssigneeLabel } from './assignee/AssigneeLabel';
-export { TaskCard, TaskCardContent, TaskCardView, waitsOnQuestion } from './card/TaskCard';
+export { TaskCard, TaskCardContent, TaskCardView } from './card/TaskCard';
 export { TaskProgressRow } from './card/TaskProgressRow';
 export { AcceptanceTabView } from './detail/AcceptanceTabView';
 export { DocumentBlocks, preloadDocumentBlocks } from './detail/BodyDocumentView';
@@ -38,7 +37,6 @@ export { DetailHeader } from './detail/DetailHeader';
 export { DetailPanel } from './detail/DetailPanel';
 export { DetailSectionView, preloadDetailSection } from './detail/DetailSection';
 export { DraftBanner } from './detail/DraftBanner';
-export { TaskAgentRun } from './detail/TaskAgentRun';
 export { detailFixtureOf, withDetailFixture } from './detail/detailFixture';
 export { withoutLeadingTitle } from './detail/markdownBlocks';
 export { EditDialog } from './editor/EditDialog';

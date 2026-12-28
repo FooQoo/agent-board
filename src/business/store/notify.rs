@@ -171,8 +171,6 @@ impl FileStore {
 }
 
 pub mod rows;
-mod set_aside;
-pub use set_aside::SettledPlace;
 mod stock;
 #[cfg(test)]
 mod tests;

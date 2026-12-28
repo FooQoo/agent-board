@@ -50,9 +50,8 @@ export default defineConfig({
     // one in Chromium by tests/remote/ and tests/phone/, and running the smoke there too would add a second, redundant
     // pass of the slowest spec.
     { name: 'chromium', testIgnore: phoneEntranceSmoke, use: { browserName: 'chromium' } },
-    // The WebKit engine (Safari's) runs only the phone entrance smoke: the first visit through ngrok's warning page,
-    // the passcode, an answer, and a result's deep link, where Safari handles the cookie and the board's scripts and
-    // stylesheets differently from Chromium. Every other phone spec runs in Chromium with a phone viewport, so it does
+    // The WebKit engine (Safari's) runs only the phone entrance smoke: the passcode, the Lamp screen, and a result's
+    // deep link, where Safari handles the cookie and the board's scripts and stylesheets differently from Chromium. Every other phone spec runs in Chromium with a phone viewport, so it does
     // not need a second engine.
     { name: 'webkit-iphone', testMatch: phoneEntranceSmoke, use: { ...devices['iPhone 13'] } },
   ],

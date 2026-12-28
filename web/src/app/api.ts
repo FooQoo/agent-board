@@ -21,7 +21,6 @@ export {
 } from '@/features/tasks';
 export type { DeleteResult } from '@/features/tasks';
 export {
-  assignAgent,
   confirmExternalEdit,
   editTask,
   editTaskMultipart,

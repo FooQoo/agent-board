@@ -59,9 +59,9 @@ describe('setDraft', () => {
 
   it('rejects when the task cannot become a draft', async () => {
     respond(409, {
-      error: { code: 'invalid_state_for_draft', message: 'x', reason: 'The agent is working.' },
+      error: { code: 'task_is_draft', message: 'x', reason: 'The task is already a draft.' },
     });
-    await expect(setDraft(PROJECT, 9, 'human')).rejects.toThrow('The agent is working.');
+    await expect(setDraft(PROJECT, 9, 'human')).rejects.toThrow('The task is already a draft.');
   });
 
   it('rejects with a status message when the body has no error', async () => {

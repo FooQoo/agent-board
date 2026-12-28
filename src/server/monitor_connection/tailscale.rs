@@ -1,9 +1,8 @@
 //! The Tailscale entrance: `tailscale serve` forwards HTTPS on the tailnet to the loopback
 //! backend, and the board's address is the machine's own `ts.net` name.
 //!
-//! Only the connector differs from ngrok. The backend, the Host and Origin checks, the
-//! passcode, the sessions, the registered devices and the CSRF checks are the ones the ngrok
-//! entrance uses. The `Tailscale-User-Login` header that Serve adds is never read: the backend
+//! The backend checks the Host, the Origin, the passcode, the sessions, the registered devices
+//! and the CSRF token. The `Tailscale-User-Login` header that Serve adds is never read: the backend
 //! port is also reachable by other programs on this computer, so a header proves nothing.
 
 use std::path::{Path, PathBuf};

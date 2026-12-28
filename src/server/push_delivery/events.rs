@@ -3,8 +3,7 @@
 //!
 //! [`Facts`] is the part of a task that a notification can talk about. [`diff`] compares the
 //! facts of one task before and after a change and names every event in between: a result
-//! version that was not there, a question that is now open, a
-//! history entry that was added. Each event has a key that names the occurrence (not the time
+//! version that was not there, a history entry that was added. Each event has a key that names the occurrence (not the time
 //! it was seen), so the same occurrence is the same key on every read, on every device, and
 //! after a restart.
 
@@ -19,10 +18,6 @@ use crate::server::notification_settings::NotificationSettings;
 pub(super) struct Facts {
     pub id: i64,
     pub title: String,
-    /// The IDs of the questions that are open, lowest first.
-    pub open_questions: Vec<String>,
-    /// What the first open question asks.
-    pub question: Option<String>,
     /// The results recorded, oldest first.
     pub results: Vec<ResultFact>,
     /// The history reasons, oldest first.
@@ -45,8 +40,6 @@ pub(super) fn facts_of(task: &TaskView) -> Option<Facts> {
     Some(Facts {
         id: task.id,
         title: task.title.clone(),
-        open_questions: task.open_question_ids.clone(),
-        question: task.pending_reason.clone(),
         results: task
             .results
             .iter()
@@ -60,11 +53,9 @@ pub(super) fn facts_of(task: &TaskView) -> Option<Facts> {
     })
 }
 
-/// The kinds of event, most important first: a decision that is waiting beats a result, and a
-/// result beats a history entry.
+/// The kinds of event, most important first: a result beats a history entry.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Kind {
-    Question,
     Result(ResultKind),
     History,
 }
@@ -73,7 +64,6 @@ impl Kind {
     /// Whether the saved settings switch this kind on.
     pub(super) fn wanted(self, settings: &NotificationSettings) -> bool {
         match self {
-            Kind::Question => settings.kinds.questions,
             Kind::Result(_) => settings.kinds.results,
             Kind::History => settings.kinds.history,
         }
@@ -81,9 +71,8 @@ impl Kind {
 
     fn rank(self) -> u8 {
         match self {
-            Kind::Question => 0,
-            Kind::Result(_) => 1,
-            Kind::History => 2,
+            Kind::Result(_) => 0,
+            Kind::History => 1,
         }
     }
 }
@@ -99,9 +88,7 @@ pub(super) struct Event {
     pub key: String,
     /// The result version a result event is about.
     pub version: Option<u32>,
-    /// The id (`Q-<n>`) of the question a question event is about.
-    pub question_id: Option<String>,
-    /// The summary, the question, or the history reason, as the board has it.
+    /// The summary or the history reason, as the board has it.
     pub detail: String,
 }
 
@@ -120,7 +107,6 @@ fn event(project: &str, now: &Facts, kind: Kind, key: String, detail: &str) -> E
         kind,
         key: format!("{key}:{project}:{}", now.id),
         version: None,
-        question_id: None,
         detail: detail.to_string(),
     }
 }
@@ -141,14 +127,6 @@ pub(super) fn diff_task(project: &str, before: &Facts, now: &Facts) -> Vec<Event
         );
         e.version = Some(result.version);
         events.push(e);
-    }
-    for id in &now.open_questions {
-        if !before.open_questions.contains(id) {
-            let text = now.question.as_deref().unwrap_or_default();
-            let mut e = event(project, now, Kind::Question, format!("question:{id}"), text);
-            e.question_id = Some(id.clone());
-            events.push(e);
-        }
     }
     if now.history.len() > before.history.len() {
         // One event for the entries added together; its key names the newest one.

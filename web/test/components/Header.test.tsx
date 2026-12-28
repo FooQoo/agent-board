@@ -1,6 +1,7 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { chooseHeaderItem } from '../headerMenu';
 import { selectLocale } from '../../src/shared/i18n';
 import { Header, type HeaderProps } from '../../src/shared/ui/app-header/Header';
 import { ProjectSwitcher } from '../../src/features/projects/switcher/ProjectSwitcher';
@@ -48,7 +49,7 @@ describe('settings entry in the header', () => {
   });
 
   it('replaces the globe language menu with a Settings button', () => {
-    render(<AppHeader projects={PROJECTS} activeProjectId={PROJECT_A.id} canAdd />);
+    render(<AppHeader projects={PROJECTS} activeProjectId={PROJECT_A.id} boardReady />);
     expect(screen.getByRole('button', { name: 'Settings' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Language' })).toBeNull();
     expect(document.querySelector('.language-menu, .header__language')).toBeNull();
@@ -56,7 +57,7 @@ describe('settings entry in the header', () => {
 
   it('draws the white logo on a tile that takes the theme accent', () => {
     const { container } = render(
-      <AppHeader projects={PROJECTS} activeProjectId={PROJECT_A.id} canAdd />,
+      <AppHeader projects={PROJECTS} activeProjectId={PROJECT_A.id} boardReady />,
     );
     const logo = container.querySelector('.header__logo') as HTMLElement;
     expect(logo.tagName).toBe('SPAN');
@@ -66,17 +67,17 @@ describe('settings entry in the header', () => {
     expect(container.querySelector('img[src="/logo.png"]')).toBeNull();
   });
 
-  it('shows the project switcher after a slash and the Ask AI button', () => {
+  it('shows the project switcher after a slash and no Ask AI button', () => {
     const { container } = render(
       <AppHeader
         projects={[{ ...PROJECT_A, name: 'my-board' }]}
         activeProjectId={PROJECT_A.id}
-        canAdd
+        boardReady
       />,
     );
     expect(screen.getByRole('button', { name: 'my-board' })).toBeTruthy();
     expect(container.querySelector('.header__slash')?.getAttribute('aria-hidden')).toBe('true');
-    expect(screen.getByRole('button', { name: 'Ask AI' }).getAttribute('data-slot')).toBe('button');
+    expect(screen.queryByRole('button', { name: 'Ask AI' })).toBeNull();
   });
 
   it('keeps the project switcher and an arrow back in the epic view', () => {
@@ -109,7 +110,7 @@ describe('settings entry in the header', () => {
   });
 
   it('opens the settings dialog, which holds the language choice', async () => {
-    render(<AppHeader projects={PROJECTS} activeProjectId={PROJECT_A.id} canAdd />);
+    render(<AppHeader projects={PROJECTS} activeProjectId={PROJECT_A.id} boardReady />);
     const trigger = screen.getByRole('button', { name: 'Settings' });
     expect(trigger.getAttribute('aria-haspopup')).toBe('dialog');
     await userEvent.click(trigger);
@@ -163,7 +164,7 @@ describe('settings entry in the header', () => {
   });
 
   it('closes when the user clicks the backdrop', async () => {
-    render(<AppHeader projects={PROJECTS} activeProjectId={PROJECT_A.id} canAdd />);
+    render(<AppHeader projects={PROJECTS} activeProjectId={PROJECT_A.id} boardReady />);
     const trigger = screen.getByRole('button', { name: 'Settings' });
     await userEvent.click(trigger);
     const overlay = document.querySelector('[data-slot="dialog-overlay"]');
@@ -173,10 +174,19 @@ describe('settings entry in the header', () => {
     expect(document.activeElement).toBe(trigger);
   });
 
-  it('still calls onAdd from the add button', async () => {
-    const onAdd = vi.fn();
-    render(<AppHeader projects={PROJECTS} activeProjectId={PROJECT_A.id} canAdd onAdd={onAdd} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Ask AI' }));
-    expect(onAdd).toHaveBeenCalledTimes(1);
+  it('opens the Lamp screen from the menu', async () => {
+    const onLamp = vi.fn();
+    render(
+      <AppHeader
+        menu
+        projects={PROJECTS}
+        activeProjectId={PROJECT_A.id}
+        boardReady
+        onLamp={onLamp}
+      />,
+    );
+    await chooseHeaderItem('Lamp');
+    expect(onLamp).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button', { name: 'Ask AI' })).toBeNull();
   });
 });

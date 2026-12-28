@@ -35,7 +35,7 @@ export interface EditDialogProps {
   onSavingChange?: (saving: boolean) => void;
   onSubmit: (data: ActionDialogData) => Promise<void>;
   projectId?: string;
-  /** Running or archived: the preview only reads. */
+  /** Archived: the preview only reads. */
   readOnlyReason?: ReadOnlyReason;
   /** Calls the listener when the card may have changed; the preview then reads it again. */
   subscribeChanges?: ChangeSubscription;
@@ -91,8 +91,7 @@ export function EditDialog({
   const flow = useSaveFlow({ onClose, onSavingChange });
   const requestId = useMultipartRequest();
   const readOnly = readOnlyReason !== undefined;
-  // The planned version stays open on an archived card; a running card holds it like the rest.
-  const planReadOnly = readOnly && readOnlyReason !== 'archived';
+  // The planned version stays open on an archived card.
   // The planned version is saved by its own request, so it never makes the card a draft.
   const {
     save: planSave,
@@ -181,10 +180,7 @@ export function EditDialog({
   // the draft is still to be sent, so Save and Retry stay available until it goes through.
   const [lastPending, setLastPending] = useState(false);
   const canSend =
-    lock.canSave ||
-    (((lastPending && !readOnly) || (planPending && !planReadOnly)) &&
-      lock.problem === null &&
-      valid);
+    lock.canSave || (((lastPending && !readOnly) || planPending) && lock.problem === null && valid);
 
   const save = () => {
     if (!valid || !canSend || flow.busy.current) return;
@@ -277,7 +273,7 @@ export function EditDialog({
                 </div>
               )}
               {renderPlan?.({
-                disabled: flow.saving || planReadOnly,
+                disabled: flow.saving,
                 onPending: onPlanPending,
                 draft: planDraft,
                 onDraftChange: onPlanDraft,

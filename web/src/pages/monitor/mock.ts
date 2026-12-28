@@ -54,7 +54,6 @@ function bodyBlocks(long: boolean, id: number): FixtureBlock[] {
 function fixtureTask(id: number, status: ColumnName, long: boolean): FixtureTask {
   const at = `2026-10-11T00:${String(id % 60).padStart(2, '0')}:00Z`;
   const pending = status === 'doing' && id % 3 === 0;
-  const agentStatus = pending ? 'paused' : status === 'doing' && id % 2 === 0 ? 'running' : 'idle';
   const acceptance =
     id === 2
       ? [
@@ -74,8 +73,6 @@ function fixtureTask(id: number, status: ColumnName, long: boolean): FixtureTask
           ? 'A monitor task title long enough to exercise the two line clamp at narrow widths'
           : `${status[0]?.toUpperCase()}${status.slice(1)} work item ${id}`,
       taskStatus: status,
-      agentStatus,
-      awaitingAnswer: pending,
       assignee: 'ai',
       draft: pending ? 'human' : null,
       position: id,
@@ -85,21 +82,9 @@ function fixtureTask(id: number, status: ColumnName, long: boolean): FixtureTask
       plannedVersion: null,
       createdAt: at,
       updatedAt: at,
-      pendingRequestId: pending ? `request-${id}` : null,
-      pendingReason: pending
-        ? 'Waiting for a decision about how remote access should present the result.'
-        : null,
-      pendingChoices: pending
-        ? [
-            { id: 'a', label: 'Keep the current shared layout' },
-            { id: 'b', label: 'Use a separate view' },
-          ]
-        : [],
-      canReturnToBacklog: status === 'todo' && agentStatus === 'idle',
+      canReturnToBacklog: status === 'todo',
       taskStatusChangedAt: at,
-      agentStatusChangedAt: at,
       detailVersions: { document: `d${id}`, history: `h${id}` },
-      ...(pending ? { questionIds: [`request-${id}`], openQuestionIds: [`request-${id}`] } : {}),
     },
     blocks: bodyBlocks(long, id),
     acceptance,
@@ -155,38 +140,6 @@ export function createMonitorFixture(): MonitorFixture {
       },
       version: 'sv1',
       tasks: [...tasks.values()].map((task) => task.summary),
-      // Each waiting card's request stands for one open question.
-      questions: [...tasks.values()].flatMap(({ summary }) =>
-        summary.pendingRequestId
-          ? [
-              {
-                id: summary.pendingRequestId,
-                title: summary.pendingReason ?? '',
-                recommendedChoiceId: null,
-                referencedBy: [summary.id],
-                createdAt: summary.agentStatusChangedAt,
-              },
-            ]
-          : [],
-      ),
-      // Each waiting card's question is one message waiting on the person.
-      messages: [...tasks.values()].flatMap(({ summary }) =>
-        summary.pendingRequestId
-          ? [
-              {
-                id: summary.pendingRequestId,
-                type: 'question' as const,
-                from: 'ai' as const,
-                to: 'human' as const,
-                turn: 'human' as const,
-                title: summary.pendingReason ?? '',
-                createdAt: summary.agentStatusChangedAt,
-                tasks: [summary.id],
-                epicId: null,
-              },
-            ]
-          : [],
-      ),
       epics: [epic],
       problems: [],
     },

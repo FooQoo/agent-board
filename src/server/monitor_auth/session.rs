@@ -1,4 +1,4 @@
-//! The in-memory store of application sessions for the ngrok monitor entrance.
+//! The in-memory store of application sessions for the remote monitor entrance.
 //!
 //! Nothing here is written to disk. The store keeps only digests of the session
 //! secret and the CSRF token. The CSRF token of a session is derived from its

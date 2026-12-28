@@ -4,7 +4,7 @@ use std::path::PathBuf;
 
 use serde::Serialize;
 
-use crate::domain::{Assignee, Column, RunState};
+use crate::domain::{Assignee, Column};
 
 use super::Count;
 
@@ -26,11 +26,6 @@ pub struct ProgressTask {
     pub title: String,
     pub assignee: Assignee,
     pub task_status: Column,
-    pub agent_status: RunState,
-    /// Why the card is in its run state, with the retry time of a wait and the operation of a
-    /// denial. Only on a card the board runs that has a reason to show.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub run_state: Option<crate::domain::RunStateInfo>,
     pub draft: Option<crate::domain::Draft>,
     /// The version the task is planned for; left out when it has none.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -38,16 +33,6 @@ pub struct ProgressTask {
     pub task_path: PathBuf,
     pub acceptance: Count,
     pub acceptance_error: bool,
-    /// The waiting question, shortened. Only on a task waiting for a decision.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub question: Option<String>,
-    /// The time of the latest history entry, or of the last run-state change when there is none.
-    /// Only on a running AI task, for the stale-running reminder.
-    #[serde(
-        with = "crate::clock::serde_opt_utc",
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub last_activity_at: Option<chrono::DateTime<chrono::Utc>>,
     /// A final result is recorded. Only on an AI task in Doing; left out when false.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub has_final_result: bool,
@@ -85,8 +70,6 @@ pub struct EpicToClose {
 /// Extra sections of the table. The default adds nothing.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Include {
-    /// Add the tasks waiting for a decision, with their questions.
-    pub awaiting_answer: bool,
     /// Add this many of the most recently completed tasks of epics that still
     /// have Todo or Doing work; 0 adds none.
     pub done: usize,

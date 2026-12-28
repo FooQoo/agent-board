@@ -14,15 +14,9 @@ const task = (id: number, taskStatus: ArchivedTask['taskStatus']): ArchivedTask 
   taskStatus,
   taskStatusChangedAt: '2026-10-01T09:00:00.000Z',
   position: 1,
-  agentStatus: 'idle',
-  awaitingAnswer: false,
-  pendingReason: null,
-  pendingRequestId: null,
-  pendingChoices: [],
   epic: null,
   createdAt: '2026-10-01T09:00:00.000Z',
   updatedAt: '2026-10-01T09:00:00.000Z',
-  agentStatusChangedAt: '2026-10-01T09:00:00.000Z',
   draft: null,
   acceptance: { done: 0, total: 0 },
   archivedAt: '2026-10-02T09:00:00.000Z',
@@ -118,20 +112,19 @@ describe('ArchiveListSheet paging', () => {
 });
 
 describe('PhoneNavBar', () => {
-  it('holds the five items only, with Archive opening the list', () => {
+  it('holds the four items only, with Archive opening the list', () => {
     const onArchive = vi.fn();
     render(
       <PhoneNavBar
         onBoard={vi.fn()}
-        onMessages={vi.fn()}
-        onAsk={vi.fn()}
+        onLamp={vi.fn()}
         onArchive={onArchive}
         onSettings={vi.fn()}
         current="archive"
       />,
     );
     const nav = screen.getByRole('navigation');
-    expect(within(nav).getAllByRole('button')).toHaveLength(5);
+    expect(within(nav).getAllByRole('button')).toHaveLength(4);
     const archive = within(nav).getByRole('button', { name: 'Archived tasks' });
     expect(archive.getAttribute('aria-current')).toBe('page');
     fireEvent.click(archive);

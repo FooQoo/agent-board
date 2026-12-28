@@ -11,9 +11,7 @@ use crate::business::store::layout::FORMAT_NAME;
 use crate::business::store::model::{
     Choice, HistoryRecord, ProjectRecord, TaskFile, WorkspaceFile,
 };
-use crate::domain::{
-    RunState, check_work_state, validate_project_name, validate_title, validate_version_name,
-};
+use crate::domain::{validate_project_name, validate_title, validate_version_name};
 use crate::error::CliError;
 
 /// Accept the requested format version. A missing version is `file_invalid`;
@@ -103,15 +101,6 @@ pub fn check_task_metadata(task: &TaskFile, folder_id: i64) -> Vec<Defect> {
     if task.position < 1 {
         out.push(defect("position", "Positions start at 1."));
     }
-    if check_work_state(task.assignee, task.task_status, task.agent_status).is_err() {
-        out.push(defect(
-            "agentStatus",
-            "Running and paused need an AI-owned task in Doing.",
-        ));
-    }
-    if task.draft.is_some() && task.agent_status == RunState::Running {
-        out.push(defect("draft", "A running task cannot be a draft."));
-    }
     let mut answer_ids = HashSet::new();
     for (index, answer) in task.request_answers.iter().enumerate() {
         let field = |name: &str| format!("requestAnswers[{index}].{name}");
@@ -150,9 +139,6 @@ pub fn check_task_metadata(task: &TaskFile, folder_id: i64) -> Vec<Defect> {
             out.push(defect(field("text"), "An answer needs a choice or text."));
         }
     }
-    if task.archived_at.is_some() && task.agent_status != RunState::Idle {
-        out.push(defect("archivedAt", "An archived task is idle."));
-    }
     out
 }
 
@@ -161,11 +147,7 @@ pub fn check_history(events: &[HistoryRecord]) -> Vec<Defect> {
         .iter()
         .enumerate()
         .filter_map(|(index, event)| {
-            if event
-                .by
-                .as_deref()
-                .is_some_and(|by| by != crate::business::store::writer::ORCHESTRATOR)
-            {
+            if event.by.as_deref().is_some_and(|by| by != "orchestrator") {
                 return Some(defect(
                     format!("history[{index}].by"),
                     "by is orchestrator when it is set.".to_string(),

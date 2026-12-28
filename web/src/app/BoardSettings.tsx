@@ -1,12 +1,7 @@
 import { useState } from 'react';
 import { parseAsString, useQueryState } from 'nuqs';
 import { ConnectionEntryRow, ConnectionSettings } from '@/features/connections';
-import { AgentConnectionEntryRow, AgentConnectionSettings } from '@/features/agents';
-import { OrchestratorListSlot } from './orchestratorSlot';
 import { SettingsDialog } from '@/features/settings';
-import { TutorialEntryRow } from './onboarding/TutorialEntryRow';
-import { requestTutorial } from './onboarding/tutorialRequest';
-import { ModeSettingsSection } from './modeSlot';
 import { NotificationSettingsRow } from './notificationSlot';
 import { usesRemoteSession } from './remote/session';
 import type { PreferencesEndpoint } from '../shared/preferences';
@@ -19,23 +14,21 @@ const boardPreferences: PreferencesEndpoint | undefined =
     : { url: '/api/preferences' };
 /**
  * A phone connects to an `agboard serve` on this computer; the demo on a static site has none. A
- * page that itself came through the ngrok entrance does not show the connection either: it is
+ * page that itself came through the remote entrance does not show the connection either: it is
  * started and stopped on the computer, and its address and passcode stay off the remote screen.
  */
 const phoneConnection = () => import.meta.env.MODE !== 'demo' && !usesRemoteSession();
 
 /**
  * The settings dialog of the PC board and the dialogs its entry rows open (remote connection,
- * agents, notifications, and color theme). Opening any child dialog closes Settings so only one
+ * notifications, and color theme). Opening any child dialog closes Settings so only one
  * modal is on screen, and closing it returns to the board without reopening Settings.
  */
 export function BoardSettings({ open, onOpenChange, restoreFocusRef }: SettingsSlotState) {
   const [connectionOpen, setConnectionOpen] = useState(false);
-  const [agentConnectionOpen, setAgentConnectionOpen] = useState(false);
   // The project the board shows, from the same `project` query the board reads.
   const [projectId] = useQueryState('project', parseAsString);
   const withConnection = phoneConnection();
-  const withAgentConnection = Boolean(boardPreferences && projectId);
   return (
     <>
       <SettingsDialog
@@ -44,36 +37,19 @@ export function BoardSettings({ open, onOpenChange, restoreFocusRef }: SettingsS
         restoreFocusRef={restoreFocusRef}
         preferencesEndpoint={boardPreferences}
         extra={
-          <>
-            <ModeSettingsSection projectId={projectId} />
-            <div className="settings__entries">
-              <TutorialEntryRow
-                onStart={() => {
+          <div className="settings__entries">
+            {withConnection ? (
+              <ConnectionEntryRow
+                onOpen={() => {
                   onOpenChange(false);
-                  requestTutorial();
+                  setConnectionOpen(true);
                 }}
               />
-              {withConnection ? (
-                <ConnectionEntryRow
-                  onOpen={() => {
-                    onOpenChange(false);
-                    setConnectionOpen(true);
-                  }}
-                />
-              ) : null}
-              {withAgentConnection ? (
-                <AgentConnectionEntryRow
-                  onOpen={() => {
-                    onOpenChange(false);
-                    setAgentConnectionOpen(true);
-                  }}
-                />
-              ) : null}
-              {boardPreferences ? (
-                <NotificationSettingsRow onClose={() => onOpenChange(false)} />
-              ) : null}
-            </div>
-          </>
+            ) : null}
+            {boardPreferences ? (
+              <NotificationSettingsRow onClose={() => onOpenChange(false)} />
+            ) : null}
+          </div>
         }
       />
       {withConnection ? (
@@ -82,15 +58,6 @@ export function BoardSettings({ open, onOpenChange, restoreFocusRef }: SettingsS
           onOpenChange={setConnectionOpen}
           restoreFocusRef={restoreFocusRef}
           projectId={projectId}
-        />
-      ) : null}
-      {withAgentConnection && agentConnectionOpen && projectId ? (
-        <AgentConnectionSettings
-          key={projectId}
-          onOpenChange={setAgentConnectionOpen}
-          projectId={projectId}
-          restoreFocusRef={restoreFocusRef}
-          extra={<OrchestratorListSlot projectId={projectId} />}
         />
       ) : null}
     </>

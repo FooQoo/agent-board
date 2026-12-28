@@ -74,7 +74,7 @@ test('restoring an archived card returns it to Done, idle, with its title', asyn
   await archivedRow(page, title).click();
   await details(page).getByRole('button', { name: 'Restore', exact: true }).click();
   await expect.poll(() => listTasks(mainProject).find((task) => task.id === id)?.taskStatus).toBe('done');
-  expect(listTasks(mainProject).find((task) => task.id === id)).toMatchObject({ title, taskStatus: 'done', agentStatus: 'idle' });
+  expect(listTasks(mainProject).find((task) => task.id === id)).toMatchObject({ title, taskStatus: 'done' });
 
   await page.getByRole('button', { name: 'Back to board' }).click();
   await expect(lane(page, 'Done').getByRole('button', { name: new RegExp(title) })).toBeVisible();

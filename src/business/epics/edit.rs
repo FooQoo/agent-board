@@ -68,11 +68,7 @@ impl FileStore {
             attachments: Vec::new(),
             created_at: at,
             updated_at: at,
-            // An epic the planning session of a request creates is that request's.
-            plan_request_id: crate::business::store::ops::assignment::session_request_locked(
-                shared,
-                &project_dir,
-            ),
+            plan_request_id: None,
         };
         let result = (|| -> Result<(), CliError> {
             fs::create_dir(&temp).map_err(|e| io::write_error(&label, e))?;

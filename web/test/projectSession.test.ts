@@ -16,13 +16,15 @@ function run(state: SessionState, ...actions: SessionAction[]): SessionState {
   return actions.reduce(sessionReducer, state);
 }
 
-const open = (operationId: number, projectId = A, kind: 'create' | 'edit' = 'create') =>
+const DIALOG = { kind: 'edit', task: makeTask({ id: 1 }) } as const;
+
+const open = (operationId: number, projectId = A, kind: 'edit' | 'archive' = 'edit') =>
   ({
     type: 'OPEN_OPERATION',
     operationId,
     kind,
     projectId,
-    dialog: { kind: 'request' },
+    dialog: DIALOG,
   }) as const;
 
 describe('sessionReducer: switching without an operation', () => {
@@ -61,12 +63,12 @@ describe('sessionReducer: switching without an operation', () => {
 describe('sessionReducer: operations hold the switch', () => {
   it('records the project the operation started in and the dialog', () => {
     const state = run(initSession(A), open(1));
-    expect(state.operation).toEqual({ id: 1, kind: 'create', projectId: A, saving: false });
-    expect(state.dialog).toEqual({ kind: 'request' });
+    expect(state.operation).toEqual({ id: 1, kind: 'edit', projectId: A, saving: false });
+    expect(state.dialog).toEqual(DIALOG);
   });
 
   it('refuses to open a second operation while one is open', () => {
-    const state = run(initSession(A), open(1), open(2, A, 'edit'));
+    const state = run(initSession(A), open(1), open(2, A, 'archive'));
     expect(state.operation?.id).toBe(1);
   });
 
@@ -79,7 +81,7 @@ describe('sessionReducer: operations hold the switch', () => {
     );
     expect(state.activeProjectId).toBe(A);
     expect(state.selectedId).toBe(8);
-    expect(state.dialog).toEqual({ kind: 'request' });
+    expect(state.dialog).toEqual(DIALOG);
     expect(state.operation?.projectId).toBe(A);
     expect(state.pendingTarget).toEqual({ projectId: C });
   });
@@ -121,30 +123,9 @@ describe('sessionReducer: operations hold the switch', () => {
         dialog: null,
         operation: null,
         pendingTarget: null,
-        answerLeases: [],
       });
     },
   );
-
-  it('holds a URL switch until every answer draft lease and modal operation has ended', () => {
-    const keyA = `qa:${A}`;
-    const keyB = `qa:${A}:other`;
-    const held = run(
-      initSession(A, 12),
-      { type: 'ANSWER_LEASE_STARTED', key: keyA, projectId: A },
-      { type: 'ANSWER_LEASE_STARTED', key: keyB, projectId: A },
-      { type: 'URL_REQUESTED', projectId: B },
-      open(1, A, 'edit'),
-      { type: 'OPERATION_FINISHED', operationId: 1 },
-    );
-    expect(held.activeProjectId).toBe(A);
-    expect(held.pendingTarget).toEqual({ projectId: B });
-    const oneDraftLeft = run(held, { type: 'ANSWER_LEASE_ENDED', key: keyA, projectId: A });
-    expect(oneDraftLeft.activeProjectId).toBe(A);
-    const switched = run(oneDraftLeft, { type: 'ANSWER_LEASE_ENDED', key: keyB, projectId: A });
-    expect(switched.activeProjectId).toBe(B);
-    expect(switched.answerLeases).toEqual([]);
-  });
 
   it('keeps the selection when an operation ends without a pending request', () => {
     const state = run(initSession(A, 8), open(1), { type: 'OPERATION_CANCELLED', operationId: 1 });
@@ -158,7 +139,7 @@ describe('sessionReducer: operations hold the switch', () => {
       initSession(A),
       open(1),
       { type: 'OPERATION_FINISHED', operationId: 1 },
-      open(2, A, 'edit'),
+      open(2, A, 'archive'),
       { type: 'URL_REQUESTED', projectId: B },
       { type: 'OPERATION_FINISHED', operationId: 1 },
       { type: 'OPERATION_CANCELLED', operationId: 1 },
@@ -175,9 +156,9 @@ describe('sessionReducer: saving', () => {
     const saving = run(base, { type: 'SAVE_STARTED', operationId: 1 });
     expect(saving.operation?.saving).toBe(true);
     const failed = run(saving, { type: 'SAVE_FAILED', operationId: 1 });
-    expect(failed.operation).toEqual({ id: 1, kind: 'create', projectId: A, saving: false });
+    expect(failed.operation).toEqual({ id: 1, kind: 'edit', projectId: A, saving: false });
     expect(failed.activeProjectId).toBe(A);
-    expect(failed.dialog).toEqual({ kind: 'request' });
+    expect(failed.dialog).toEqual(DIALOG);
     expect(failed.pendingTarget).toEqual({ projectId: B });
     expect(failed.selectedId).toBe(8);
   });

@@ -6,7 +6,7 @@ import '../../../shared/styles/backlog.css';
 
 /**
  * Tells in a card's details that it is a plan in the Backlog, which no agent starts, and sends it
- * to Todo. The same operation as the selection mode: a warning about open questions is confirmed first.
+ * to Todo. The same operation as the selection mode.
  */
 export function BacklogBanner({ busy, onSend }: { busy?: boolean; onSend?: () => void }) {
   const { t } = useTranslation();

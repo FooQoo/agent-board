@@ -68,8 +68,8 @@ export const SAMPLE_EPIC: Epic = {
 const SAMPLE_EPIC_TASKS = [11, 12, 14];
 
 /**
- * Completion conditions the sample cards show: some left to check on a running card (11) and on a
- * card that is not running (13), and all done on a card waiting for an answer (12).
+ * Completion conditions the sample cards show: some left to check on a running card (11), on a
+ * paused card (12), and on a card that is not running (13).
  */
 const SAMPLE_CONDITIONS: Record<number, Task['acceptance']> = {
   11: [
@@ -80,7 +80,7 @@ const SAMPLE_CONDITIONS: Record<number, Task['acceptance']> = {
   ],
   12: [
     { id: 'AC-1', text: 'The board shows the restore', done: true },
-    { id: 'AC-2', text: 'The archive keeps the lane', done: true },
+    { id: 'AC-2', text: 'The archive keeps the lane', done: false },
   ],
   13: [
     { id: 'AC-1', text: 'The board fits at 1280 px', done: true },
@@ -109,28 +109,6 @@ export function sampleProjects(seed: Pick<MockSeed, 'demo'>): Project[] {
 export const SAMPLE_IMAGE =
   '<svg xmlns="http://www.w3.org/2000/svg" width="312" height="130" viewBox="0 0 312 130"><rect width="312" height="130" fill="#e9effd"/><g fill="none" stroke="#5a6f96" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="translate(136 49)"><rect x="0" y="0" width="40" height="32" rx="4"/><circle cx="10" cy="10" r="3"/><path d="M40 24 28 13 8 32"/></g></svg>';
 
-const EXTRA_PENDING: Record<
-  number,
-  Pick<Task, 'pendingReason' | 'pendingRequestId' | 'pendingChoices'>
-> = {
-  11: {
-    pendingReason: 'Waiting for a decision on how to order the task moves.',
-    pendingRequestId: '11111111111111111111111111111111',
-    pendingChoices: [
-      { id: 'fifo', label: 'Keep the order they were moved in' },
-      { id: 'priority', label: 'Sort by priority' },
-    ],
-  },
-  13: {
-    pendingReason: 'Waiting for confirmation on which display to check.',
-    pendingRequestId: '13131313131313131313131313131313',
-    pendingChoices: [
-      { id: 'board', label: 'The board view' },
-      { id: 'archive', label: 'The archive view' },
-    ],
-  },
-};
-
 function asBoard(project: Project, tasks: Task[], epic: Epic): MockBoard {
   return { project, revision: 1, epics: [epic], problems: [], tasks };
 }
@@ -145,10 +123,6 @@ function longMarkdownTask(tasks: Task[], description: string): Task {
     title: 'Long Markdown description',
     description,
     taskStatus: 'todo',
-    agentStatus: 'idle',
-    awaitingAnswer: false,
-    pendingReason: null,
-    pendingRequestId: null,
     draft: null,
     position: tasks.filter((task) => task.taskStatus === 'todo').length + 1,
   };
@@ -166,21 +140,9 @@ export function sampleBoards(seed: MockSeed): Record<string, MockBoard> {
       const withConditions = conditions
         ? { ...task, acceptance: structuredClone(conditions) }
         : task;
-      // Cards 11 and 13 also wait for an answer, so the Doing lane shows several pending cards at once.
-      const extraPending = seed.demo ? undefined : EXTRA_PENDING[task.id];
-      const pending: Task = extraPending
-        ? {
-            ...withConditions,
-            // Asking pauses a card that is running in Doing.
-            agentStatus:
-              withConditions.agentStatus === 'running' ? 'paused' : withConditions.agentStatus,
-            awaitingAnswer: true,
-            ...structuredClone(extraPending),
-          }
-        : withConditions;
       const inEpic: Task = SAMPLE_EPIC_TASKS.includes(task.id)
-        ? { ...pending, epic: { id: epic.id, name: epic.name, color: epic.color } }
-        : pending;
+        ? { ...withConditions, epic: { id: epic.id, name: epic.name, color: epic.color } }
+        : withConditions;
       return japanese ? japaneseCard(inEpic) : inEpic;
     });
   const longTask = (tasks: Task[]): Task =>

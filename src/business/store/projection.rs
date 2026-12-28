@@ -12,32 +12,22 @@ mod diff;
 
 use std::collections::BTreeMap;
 
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 
-use super::model::{Choice, Problem};
-use crate::domain::{Assignee, Column, RunState};
+use super::model::Problem;
+use crate::domain::{Assignee, Column};
 
 pub use build::project;
 pub use changes::{ChangeSet, ChangeSink, Facet, Resource, ResourceChange, ResourceId};
 pub(crate) use changes::{invalid_changes, project_change, ready_changes};
 pub use diff::{diff, invalidate_all};
 
-/// The display identity of the assigned agent. Connection details are fetched when needed.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct AssignedAgent {
-    pub id: String,
-    pub name: String,
-}
-
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct TaskSummaryFields {
     pub id: i64,
     pub title: String,
     pub task_status: Column,
-    pub agent_status: RunState,
     pub assignee: Assignee,
-    pub assigned_agent: Option<AssignedAgent>,
     pub draft: Option<crate::domain::Draft>,
     pub external_edit: bool,
     pub position: i64,
@@ -50,17 +40,9 @@ pub struct TaskSummaryFields {
     pub planned_version: Option<String>,
     pub created_at: String,
     pub updated_at: String,
-    pub awaiting_answer: bool,
-    pub pending_request_id: Option<String>,
-    pub pending_reason: Option<String>,
-    pub pending_choices: Vec<Choice>,
-    /// The questions the task refers to, and those of them still open.
-    pub question_ids: Vec<String>,
-    pub open_question_ids: Vec<String>,
     /// The task has at least one recorded result.
     pub has_results: bool,
     pub task_status_changed_at: String,
-    pub agent_status_changed_at: String,
     /// The first-run guide's sample identity: `(runId, ordinal)`.
     pub onboarding_sample: Option<(String, u8)>,
 }
@@ -112,18 +94,6 @@ pub struct EpicProjection {
     pub document_version: String,
 }
 
-/// An open question as the Summary lists it.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct QuestionSummary {
-    pub id: String,
-    /// The first line of the question, up to 200 characters.
-    pub title: String,
-    pub recommended_choice_id: Option<String>,
-    pub referenced_by: Vec<i64>,
-    pub created_at: String,
-}
-
 /// What the index keeps of one project's Summary.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Projection {
@@ -137,11 +107,6 @@ pub struct Projection {
     pub tasks: Vec<TaskProjection>,
     pub epics: Vec<EpicProjection>,
     pub problems: Vec<Problem>,
-    /// The open questions, in ID order, and a hash of every question's state.
-    pub questions: Vec<QuestionSummary>,
-    pub qa_hash: String,
-    /// The open questions and requests in the common shape.
-    pub messages: Vec<crate::business::decisions::message::Message>,
     /// Tasks and epics that could not be read at all, with a digest of their raw files.
     broken_tasks: BTreeMap<i64, String>,
     broken_epics: BTreeMap<String, String>,

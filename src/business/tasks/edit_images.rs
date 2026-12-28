@@ -38,11 +38,6 @@ impl FileStore {
         let shared = self.shared_dir();
         let (project_dir, _lock) = lock_project(shared, project)?;
         let task = reader::read_task_strict(shared, project, id)?;
-        crate::business::store::ops::assignment::ensure_session_may_write(
-            shared,
-            &project_dir,
-            &task,
-        )?;
         if task.archived_at.is_some() {
             return Err(CliError::TaskArchived { id });
         }

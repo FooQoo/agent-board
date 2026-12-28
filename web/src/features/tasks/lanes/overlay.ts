@@ -48,20 +48,18 @@ export function applyOverlay<T extends LaneCard>(
       next[target].push(item);
       continue;
     }
-    // A move puts the card at the end of its new lane, and it is no longer running. What the server
-    // judged for the old lane (the run's reason, the order wait) is dropped until the next read. A
+    // A move puts the card at the end of its new lane. What the server judged for the old lane (the
+    // order wait) is dropped until the next read. A
     // card that came from the Backlog to Todo is taken as not started; one that came back from
     // Doing or Done was started, so it offers no way back to the Backlog until the server says so.
     const end = Math.max(0, ...next[target].map((entry) => entry.task.position)) + 1;
-    const { runState: _runState, waitingFor: _waitingFor, ...task } = item.task;
+    const { waitingFor: _waitingFor, ...task } = item.task;
     next[target].push({
       ...item,
       task: {
         ...task,
         taskStatus: target,
         taskStatusChangedAt: now,
-        agentStatus: 'idle',
-        awaitingAnswer: false,
         position: end,
         canReturnToBacklog: target === 'todo' && item.task.taskStatus === 'backlog',
       },

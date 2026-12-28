@@ -54,12 +54,6 @@ export function EpicDialog({
     load,
   });
   return (
-    <EpicEditorView
-      epic={epic}
-      state={state}
-      renderTask={renderTask}
-      renderPlan={renderPlan}
-      projectId={projectId}
-    />
+    <EpicEditorView epic={epic} state={state} renderTask={renderTask} renderPlan={renderPlan} />
   );
 }

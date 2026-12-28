@@ -103,11 +103,9 @@ describe('when the cache cannot be trusted', () => {
     expect(invalidator.handle(event([unknownFacet], 2)).reset).toBe('unknown-event');
   });
 
-  it('knows request for a task only', () => {
-    const asked = invalidator.handle(event([change('task', 1, 'summary', 'request')], 1));
-    expect(asked).toMatchObject({ reset: null, summary: true });
-    const onEpic = change('epic', 'E', 'summary', 'request');
-    expect(invalidator.handle(event([onEpic], 2)).reset).toBe('unknown-event');
+  it('does not know the retired request facet', () => {
+    const asked = { resource: 'task', id: 1, facets: ['summary', 'request'] } as unknown as Change;
+    expect(invalidator.handle(event([asked], 1)).reset).toBe('unknown-event');
   });
 
   it('forgets the sequence so a reconnect does not look like a gap', () => {

@@ -1,6 +1,6 @@
 import { mainProject, resetBoard } from '../../helpers/cli';
 import { stubArchivePages } from '../../helpers/archive-pages';
-import { phoneBar } from '../../helpers/answer';
+import { phoneBar } from '../../helpers/board-ui';
 import { expect, test, type Locator, type Page } from '../../helpers/fixtures';
 import { openHeaderItem, waitForSync, waitUntilStable } from '../../helpers/ui';
 

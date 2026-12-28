@@ -10,7 +10,6 @@ use crate::cli::args::{ServeArgs, validate_monitor_args};
 use crate::error::CliError;
 use crate::foundation::process::control::{self, Request};
 use crate::interact::confirm;
-use crate::server::monitor_connection::lifecycle::MonitorEnv;
 use crate::server::{self, MonitorOptions, MonitorReady, ServeConfig};
 
 /// Serve the board until Ctrl+C (or SIGTERM), then return.
@@ -28,19 +27,19 @@ pub fn run(json: bool, args: &ServeArgs) -> Result<(), CliError> {
     if args.daemon {
         return daemonize(json, args);
     }
-    let explicit = validate_monitor_args(args, &|name| std::env::var(name).ok())?;
+    let explicit = validate_monitor_args(args)?;
     // A person started the server: the hook may start one again after it stops.
     crate::autostart::resume(&crate::paths::data_dir()?);
     server::run_until_with_monitor(
         ServeConfig { port: args.port() },
-        MonitorOptions::new(MonitorEnv::from_process(), explicit),
+        MonitorOptions::new(explicit),
         shutdown_signal(),
         |addr, monitor| announce(addr, monitor, json),
     )
 }
 
 /// How long `serve -d` waits for the background server to report it is ready.
-/// An ngrok connection can take a while to open.
+/// A remote connection can take a while to open.
 const DAEMON_READY_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// Start `agboard serve` again as a detached process and return once its
@@ -51,7 +50,7 @@ const DAEMON_READY_TIMEOUT: Duration = Duration::from_secs(30);
 /// the startup line carries the phone passcode.
 fn daemonize(json: bool, args: &ServeArgs) -> Result<(), CliError> {
     // Fail on a bad `--monitor` here, with the usual message, not in the log.
-    validate_monitor_args(args, &|name| std::env::var(name).ok())?;
+    validate_monitor_args(args)?;
     let data_dir = crate::paths::data_dir()?;
     if let Some(info) = crate::paths::read_serve_info_in(&data_dir)
         && server::is_serving(&info)
@@ -178,11 +177,11 @@ pub(super) fn daemon_line(
         return startup.to_string();
     }
     let mut line = format!("Serving at {}", startup["url"].as_str().unwrap_or_default());
-    if let Some(ngrok) = startup.get("monitor").and_then(|m| m.get("ngrok")) {
+    if let Some(remote) = startup.get("monitor").and_then(|m| m.get("tailscale")) {
         line.push_str(&format!(
             "; remote access at {} with passcode {}",
-            ngrok["url"].as_str().unwrap_or_default(),
-            ngrok["passcode"].as_str().unwrap_or_default()
+            remote["url"].as_str().unwrap_or_default(),
+            remote["passcode"].as_str().unwrap_or_default()
         ));
     }
     line.push_str(&format!(
@@ -209,8 +208,8 @@ fn startup_line(addr: SocketAddr, monitor: Option<&MonitorReady>, json: bool) ->
         let mut value = json!({ "url": url });
         if let Some(monitor) = monitor {
             value["monitor"] = json!({
-                "mode": "ngrok",
-                "ngrok": {
+                "mode": "tailscale",
+                "tailscale": {
                     "url": monitor.url,
                     "status": "ready",
                     "passcode": monitor.passcode.expose()
@@ -327,13 +326,13 @@ mod tests {
     }
 
     #[test]
-    fn the_json_line_carries_the_passcode_under_the_ngrok_monitor() {
+    fn the_json_line_carries_the_passcode_under_the_tailscale_monitor() {
         let value: serde_json::Value =
             serde_json::from_str(&startup_line(addr(), Some(&ready()), true)).unwrap();
         assert_eq!(value["url"], "http://127.0.0.1:7461/");
         assert_eq!(
             value["monitor"],
-            json!({"mode": "ngrok", "ngrok": {
+            json!({"mode": "tailscale", "tailscale": {
                 "url": "https://abc.ngrok.app",
                 "status": "ready",
                 "passcode": "0037"

@@ -1,13 +1,7 @@
-pub(crate) mod connection_store;
+pub(crate) mod board_context;
 pub mod hook;
-mod hook_notes;
 mod hook_output;
 pub(crate) mod hook_state;
-mod load_error_notes;
-pub mod message_wait;
-pub(crate) mod orchestrator_chat;
-pub(crate) mod orchestrator_identity;
+pub(crate) mod inventory;
+pub mod lamp;
 pub(crate) mod session_key;
-pub(crate) mod stop;
-pub(crate) mod wait_connect;
-pub(crate) mod wait_engine;

@@ -387,7 +387,7 @@ fn ls_narrows_by_version_and_combines_with_the_other_filters() {
     assert_eq!(
         ls_ids(
             home.path(),
-            &["--state", "idle", "--release-version", "--epic", "waves"]
+            &["--column", "todo", "--release-version", "--epic", "waves"]
         ),
         vec![2, 3]
     );

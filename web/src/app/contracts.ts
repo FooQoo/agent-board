@@ -17,7 +17,6 @@ import type { ViewMode } from '../shared/ui/app-header/Header';
 import type { StatusBarProps } from '../shared/ui/status-bar/StatusBar';
 import type { BoardMessageKind } from '../pages/board/ui/BoardMessage';
 import type { UseProjectsResult } from '@/features/projects';
-import type { MessagesController } from './model/useMessagesController';
 import type { ResultLinkTarget } from '../shared/lib/result-link/resultLink';
 import type { EpicApi } from '@/features/epics';
 
@@ -40,8 +39,6 @@ export interface AppControllerModel {
   projects: UseProjectsResult;
   board: UseBoardResult;
   archive: ArchivePages;
-  /** The list of messages and where it is open. */
-  messages: MessagesController;
   tasks: TaskSummary[];
   /** Shows a card in another lane at once, before a write has been answered; `unmoveCard` takes it back. */
   moveCard: (id: number, to: TaskSummary['taskStatus']) => void;
@@ -58,6 +55,8 @@ export interface AppControllerModel {
   view: AppView;
   archiveVisible: boolean;
   epicsVisible: boolean;
+  /** The Lamp screen is shown in the body in place of the board. */
+  lampVisible: boolean;
   detailShown: boolean;
   stalePage: boolean;
   isMockTask: boolean;
@@ -90,10 +89,6 @@ export interface AppControllerModel {
   resultLink?: ResultLinkTarget | null;
   /** Takes the link out of the address, when its target has been shown and closed. */
   clearResultLink?: () => void;
-  /** The address asks for the messages on the Summary tab (`?messages=summary`). */
-  summaryLink?: boolean;
-  /** Takes that request out of the address, when the list was shown and closed. */
-  clearSummaryLink?: () => void;
   restoreFailure: { projectId: ProjectId; taskId: number } | null;
   setRestoreFailure: (value: { projectId: ProjectId; taskId: number } | null) => void;
   projectName: (projectId: ProjectId) => string | undefined;
@@ -113,9 +108,9 @@ export interface AppControllerModel {
 export interface AppWorkspaceActions {
   onSelectProject: (projectId: ProjectId) => void;
   onBack: () => void;
-  onAdd: () => void;
   onArchive: () => void;
   onEpics: () => void;
+  onLamp: () => void;
   onDocs: () => void;
   onSelectEpic: (id: string | null) => void;
   onSelectArchiveCard: (id: number | null) => void;

@@ -19,9 +19,7 @@ Commands:
   acceptance Check a verified acceptance condition
   mv      Move a task to todo, doing, or done
   history Append a work note
-  state   Report a task's run state: idle or running
-  message Ask the user questions, wait for the answers, and handle requests from the user
-  orchestrate Ask the user to approve your own chat as an orchestrator
+  state   Report a task's run state: running or paused
   rm      Delete a task (humans only; asks for confirmation)
   ls      List tasks
   show    Show a task and its history, or the remote access (show remote)
@@ -33,8 +31,9 @@ Commands:
   release Generate the release document of a version in docs/release/
   version List the project's versions, or show, set, or clear the release version
   hook    Add the current progress table to an agent hook
+  inventory Take stock of many tasks in one call (JSON)
+  lamp    Send an agent's hook events to the Lamp board (lamp hook, run by the plugin)
   skills  Print the instructions of the agboard Skill
-  provider Register external ACP providers (ls, add, rm, test)
   workspace Show the project's shared folder and where its files are
   serve   Show the board in your browser (-d runs it in the background)
   open    Open the project's board in your browser
@@ -52,13 +51,10 @@ Workflow for agents:
   agboard --project NAME show remote --json
   agboard --project NAME mv <id> doing --actor ai --reason \"Start\"
   agboard --project NAME state <id> running --actor ai --reason \"Working\"
-  agboard --project NAME message ask --actor ai --task <id> --json --questions-json '{\"questions\":[{\"body\":\"Which plan?\",\"choices\":[{\"id\":\"a\",\"label\":\"Plan A\"},{\"id\":\"b\",\"label\":\"Plan B\"}]}]}'
 
 Rules for agents:
   - Move a task to doing before you report running.
-  - Ask the user with message ask: 1 to 20 questions, each with 2 to 10 choices
-    or none (then the answer is words). Each question is its own message. The
-    tasks named with --task wait until the questions are answered.
+  - The board takes no questions: ask the user in your chat.
   - Moving a task to todo or done resets it to idle.
   - You cannot delete tasks or projects, or replace a board. Ask a human to do it.
   - Get the shared folder from workspace --json; do not assume its location.
@@ -70,8 +66,8 @@ Rules for agents:
 Descriptions and drafts:
   - A description is Markdown, up to 50,000 characters. Give a long one with
     --desc-file PATH (or --desc - on standard input), not --desc TEXT.
-  - `edit` replaces the body and acceptance conditions only. The stored history and
-    question references stay; `history` and `questions` in the input are ignored.
+  - `edit` replaces the body and acceptance conditions only. The stored history
+    stays; `history` and `questions` in the input are ignored.
   - Snapshots and `show` return descriptions in full. Progress and hooks
     return metadata only. If the hook's progress table exceeds 256 KiB, it reports AGBOARD_ERROR
     (context_too_large) instead; read only the needed EPIC.md and TASK.md files.
@@ -82,9 +78,9 @@ Descriptions and drafts:
   - The Backlog (taskStatus backlog) holds a plan that must not be started yet.
     Create it with `add --actor ai --backlog` only when a request asks for the
     plan only; a request to carry out the work gets ordinary Todo tasks. When it is
-    unclear which one a request asks for, ask with `message ask` before you plan.
+    unclear which one a request asks for, ask in your chat before you plan.
     You can `edit` a Backlog task and add `history`; `mv` to doing or done, and
     `state`, fail (task_in_backlog). You send a Backlog task to Todo (`mv <id> todo`,
     or `epic send`) only when the user tells you to, and say so in --reason; never on
-    your own judgment. You cannot confirm a send with open questions (--force).
+    your own judgment.
     `add`, `show`, `ls`, and `snapshot` still work.";

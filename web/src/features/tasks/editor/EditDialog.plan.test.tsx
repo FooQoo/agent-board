@@ -18,8 +18,6 @@ const task = {
   plannedVersion: null,
   assignee: 'ai',
   taskStatus: 'done',
-  agentStatus: 'idle',
-  awaitingAnswer: false,
   epic: null,
   draft: null,
   attachments: [],
@@ -52,9 +50,5 @@ describe('the planned version field of the task editor', () => {
 
   it('is enabled on an archived task, whose other fields are read-only', () => {
     expect((open('archived') as HTMLButtonElement).disabled).toBe(false);
-  });
-
-  it('stays disabled while the card runs', () => {
-    expect((open('running') as HTMLButtonElement).disabled).toBe(true);
   });
 });

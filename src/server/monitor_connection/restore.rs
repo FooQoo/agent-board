@@ -2,55 +2,17 @@
 
 use std::sync::Arc;
 
-use super::contracts::{ConnectionStatus, Provider};
-use super::lifecycle::{Inner, MonitorConnections, failure_of, idle_status};
+use super::contracts::ConnectionStatus;
+use super::lifecycle::{Inner, MonitorConnections, failure_of};
 use super::types::Snapshot;
 
 impl MonitorConnections {
-    /// Start the saved connection with the token in hand. A failure is shown
-    /// on the PC, not fatal.
+    /// Start the saved connection. A failure is shown on the PC, not fatal.
     pub(super) fn restore(self: &Arc<Self>, inner: &mut Inner) {
-        if inner.token.is_some() || inner.config.provider == Provider::Tailscale {
-            if let Err(e) = self.begin(inner).map(drop) {
-                inner.status = ConnectionStatus::Failed;
-                inner.failure = Some(failure_of(&e));
-            }
-        } else {
-            inner.status = ConnectionStatus::NeedsConfig;
+        if let Err(e) = self.begin(inner).map(drop) {
+            inner.status = ConnectionStatus::Failed;
+            inner.failure = Some(failure_of(&e));
         }
-    }
-
-    /// Read the keychain off the startup path, then restore. While the read is
-    /// pending the status is `starting`; whatever the read returns is applied
-    /// only if nothing else has started, stopped or changed the setting since.
-    pub(super) fn restore_from_keychain(self: &Arc<Self>, inner: &mut Inner) {
-        inner.probing = true;
-        inner.status = ConnectionStatus::Starting;
-        let generation = inner.generation;
-        let epoch = inner.probe_epoch;
-        let this = self.clone();
-        tokio::spawn(async move {
-            let mut epoch = epoch;
-            loop {
-                let loaded = this.read_keychain().await;
-                let mut inner = this.lock();
-                if !this.apply_probe(&mut inner, loaded, epoch) {
-                    // The saved settings changed during the read: read again, still starting.
-                    epoch = inner.probe_epoch;
-                    inner.probing = true;
-                    continue;
-                }
-                if inner.run.is_some() || inner.failure.is_some() {
-                    return;
-                }
-                if inner.generation == generation && inner.config.enabled {
-                    this.restore(&mut inner);
-                } else {
-                    inner.status = idle_status(&inner.config, inner.token.is_some());
-                }
-                return;
-            }
-        });
     }
 
     /// Stop the connection, forget any pending start, and save `enabled: false`.
@@ -69,7 +31,7 @@ impl MonitorConnections {
                 inner.config = next;
             }
         }
-        inner.status = idle_status(&inner.config, inner.token.is_some());
+        inner.status = ConnectionStatus::Disabled;
         self.snapshot_now(&inner)
     }
 

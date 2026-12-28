@@ -1,5 +1,5 @@
-import { cliOk, connectFixtureAgent, createEmptyProject, defaultAcceptanceBody, projectId } from '../../helpers/cli';
-import { fillRequest, openAskAi, sendRequest } from '../../helpers/ask-ai';
+import { cliOk, createEmptyProject, defaultAcceptanceBody, projectId } from '../../helpers/cli';
+import { dragCardToLane, lane } from '../../helpers/board-ui';
 import { expect, test } from '../../helpers/own-serve';
 import { openHeaderItem, waitForSync } from '../../helpers/ui';
 
@@ -42,47 +42,37 @@ test('after a restart, a save from an open page asks for a reload, and the reloa
 }) => {
   const home = ownServe.home;
   createEmptyProject(home, 'Stale Board');
-  // A request with no card needs an agent with the planning role; the first AI card registers one.
-  cliOk('Stale Board', ['add', 'Seed', '--assignee', 'ai', '--actor', 'human'], home);
-  const requests = (): string => cliOk('Stale Board', ['message', 'ls', '--type', 'request', '--status', 'all', '--json'], home).stdout;
+  cliOk('Stale Board', ['add', 'Move me', '--assignee', 'human', '--actor', 'human'], home);
+  const laneOfCard = (): string => (JSON.parse(cliOk('Stale Board', ['show', '1', '--json'], home).stdout) as { task: { taskStatus: string } }).task.taskStatus;
+  const cardButton = page.getByRole('button', { name: /^#1(?!\d)/ });
 
   await page.goto(`/?project=${projectId('Stale Board', home)}`);
   await waitForSync(page);
 
   // "Synced" shows while the page is still fetching the code of its dialogs. A fetch the restart cuts off fails
-  // the page (a blank screen), so first use the dialogs until their code is here.
+  // the page (a blank screen), so first use a dialog until its code is here.
   await openHeaderItem(page, 'Settings');
   const settings = page.getByRole('dialog', { name: 'Settings' });
   await expect(settings).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(settings).toBeHidden();
-  const warm = await openAskAi(page);
-  await page.keyboard.press('Escape');
-  await expect(warm).toBeHidden();
 
   // The serve is restarted: this page still holds the token of the earlier server.
   await ownServe.restart();
 
-  const dialog = await openAskAi(page);
-  await fillRequest(dialog, 'Typed before the reload');
-  await dialog.getByRole('button', { name: 'Send request' }).click();
+  await dragCardToLane(page, cardButton, lane(page, 'Doing'));
 
-  // The page says it is out of date instead of only failing; the typed text stays on screen until the reload.
-  // The notice is an alert shown above any open dialog. Its class is the fallback in case the open dialog hides the
-  // page's other content from the accessibility tree; both locate the same element.
+  // The page says it is out of date instead of only failing.
   const notice = page.getByRole('alert').filter({ hasText: 'This page is out of date' }).or(page.locator('.stale-page'));
   await expect(notice).toContainText('This page is out of date');
-  await expect(notice).toContainText('anything typed here is lost when you reload');
-  expect(requests()).not.toContain('Typed before the reload');
+  expect(laneOfCard()).toBe('todo');
 
   // Reloading the page loads the current token; the same save then goes through.
   await notice.getByRole('button', { name: 'Reload page' }).click();
   await waitForSync(page);
   await expect(notice).toHaveCount(0);
-  const again = await openAskAi(page);
-  await fillRequest(again, 'Saved after the reload');
-  await sendRequest(again);
-  expect(requests()).toContain('Saved after the reload');
+  await dragCardToLane(page, cardButton, lane(page, 'Doing'));
+  await expect.poll(laneOfCard).toBe('doing');
 });
 
 test('the history of a card shows in the phone details after the serve restarts', async ({ page, ownServe }) => {
@@ -91,7 +81,6 @@ test('the history of a card shows in the phone details after the serve restarts'
   const added = JSON.parse(
     cliOk('Phone History', ['add', 'History after restart', `--desc=${defaultAcceptanceBody}Body.`, '--assignee', 'ai', '--actor', 'human', '--json'], home).stdout,
   ) as { task: { id: number } };
-  connectFixtureAgent(home, 'Phone History');
   cliOk('Phone History', ['mv', String(added.task.id), 'doing', '--actor', 'human', '--reason', 'Start the real task'], home);
 
   await ownServe.restart();

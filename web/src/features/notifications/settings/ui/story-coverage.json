@@ -10,12 +10,12 @@
           "stories": [
             {
               "id": "settings-notificationsettingsview--defaults",
-              "states": ["results on", "questions off", "history off"],
+              "states": ["results on", "history off"],
               "interaction": true
             },
             {
               "id": "settings-notificationsettingsview--custom-choices",
-              "states": ["questions off", "results and history on"],
+              "states": ["results off", "history on"],
               "interaction": true
             },
             {

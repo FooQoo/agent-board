@@ -1,6 +1,6 @@
-//! The ngrok monitor connection over its whole life, over real HTTP on loopback:
+//! The remote connection over its whole life, over real HTTP on loopback:
 //! starting, stopping, changing, restarting and failing, with a mock connector
-//! standing in for the tunnel. No test reaches ngrok.
+//! standing in for the tunnel. No test reaches Tailscale.
 //!
 //! The tests speak to the dedicated backend as the Edge would (the public Host;
 //! the Edge sets no other header the app relies on). A pass here shows what the
@@ -8,8 +8,6 @@
 //! anything. A session is opened with the passcode of the start, as the phone's
 //! page does.
 
-#[path = "support/qa.rs"]
-mod qa;
 #[path = "support/mobile_monitor.rs"]
 mod support;
 
@@ -23,7 +21,7 @@ use board_core::business::store::FileStore;
 use serde_json::{Value, json};
 use support::home;
 
-#[path = "support/ngrok_harness.rs"]
+#[path = "support/remote_harness.rs"]
 mod harness;
 use harness::*;
 
@@ -31,17 +29,7 @@ const COOKIE: &str = "agboard_remote_session";
 const OTHER_PUBLIC: &str = "https://other-xyz.ngrok.app";
 
 fn fixture() -> tempfile::TempDir {
-    let home = home();
-    let store = FileStore::open(&home.path().join("shared"));
-    let project = store.project_by_name("monitor").unwrap().id;
-    qa::ask(
-        &store,
-        &project,
-        &[1],
-        "Choose the first path",
-        &[("keep", "Keep"), ("reset", "Reset")],
-    );
-    home
+    home()
 }
 
 fn project_of(home: &Path) -> String {
@@ -50,13 +38,6 @@ fn project_of(home: &Path) -> String {
         .unwrap()
         .id
         .to_string()
-}
-
-fn env_opts() -> Opts {
-    Opts {
-        env_token: true,
-        ..Opts::default()
-    }
 }
 
 /// A running server whose mock tunnel is the newest one the connector opened.
@@ -78,7 +59,7 @@ struct Session {
 impl Tunnel {
     fn up() -> Self {
         let home = fixture();
-        let s = Server::start(home.path(), env_opts());
+        let s = Server::start(home.path(), Opts::default());
         assert_eq!(s.put(true, 0).status, 200);
         let mut t = Self::new(s, home.path().to_path_buf(), Some(home));
         t.start();
@@ -98,7 +79,7 @@ impl Tunnel {
 
     /// Start the tunnel and take it up.
     fn start(&mut self) {
-        assert_eq!(self.s.start_ngrok(json!({})).status, 202);
+        assert_eq!(self.s.start_connection().status, 202);
         self.s.wait_status("ready");
         self.refresh();
     }
@@ -177,24 +158,18 @@ impl Tunnel {
         )
     }
 
+    /// The card the phone writes to; reading it also checks that the session reads the board.
     fn request_id(&self, session: &Session) -> String {
         let board = self.read(session);
         assert_eq!(board.status, 200, "{}", board.body);
-        board.json()["tasks"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .find(|task| task["id"] == 1)
-            .unwrap()["openQuestionIds"][0]
-            .as_str()
-            .expect("the first task still waits for an answer")
-            .to_string()
+        "1".to_string()
     }
 
-    fn answer(&self, session: &Session, origin: &str, request_id: &str) -> Reply {
+    /// A write from the phone: a person moves the first card back to the Backlog.
+    fn answer(&self, session: &Session, origin: &str, task_id: &str) -> Reply {
         self.call(
             "POST",
-            &format!("{}/messages/answers", self.base()),
+            &format!("{}/tasks/{task_id}/move", self.base()),
             &[
                 ("Cookie", &session.cookie),
                 ("Origin", origin),
@@ -202,28 +177,24 @@ impl Tunnel {
                 ("X-Agboard-Csrf", &session.csrf),
                 ("Content-Type", "application/json"),
             ],
-            &json!({"answers": [{"questionId": request_id, "choiceId": "keep", "text": "ok"}]})
-                .to_string(),
+            &json!({"taskStatus": "backlog"}).to_string(),
         )
     }
 
-    /// Whether the first task is still waiting for an answer in the shared files.
+    /// Whether the first card is still in Todo: no write from the phone reached it.
     fn still_waiting(&self) -> bool {
-        let text = all_files_text(&self.path().join("shared"));
-        !text.contains("\"choiceId\": \"keep\"") && !text.contains("choice_id: keep") && {
-            let session = self.session();
-            self.read(&session).json()["tasks"]
-                .as_array()
-                .unwrap()
-                .iter()
-                .any(|task| task["id"] == 1 && task["openQuestionIds"][0].is_string())
-        }
+        let session = self.session();
+        self.read(&session).json()["tasks"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|task| task["id"] == 1 && task["taskStatus"] == "todo")
     }
 
     /// Start the connection again, which replaces the tunnel, and wait for the new one.
     fn replace_tunnel(&mut self) {
         let before = self.s.mock.opens.load(Ordering::SeqCst);
-        assert_eq!(self.s.start_ngrok(json!({})).status, 202);
+        assert_eq!(self.s.start_connection().status, 202);
         let end = Instant::now() + Duration::from_secs(10);
         while self.s.mock.opens.load(Ordering::SeqCst) <= before {
             assert!(Instant::now() < end, "the tunnel was not replaced");
@@ -293,7 +264,7 @@ fn stream_ends(mut stream: TcpStream, wait: Duration) -> bool {
 fn no_secret_on_disk_or_in_the_pc_api(t: &Tunnel, secrets: &[&str]) {
     let disk = all_files_text(t.path());
     let api = t.s.get().to_string();
-    for secret in secrets.iter().chain(&[TOKEN]) {
+    for secret in secrets {
         assert!(!disk.contains(secret), "a secret reached the disk");
         assert!(!api.contains(secret), "a secret reached the PC API");
     }
@@ -303,10 +274,10 @@ fn no_secret_on_disk_or_in_the_pc_api(t: &Tunnel, secrets: &[&str]) {
 
 #[test]
 fn the_tunnel_starts_only_when_asked_or_restored_and_every_listener_is_loopback() {
-    // A plain run with a token and nothing saved never opens a tunnel.
+    // A plain run with nothing saved never opens a tunnel.
     let home = fixture();
     {
-        let s = Server::start(home.path(), env_opts());
+        let s = Server::start(home.path(), Opts::default());
         assert!(s.local.ip().is_loopback());
         assert_eq!(s.get()["status"], "disabled");
         assert_eq!(s.mock.opens.load(Ordering::SeqCst), 0);
@@ -318,7 +289,7 @@ fn the_tunnel_starts_only_when_asked_or_restored_and_every_listener_is_loopback(
     }
     // The saved, enabled setting is restored by the next plain run, and then
     // the dedicated backend is on loopback, apart from the PC entrance.
-    let s = Server::start(home.path(), env_opts());
+    let s = Server::start(home.path(), Opts::default());
     s.wait_status("ready");
     assert_eq!(s.mock.opens.load(Ordering::SeqCst), 1);
     let backend = backend_addr(s.mock.calls.lock().unwrap().last().unwrap());
@@ -326,136 +297,15 @@ fn the_tunnel_starts_only_when_asked_or_restored_and_every_listener_is_loopback(
     assert_ne!(backend.port(), s.local.port());
     drop(s);
 
-    // Saved and enabled but no token: nothing starts; the PC entrance serves.
+    // Saved and disabled: nothing starts.
     let s = Server::start(home.path(), Opts::default());
-    s.wait_status("needs_config");
-    assert_eq!(s.mock.opens.load(Ordering::SeqCst), 0);
-    assert_eq!(request(s.local, "GET", "/", &[], "").status, 200);
-    drop(s);
-
-    // Saved and disabled, with a token: nothing starts.
-    let s = Server::start(home.path(), env_opts());
     s.wait_status("ready");
     let revision = s.get()["revision"].as_u64().unwrap();
     assert_eq!(s.put(false, revision).status, 200);
     drop(s);
-    let s = Server::start(home.path(), env_opts());
+    let s = Server::start(home.path(), Opts::default());
     assert_eq!(s.get()["status"], "disabled");
     assert_eq!(s.mock.opens.load(Ordering::SeqCst), 0);
-}
-
-#[test]
-fn a_keychain_that_waits_for_the_user_does_not_hold_up_startup() {
-    // Saved and enabled, with the token only in the keychain, which does not
-    // answer (a permission prompt nobody has clicked yet).
-    let home = fixture();
-    {
-        let s = Server::start(home.path(), env_opts());
-        assert_eq!(s.put(true, 0).status, 200);
-    }
-    let vault = MockVault::new(Some(TOKEN), true);
-    let (release, held) = std::sync::mpsc::channel::<()>();
-    *vault.hold.lock().unwrap() = Some(held);
-    let began = Instant::now();
-    let s = Server::start(
-        home.path(),
-        Opts {
-            vault: vault.clone(),
-            ..Opts::default()
-        },
-    );
-    // The server answers while the keychain is still pending.
-    assert_eq!(request(s.local, "GET", "/api/health", &[], "").status, 200);
-    assert!(began.elapsed() < Duration::from_secs(10));
-    assert_eq!(s.mock.opens.load(Ordering::SeqCst), 0);
-    let pending = s.get();
-    assert_eq!(pending["status"], "starting");
-    // Once the keychain answers, the saved connection is restored.
-    drop(release);
-    s.wait_status("ready");
-    assert_eq!(s.mock.opens.load(Ordering::SeqCst), 1);
-    assert_eq!(vault.loads.load(Ordering::SeqCst), 1);
-}
-
-#[test]
-fn a_keychain_that_never_answers_does_not_keep_a_stopped_server_running() {
-    // The keychain read is still waiting for the user when the server is asked to stop. The run
-    // must end anyway instead of waiting for that blocking thread with no limit.
-    let home = fixture();
-    {
-        let s = Server::start(home.path(), env_opts());
-        assert_eq!(s.put(true, 0).status, 200);
-    }
-    let vault = MockVault::new(Some(TOKEN), true);
-    let (release, held) = std::sync::mpsc::channel::<()>();
-    *vault.hold.lock().unwrap() = Some(held);
-    let s = Server::start(
-        home.path(),
-        Opts {
-            vault: vault.clone(),
-            ..Opts::default()
-        },
-    );
-    assert_eq!(s.get()["status"], "starting");
-    let began = Instant::now();
-    drop(s);
-    let took = began.elapsed();
-    drop(release);
-    assert!(took < Duration::from_secs(10), "stopping took {took:?}");
-}
-
-#[test]
-fn asking_for_the_settings_while_the_keychain_waits_for_the_user_holds_up_nothing() {
-    // The setting is disabled (nothing restores at startup) and the token is
-    // only in the keychain, which does not answer: a prompt nobody has clicked.
-    let home = fixture();
-    let vault = MockVault::new(Some(TOKEN), true);
-    let (release, held) = std::sync::mpsc::channel::<()>();
-    *vault.hold.lock().unwrap() = Some(held);
-    let s = Server::start(
-        home.path(),
-        Opts {
-            vault: vault.clone(),
-            ..Opts::default()
-        },
-    );
-    assert_eq!(vault.loads.load(Ordering::SeqCst), 0);
-    // The settings answer at once and say what is known so far.
-    let began = Instant::now();
-    let first = s.get();
-    assert!(began.elapsed() < Duration::from_secs(5));
-    assert_eq!(first["status"], "disabled");
-    assert_eq!(first["keychainTokenSaved"], false);
-    // A start that needs the saved token waits for the keychain; nothing else does.
-    let (local, token) = (s.local, s.token.clone());
-    let starting = std::thread::spawn(move || {
-        let origin = format!("http://127.0.0.1:{}", local.port());
-        request(
-            local,
-            "POST",
-            "/api/monitor-connections/transports/ngrok/start",
-            &[
-                ("Origin", &origin),
-                ("Sec-Fetch-Site", "same-origin"),
-                ("X-Agboard-Token", &token),
-                ("Content-Type", "application/json"),
-            ],
-            "{}",
-        )
-    });
-    std::thread::sleep(Duration::from_millis(300));
-    assert!(!starting.is_finished());
-    let began = Instant::now();
-    assert_eq!(request(s.local, "GET", "/api/health", &[], "").status, 200);
-    assert_eq!(s.get()["keychainTokenSaved"], false);
-    assert!(began.elapsed() < Duration::from_secs(5));
-    // Once the keychain answers, the start goes on with the saved token.
-    drop(release);
-    assert_eq!(starting.join().unwrap().status, 202);
-    let ready = s.wait_status("ready");
-    assert_eq!(ready["keychainTokenSaved"], true);
-    assert_eq!(s.mock.opens.load(Ordering::SeqCst), 1);
-    assert_eq!(vault.loads.load(Ordering::SeqCst), 1);
 }
 
 // ----------------------------------------------------------- every entrance
@@ -472,9 +322,8 @@ fn every_kind_of_request_needs_the_entrance_and_then_a_session() {
         .take_while(|c| *c != '"' && *c != '\'')
         .collect();
     let base = t.base();
-    let answer = format!("{base}/messages/answers");
-    let body = json!({"answers": [{"questionId": request_id, "choiceId": "keep", "text": "ok"}]})
-        .to_string();
+    let answer = format!("{base}/tasks/{request_id}/move");
+    let body = json!({"taskStatus": "backlog"}).to_string();
     let kinds: Vec<(&str, String)> = vec![
         ("GET", "/".into()),
         ("GET", asset.clone()),
@@ -574,7 +423,7 @@ fn stopping_ends_reads_events_and_answers_and_a_restart_starts_clean() {
     assert!(seen.contains("event: ready"), "{seen}");
     let old_backend = t.backend;
 
-    assert!(t.s.stop_ngrok().status < 300);
+    assert!(t.s.stop_connection().status < 300);
     let v = t.s.wait_status("disabled");
     assert_eq!(v["url"], Value::Null);
     // The PC is no longer shown a passcode: it belonged to the run that ended.
@@ -595,7 +444,7 @@ fn stopping_ends_reads_events_and_answers_and_a_restart_starts_clean() {
     assert!(store.project_by_name("monitor").is_ok());
 
     // A new start is a new tunnel: the old session is dead, even at the same Host.
-    assert_eq!(t.s.start_ngrok(json!({})).status, 202);
+    assert_eq!(t.s.start_connection().status, 202);
     t.s.wait_status("ready");
     t.refresh();
     assert_eq!(t.read(&old).status, 401);
@@ -657,12 +506,11 @@ fn starting_again_or_changing_the_public_origin_ends_the_old_session_and_stream(
 #[test]
 fn a_failed_start_leaves_no_listener_or_secret_and_the_pc_and_writes_keep_working() {
     let home = fixture();
-    let s = Server::start(home.path(), env_opts());
+    let s = Server::start(home.path(), Opts::default());
     assert_eq!(s.put(true, 0).status, 200);
     *s.mock.fail.lock().unwrap() = true;
-    assert_eq!(s.start_ngrok(json!({})).status, 202);
+    assert_eq!(s.start_connection().status, 202);
     let v = s.wait_status("failed");
-    assert!(!v.to_string().contains(TOKEN));
     assert!(
         v.get("passcode").is_none(),
         "a failed start shows no passcode: {v}"
@@ -694,7 +542,7 @@ fn a_failed_start_leaves_no_listener_or_secret_and_the_pc_and_writes_keep_workin
 fn a_restart_never_revives_an_old_session_and_keeps_no_secret() {
     let home = fixture();
     let (old, old_backend) = {
-        let s = Server::start(home.path(), env_opts());
+        let s = Server::start(home.path(), Opts::default());
         assert_eq!(s.put(true, 0).status, 200);
         let mut t = Tunnel::new(s, home.path().to_path_buf(), None);
         t.start();
@@ -711,7 +559,7 @@ fn a_restart_never_revives_an_old_session_and_keeps_no_secret() {
     assert_closed(old_backend);
 
     // The next run restores the saved, enabled setting with a new passcode, and the count of wrong guesses starts from nothing.
-    let s = Server::start(home.path(), env_opts());
+    let s = Server::start(home.path(), Opts::default());
     s.wait_status("ready");
     let mut t = Tunnel::new(s, home.path().to_path_buf(), None);
     t.refresh();
@@ -731,80 +579,9 @@ fn a_restart_never_revives_an_old_session_and_keeps_no_secret() {
         fresh.cookie.trim_start_matches(&format!("{COOKIE}=")),
         old.csrf.as_str(),
         fresh.csrf.as_str(),
-        TOKEN,
     ];
     for secret in secrets {
         assert!(!disk.contains(secret), "a secret reached the disk");
-    }
-}
-
-// ------------------------------------------------------------ the fixed domain
-
-#[test]
-fn a_saved_domain_is_used_by_every_start_and_the_environment_one_wins() {
-    let home = fixture();
-    let domain = |s: &Server, n: usize| s.mock.calls.lock().unwrap()[n].domain.clone();
-    {
-        let s = Server::start(home.path(), env_opts());
-        assert_eq!(s.get()["settings"]["domain"], Value::Null);
-        assert_eq!(s.get()["domainEnv"], Value::Null);
-        // A domain that is not a bare host name is refused and nothing is saved.
-        for bad in ["https://a.ngrok-free.dev", "a.ngrok-free.dev/x", "no-dot"] {
-            let r = s.put_domain(false, 0, bad);
-            assert_eq!(
-                (r.status, r.json()["error"]["code"].clone()),
-                (422, json!("invalid_domain")),
-                "{bad}"
-            );
-        }
-        assert_eq!(s.get()["revision"], 0);
-        let saved = s.put_domain(true, 0, " Example.NGROK-free.dev ");
-        assert_eq!(saved.status, 200, "{}", saved.body);
-        assert_eq!(saved.json()["settings"]["domain"], "example.ngrok-free.dev");
-        // A save without a domain keeps the saved one.
-        assert_eq!(
-            s.put(true, 1).json()["settings"]["domain"],
-            "example.ngrok-free.dev"
-        );
-        assert_eq!(s.start_ngrok(json!({})).status, 202);
-        s.wait_status("ready");
-        assert_eq!(domain(&s, 0).as_deref(), Some("example.ngrok-free.dev"));
-        s.stop_ngrok();
-    }
-    // The next run, after the server restarted, asks for the same domain.
-    {
-        let s = Server::start(home.path(), env_opts());
-        assert_eq!(s.get()["settings"]["domain"], "example.ngrok-free.dev");
-        assert_eq!(s.start_ngrok(json!({})).status, 202);
-        s.wait_status("ready");
-        assert_eq!(domain(&s, 0).as_deref(), Some("example.ngrok-free.dev"));
-        s.stop_ngrok();
-    }
-    // The environment variable wins over the saved domain and is shown.
-    {
-        let s = Server::start(
-            home.path(),
-            Opts {
-                env_domain: Some("from-env.ngrok-free.dev".into()),
-                ..env_opts()
-            },
-        );
-        assert_eq!(s.get()["domainEnv"], "from-env.ngrok-free.dev");
-        assert_eq!(s.get()["settings"]["domain"], "example.ngrok-free.dev");
-        assert_eq!(s.start_ngrok(json!({})).status, 202);
-        s.wait_status("ready");
-        assert_eq!(domain(&s, 0).as_deref(), Some("from-env.ngrok-free.dev"));
-        s.stop_ngrok();
-    }
-    // An empty domain clears the saved one: ngrok chooses the address again.
-    {
-        let s = Server::start(home.path(), env_opts());
-        let revision = s.get()["revision"].as_u64().unwrap();
-        let cleared = s.put_domain(true, revision, "");
-        assert_eq!(cleared.json()["settings"]["domain"], Value::Null);
-        assert_eq!(s.start_ngrok(json!({})).status, 202);
-        s.wait_status("ready");
-        assert_eq!(domain(&s, 0), None);
     }
 }
 
@@ -822,11 +599,8 @@ fn the_entrance_does_not_serve_what_acts_on_the_pc_and_the_pc_entrance_is_unchan
     let edits = [
         ("POST", format!("/api/projects/{project}/docs/open")),
         ("POST", "/api/notify".into()),
-        ("PUT", "/api/monitor-connections/settings/ngrok".into()),
-        (
-            "POST",
-            "/api/monitor-connections/transports/ngrok/stop".into(),
-        ),
+        ("PUT", "/api/monitor-connections/settings".into()),
+        ("POST", "/api/monitor-connections/stop".into()),
         ("GET", "/api/monitor-connections".into()),
     ];
     for (method, path) in &edits {

@@ -56,8 +56,6 @@ afterEach(() => {
 
 const urlOf = (id: string) => `?project=${id}`;
 const switcher = (name: string) => screen.getByRole('button', { name });
-const answerButtonOf = (taskId: number) =>
-  document.querySelector(`[data-decision-answer][data-task-id="${taskId}"]`) as HTMLElement;
 const taskButton = (title: string) => screen.getByRole('button', { name: new RegExp(title) });
 const writes = () =>
   fetchMock.mock.calls.filter(([, init]) => init?.method === 'POST' || init?.method === 'DELETE');
@@ -199,14 +197,11 @@ describe('which project is shown', () => {
     await screen.findByRole('region', { name: 'Todo' });
   });
 
-  it('restores the selected task through the lifecycle and returns it to its original lane idle', async () => {
+  it('restores the selected task through the lifecycle and returns it to its original lane', async () => {
     const archived = makeTask({
       id: 710,
       title: 'Restore a pending task',
       taskStatus: 'doing',
-      awaitingAnswer: true,
-      pendingReason: 'Waiting for an answer',
-      pendingRequestId: 'request-710',
       description: 'Preserved description',
       archivedAt: '2026-10-09T01:00:00Z',
     });
@@ -218,10 +213,6 @@ describe('which project is shown', () => {
       const restored = {
         ...archived,
         archivedAt: null,
-        agentStatus: 'idle' as const,
-        awaitingAnswer: false,
-        pendingReason: null,
-        pendingRequestId: null,
       };
       archives[PROJECT_A.id] = [];
       backend.boards[PROJECT_A.id] = boardOf(PROJECT_A, [...fixtureBoard.tasks, restored], 12);
@@ -255,7 +246,7 @@ describe('which project is shown', () => {
     );
     await userEvent.click(restoredButton);
     expect(screen.queryByText('Waiting for an answer')).toBeNull();
-    expect(within(screen.getByRole('complementary')).getByText('Idle')).toBeTruthy();
+    expect(within(screen.getByRole('complementary')).getByText('Doing')).toBeTruthy();
     expect(writes()[0]?.[0]).toBe(`/api/projects/${PROJECT_A.id}/tasks/${archived.id}/restore`);
   });
 
@@ -274,7 +265,7 @@ describe('which project is shown', () => {
         return jsonResponse({}, 404);
       if (fail) return jsonResponse({ error: { reason: 'conflict' } }, 409);
       archives[PROJECT_A.id] = [];
-      return jsonResponse({ task: { ...archived, archivedAt: null, agentStatus: 'idle' } });
+      return jsonResponse({ task: { ...archived, archivedAt: null } });
     };
 
     renderApp(urlOf(PROJECT_A.id));
@@ -584,7 +575,7 @@ describe('states', () => {
   it('shows the empty board of a project with no tasks', async () => {
     renderApp(urlOf(PROJECT_C.id));
     expect(await screen.findByText('No tasks yet.')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Ask AI' })).toBeTruthy();
+    expect(screen.getByText('Tasks your agents add will appear here.')).toBeTruthy();
   });
 
   it('uses the Japanese state texts', async () => {
@@ -641,143 +632,7 @@ describe('refreshing on events', () => {
   });
 });
 
-async function openAskForm() {
-  await userEvent.click(screen.getByRole('button', { name: 'Ask AI' }));
-  return screen.getByRole('dialog');
-}
-
-const REQUEST_LABEL = 'What would you like done?';
-
 describe('switching while a form is open', () => {
-  it('disables the switcher while the Ask AI form is open', async () => {
-    renderApp(urlOf(PROJECT_A.id));
-    await screen.findByRole('region', { name: 'Todo' });
-    await openAskForm();
-    // The open dialog hides the page from the accessibility tree, so look at the DOM.
-    const button = document.querySelector<HTMLButtonElement>('.project-switcher');
-    expect(button?.disabled).toBe(true);
-    await userEvent.keyboard('{Escape}');
-    await waitFor(() => expect(button?.disabled).toBe(false));
-  });
-
-  it('holds the latest URL request, keeps the board and the input, and applies it after close', async () => {
-    const app = renderApp(urlOf(PROJECT_A.id));
-    await screen.findByRole('region', { name: 'Todo' });
-    const dialog = await openAskForm();
-    await userEvent.type(
-      within(dialog).getByRole('textbox', { name: REQUEST_LABEL }),
-      'Half written',
-    );
-
-    app.navigate(urlOf(PROJECT_C.id));
-    app.navigate(urlOf(PROJECT_B.id));
-    await act(async () => {});
-
-    expect(
-      within(screen.getByRole('dialog')).getByRole('textbox', { name: REQUEST_LABEL }),
-    ).toHaveProperty('value', 'Half written');
-    expect(document.body.textContent).toContain('Initialize the board');
-    expect(document.body.textContent).not.toContain('Eight in knowledge');
-
-    await userEvent.click(
-      within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }),
-    );
-    // The typed request is unsaved, so the question comes first; discarding it applies the URL.
-    const question = await screen.findByRole('dialog', { name: 'Discard changes?' });
-    await userEvent.click(within(question).getByRole('button', { name: 'Discard and close' }));
-    await screen.findByText('Eight in knowledge');
-    expect(switcher('knowledge')).toBeTruthy();
-    expect(app.updates()).toHaveLength(0);
-  });
-
-  it('writes to the project the form was opened in, then shows the project the URL moved to', async () => {
-    const app = renderApp(urlOf(PROJECT_A.id));
-    await screen.findByRole('region', { name: 'Todo' });
-    const dialog = await openAskForm();
-    await userEvent.type(within(dialog).getByRole('textbox', { name: REQUEST_LABEL }), 'New task');
-
-    app.navigate(urlOf(PROJECT_B.id));
-    await userEvent.click(
-      within(screen.getByRole('dialog')).getByRole('button', { name: 'Send request' }),
-    );
-
-    await screen.findByText('Eight in knowledge');
-    const posts = writes();
-    expect(posts).toHaveLength(1);
-    expect(posts[0]?.[0]).toBe(`/api/projects/${PROJECT_A.id}/messages/requests`);
-    const form = posts[0]?.[1]?.body;
-    expect(form).toBeInstanceOf(FormData);
-    expect((form as FormData).get('text')).toBe('New task');
-    expect(app.updates()).toHaveLength(0);
-  });
-
-  it('keeps the input, the project and the held request when saving fails', async () => {
-    backend.write = () =>
-      jsonResponse(
-        { error: { code: 'database_busy', message: 'x', reason: 'The board is busy.' } },
-        503,
-      );
-    const app = renderApp(urlOf(PROJECT_A.id));
-    await screen.findByRole('region', { name: 'Todo' });
-    const dialog = await openAskForm();
-    await userEvent.type(within(dialog).getByRole('textbox', { name: REQUEST_LABEL }), 'Keep me');
-    app.navigate(urlOf(PROJECT_B.id));
-
-    await userEvent.click(
-      within(screen.getByRole('dialog')).getByRole('button', { name: 'Send request' }),
-    );
-
-    expect((await screen.findByRole('alert')).textContent).toContain('The board is busy.');
-    const open = screen.getByRole('dialog');
-    expect(within(open).getByRole('textbox', { name: REQUEST_LABEL })).toHaveProperty(
-      'value',
-      'Keep me',
-    );
-    expect(document.body.textContent).toContain('Initialize the board');
-
-    backend.write = undefined;
-    await userEvent.click(within(open).getByRole('button', { name: 'Send request' }));
-    await screen.findByText('Eight in knowledge');
-  });
-
-  it('sends an answer to the open project with the question of the card', async () => {
-    const pendingA = fixtureBoard.tasks.find((task) => task.awaitingAnswer);
-    expect(pendingA).toBeTruthy();
-    renderApp(urlOf(PROJECT_A.id));
-    await screen.findByRole('region', { name: 'Todo' });
-    await userEvent.click(answerButtonOf(pendingA?.id ?? 0));
-    const dialog = await screen.findByRole('dialog');
-    await userEvent.type(await within(dialog).findByRole('textbox', { name: 'Note' }), 'Go ahead');
-    const choices = within(dialog).queryAllByRole('radio');
-    if (choices[0]) await userEvent.click(choices[0]);
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Send answer' }));
-
-    await waitFor(() => expect(writes()).toHaveLength(1));
-    const posts = writes();
-    expect(posts[0]?.[0]).toBe(`/api/projects/${PROJECT_A.id}/messages/answers`);
-    expect(JSON.parse(String(posts[0]?.[1]?.body))).toMatchObject({
-      answers: [{ questionId: pendingA?.pendingRequestId, text: 'Go ahead' }],
-    });
-  });
-
-  it('closes the list of messages when another project is opened', async () => {
-    const pendingA = fixtureBoard.tasks.find((task) => task.awaitingAnswer);
-    backend.boards[PROJECT_B.id] = boardOf(
-      PROJECT_B,
-      [makeTask({ id: pendingA?.id ?? 12, title: 'Same number elsewhere' })],
-      2,
-    );
-    const app = renderApp(urlOf(PROJECT_A.id));
-    await screen.findByRole('region', { name: 'Todo' });
-    await userEvent.click(answerButtonOf(pendingA?.id ?? 0));
-    await screen.findByRole('dialog');
-
-    app.navigate(urlOf(PROJECT_B.id));
-    await screen.findByText('Same number elsewhere');
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect(writes()).toHaveLength(0);
-  });
-
   it('keeps the project and the confirmation open while an archive confirmation is open, and archives in that project', async () => {
     const app = renderApp(urlOf(PROJECT_A.id));
     await screen.findByRole('region', { name: 'Todo' });
@@ -786,9 +641,6 @@ describe('switching while a form is open', () => {
     expect(
       (screen.getByRole('button', { name: 'agent-board' }) as HTMLButtonElement).disabled,
     ).toBe(true);
-    expect((screen.getByRole('button', { name: 'Ask AI' }) as HTMLButtonElement).disabled).toBe(
-      true,
-    );
 
     app.navigate(urlOf(PROJECT_B.id));
     await act(async () => {});
@@ -904,8 +756,6 @@ describe('switching while a form is open', () => {
   it('leaves the language and the details width alone for the held request', async () => {
     renderApp(urlOf(PROJECT_A.id));
     await screen.findByRole('region', { name: 'Todo' });
-    await openAskForm();
-    await userEvent.keyboard('{Escape}');
     await chooseHeaderItem('Settings');
     await userEvent.click(screen.getByRole('radio', { name: '日本語' }));
     expect(document.documentElement.lang).toBe('ja');

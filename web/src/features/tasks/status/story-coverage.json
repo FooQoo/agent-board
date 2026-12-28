@@ -25,48 +25,8 @@
               "interaction": true
             },
             {
-              "id": "task-status-statuslabel--agent-idle",
-              "states": ["agent idle"],
-              "interaction": false
-            },
-            {
-              "id": "task-status-statuslabel--agent-running",
-              "states": ["agent running"],
-              "interaction": false
-            },
-            {
-              "id": "task-status-statuslabel--agent-paused",
-              "states": ["agent paused"],
-              "interaction": false
-            },
-            {
-              "id": "task-status-statuslabel--agent-awaiting-answer",
-              "states": ["agent awaiting answer"],
-              "interaction": true
-            },
-            {
-              "id": "task-status-statuslabel--agent-idle-slot-wait",
-              "states": ["agent idle", "run reason"],
-              "interaction": true
-            },
-            {
-              "id": "task-status-statuslabel--agent-paused-limit",
-              "states": ["agent paused", "run reason"],
-              "interaction": false
-            },
-            {
-              "id": "task-status-statuslabel--agent-paused-stopped",
-              "states": ["agent paused", "run reason"],
-              "interaction": false
-            },
-            {
-              "id": "task-status-statuslabel--agent-paused-denied",
-              "states": ["agent paused", "run reason"],
-              "interaction": false
-            },
-            {
-              "id": "task-status-statuslabel--agent-running-stalled",
-              "states": ["agent running", "run reason"],
+              "id": "task-status-statuslabel--card-backlog",
+              "states": ["card backlog"],
               "interaction": false
             }
           ]

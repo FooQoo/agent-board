@@ -153,6 +153,33 @@ describe('watchKeyboardInset', () => {
     field.remove();
   });
 
+  it('drops the text focus mark when the focused field leaves the page without a focusout', async () => {
+    const viewport = Object.assign(new EventTarget(), { height: 800, offsetTop: 0 });
+    const target = Object.assign(new EventTarget(), {
+      visualViewport: viewport,
+      document,
+      matchMedia: () => ({ matches: true }),
+    }) as unknown as Window;
+    Object.defineProperty(document.documentElement, 'clientHeight', {
+      value: 800,
+      configurable: true,
+    });
+    const sheet = document.body.appendChild(document.createElement('div'));
+    const field = sheet.appendChild(document.createElement('input'));
+    const stop = watchKeyboardInset(target);
+    const root = document.documentElement;
+    field.focus();
+    expect(root.hasAttribute('data-text-focus')).toBe(true);
+    // WebKit sends no focusout for a removed field; keep the watcher from hearing one here too.
+    const quiet = (event: Event) => event.stopImmediatePropagation();
+    document.addEventListener('focusout', quiet, true);
+    sheet.remove();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(root.hasAttribute('data-text-focus')).toBe(false);
+    document.removeEventListener('focusout', quiet, true);
+    stop();
+  });
+
   it('marks no text focus with a mouse', () => {
     const viewport = Object.assign(new EventTarget(), { height: 800, offsetTop: 0 });
     const target = Object.assign(new EventTarget(), {

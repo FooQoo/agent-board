@@ -25,8 +25,6 @@ const ROW: &str = "notification_settings";
 pub(crate) struct Kinds {
     /// A result (an intermediate draft or a final) was recorded on a task.
     pub results: bool,
-    /// A question needs the user's decision.
-    pub questions: bool,
     /// A history entry was added to a task.
     pub history: bool,
     /// A periodic summary of the results was recorded.
@@ -38,7 +36,10 @@ pub(crate) struct Kinds {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct KindsWire {
     results: bool,
-    questions: bool,
+    /// The retired questions kind: rows and pages from before its removal still carry it, so it
+    /// is read and ignored.
+    #[serde(default, rename = "questions")]
+    _questions: Option<bool>,
     history: bool,
     /// Absent from files and pages that predate the summary kind: it reads as on.
     #[serde(default)]
@@ -49,7 +50,6 @@ impl From<KindsWire> for Kinds {
     fn from(wire: KindsWire) -> Self {
         Self {
             results: wire.results,
-            questions: wire.questions,
             history: wire.history,
             summary: wire.summary.unwrap_or(true),
         }
@@ -98,7 +98,6 @@ impl Default for NotificationSettings {
         Self {
             kinds: Kinds {
                 results: true,
-                questions: false,
                 history: false,
                 summary: true,
             },

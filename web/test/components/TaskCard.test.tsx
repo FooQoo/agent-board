@@ -1,18 +1,11 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { DecisionAnswerButton } from '../../src/features/messages/answer/DecisionAnswerButton';
 import { TaskCard } from '../../src/features/tasks/card/TaskCard';
-import type { TaskSummary } from '../../src/shared/model/types';
 import { i18n } from '../../src/shared/i18n';
 import { fixtureTask, makeTask } from '../fixtures';
 
 const noop = () => {};
-
-/** What the board's lane puts in the card's answer slot. */
-const answerSlot = (onAnswer: (taskId: number) => void) => (task: TaskSummary) => (
-  <DecisionAnswerButton taskId={task.id} onClick={() => onAnswer(task.id)} />
-);
 
 describe('Task', () => {
   it('shows the id, title and the local update time', () => {
@@ -22,15 +15,16 @@ describe('Task', () => {
     expect(screen.getByText('10/02 10:08')).toBeTruthy();
   });
 
-  it('shows no run state for tasks in Todo or Done', () => {
-    const { rerender } = render(
-      <TaskCard task={fixtureTask(14)} selected={false} onSelect={noop} />,
-    );
-    for (const label of ['Idle', 'Running', 'Awaiting answer'])
-      expect(screen.queryByText(label)).toBeNull();
-    rerender(<TaskCard task={fixtureTask(8)} selected={false} onSelect={noop} />);
-    for (const label of ['Idle', 'Running', 'Awaiting answer'])
-      expect(screen.queryByText(label)).toBeNull();
+  it('shows no state label in any lane: the lane says it', () => {
+    for (const id of [14, 11, 8]) {
+      const { container, unmount } = render(
+        <TaskCard task={fixtureTask(id)} selected={false} onSelect={noop} />,
+      );
+      expect(container.querySelector('.status-label')).toBeNull();
+      for (const label of ['Idle', 'Running', 'Paused'])
+        expect(screen.queryByText(label)).toBeNull();
+      unmount();
+    }
   });
 
   it('shows acceptance progress in the chip row under the id line, not in the footer', () => {
@@ -43,24 +37,11 @@ describe('Task', () => {
     expect(container.querySelector('.card__foot .acceptance-chip')).toBeNull();
   });
 
-  it('shows the run state badge for tasks in Doing', () => {
-    const { rerender } = render(
-      <TaskCard task={fixtureTask(11)} selected={false} onSelect={noop} />,
-    );
-    expect(screen.getByText('Running')).toBeTruthy();
-    rerender(<TaskCard task={fixtureTask(13)} selected={false} onSelect={noop} />);
-    expect(screen.getByText('Idle')).toBeTruthy();
-    rerender(<TaskCard task={fixtureTask(12)} selected={false} onSelect={noop} />);
-    expect(screen.getByText('Awaiting answer')).toBeTruthy();
-  });
-
-  it('translates the column run state without changing task input or time', async () => {
+  it('keeps task input and time when the language changes', async () => {
     const task = makeTask({
       id: 40,
       title: 'Keep this title as entered',
       taskStatus: 'doing',
-      awaitingAnswer: true,
-      pendingReason: 'Keep this waiting reason as entered',
       updatedAt: '2026-10-02T10:08:00Z',
     });
     try {
@@ -69,96 +50,12 @@ describe('Task', () => {
       await act(async () => {
         await i18n.changeLanguage('ja');
       });
-      expect(screen.getByText('回答待')).toBeTruthy();
       expect(screen.getByText('10/02 10:08')).toBeTruthy();
       expect(screen.getByText('Keep this title as entered')).toBeTruthy();
-      expect(screen.getByText('Keep this waiting reason as entered')).toBeTruthy();
       expect(screen.getByRole('button').getAttribute('aria-current')).toBe('true');
     } finally {
       await i18n.changeLanguage('en');
     }
-  });
-
-  it('shows the waiting reason only for pending tasks', () => {
-    const { rerender } = render(
-      <TaskCard task={fixtureTask(12)} selected={false} onSelect={noop} />,
-    );
-    expect(screen.getByText('Waiting for confirmation on how to replace a board.')).toBeTruthy();
-    rerender(<TaskCard task={fixtureTask(11)} selected={false} onSelect={noop} />);
-    expect(screen.queryByText(/Waiting for/)).toBeNull();
-  });
-
-  it('marks pending tasks so they can be highlighted', () => {
-    const { container } = render(
-      <TaskCard task={fixtureTask(12)} selected={false} onSelect={noop} />,
-    );
-    expect(container.querySelector('.card--pending')).not.toBeNull();
-  });
-
-  it('shows only the answer button on the pending task and keeps its click from selecting the task', async () => {
-    const onSelect = vi.fn();
-    const onAnswer = vi.fn();
-    const task = makeTask({
-      id: 41,
-      taskStatus: 'todo',
-      awaitingAnswer: true,
-      pendingRequestId: 'request-41',
-      pendingReason: 'Choose a direction',
-    });
-
-    const { container } = render(
-      <TaskCard
-        task={task}
-        selected={false}
-        onSelect={onSelect}
-        renderAnswer={answerSlot(onAnswer)}
-      />,
-    );
-
-    expect(screen.getByText('Choose a direction')).toBeTruthy();
-    expect(screen.queryByRole('textbox')).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: 'Answer the question' }));
-    expect(onAnswer).toHaveBeenCalledWith(41);
-    expect(onSelect).not.toHaveBeenCalled();
-
-    const taskButton = container.querySelector('.card');
-    if (!taskButton) throw new Error('task button is missing');
-    await userEvent.click(taskButton);
-    expect(onSelect).toHaveBeenCalledWith(41);
-  });
-
-  it('counts the open questions of a card and offers to answer them', () => {
-    const task = makeTask({
-      id: 43,
-      taskStatus: 'todo',
-      awaitingAnswer: true,
-      pendingReason: 'Choose a direction',
-      openQuestionIds: ['Q-1', 'Q-2'],
-    });
-    const card = () => (
-      <TaskCard task={task} selected={false} onSelect={noop} renderAnswer={answerSlot(noop)} />
-    );
-    render(card());
-    expect(screen.getByText('Unanswered questions: 2')).toBeTruthy();
-    expect(screen.queryByText('Choose a direction')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Answer the question' })).toBeTruthy();
-  });
-
-  it('keeps the waiting reason visible when no decision request is active', () => {
-    const task = makeTask({
-      id: 42,
-      taskStatus: 'doing',
-      awaitingAnswer: true,
-      pendingReason: 'Waiting for the request to be restored.',
-      pendingRequestId: null,
-    });
-
-    render(
-      <TaskCard task={task} selected={false} onSelect={noop} renderAnswer={answerSlot(noop)} />,
-    );
-
-    expect(screen.getByText('Waiting for the request to be restored.')).toBeTruthy();
-    expect(screen.queryByRole('textbox', { name: 'Your answer' })).toBeNull();
   });
 
   it('renders markup in a title as plain text', () => {

@@ -57,7 +57,6 @@ fn a_task_added_as_a_draft_is_a_draft_with_an_idle_agent() {
         r#"{"title":"Draft work","acceptance":[{"id":"AC-1","text":"It works.","done":false}],"assignee":"ai","draft":"human"}"#,
     ));
     assert_eq!(task["draft"], "human");
-    assert_eq!(task["agentStatus"], "idle");
     assert_eq!(task["taskStatus"], "todo");
     let id = task["id"].as_i64().unwrap();
     assert_eq!(task_in_board(&server, &pid, id)["draft"], "human");
@@ -137,7 +136,6 @@ fn a_task_with_an_image_can_be_added_as_a_draft_in_one_request() {
     );
     let task = created(&reply);
     assert_eq!(task["draft"], "human");
-    assert_eq!(task["agentStatus"], "idle");
     assert_eq!(task["attachments"].as_array().unwrap().len(), 1);
     let id = task["id"].as_i64().unwrap();
     assert_eq!(task_in_board(&server, &pid, id)["draft"], "human");

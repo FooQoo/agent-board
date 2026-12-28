@@ -4,12 +4,11 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
 import { expect } from '@playwright/test';
-import { skipGuideRow } from '../../helpers/app-documents.mjs';
 import { installFakeAgents } from '../../helpers/agents/install.mjs';
 import { fixedInstant, pinClock } from '../../helpers/clock.mjs';
-import { connectFixtureAgent, fixtureEnv } from '../../helpers/fixture-agent.mjs';
-import { buildPhoneBackend, startPhoneEntrance } from '../../helpers/phone-entrance.mjs';
+import { startPhoneEntrance } from '../../helpers/phone-entrance.mjs';
 
 // Shared disposable sample board for the screenshot scripts. Build web/ and the CLI first.
 export const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -42,8 +41,6 @@ export const copy = {
     titles: ['Review the visual design', 'Build the landing page', 'Choose the launch approach',
       'Write the setup guide', 'Prepare release notes', 'Add the project structure',
       'Verify the contact form', 'Check the mobile layout'],
-    question: 'How should we launch the new website?',
-    choices: ['Share a preview first', 'Publish when checks pass'],
     body: '## Goal\n\nChoose a launch approach that gives the team useful feedback.\n\n## Next step\n\nRecord the agreed launch approach and prepare a release checklist.',
     checks: ['The goal is clear', 'The work has been verified', 'The result is recorded'],
     plan: '# Website launch\n\n## Goal\n\nPublish a clear, useful website and collect feedback from its first readers.\n\n## Work order\n\nChoose the launch approach, write the setup guide, verify the contact form, then prepare release notes.\n\n## Verification\n\nReview the desktop and mobile layouts. Check the contact flow and record the results before completing each task.',
@@ -53,8 +50,6 @@ export const copy = {
     proposal: {
       epic: 'Support page', tasks: ['Draft the support page', 'Review the support copy'],
       goal: '# Support page\n\n## Goal\n\nGive visitors one place to find help and reach the team.',
-      question: 'Which support channel should the page show first?', choices: ['Email', 'Chat'],
-      request: 'Please add a short FAQ to the website, with the three questions we hear most.',
     },
   },
   ja: {
@@ -62,8 +57,6 @@ export const copy = {
     titles: ['画面のデザインを確認する', 'ランディングページを実装する', '公開の進め方を決める',
       'セットアップガイドを書く', 'リリースノートを準備する', 'プロジェクト構成を整える',
       'お問い合わせフォームを確認する', 'モバイルのレイアウトを確認する'],
-    question: 'Webサイトをどのように公開しますか？',
-    choices: ['先にプレビューを共有する', '確認が終わったら一般公開する'],
     body: '## 目的\n\n最初の利用者から意見を集められる公開方法を決める。\n\n## 次の作業\n\n合意した公開方法を記録し、公開前のチェックリストを準備する。',
     checks: ['目的が明確になっている', '動作を確認している', '結果を記録している'],
     plan: '# Webサイトの公開\n\n## 目的\n\n分かりやすく役に立つWebサイトを公開し、最初の利用者から意見を集める。\n\n## 進め方\n\n公開方法を決め、セットアップガイドを書き、お問い合わせフォームを確認してからリリースノートを準備する。\n\n## 確認方法\n\nPCとモバイルのレイアウトを確認する。各タスクの完了前にフォームの動作と確認結果を記録する。',
@@ -73,8 +66,6 @@ export const copy = {
     proposal: {
       epic: 'サポートページ', tasks: ['サポートページを書く', 'サポートページの文面を確認する'],
       goal: '# サポートページ\n\n## ゴール\n\n訪問者が困ったときに、助けを探してチームに連絡できる場所を用意する。',
-      question: 'サポートページで最初に見せる連絡手段はどれにしますか？', choices: ['メール', 'チャット'],
-      request: 'Webサイトに、よく聞かれる3つの質問をまとめた短いFAQを追加してください。',
     },
   },
 };
@@ -84,25 +75,18 @@ export function markdown(body, checks, completed, priority) {
   return `---\nacceptance:\n${items}\n${priority ? `priority: ${JSON.stringify(priority)}\n` : ''}---\n\n${body}\n`;
 }
 
-export function connectSampleAgent(home, projectName) {
-  connectFixtureAgent(home, projectName, buildPhoneBackend());
+/** The environment of the CLI over the data area `home`. */
+export function cliEnv(home) {
+  return { ...process.env, AGBOARD_HOME: home, TZ: 'UTC' };
 }
 
 export function cli(home, args) {
-  const result = spawnSync(binary, [...args, '--json'], {
-    cwd: home, env: fixtureEnv(home, args[0] === '--project' ? args[1] : undefined), encoding: 'utf8',
-  });
+  const result = spawnSync(binary, [...args, '--json'], { cwd: home, env: cliEnv(home), encoding: 'utf8' });
   if (result.status !== 0) throw new Error(`${args[0]} failed: ${result.stderr || result.stdout}`);
   return JSON.parse(result.stdout);
 }
 
-/** Marks the first-run guide of a data area as skipped, so the screenshots show the board and not the guide. */
-function skipGuide(home) {
-  skipGuideRow(home);
-}
-
 export function seed(home, text) {
-  skipGuide(home);
   const meta = cli(home, ['project', 'create', project]).project;
   const run = (...args) => cli(home, ['--project', project, ...args]);
   for (const [id, name, color] of [['DESIGN', text.design, '#7C3AED'], ['LAUNCH', text.launch, '#008FCC']]) {
@@ -115,13 +99,9 @@ export function seed(home, text) {
       '--epic', [0, 1, 7].includes(i) ? 'DESIGN' : 'LAUNCH',
       `--desc=${markdown(text.body, text.checks, done ? 3 : i === 1 ? 2 : 1)}`);
   }
-  connectSampleAgent(home, project);
   for (const id of [2, 3, 7]) run('mv', String(id), 'doing', '--actor', 'ai', '--reason', 'Start sample work');
-  run('state', '2', 'running', '--actor', 'ai', '--reason', 'Build the landing page');
+  run('history', 'add', '2', '--reason', 'Build the landing page');
   run('history', 'add', '3', `--reason=${text.workNote}`);
-  run('message', 'ask', '--actor', 'ai', '--task', '3', '--no-wait', '--kind', 'decision', '--questions-json', JSON.stringify({
-    questions: [{ body: text.question, choices: text.choices.map((label, i) => ({ id: `option-${i + 1}`, label })) }],
-  }));
   // AI card #6 has every condition checked; its final result lets it complete automatically at server startup.
   run('result', 'add', '6', '--final', `--summary=${text.workNote}`, '--actor', 'ai');
   // This is a disposable human-owned sample.
@@ -135,23 +115,39 @@ export function seed(home, text) {
   return meta.id;
 }
 
-/**
- * An epic with draft tasks the AI added, a question about them and a request the person sent, so the board shows
- * its Messages band and the draft cards in Todo next to the sample question. Call it after `seed`.
- */
+/** An epic with tasks the AI planned, so the board shows the AI's plan next to the sample work. Call it after `seed`. */
 export function seedProposal(home, text) {
   const run = (...args) => cli(home, ['--project', project, ...args]);
   const { proposal } = text;
   run('epic', 'add', 'SUPPORT', '--name', proposal.epic, '--color', '#E11D48', '--actor', 'ai');
   run('epic', 'edit', 'SUPPORT', `--document=${`${proposal.goal}\n`}`);
-  const first = run('add', proposal.tasks[0], '--assignee', 'ai', '--actor', 'ai', '--epic', 'SUPPORT',
+  run('add', proposal.tasks[0], '--assignee', 'ai', '--actor', 'ai', '--epic', 'SUPPORT',
     `--desc=${markdown(text.body, text.checks, 0)}`);
   run('add', proposal.tasks[1], '--assignee', 'human', '--actor', 'ai', '--epic', 'SUPPORT',
     `--desc=${markdown(text.body, text.checks, 0)}`);
-  run('message', 'ask', '--actor', 'ai', '--task', String((first.task ?? first).id), '--no-wait', '--kind', 'decision', '--questions-json', JSON.stringify({
-    questions: [{ body: proposal.question, choices: proposal.choices.map((label, i) => ({ id: `channel-${i + 1}`, label })) }],
-  }));
-  run('message', 'send', '--actor', 'human', `--text=${proposal.request}`);
+}
+
+/**
+ * Sends `payload` to the Lamp of the board over `home`, as the plugin's hook does in a Claude Code chat: the event
+ * goes to `agboard lamp hook --agent claude` on standard input, and the hook posts it to the running server.
+ */
+export function lampHook(home, payload) {
+  const result = spawnSync(binary, ['lamp', 'hook', '--agent', 'claude'], {
+    cwd: home, env: cliEnv(home), encoding: 'utf8', input: JSON.stringify(payload),
+  });
+  if (result.error || result.status !== 0) throw new Error(`lamp hook failed: ${result.error?.message ?? result.stderr}`);
+}
+
+/**
+ * A sample Claude Code chat in the folder `folder` for the Lamp: `send(event, fields)` reports one hook event of it.
+ * A chat with no title is named by its folder, so the folder is the name its card shows.
+ */
+export function lampChat(home, folder) {
+  // The session ID comes from the folder, so every capture shows the same short ID on the card.
+  const hex = createHash('sha256').update(folder).digest('hex');
+  const session = `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
+  const base = { session_id: session, cwd: `/work/${folder}` };
+  return { send: (event, fields = {}) => lampHook(home, { ...base, hook_event_name: event, ...fields }) };
 }
 
 export async function freePort(preferred = 0) {
@@ -163,35 +159,11 @@ export async function freePort(preferred = 0) {
 }
 
 /**
- * The shared fake `claude`, `codex` and provider commands (see e2e/helpers/agents) in `dir/agent-bin`, for the board's
- * server to find on PATH: give `fake.env` to the server. Sending a request that names no card starts a planning
- * session of the tool of the first agent with the planning role, and a machine that only records (a CI runner) has
- * neither agent. The `quiet` script starts and ends the session cleanly without doing anything, so the capture
- * puts the plan on the board itself; pass another script name to let the fake do the work.
+ * The shared fake `claude` and `codex` commands (see e2e/helpers/agents) in `dir/agent-bin`, for the board's server
+ * to find on PATH: give `fake.env` to the server, so a capture never reaches a real agent.
  */
-export function fakeAgents(dir, script = 'quiet') {
-  const fake = installFakeAgents(path.join(dir, 'agent-bin'), { binary });
-  fake.useScript(script);
-  return fake;
-}
-
-/**
- * Sets the tool of the project's first agent (Settings does the same), so a request without a card can start a
- * planning session. `origin` is the running board.
- */
-export async function setFirstAgentTool(origin, home, projectName, projectId, tool = 'claude-code') {
-  const { agents } = cli(home, ['--project', projectName, 'agent', 'ls']);
-  const agent = agents.find((candidate) => candidate.archivedAt === null && candidate.roles.planning);
-  if (!agent) throw new Error('The sample project has no agent with the planning role');
-  const html = await (await fetch(`${origin}/`)).text();
-  const token = html.match(/<meta name="agboard-token" content="([^"]*)"/)?.[1];
-  if (!token) throw new Error(`no write token in the page at ${origin}`);
-  const response = await fetch(`${origin}/api/projects/${projectId}/agents/${agent.id}`, {
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', Origin: origin, 'Sec-Fetch-Site': 'same-origin', 'X-Agboard-Token': token },
-    body: JSON.stringify({ tool }),
-  });
-  if (!response.ok) throw new Error(`Setting the agent's tool failed: ${response.status} ${await response.text()}`);
+export function fakeAgents(dir) {
+  return installFakeAgents(path.join(dir, 'agent-bin'));
 }
 
 /** Stops what `startServer` returned: the phone entrance, or any child process. */
@@ -236,13 +208,12 @@ export async function settle(page) {
 
 /**
  * Starts the board for the scripts: the PC board on loopback (`origin`) and the phone screen behind
- * the ngrok entrance stand-in (`remote`), both over `home`. No connection to ngrok is made. The server runs with the
- * shared fake `claude`, `codex` and provider commands first on its PATH (see `fakeAgents`), so a capture never
- * reaches a real agent and a runner without one records the same. `fake` is their handle.
+ * the Tailscale entrance stand-in (`remote`), both over `home`. No connection to Tailscale is made. The server runs
+ * with the shared fake `claude` and `codex` commands first on its PATH (see `fakeAgents`). `fake` is their handle.
  */
-export async function startServer(home, script = 'quiet') {
+export async function startServer(home) {
   const agentsDir = mkdtempSync(path.join(os.tmpdir(), 'agboard-capture-agents-'));
-  const fake = fakeAgents(agentsDir, script);
+  const fake = fakeAgents(agentsDir);
   const entrance = await startPhoneEntrance(home, { env: fake.env });
   const stopEntrance = entrance.stop;
   entrance.stop = async () => {

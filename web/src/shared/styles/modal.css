@@ -313,7 +313,7 @@
 }
 
 /* Language: two choices side by side, the same width and height, the picked one told apart by its frame
-   (the look of the Ask AI pair). */
+   (the look of a choice pair). */
 .language-choices {
   display: flex;
   gap: 8px;

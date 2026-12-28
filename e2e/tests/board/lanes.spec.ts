@@ -34,26 +34,22 @@ test('a task shows its ID, owner, title, and update time, and Todo and Doing lis
   await expect(card(page, 'Todo', 15)).toHaveAccessibleName('#15 AI 0/1 Write the setup guide 10/02 09:25');
   await expect(card(page, 'Done', 8)).toHaveAccessibleName('#8 AI Initialize the board 10/02 09:48');
   await expect(card(page, 'Todo', 14).getByRole('img', { name: 'User' })).toBeVisible();
-  await expect(cards(page, 'Todo')).toHaveText([/^#14(?!\d)/, /^#15(?!\d)/, /^#16(?!\d)/]);
+  await expect(cards(page, 'Todo').locator('.card__id')).toHaveText(['#14', '#15', '#16']);
 });
 
-test('Doing tasks show Idle, Running, or Awaiting answer, and the question is read in a dialog', async ({ page }) => {
-  const doing = lane(page, 'Doing');
-  await expect(card(page, 'Doing', 11)).toHaveAccessibleName('#11 AI Running 0/1 Implement task moves 10/02 10:42');
-  await expect(card(page, 'Doing', 13)).toHaveAccessibleName('#13 AI Idle 0/1 Check the board display 10/02 10:12');
-  await expect(card(page, 'Doing', 12)).toHaveAccessibleName(/^#12 AI Awaiting answer 0\/1 Restore a board from JSON /);
-  // A pending question is answered in a dialog: the card holds only the button, not the question.
-  await expect(doing.getByRole('button', { name: 'Answer the question' })).toHaveCount(1);
-  await expect(doing.getByText('Waiting for confirmation on how to replace a board.')).toHaveCount(0);
+test('Doing tasks show their lane and no run state', async ({ page }) => {
+  await expect(card(page, 'Doing', 11)).toHaveAccessibleName('#11 AI 0/1 Implement task moves 10/02 10:42');
+  await expect(card(page, 'Doing', 13)).toHaveAccessibleName('#13 AI 0/1 Check the board display 10/02 10:12');
+  await expect(card(page, 'Doing', 12)).toHaveAccessibleName(/^#12 AI 0\/1 Restore a board from JSON /);
 
-  // Only Doing cards carry a run state.
-  for (const name of ['Todo', 'Done'] as const) {
-    await expect(lane(page, name).getByText(/^(Idle|Running|Paused|Awaiting answer)$/)).toHaveCount(0);
+  // No card carries a run state.
+  for (const name of ['Todo', 'Doing', 'Done'] as const) {
+    await expect(lane(page, name).getByText(/^(Idle|Running|Paused)$/)).toHaveCount(0);
   }
 });
 
 test('Done lists the newest task first', async ({ page }) => {
-  await expect(cards(page, 'Done')).toHaveText([/^#9(?!\d)/, /^#8(?!\d)/]);
+  await expect(cards(page, 'Done').locator('.card__id')).toHaveText(['#9', '#8']);
 });
 
 test('the footer shows the task count and the sync time', async ({ page }) => {

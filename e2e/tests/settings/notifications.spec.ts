@@ -17,15 +17,15 @@ test('the row opens the notification dialog, a choice is saved, and closing retu
   const settings = page.getByRole('dialog', { name: 'Settings' });
   // The settings list has the row, not the notification checkboxes. (The Mode section has its own
   // schedule checkbox, so only the notification choices are counted.)
-  await expect(settings.getByRole('checkbox', { name: /^(Results|Questions that need|History additions)/ })).toHaveCount(0);
+  await expect(settings.getByRole('checkbox', { name: /^(Results|History additions|Periodic summary)/ })).toHaveCount(0);
   await settings.getByRole('button', { name: 'Notification settings' }).click();
   await expect(settings).toHaveCount(0);
 
   const dialog = page.getByRole('dialog', { name: 'Notifications' });
   await expect(dialog).toBeVisible();
-  // The defaults: results only.
+  // The defaults: results and the periodic summary. The board no longer offers a questions kind.
   await expect(dialog.getByRole('checkbox', { name: /^Results/ })).toBeChecked();
-  await expect(dialog.getByRole('checkbox', { name: /^Questions that need/ })).not.toBeChecked();
+  await expect(dialog.getByRole('checkbox', { name: /^Questions that need/ })).toHaveCount(0);
   const history = dialog.getByRole('checkbox', { name: /^History additions/ });
   await expect(history).not.toBeChecked();
   await history.click();

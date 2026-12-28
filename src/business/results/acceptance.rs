@@ -64,11 +64,6 @@ impl FileStore {
                 return Err(CliError::TaskIsDraft { id });
             }
             crate::domain::ensure_ai_task_not_done(task.id, task.task_status, Actor::Ai)?;
-            crate::business::store::ops::assignment::ensure_session_may_write(
-                shared,
-                &project_dir,
-                &task,
-            )?;
         }
         if task.archived_at.is_some() {
             return Err(CliError::TaskArchived { id });
@@ -124,8 +119,6 @@ impl FileStore {
             reason: Some(language.text(&english, &japanese)),
             from_task: Some(task.task_status),
             to_task: task.task_status,
-            from_agent: Some(task.agent_status),
-            to_agent: task.agent_status,
             at,
         })?;
         task.history.push(event);

@@ -195,10 +195,7 @@ pub(super) async fn confirm_external_edit(
         Err(response) => return *response,
     };
     let result = with_request_files(&state, &headers, move |store| {
-        let mut task =
-            store.confirm_external_edit(&project_id, id, &input.expected_document_version)?;
-        crate::system::runs::state::view::put_on_task(store.shared_dir(), &project_id, &mut task);
-        Ok(task)
+        store.confirm_external_edit(&project_id, id, &input.expected_document_version)
     })
     .await;
     changed_task_response(

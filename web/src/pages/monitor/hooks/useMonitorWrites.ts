@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import type { ProjectId, TaskSummary } from '../../../shared/model/types';
+import type { ProjectId } from '../../../shared/model/types';
 import { moveFailureNotice } from '@/features/tasks';
 import { useBacklogMove, useBacklogSend } from '@/features/backlog';
 import { useLaneWrites } from '@/features/tasks';
@@ -10,12 +10,12 @@ type LaneWritesInput = Parameters<typeof useLaneWrites>[0];
  * The phone board's writes in one place: the picked Backlog cards' send, the single Backlog card
  * moved by its swipe tile (a normal lane move, kept apart from the send), and the other lane writes.
  */
-export function useMonitorWrites(input: LaneWritesInput & { tasks: readonly TaskSummary[] }) {
+export function useMonitorWrites(input: LaneWritesInput) {
   const { t } = useTranslation();
-  const { writes, projectId, overlay, onWritten, tasks } = input;
+  const { writes, projectId, overlay, onWritten } = input;
   const project = writes ? (projectId as ProjectId) : null;
-  const backlogSend = useBacklogSend(project, [...tasks], () => onWritten?.());
-  const backlogMove = useBacklogMove(project, [...tasks], {
+  const backlogSend = useBacklogSend(project, () => onWritten?.());
+  const backlogMove = useBacklogMove(project, {
     apply: overlay.move,
     settle: overlay.settle,
     revert: overlay.unmove,

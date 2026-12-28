@@ -9,10 +9,8 @@ use std::path::Path;
 
 use serde::Serialize;
 
-use crate::business::decisions::record::{self, QaIndex, QuestionView, RequestView};
 use crate::business::store::FileStore;
 use crate::business::store::index;
-use crate::business::store::layout;
 use crate::business::store::model::{EpicView, Problem, TaskView};
 use crate::business::store::transaction;
 use crate::business::store::write_lease;
@@ -39,15 +37,6 @@ pub struct ProjectSnapshot {
     pub versions: Vec<String>,
     #[serde(skip)]
     pub release_version: Option<String>,
-    /// Every question of the project with its state, in ID order. Agents read them with
-    /// `message ls` and `message show`, so the snapshot JSON leaves them out.
-    #[serde(skip)]
-    pub questions: Vec<QuestionView>,
-    /// Every request of the project with its state, in ID order.
-    #[serde(skip)]
-    pub requests: Vec<RequestView>,
-    #[serde(skip)]
-    pub agents: Vec<crate::business::store::ops::AgentRecord>,
 }
 
 /// Orders archived tasks for the archive list: newest `archivedAt` first, a task
@@ -114,35 +103,20 @@ pub(crate) fn read_snapshot_locked(
         file.release_version.as_deref(),
     );
     let project = meta_of(file);
-    // The registry is read once for the snapshot.
-    let agents = crate::business::store::ops::registered_agents(shared, &project_dir);
     let mut tasks = Vec::new();
     let (epics, mut problems) = read_epics(shared, &project_dir);
     for task_id in task_ids(&project_dir)? {
         match read_task_lenient(shared, project_id, task_id) {
             Ok(load) => {
-                let mut view = load.view;
-                fill_card_agent(&mut view, &agents);
-                tasks.push(view);
+                tasks.push(load.view);
                 problems.extend(load.problems);
             }
             Err(found) => problems.extend(found),
         }
     }
-    let qa_index = QaIndex::load(shared, &project_dir)?;
     for task in &mut tasks {
         attach_epic(task, &epics);
-        record::apply(task, &qa_index);
     }
-    problems.extend(qa_index.problems.iter().cloned());
-    problems.extend(record::missing_references(&tasks, &qa_index, |id| {
-        layout::shared_label(
-            shared,
-            &layout::task_md(&layout::task_dir(&project_dir, id)),
-        )
-    }));
-    let questions = record::question_views(&qa_index, &tasks);
-    let requests = record::request_views(&qa_index);
     Ok(ProjectSnapshot {
         project,
         next_task_id,
@@ -153,9 +127,6 @@ pub(crate) fn read_snapshot_locked(
         problems,
         versions,
         release_version,
-        questions,
-        requests,
-        agents: agents.agents,
     })
 }
 
@@ -188,8 +159,7 @@ impl FileStore {
     }
 
     /// One project's unarchived tasks, with its version, its cursor, and the
-    /// defects of its files. The tasks hold the state their files hold; the board's view, with
-    /// the run state derived from the runs, is `crate::system::runs::state::view::board`.
+    /// defects of its files. The tasks hold the state their files hold, the run state included.
     pub fn board(&self, id: &ProjectId) -> Result<ProjectSnapshot, CliError> {
         Ok(read_snapshot(self.shared_dir(), id)?.without_archived())
     }
@@ -213,9 +183,6 @@ impl FileStore {
             problems: read.problems.clone(),
             versions: read.versions.clone(),
             release_version: read.release_version.clone(),
-            questions: read.questions.clone(),
-            requests: read.requests.clone(),
-            agents: read.agents.clone(),
         }
     }
 
@@ -237,14 +204,5 @@ impl FileStore {
             catalog_version,
             projects,
         })
-    }
-}
-
-/// Show an AI card that names no agent with the agent that runs it
-/// ([`AgentsFile::agent_of_card`](crate::business::store::AgentsFile::agent_of_card)). Every view of a
-/// card, alone or in a snapshot, is filled here.
-pub(crate) fn fill_card_agent(view: &mut TaskView, agents: &crate::business::store::AgentsFile) {
-    if view.agent_id.is_none() && view.assignee == crate::domain::Assignee::Ai {
-        view.agent_id = agents.agent_of_card(None);
     }
 }

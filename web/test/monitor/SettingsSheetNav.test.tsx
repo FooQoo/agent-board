@@ -9,6 +9,8 @@ import { selectLocale } from '../../src/shared/i18n';
 import type { HeaderSettings } from '../../src/shared/ui/app-header/Header';
 import { PROJECT_A } from '../fixtures';
 import { renderWithData as render } from './support';
+import { lampMockHandlers } from '../../src/app/development/mocks/handlers';
+import { mswServer } from '../support/msw';
 
 // The sheet reads the saved choices when it opens; here they never arrive, which it shows as loading.
 vi.mock('../../src/features/notifications/settings/api', () => ({
@@ -17,6 +19,7 @@ vi.mock('../../src/features/notifications/settings/api', () => ({
 }));
 
 beforeEach(() => {
+  mswServer.use(...lampMockHandlers());
   selectLocale('en');
   // A phone: the notification dialog is then a bottom sheet, which the bar sits in front of.
   vi.stubGlobal('matchMedia', (media: string) => ({
@@ -67,7 +70,6 @@ function Screen() {
         freshness={freshness}
         onRefresh={() => undefined}
         projectId={PROJECT_A.id}
-        messages={[]}
         settings={settings}
       />
       <NotificationHost />
@@ -107,10 +109,10 @@ describe('the notifications sheet and the phone navigation bar', () => {
     render(<Screen />);
     await openNotifications();
 
-    await tap(/^Messages/);
+    await tap(/^Lamp/);
 
     await waitFor(() => expect(notifications()).toBeNull());
-    expect(navItem(/^Messages/).getAttribute('aria-current')).toBe('page');
+    expect(navItem(/^Lamp/).getAttribute('aria-current')).toBe('page');
   });
 
   it('leaves the sheet open when nothing on the bar is tapped', async () => {

@@ -29,12 +29,6 @@ describe('TaskDetailView', () => {
     const task = makeTask({
       id: 72,
       title: 'Awaiting API review',
-      awaitingAnswer: true,
-      pendingReason: 'Which API shape should we use?',
-      pendingChoices: [
-        { id: 'a', label: 'Keep the current interface' },
-        { id: 'b', label: 'Add an adapter' },
-      ],
       description: '## Work\nReview the routes.',
     });
     const { container } = render(
@@ -68,7 +62,7 @@ describe('TaskDetailView', () => {
     render(
       <TaskDetailView
         projectId={PROJECT_A.id}
-        task={makeTask({ id: 73, taskStatus: 'done', agentStatus: 'idle' })}
+        task={makeTask({ id: 73, taskStatus: 'done' })}
         tab="description"
         document={document}
         history={history}

@@ -15,10 +15,6 @@ describe('monitorTasksOf', () => {
     Object.assign(task, {
       title: 'Third',
       taskStatus: 'doing',
-      awaitingAnswer: true,
-      pendingRequestId: 'r1',
-      pendingReason: 'Which one?',
-      pendingChoices: [{ id: 'a', label: 'A' }],
       epicId: 'EP-1',
       acceptance: { done: 1, total: 3 },
       taskStatusChangedAt: '2026-02-01T00:00:00Z',
@@ -29,10 +25,6 @@ describe('monitorTasksOf', () => {
       id: 3,
       title: 'Third',
       taskStatus: 'doing',
-      awaitingAnswer: true,
-      pendingRequestId: 'r1',
-      pendingReason: 'Which one?',
-      pendingChoices: [{ id: 'a', label: 'A' }],
       epic: { id: 'EP-1', name: 'EP-1', color: '#112233' },
       acceptanceError: false,
       // The real creation time, not the time the card entered its lane.

@@ -11,7 +11,7 @@ const meta: Meta<typeof ActionDialog> = {
   component: ActionDialog,
   parameters: { layout: 'fullscreen', ...modalDocsParameters },
   args: {
-    action: { kind: 'request' },
+    action: { kind: 'edit', task },
     onClose: fn(),
     onSubmit: fn(async () => {}),
     tasks: [task],
@@ -29,8 +29,7 @@ const meta: Meta<typeof ActionDialog> = {
 };
 export default meta;
 type Story = StoryObj<typeof meta>;
-export const Request: Story = {};
-export const Edit: Story = { args: { action: { kind: 'edit', task } } };
+export const Edit: Story = {};
 export const Epic: Story = {
   args: { action: { kind: 'epic', epic } },
   play: async () => {

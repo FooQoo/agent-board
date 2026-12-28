@@ -1,8 +1,8 @@
-//! A real ngrok entrance backend on loopback for the browser tests.
+//! A real remote entrance backend on loopback for the browser tests.
 //!
 //! Run only by `e2e/helpers/phone-entrance.mjs`, which starts this test with
 //! `--ignored`, reads the line that starts with `READY`, and sends commands on
-//! stdin. No test here reaches ngrok: a mock connector opens the "tunnel", so
+//! stdin. No test here reaches Tailscale: a mock connector opens the "tunnel", so
 //! the Edge (adding the public Host, header removal) is not exercised. The READY line
 //! carries the passcode of the start, as the PC would show it.
 //!
@@ -13,12 +13,10 @@
 
 #![allow(dead_code)]
 
-#[path = "support/qa.rs"]
-mod qa;
 #[path = "support/mobile_monitor.rs"]
 mod support;
 
-#[path = "support/ngrok_harness.rs"]
+#[path = "support/remote_harness.rs"]
 mod harness;
 
 use std::io::BufRead;
@@ -57,28 +55,15 @@ fn serve_the_phone_backend_until_told_to_quit() {
     if temp.is_some() {
         let store = FileStore::open(&path.join("shared"));
         let project = store.project_by_name("monitor").unwrap().id;
-        qa::ask(
-            &store,
-            &project,
-            &[1],
-            "Choose the first path",
-            &[("keep", "Keep"), ("reset", "Reset")],
-        );
         println!("PROJECT {project}");
     }
-    let s = Server::start(
-        &path,
-        Opts {
-            env_token: true,
-            ..Opts::default()
-        },
-    );
+    let s = Server::start(&path, Opts { ..Opts::default() });
     // A saved, enabled setting is restored by the start itself.
     let status = s.get()["status"].clone();
     if status != "ready" && status != "starting" {
         let revision = s.get()["revision"].as_u64().unwrap();
         assert_eq!(s.put(true, revision).status, 200);
-        assert_eq!(s.start_ngrok(json!({})).status, 202);
+        assert_eq!(s.start_connection().status, 202);
     }
     s.wait_status("ready");
     println!("LOCAL http://{}", s.local);
@@ -88,7 +73,7 @@ fn serve_the_phone_backend_until_told_to_quit() {
             "rotate" => {
                 // A new start is a new tunnel, which is a new passcode.
                 let before = s.mock.opens.load(std::sync::atomic::Ordering::SeqCst);
-                assert_eq!(s.start_ngrok(json!({})).status, 202);
+                assert_eq!(s.start_connection().status, 202);
                 let end = std::time::Instant::now() + std::time::Duration::from_secs(5);
                 while s.mock.opens.load(std::sync::atomic::Ordering::SeqCst) <= before {
                     assert!(std::time::Instant::now() < end);
@@ -98,33 +83,11 @@ fn serve_the_phone_backend_until_told_to_quit() {
                 announce(&s);
             }
             "stop" => {
-                s.stop_ngrok();
+                s.stop_connection();
                 println!("STOPPED");
             }
             "quit" => break,
             _ => {}
         }
     }
-}
-
-/// Provision a real connection in an isolated browser fixture before a CLI command runs.
-#[test]
-#[ignore = "started by e2e/helpers/cli.ts"]
-fn connect_fixture_agent() {
-    let home = std::path::PathBuf::from(std::env::var_os("AGBOARD_HOME").unwrap());
-    assert!(home.starts_with(std::env::temp_dir()));
-    let name = std::env::var("AGBOARD_E2E_CONNECT_PROJECT").unwrap();
-    let store = FileStore::open(&home.join("shared"));
-    let project = store.project_by_name(&name).unwrap().id;
-    let default = store
-        .list_agents(&project)
-        .unwrap()
-        .into_iter()
-        .find(|agent| agent.archived_at.is_none() && agent.roles.execution)
-        .expect("fixture project has an AI task");
-    let now = chrono::Utc::now();
-    let connected = store
-        .open_board_connection(&project, &default.id, "playwright", "browser-fixture", now)
-        .unwrap();
-    println!("CONNECTION {}", connected.secret);
 }

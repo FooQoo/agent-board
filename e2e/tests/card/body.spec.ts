@@ -105,10 +105,9 @@ test('a task body shows its sections, consecutive captures side by side, and a M
 
 test('a Done task rejects agent edits while a person can still edit and show its body', async ({ page, work }) => {
   await openBoard(page);
-  // The agent reports the work: the card stays in Doing, paused.
-  cliOk(mainProject, ['state', '13', 'running', '--actor', 'ai', '--reason', 'Working.']);
-  cliOk(mainProject, ['state', '13', 'paused', '--actor', 'ai', '--reason', 'Reported as finished.']);
-  expect(show(13)).toMatchObject({ taskStatus: 'doing', agentStatus: 'paused' });
+  // The agent reports the work: the card stays in Doing.
+  cliOk(mainProject, ['history', 'add', '13', '--reason', 'Reported as finished.']);
+  expect(show(13)).toMatchObject({ taskStatus: 'doing' });
   await expect(page.getByRole('region', { name: 'Doing' }).getByRole('button', { name: /^#13(?!\d)/ })).toBeVisible();
 
   // The coordinator moves it to Done with a reason.
@@ -119,7 +118,7 @@ test('a Done task rejects agent edits while a person can still edit and show its
   const refused = cli(mainProject, ['edit', '13', '--desc-file', writeBody(work, taskBody('Corrected after Done.'))]);
   expect(refused.code).not.toBe(0);
   expect(refused.stderr).toContain('task #13 is done and read-only for agents');
-  expect(show(13)).toMatchObject({ taskStatus: 'done', agentStatus: 'idle' });
+  expect(show(13)).toMatchObject({ taskStatus: 'done' });
   await task(page, 13).click();
   await expect(details(page)).toContainText('Check the layout at 1280, 800, and 480 px.');
   await expect(details(page)).toContainText('Done');

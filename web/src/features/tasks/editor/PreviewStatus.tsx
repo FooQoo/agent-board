@@ -4,7 +4,7 @@ import { EditorStatus, type EditorStatusLine } from '../../../shared/ui/editor/E
 import { StateChip } from '../../../shared/ui/editor/StateChip';
 import type { PreviewProblem } from '../../../shared/ui/editor/usePreviewLock';
 
-export type ReadOnlyReason = 'running' | 'archived';
+export type ReadOnlyReason = 'archived';
 
 export interface PreviewStatusInput {
   readOnlyReason?: ReadOnlyReason;
@@ -26,18 +26,12 @@ export function usePreviewStatus({
   updatedAt,
 }: PreviewStatusInput): { badge: ReactNode; status: ReactNode } {
   const { t, i18n } = useTranslation();
-  const running = readOnlyReason === 'running' || problem === 'running';
-  const badge = running ? <StateChip kind="running" /> : locked ? <StateChip kind="draft" /> : '';
+  const badge = locked ? <StateChip /> : '';
 
   const lines: EditorStatusLine[] = [];
-  if (readOnlyReason === 'running')
-    lines.push({ tone: 'reason', text: t('editor.readOnlyRunning') });
-  else if (readOnlyReason === 'archived')
+  if (readOnlyReason === 'archived')
     lines.push({ tone: 'reason', text: t('editor.readOnlyArchived') });
-  else if (problem === 'running') {
-    lines.push({ tone: 'error', text: t('editor.cannotSaveRunning') });
-    lines.push({ tone: 'info', text: t('editor.unsaved') });
-  } else if (problem === 'conflict') {
+  else if (problem === 'conflict') {
     lines.push({ tone: 'error', text: t('editor.conflictTask') });
     lines.push({ tone: 'lock', text: t('editor.lockedTask') });
   } else if (dirty && locked) lines.push({ tone: 'lock', text: t('editor.lockedTask') });
