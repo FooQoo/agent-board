@@ -27,7 +27,7 @@ A task is one unit of work on the board. A task's state is one row of the `board
 | `taskStatusChangedAt` | Last real lane change. Body edits, progress records, and same-lane operations do not change `taskStatusChangedAt`. |
 | `history` | Read from `TASK.md`; stored and returned oldest first. |
 
-The record also carries `requestAnswers`, `simpleRequest`, `agentId`, `assignmentGeneration`, `runConnectionId`, and `planRequestId`, and `TASK.md` may hold `questions`. They belong to the record format and are read and kept as stored; the board does not act on them (see [Task records](#task-records)).
+The record also carries `requestAnswers`, `simpleRequest`, and `planRequestId`, and `TASK.md` may hold `questions`. They belong to the record format and are read and kept as stored; the board does not act on them (see [Task records](#task-records)).
 
 Lengths are counted in Unicode scalar values. The `assignee` (who owns the task) is different from the `actor` (who performs an operation). The actor decides permissions and is never stored in history.
 
@@ -123,18 +123,15 @@ A task record looks like this:
   "createdAt": "2026-10-10T00:00:00Z",
   "updatedAt": "2026-10-10T00:00:00Z",
   "taskStatusChangedAt": "2026-10-10T00:00:00Z",
-  "attachments": [],
-  "agentId": null,
-  "assignmentGeneration": 1,
-  "runConnectionId": null
+  "attachments": []
 }
 ```
 
 - `results` is written only when the task has at least one result, so a file from before results existed is unchanged and reads as `results: []`. The task format version is 3.
 - `contentDigest` and `acceptanceDigest` identify the stored Markdown bytes and the last valid acceptance list. `externalEdit` indicates that a direct change to the list is awaiting review. See [Saving and recovery](../concepts/saving-and-recovery.md).
 - Each `requestAnswers` item is `{requestId, actor, choiceId, choiceLabel, text, at}`. `choiceId` and `choiceLabel` are both `null` or both set; `text` is `null` or a valid answer; at least one of choice or text is present.
-- Records written by earlier versions may hold `agentStatus` and `agentStatusChangedAt`. The reader accepts and ignores them, and the next write of the record leaves them out; the format version stays 3.
-- `requestAnswers`, `simpleRequest`, `agentId`, `assignmentGeneration`, `runConnectionId`, and `planRequestId` belong to the record format. The reader checks and keeps them; a new task writes `requestAnswers: []`, `agentId: null`, `assignmentGeneration: 1`, and `runConnectionId: null`, and leaves the others out. The board does not act on them.
+- Records written by earlier versions may hold `agentStatus`, `agentStatusChangedAt`, `agentId`, `assignmentGeneration`, and `runConnectionId`. The reader accepts and ignores them, and the next write of the record leaves them out; the format version stays 3.
+- `requestAnswers`, `simpleRequest`, and `planRequestId` belong to the record format. The reader checks and keeps them; a new task writes `requestAnswers: []` and leaves the others out. The board does not act on them.
 
 In `TASK.md`, `history` is required (`history: []` is valid). New-task input may omit it or pass an empty list; non-empty history in creation input is rejected. Body and acceptance edits keep the latest history, and `edit --desc-file` never appends. `edit --desc-file` also keeps a stored `questions` list and ignores `history` and `questions` in its input. A direct append may add only `at`/`reason` entries while keeping everything else; the CLI is preferred because it handles time and atomicity.
 

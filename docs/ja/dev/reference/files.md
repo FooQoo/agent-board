@@ -27,7 +27,7 @@ Agent Boardが保存するすべてのファイルを、項目と例とともに
 | `taskStatusChangedAt` | レーンの最後の実際の変更。本文の編集・進捗の記録・同じレーンへの操作では`taskStatusChangedAt`は変わらない。 |
 | `history` | `TASK.md`から読む。保存と応答は古い順。 |
 
-記録は`requestAnswers`・`simpleRequest`・`agentId`・`assignmentGeneration`・`runConnectionId`・`planRequestId`も持ち、`TASK.md`は`questions`を持つことがあります。これらは記録の形式に含まれる項目で、保存されたとおりに読んで保ちますが、ボードはこれらに基づいて動作しません（[タスクの記録](#task-records)を参照）。
+記録は`requestAnswers`・`simpleRequest`・`planRequestId`も持ち、`TASK.md`は`questions`を持つことがあります。これらは記録の形式に含まれる項目で、保存されたとおりに読んで保ちますが、ボードはこれらに基づいて動作しません（[タスクの記録](#task-records)を参照）。
 
 文字数はUnicodeスカラー値で数えます。`assignee`（タスクの担当）は`actor`（操作した主体）とは別です。actorは権限を決め、履歴には保存しません。
 
@@ -123,18 +123,15 @@ waves:
   "createdAt": "2026-10-10T00:00:00Z",
   "updatedAt": "2026-10-10T00:00:00Z",
   "taskStatusChangedAt": "2026-10-10T00:00:00Z",
-  "attachments": [],
-  "agentId": null,
-  "assignmentGeneration": 1,
-  "runConnectionId": null
+  "attachments": []
 }
 ```
 
 - `results`は、成果が1件以上あるタスクにだけ書きます。成果の仕組みができる前のファイルはそのままで、`results: []`として読みます。タスクの形式バージョンは3です。
 - `contentDigest`と`acceptanceDigest`は、保存されたMarkdownのバイト列と、最後に読み取れた有効な完了条件の一覧を識別します。`externalEdit`は、一覧の直接編集が確認待ちであることを示します。詳しくは[保存と復旧](../concepts/saving-and-recovery.md)を参照してください。
 - `requestAnswers`の各項目は`{requestId, actor, choiceId, choiceLabel, text, at}`です。`choiceId`と`choiceLabel`は両方`null`か両方設定、`text`は`null`か有効な回答で、選択と文の少なくとも一方があります。
-- 以前のバージョンが書いた記録には`agentStatus`と`agentStatusChangedAt`が残っていることがあります。読み取りはこれらを受け入れて無視し、次に記録を書くときに落とします。形式のバージョンは3のままです。
-- `requestAnswers`・`simpleRequest`・`agentId`・`assignmentGeneration`・`runConnectionId`・`planRequestId`は記録の形式に含まれる項目です。読み取りはこれらを検証して保ちます。新しいタスクは`requestAnswers: []`・`agentId: null`・`assignmentGeneration: 1`・`runConnectionId: null`を書き、ほかは書きません。ボードはこれらに基づいて動作しません。
+- 以前のバージョンが書いた記録には`agentStatus`・`agentStatusChangedAt`・`agentId`・`assignmentGeneration`・`runConnectionId`が残っていることがあります。読み取りはこれらを受け入れて無視し、次に記録を書くときに落とします。形式のバージョンは3のままです。
+- `requestAnswers`・`simpleRequest`・`planRequestId`は記録の形式に含まれる項目です。読み取りはこれらを検証して保ちます。新しいタスクは`requestAnswers: []`を書き、ほかは書きません。ボードはこれらに基づいて動作しません。
 
 `TASK.md`では`history`が必須です（`history: []`も有効）。新規タスクの入力では省略するか空のリストにでき、作成の入力に空でない履歴があれば拒否します。本文と完了条件の編集は最新の履歴を保ち、`edit --desc-file`は履歴を追加しません。また、保存済みの`questions`の一覧を保ち、入力の`history`と`questions`は無視します。直接編集で履歴を追記する場合は、既存の内容を保ち、`at`/`reason`の項目だけを追加します。ただし、日時の付与と原子的な追記を行うCLIの利用を推奨します。
 
