@@ -181,7 +181,7 @@ function LampCard({
         aria-label={`${t('lamp.dismiss')}: ${name}`}
         onClick={leave}
       >
-        <XIcon aria-hidden />
+        <XIcon aria-hidden className="size-6" strokeWidth={2.75} />
       </Button>
       {working ? null : (
         <div className="lamp-card__label">
