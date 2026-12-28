@@ -127,11 +127,11 @@ Storyで使う架空の画像は`web/.storybook/static/`にあります。Storyb
 
 ## リリースをビルドする {#build-release}
 
-利用者はAgent Boardプラグインを導入し、そのランチャーがGitHub Releaseからそのバージョンのアーカイブをダウンロードします（[インストールと起動](../../guide/getting-started.md)を参照）。そのため、アーカイブの名前と`SHA256SUMS`はランチャーとの約束です。macOSとLinuxは`agboard-<version>-<target>.tar.gz`、Windowsは`agboard-<version>-x86_64-pc-windows-msvc.zip`で、どれもバイナリを最上位に置きます。この節は、リリースをビルドして公開する人のためのものです。ワークフローは`.github/workflows/release.yml`、スクリプトは`scripts/release/`にあります。
+利用者はAgent Boardプラグインを導入し、そのランチャーが公開済みの最新のGitHub Releaseからアーカイブをダウンロードします（[インストールと起動](../../guide/getting-started.md)を参照）。バージョンは、そのリリースの`SHA256SUMS`にあるアーカイブ名から知ります。そのため、アーカイブの名前と`SHA256SUMS`はランチャーとの約束です。macOSとLinuxは`agboard-<version>-<target>.tar.gz`、Windowsは`agboard-<version>-x86_64-pc-windows-msvc.zip`で、どれもバイナリを最上位に置きます。この節は、リリースをビルドして公開する人のためのものです。ワークフローは`.github/workflows/release.yml`、スクリプトは`scripts/release/`にあります。
 
 ### アーカイブと検査
 
-- **バージョン。** バージョンは`Cargo.toml`と`Cargo.lock`が持ち、プラグインのマニフェスト、マーケットプレイスのカタログ、ランチャーも同じバージョンを持ちます。タグは`v`にそのバージョンを付けたものです。`scripts/release/check-version.py --tag vX.Y.Z`が、食い違いを失敗にします。`main`のバージョンは開発中のバージョンで、公開済みのGitHub Releaseだけがリリース済みのバージョンです。
+- **バージョン。** バージョンは`Cargo.toml`と`Cargo.lock`が持ち、タグは`v`にそのバージョンを付けたものです。`scripts/release/check-version.py --tag vX.Y.Z`は、食い違いと、プラグインのHookのコマンドが決まったランチャーのコマンドでないことを失敗にします。プラグインは独自のバージョンを持ち、リリースには含まれません（[プラグインを変える](#change-the-plugin)を参照）。`main`のバージョンは開発中のバージョンで、公開済みのGitHub Releaseだけがリリース済みのバージョンです。
 - **ビルド。** CPUごとに専用のmacOSランナー（Apple Siliconは`macos-15`、Intelは`macos-15-intel`）で、Web画面、`cargo build --release --locked`の順にビルドします。`MACOSX_DEPLOYMENT_TARGET=15.0`で、両CPUとも最低のmacOSは15です。stripをする場合は、署名の前に行います。GNU/Linux x86_64（`x86_64-unknown-linux-gnu`）は、サポートする最も古いUbuntuである`ubuntu-22.04`でビルドします。そのためバイナリが求めるのはglibc 2.35以降（Ubuntu 22.04、Debian 12とそれ以降）だけで、Cライブラリ以外の共有ライブラリは使いません。Windows x86_64（`x86_64-pc-windows-msvc`）は`windows-latest`で、同じ手順をbashで実行してビルドします。署名はしません。Authenticodeの手順はなく、署名のジョブにもこのターゲットは含まれません。
 - **アーカイブ。** `package.sh`が`agboard-<version>-<target>.tar.gz`を作ります。中身は`agboard`、`LICENSE`、`THIRD_PARTY_NOTICES.txt`だけです。Windowsでは`agboard-<version>-x86_64-pc-windows-msvc.zip`を7-Zipで作り、中身は`agboard.exe`、`LICENSE`、`THIRD_PARTY_NOTICES.txt`だけです。Web画面、Skill、Hookのテンプレートはバイナリの中にあります。`verify-artifact.sh`が、名前、2つのライセンスファイル、CPU、deployment target、システムライブラリだけにリンクしていること（Linuxでは、Cライブラリ自身のライブラリだけで、glibc 2.35以前のものだけを使うこと。Windowsでは、`agboard.exe`がx86-64のPE実行ファイルであることを、ヘッダーを読んで確かめること）、実行できる環境では`--version`と埋め込んだWeb画面を確認します。`linux-clean`のジョブは、Linuxの候補を、ベースイメージに何も足していない`debian:12-slim`と`ubuntu:22.04`のコンテナで展開し、ランナーのNodeを読み取り専用でマウントして、`--version`とボードのスモークテスト（`scripts/ci/board-smoke.mjs`）を実行します。`windows-clean`のジョブは、Windowsの候補を、名前に空白と日本語を含むフォルダーに展開し、ZIPの中身を確かめたうえで、Rustのないランナーで、展開した`agboard.exe`とNodeだけを使って`--version`と同じスモークテストを実行します。
 - **通知。** `generate-notices.py`が`THIRD_PARTY_NOTICES.txt`を作り、`--check`で古いと失敗します。MITの本文は`LICENSE`にあり、リリースの前に、著作権表示へ実際の権利者と年を入れる必要があります。
@@ -152,13 +152,17 @@ Storyで使う架空の画像は`web/.storybook/static/`にあります。Storyb
 
 ### 公開する
 
-ドラフトのReleaseを公開するのは人の判断で、それがそのバージョンを届けます。同じバージョンのAgent Boardプラグインは、公開されたReleaseからプログラムをダウンロードします。Agent Boardにほかの配布経路はなく、Homebrewのformulaやtapもありません。
+ドラフトのReleaseを公開するのは人の判断で、それがそのバージョンを届けます。プラグインのランチャーは公開済みの最新のReleaseを使います。新しい導入はすぐに、すでにある導入は前回の確認から1日たったあとの次のセッション開始で切り替わります。Agent Boardにほかの配布経路はありません。ドラフトは使われないので、公開する前に利用者へ届くことはありません。
 
-プラグインのバージョンはクレートのバージョンに従います。バージョンを上げるときは`node scripts/brand/generate.mjs`を実行し、プラグインのマニフェスト、マーケットプレイスのカタログ、ランチャーにバージョンを書き込みます。`scripts/release/check-version.py`は食い違いを拒みます。バージョンを上げた変更が`main`に入ると、マーケットプレイスはすぐに新しいプラグインを提供しますが、Release `v<version>`が公開されるまで、プラグインはプログラムをダウンロードできません。その間、新しい導入はランチャーの分かりやすいメッセージで失敗し、更新したプラグインのHookは何もしません。バージョンを上げた変更を入れたら、速やかにタグを付けてReleaseを公開してください。
+### プラグインを変える {#change-the-plugin}
+
+できるだけ避けてください。Codexの利用者は全員、`/hooks`でプラグインのHookをもう一度信頼する必要があり、それまでHookは黙って止まります。変えたいことは、できるだけバイナリに入れます。プラグインのSkillはバイナリに本文を尋ねるだけで、Hookは決まったコマンドを実行します。
+
+それでも変える価値があるときは、`scripts/brand/templates/plugin/`の雛形を変え、`plugin/.claude-plugin/plugin.json`、`plugin/.codex-plugin/plugin.json`、`claude-marketplace.json`のプラグインのバージョンを上げて、Claude Codeが更新を案内できるようにします。そのあと`node scripts/brand/generate.mjs`を実行し、新しいバージョンと、テストが示すハッシュを`tests/plugin_layout.rs`の`the_plugin_changes_only_on_purpose`に書きます。利用者は`main`からプラグインを受け取り、プラグインは公開済みの最新のバイナリを実行します。そのため、新しいバイナリを必要とするプラグインの変更は、そのバイナリのリリースと一緒に`main`へ入れ、速やかにリリースを公開します。
 
 ## プラグインで自分のビルドを動かす {#ソースからインストール}
 
-エージェントとHookは、プラグインのランチャーを通して`agboard`を実行し、ランチャーはプラグインのバージョンのリリース済みバイナリを実行します。変更をエージェント経由で試すには、エージェントを起動する環境で`AGBOARD_BIN`を設定し、ランチャーに自分のビルドを使わせます。
+エージェントとHookは、プラグインのランチャーを通して`agboard`を実行し、ランチャーは最新のリリース済みバイナリを実行します。変更をエージェント経由で試すには、エージェントを起動する環境で`AGBOARD_BIN`を設定し、ランチャーに自分のビルドを使わせます。
 
 ```sh
 pnpm --dir web install

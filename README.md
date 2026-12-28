@@ -95,7 +95,7 @@ codex plugin marketplace add FooQoo/agent-board
 codex plugin add agboard@agboard
 ```
 
-At the first session, the plugin downloads the `agboard` program of its own version from the [GitHub Release](https://github.com/FooQoo/agent-board/releases), checks it against `SHA256SUMS`, and keeps it in `~/.local/share/agboard` (`%LOCALAPPDATA%\agboard` on Windows). `agboard` is not put on your `PATH`: the agent runs it through the plugin, and shows you the full command when you need to run one yourself. The [install guide](https://fooqoo.github.io/agent-board/guide/getting-started) has every step.
+At the first session, the plugin downloads the newest `agboard` program from the [GitHub Releases](https://github.com/FooQoo/agent-board/releases), checks it against `SHA256SUMS`, and keeps it in `~/.local/share/agboard` (`%LOCALAPPDATA%\agboard` on Windows). `agboard` is not put on your `PATH`: the agent runs it through the plugin, and shows you the full command when you need to run one yourself. The [install guide](https://fooqoo.github.io/agent-board/guide/getting-started) has every step.
 
 To build from source, see the [developer guide](https://fooqoo.github.io/agent-board/dev/getting-started/setup).
 
@@ -116,14 +116,16 @@ To check the board from your phone, open **Settings** → **Remote connection** 
 
 ## Update
 
-Update the plugin. It downloads the matching `agboard` program at the next session:
+The `agboard` program updates itself: once a day, a new session looks for a newer release and moves to it after checking it. Stop a running server with `/agboard:board stop` to use the new version at once.
+
+The plugin itself changes rarely. When a release says so, update it:
 
 ```sh
 claude plugin marketplace update agboard
 claude plugin update agboard@agboard
 ```
 
-In Codex, run `codex plugin marketplace upgrade agboard` and `codex plugin add agboard@agboard`, then trust the updated hooks with `/hooks`. Stop a running server with `/agboard:board stop` to use the new version at once.
+In Codex, run `codex plugin marketplace upgrade agboard` and `codex plugin add agboard@agboard`, then trust the updated hooks with `/hooks`.
 
 ## Feature stages
 

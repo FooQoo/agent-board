@@ -7,7 +7,7 @@ This folder is the Agent Board plugin for Claude Code and Codex. It holds five S
 - The `reverse-spec` Skill: writes the current spec of a feature from its code.
 - The `remote` Skill: the phone address and passcode (`/agboard:remote` in Claude Code).
 - The `board` Skill: opens the board, stops the local server, gives the phone address, or lets the agents edit the shared files (`/agboard:board [open|stop|phone|access]` in Claude Code, `$board` in Codex).
-- The session-start Hook, `scripts/session-start`: downloads the program when it is missing, then sends the first Lamp event.
+- The session-start Hook, `scripts/session-start`: downloads the program when it is missing, or once a day a newer release, then sends the first Lamp event.
 - The progress Hook, `agboard hook`: hands the agent the progress table and the inventory reminder.
 - The Lamp Hook, `agboard lamp hook`: sends the chat's state to the Lamp board.
 
@@ -51,11 +51,13 @@ The repository is the marketplace of both agents. Install the plugin with the co
 
 ## The launcher
 
-The plugin does not contain the `agboard` program. `scripts/agboard` (and `scripts/agboard.ps1` on Windows without `sh`) runs the program of the plugin's own version: the plugin version, the release tag, and the program version are always the same. When that version is missing, the launcher downloads `agboard-<version>-<target>.tar.gz` (or `.zip` on Windows) from the GitHub Release `v<version>`, checks it against the release's `SHA256SUMS`, and installs it into `${XDG_DATA_HOME:-~/.local/share}/agboard/bin/<version>/`, or `%LOCALAPPDATA%\agboard\bin\<version>\` on Windows. The folder is outside the data folder, because a sandboxed agent may write the data folder while hooks run outside the sandbox.
+The plugin does not contain the `agboard` program, and it names no version of it. `scripts/agboard` (and `scripts/agboard.ps1` on Windows without `sh`) runs the newest published release: it reads `SHA256SUMS` of the latest GitHub Release, which names the version in its archive names, downloads `agboard-<version>-<target>.tar.gz` (or `.zip` on Windows) from the release `v<version>`, checks it against that `SHA256SUMS`, and installs it into `${XDG_DATA_HOME:-~/.local/share}/agboard/bin/<version>/`, or `%LOCALAPPDATA%\agboard\bin\<version>\` on Windows. The file `version` beside `bin/` names the version to run. The folder is outside the data folder, because a sandboxed agent may write the data folder while hooks run outside the sandbox.
+
+- The first command downloads the program. After that, the session-start Hook looks for a newer release once a day and moves to it only after its checksum matched; the other Hooks and commands never use the network.
 
 - Targets: `aarch64-apple-darwin`, `x86_64-apple-darwin`, `x86_64-unknown-linux-gnu`, and `x86_64-pc-windows-msvc` (Windows on ARM runs it emulated). Linux on ARM64 is not supported.
 - A failed download is written to `fetch.log` in that folder. The session-start Hook tries again at most every 30 minutes; until then every other Hook does nothing.
-- When a new version is installed, other versions older than 14 days are deleted.
+- After a download or a check, other versions older than 14 days are deleted.
 - Hooks and Skills call the launcher, never `agboard` from `PATH`. `agboard` is not put on `PATH`; when the agent shows the user a command, it writes it with the launcher's full path. With `AGBOARD_LAUNCHER` set by the launcher, `agboard skills` adds that note to the instructions it prints.
 - For development only: `AGBOARD_BIN` runs a local build instead, and `AGBOARD_RELEASE_URL` points the download at another location (the checksum must still match).
 
@@ -65,8 +67,8 @@ The plugin does not contain the `agboard` program. `scripts/agboard` (and `scrip
 | `.claude-plugin/marketplace.json` | The Claude Code marketplace catalog, at the repository root |
 | `plugins/agboard/.codex-plugin/plugin.json` | The Codex plugin manifest |
 | `plugins/agboard/.claude-plugin/plugin.json` | The Claude Code plugin manifest |
-| `plugins/agboard/scripts/agboard`, `scripts/lib.sh` | The launcher: download, checksum, and run the program of the plugin's version |
-| `plugins/agboard/scripts/session-start` | The session-start Hook: download when missing, then the first Lamp event |
+| `plugins/agboard/scripts/agboard`, `scripts/lib.sh` | The launcher: download, checksum, and run the newest release |
+| `plugins/agboard/scripts/session-start` | The session-start Hook: download when missing or once a day a newer release, then the first Lamp event |
 | `plugins/agboard/scripts/agboard.ps1` | The launcher for Windows without `sh` |
 | `plugins/agboard/skills/agboard/SKILL.md` | A thin entry for the Skill, shared by both agents; the instructions themselves come from `agboard skills` |
 | `plugins/agboard/skills/return/`, `skills/reverse-spec/` | Thin entries for the `return` and `reverse-spec` Skills; their instructions come from `agboard skills return` and `agboard skills reverse-spec` |
@@ -80,11 +82,11 @@ The plugin does not contain the `agboard` program. `scripts/agboard` (and `scrip
 
 ## Trust hooks
 
-Codex runs a plugin's hook only after you trust it, and the trust is tied to the hook's content: review and trust the Agent Board hooks with `/hooks` in Codex after you install the plugin and after every update. In Claude Code, review them with `/hooks` after you start a new session. Check the project binding from the working folder with `agboard progress --json`.
+Codex runs a plugin's hook only after you trust it, and the trust is tied to the hook's content: review and trust the Agent Board hooks with `/hooks` in Codex after you install the plugin and after every update of the plugin; a new release of the program does not change the hooks. In Claude Code, review them with `/hooks` after you start a new session. Check the project binding from the working folder with `agboard progress --json`.
 
 ## Update the plugin
 
-Update the plugin with the agent's plugin command; the launcher downloads the program of the new version at the next session. Nothing updates by itself.
+The program updates itself: a new session moves to the newest release within a day. The plugin changes rarely, and only then do you update it with the agent's plugin command:
 
 ```sh
 # Claude Code

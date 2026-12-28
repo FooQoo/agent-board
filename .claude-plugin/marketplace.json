@@ -8,7 +8,7 @@
       "name": "agboard",
       "source": "./plugins/agboard",
       "description": "The Agent Board Skill and the Hook that shows the progress table.",
-      "version": "3.4.0"
+      "version": "4.0.0"
     }
   ]
 }

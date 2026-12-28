@@ -1,14 +1,13 @@
 //! The repository is the plugin marketplace of Codex and Claude Code: both
-//! catalogs name one shared plugin folder, every version in them is the crate
-//! version (the plugin runs the release of its own version), the Hook commands
-//! run the plugin's launcher, and the Skills are thin entries that run
-//! `agboard skills` through it.
+//! catalogs name one shared plugin folder, the plugin has a version of its own
+//! that changes only when its files do (its launcher runs the newest release),
+//! the Hook commands run the plugin's launcher, and the Skills are thin entries
+//! that run `agboard skills` through it.
 
 use std::path::{Path, PathBuf};
 
 use serde_json::Value;
-
-const VERSION: &str = env!("CARGO_PKG_VERSION");
+use sha2::{Digest, Sha256};
 
 fn repo(path: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join(path)
@@ -58,29 +57,78 @@ fn codex_hook(script: &str, args: &str) -> String {
     format!("sh \"${{PLUGIN_ROOT}}/scripts/{script}\" {args}")
 }
 
+/// Every file of the plugin folder, relative to it, in a fixed order.
+fn plugin_files() -> Vec<(String, Vec<u8>)> {
+    fn walk(root: &Path, dir: &Path, out: &mut Vec<(String, Vec<u8>)>) {
+        for entry in std::fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                walk(root, &path, out);
+            } else {
+                let name = path.strip_prefix(root).unwrap().to_string_lossy();
+                out.push((name.replace('\\', "/"), std::fs::read(&path).unwrap()));
+            }
+        }
+    }
+    let root = repo("plugins/agboard");
+    let mut files = Vec::new();
+    walk(&root, &root, &mut files);
+    files.sort();
+    files
+}
+
+/// Codex runs a plugin's hooks only after the user trusted them, and wants that again
+/// when the plugin changes; until then the hooks silently stop. Claude Code offers an
+/// update only for a new version. So the plugin stays as it is between releases (its
+/// launcher takes the newest release by itself), and a change to it raises its version.
 #[test]
-fn every_plugin_version_is_the_crate_version() {
-    for (path, pointer) in [
+fn the_plugin_changes_only_on_purpose() {
+    const VERSION: &str = "4.0.0";
+    const FILES: &str = "ab991319e8e9ebb4";
+    let mut hash = Sha256::new();
+    for (name, bytes) in plugin_files() {
+        // A checkout on Windows may end its lines differently.
+        let text: Vec<u8> = bytes.into_iter().filter(|&b| b != b'\r').collect();
+        hash.update(name.as_bytes());
+        hash.update([0]);
+        hash.update(&text);
+        hash.update([0]);
+    }
+    let files: String = hash.finalize()[..8]
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect();
+    let versions = [
         ("plugins/agboard/.codex-plugin/plugin.json", "/version"),
         ("plugins/agboard/.claude-plugin/plugin.json", "/version"),
         (".claude-plugin/marketplace.json", "/plugins/0/version"),
+    ]
+    .map(|(path, pointer)| {
+        json(path)
+            .pointer(pointer)
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_string()
+    });
+    assert_eq!(
+        (versions, files.as_str()),
+        ([VERSION, VERSION, VERSION].map(String::from), FILES),
+        "The plugin's files changed. If that is worth asking everyone who uses Codex to \
+         trust its hooks again, raise its version in the plugin templates, run \
+         `node scripts/brand/generate.mjs`, and put both values here."
+    );
+}
+
+#[test]
+fn the_launcher_names_no_release_version() {
+    for path in [
+        "plugins/agboard/scripts/lib.sh",
+        "plugins/agboard/scripts/agboard.ps1",
     ] {
-        assert_eq!(
-            json(path).pointer(pointer).and_then(Value::as_str),
-            Some(VERSION),
-            "{path}: set the version to {VERSION} when the crate version changes"
-        );
+        let text = std::fs::read_to_string(repo(path)).unwrap();
+        assert!(text.contains("releases/latest/download"), "{path}");
+        assert!(!text.contains(env!("CARGO_PKG_VERSION")), "{path}");
     }
-    let lib = std::fs::read_to_string(repo("plugins/agboard/scripts/lib.sh")).unwrap();
-    assert!(
-        lib.contains(&format!("\nversion={VERSION}\n")),
-        "lib.sh runs another version"
-    );
-    let ps = std::fs::read_to_string(repo("plugins/agboard/scripts/agboard.ps1")).unwrap();
-    assert!(
-        ps.contains(&format!("$version = '{VERSION}'")),
-        "agboard.ps1 runs another version"
-    );
 }
 
 #[test]

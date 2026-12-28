@@ -95,7 +95,7 @@ codex plugin marketplace add FooQoo/agent-board
 codex plugin add agboard@agboard
 ```
 
-最初のセッションで、プラグインは自分と同じバージョンの`agboard`プログラムを[GitHub Release](https://github.com/FooQoo/agent-board/releases)からダウンロードし、`SHA256SUMS`と照合して、`~/.local/share/agboard`（Windowsでは`%LOCALAPPDATA%\agboard`）に置きます。`agboard`は`PATH`には置かれません。エージェントがプラグインを通して実行し、自分で実行する必要があるときは完全なコマンドを示します。手順はすべて[インストールガイド](https://fooqoo.github.io/agent-board/ja/guide/getting-started)にあります。
+最初のセッションで、プラグインは最新の`agboard`プログラムを[GitHub Releases](https://github.com/FooQoo/agent-board/releases)からダウンロードし、`SHA256SUMS`と照合して、`~/.local/share/agboard`（Windowsでは`%LOCALAPPDATA%\agboard`）に置きます。`agboard`は`PATH`には置かれません。エージェントがプラグインを通して実行し、自分で実行する必要があるときは完全なコマンドを示します。手順はすべて[インストールガイド](https://fooqoo.github.io/agent-board/ja/guide/getting-started)にあります。
 
 ソースからビルドする場合は、[開発者ガイド](https://fooqoo.github.io/agent-board/ja/dev/getting-started/setup)を参照してください。
 
@@ -116,14 +116,16 @@ codex plugin add agboard@agboard
 
 ## 更新する
 
-プラグインを更新します。次のセッションで、対応する`agboard`プログラムをダウンロードします。
+`agboard`のプログラムは自分で更新します。1日に1回、新しいセッションが新しいリリースを探し、確かめてから切り替えます。新しいバージョンをすぐ使うには、動いているサーバーを`/agboard:board stop`で止めます。
+
+プラグイン自体が変わることはまれです。リリースで求められたときは更新します。
 
 ```sh
 claude plugin marketplace update agboard
 claude plugin update agboard@agboard
 ```
 
-Codexでは、`codex plugin marketplace upgrade agboard`と`codex plugin add agboard@agboard`を実行し、更新したHookを`/hooks`で信頼します。新しいバージョンをすぐ使うには、動いているサーバーを`/agboard:board stop`で止めます。
+Codexでは、`codex plugin marketplace upgrade agboard`と`codex plugin add agboard@agboard`を実行し、更新したHookを`/hooks`で信頼します。
 
 ## 機能の提供段階
 

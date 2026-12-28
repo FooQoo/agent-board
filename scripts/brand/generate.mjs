@@ -11,7 +11,8 @@
 // - the plugin (manifests, hooks, Skills, and the scripts that download and run the
 //   program), its two marketplace catalogs, and the Skill links
 //   under .claude/skills, from the templates in scripts/brand/templates (`@@key@@` stands for
-//   a value of brand.toml; `@@version@@` is the Cargo version);
+//   a value of brand.toml). The plugin's version is written in its templates: it is not
+//   the Cargo version, and it changes only when the plugin does;
 // - the package and binary names and the repository links in Cargo.toml;
 // - web/src/shared/brand.generated.ts, which the web code reads;
 // - docs/.vitepress/repo.ts, which the documentation site reads.

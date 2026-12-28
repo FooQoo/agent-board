@@ -22,7 +22,7 @@ You do not build or download anything by hand, and you do not need Rust, Node.js
 
 ## Install the plugin
 
-Agent Board comes as a plugin for Claude Code and Codex. The plugin holds the Skills and the hooks, and it downloads the `agboard` program of its own version the first time it needs it.
+Agent Board comes as a plugin for Claude Code and Codex. The plugin holds the Skills and the hooks, and it downloads the newest `agboard` program the first time it needs it.
 
 ### Claude Code
 
@@ -45,11 +45,11 @@ Agent Board comes as a plugin for Claude Code and Codex. The plugin holds the Sk
    codex plugin add agboard@agboard
    ```
 
-2. Run `/hooks` in Codex and trust the hooks of Agent Board. Codex runs a plugin's hooks only after that. It asks again whenever the plugin's files change, which happens with every release.
+2. Run `/hooks` in Codex and trust the hooks of Agent Board. Codex runs a plugin's hooks only after that. It asks again whenever the plugin's files change, which is rare: a new release of the program does not change them.
 
 ### What happens at the first session
 
-When a session starts, the plugin downloads the `agboard` program for your computer from the GitHub Release of its own version, in the background, and checks it against the release's `SHA256SUMS`. A program that does not match is not used. Your session does not wait for it; until the download is done, the hooks do nothing, so the first session may get no progress table. From then on no network is needed.
+When a session starts, the plugin downloads the `agboard` program for your computer from the newest GitHub Release, in the background, and checks it against the release's `SHA256SUMS`. A program that does not match is not used. Your session does not wait for it; until the download is done, the hooks do nothing, so the first session may get no progress table. After that, a new session looks for a newer release once a day and moves to it after checking it; nothing else needs the network.
 
 The program is kept outside the board's data folder: in `~/.local/share/agboard` on macOS and Linux (or `$XDG_DATA_HOME/agboard`), and in `%LOCALAPPDATA%\agboard` on Windows. On a Mac it is signed with a Developer ID certificate and notarized by Apple.
 

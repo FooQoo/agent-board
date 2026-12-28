@@ -8,7 +8,7 @@ Use the browser to review and edit work, and `agboard` for agent updates and pro
 
 The board never starts, stops, or supervises an agent. Agents read their tasks with these commands and report on them themselves, and the board keeps what they report.
 
-`agboard` is not on your `PATH`: the Agent Board plugin runs it through its launcher, which downloads the program of the plugin's version the first time (see [The program](../delegate/agents#the-program)). To run a command yourself, use `sh "<plugin folder>/scripts/agboard"` in place of `agboard`; the agent shows you the full command.
+`agboard` is not on your `PATH`: the Agent Board plugin runs it through its launcher, which downloads the newest program the first time (see [The program](../delegate/agents#the-program)). To run a command yourself, use `sh "<plugin folder>/scripts/agboard"` in place of `agboard`; the agent shows you the full command.
 
 ## Commands at a glance
 

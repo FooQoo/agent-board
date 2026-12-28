@@ -22,11 +22,13 @@ Install the **Agent Board plugin** in Claude Code, Codex, or both (see [Install 
 
 ### The program {#the-program}
 
-The plugin does not contain the program itself. At the first session after you install the plugin, the launcher downloads the `agboard` program of the plugin's own version from the GitHub Release, checks it against the release's `SHA256SUMS`, and keeps it in a programs folder outside the data folder: `~/.local/share/agboard/bin/<version>/` (or `$XDG_DATA_HOME/agboard/bin/<version>/`) on macOS and Linux, `%LOCALAPPDATA%\agboard\bin\<version>\` on Windows. The plugin and the program always have the same version.
+The plugin does not contain the program itself. At the first session after you install the plugin, the launcher downloads the newest `agboard` program from the GitHub Releases, checks it against the release's `SHA256SUMS`, and keeps it in a programs folder outside the data folder: `~/.local/share/agboard/bin/<version>/` (or `$XDG_DATA_HOME/agboard/bin/<version>/`) on macOS and Linux, `%LOCALAPPDATA%\agboard\bin\<version>\` on Windows.
+
+- **Updates** come by themselves: once a day, a new session looks for a newer release and moves to it after checking it. Nothing else uses the network.
 
 - **Until the program is there**, the Hooks do nothing and the chat works as without the plugin. A failed download is written to `fetch.log` in the programs folder and tried again at a later session, at most every 30 minutes.
 - **Supported computers:** macOS (Apple silicon and Intel), Linux on x86_64, and Windows on x86_64 (Windows on ARM runs the x86_64 program). Linux on ARM is not supported.
-- **Old versions** older than 14 days are deleted when a new version is installed.
+- **Old versions** older than 14 days are deleted after a download or a check.
 
 `agboard` is not put on your `PATH`. The agent runs it through the launcher, `sh "<plugin folder>/scripts/agboard"`, and shows you that full command when you need to run one yourself. In this guide, `agboard …` stands for it.
 
@@ -50,11 +52,11 @@ agboard setup --agent claude --yes
 
 ### Trust hooks
 
-In Claude Code, the plugin's hooks run once the plugin is installed and a new session (or `/reload-plugins`) has loaded it; you can review them with `/hooks`. Codex runs a plugin's hook only after you trust it: run `/hooks` in Codex and trust the Agent Board hooks. Codex asks again after every plugin update.
+In Claude Code, the plugin's hooks run once the plugin is installed and a new session (or `/reload-plugins`) has loaded it; you can review them with `/hooks`. Codex runs a plugin's hook only after you trust it: run `/hooks` in Codex and trust the Agent Board hooks. Codex asks again after every plugin update; a new release of the program does not change the hooks.
 
 ### Update the plugin {#update-the-plugin}
 
-To move to a new version, update the plugin. The launcher downloads the program of the new version at the next session.
+The `agboard` program updates itself (see [The program](#the-program)). The plugin changes rarely; when a release asks you to, update it:
 
 ```sh
 claude plugin marketplace update agboard
@@ -66,7 +68,7 @@ codex plugin marketplace upgrade agboard
 codex plugin add agboard@agboard
 ```
 
-Then start a new session. In Codex, trust the updated hooks with `/hooks`. Nothing updates by itself.
+Then start a new session. In Codex, trust the updated hooks with `/hooks`.
 
 ## What the plugin adds to a chat {#what-the-plugin-adds}
 

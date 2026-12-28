@@ -64,7 +64,7 @@ title: トラブルシューティング
 | --- | --- | --- |
 | 最初のセッションで進行表もランプのカードも出ない | プログラムをバックグラウンドでダウンロードしている。 | 少し待ってから、新しいセッションを始めます。 |
 | `agboard could not be set up: download of … failed` | GitHubに接続できない、またはプロキシに止められている。セッション開始時のHookは、最短でも30分おきにやり直す。 | 接続を直してから、新しいセッションを始めるか、ランチャーを通して`agboard`のコマンドを実行します。コマンドはすぐにやり直します。 |
-| `version X.Y.Z has no build for this computer`、または`SHA256SUMS`のダウンロードが404で失敗する | プラグインのバージョンのGitHub Releaseがまだ公開されていない、またはこのコンピューター向けのビルドがない。 | リリースが公開されるのを待ってから、新しいセッションを始めます。 |
+| `the newest release has no build for this computer`、または`SHA256SUMS`のダウンロードが404で失敗する | 最新のGitHub Releaseにこのコンピューター向けのビルドがない、またはGitHubに接続できない。 | このコンピューターからGitHubに接続できるか確かめてから、新しいセッションを始めます。 |
 | `this system is not supported` | macOS、x86-64のLinux、x86-64のWindowsのどれでもない。ARM64のLinuxには対応していない。 | 対応するコンピューターを使います。 |
 | `the download does not match its checksum and was not used` | ダウンロードが不完全か、公式のファイルではない。 | 新しいセッションを始めて、もう一度ダウンロードします。失敗が続くときは[Issueを作成](https://github.com/FooQoo/agent-board/issues)してください。 |
 | `cannot write to …` | プログラム用フォルダに書き込めない。 | 自分のユーザーで書き込めるようにするか、書き込めるフォルダを`XDG_DATA_HOME`に設定します。 |

@@ -50,41 +50,13 @@ fn fixture_root(manifest_version: &str, lock_version: &str) -> tempfile::TempDir
         ),
     )
     .unwrap();
-    write_plugin(dir.path(), manifest_version);
+    write_plugin(dir.path());
     dir
 }
 
-/// The plugin files that check-version.py compares with the crate version.
-fn write_plugin(root: &Path, version: &str) {
+/// The plugin files that check-version.py checks: the Hooks.
+fn write_plugin(root: &Path) {
     let plugin = root.join("plugins/agboard");
-    for (path, text) in [
-        (
-            plugin.join(".codex-plugin/plugin.json"),
-            format!(r#"{{"name":"agboard","version":"{version}"}}"#),
-        ),
-        (
-            plugin.join(".claude-plugin/plugin.json"),
-            format!(r#"{{"name":"agboard","version":"{version}"}}"#),
-        ),
-        (
-            root.join(".claude-plugin/marketplace.json"),
-            format!(r#"{{"plugins":[{{"name":"agboard","version":"{version}"}}]}}"#),
-        ),
-    ] {
-        fs::create_dir_all(path.parent().unwrap()).unwrap();
-        fs::write(path, text).unwrap();
-    }
-    fs::create_dir_all(plugin.join("scripts")).unwrap();
-    fs::write(
-        plugin.join("scripts/lib.sh"),
-        format!("version={version}\n"),
-    )
-    .unwrap();
-    fs::write(
-        plugin.join("scripts/agboard.ps1"),
-        format!("$version = '{version}'\n"),
-    )
-    .unwrap();
     fs::create_dir_all(plugin.join("hooks")).unwrap();
     fs::write(
         plugin.join("hooks/codex.json"),
@@ -190,28 +162,16 @@ fn check_version_rejects_a_fixture_tag_that_differs_from_the_manifest() {
 }
 
 #[test]
-fn check_version_rejects_a_plugin_of_another_version() {
+fn check_version_takes_a_plugin_of_another_version_but_not_other_hooks() {
+    // The plugin has a version of its own: a release does not change it.
     let fixture = fixture_root("1.2.3", "1.2.3");
     let root = fixture.path();
-    fs::write(
-        root.join("plugins/agboard/.claude-plugin/plugin.json"),
-        r#"{"name":"agboard","version":"1.2.2"}"#,
-    )
-    .unwrap();
     let out = python(
         "scripts/release/check-version.py",
         &["--tag", "v1.2.3", "--root", root.to_str().unwrap()],
     );
-    assert_eq!(out.status.code(), Some(1), "{}", text(&out));
-    assert!(
-        text(&out).contains(".claude-plugin/plugin.json"),
-        "{}",
-        text(&out)
-    );
+    assert_eq!(out.status.code(), Some(0), "{}", text(&out));
 
-    let fixture = fixture_root("1.2.3", "1.2.3");
-    let root = fixture.path();
-    write_plugin(root, "1.2.3");
     fs::write(
         root.join("plugins/agboard/hooks/codex.json"),
         r#"{"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"agboard hook --agent codex"}]}]}}"#,
@@ -222,20 +182,7 @@ fn check_version_rejects_a_plugin_of_another_version() {
         &["--tag", "v1.2.3", "--root", root.to_str().unwrap()],
     );
     assert_eq!(out.status.code(), Some(1), "{}", text(&out));
-
-    let fixture = fixture_root("1.2.3", "1.2.3");
-    let root = fixture.path();
-    fs::write(
-        root.join("plugins/agboard/scripts/lib.sh"),
-        "version=1.2.2\n",
-    )
-    .unwrap();
-    let out = python(
-        "scripts/release/check-version.py",
-        &["--tag", "v1.2.3", "--root", root.to_str().unwrap()],
-    );
-    assert_eq!(out.status.code(), Some(1), "{}", text(&out));
-    assert!(text(&out).contains("lib.sh"), "{}", text(&out));
+    assert!(text(&out).contains("codex.json"), "{}", text(&out));
 }
 
 /// Components for the notices fixture: a plain MIT crate, a crate with an AND

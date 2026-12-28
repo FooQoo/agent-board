@@ -1,15 +1,15 @@
 //! The plugin's launcher (`plugins/agboard/scripts/agboard`) run with `sh`
 //! against a release on disk: `AGBOARD_RELEASE_URL` points at a folder that
-//! holds archives and a `SHA256SUMS` built here, so no network is used. The
-//! program in the archives is a small script that prints what it was given.
+//! holds archives and a `SHA256SUMS` built here, as the latest GitHub Release
+//! would, so no network is used. The launcher learns the version from the
+//! archive names in `SHA256SUMS`. The program in the archives is a small
+//! script that prints its version and what it was given.
 #![cfg(unix)]
 
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-
-const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// Every archive the release publishes for a Unix system.
 const TARGETS: [&str; 3] = [
@@ -22,61 +22,83 @@ fn launcher() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("plugins/agboard/scripts")
 }
 
+fn sh(script: &str, dir: &Path) {
+    let status = Command::new("sh")
+        .arg("-c")
+        .arg(script)
+        .current_dir(dir)
+        .status()
+        .unwrap();
+    assert!(status.success(), "{script}");
+}
+
 struct Release {
     _tmp: tempfile::TempDir,
     folder: PathBuf,
+    stage: PathBuf,
     /// `XDG_DATA_HOME` of the runs: the programs go to `<it>/agboard`.
     data_home: PathBuf,
 }
 
 impl Release {
-    /// A release of this version whose checksums match, or, with `tamper`, do not.
+    /// The latest release is `9.9.9`, whose checksums match, or, with `tamper`, do not.
     fn new(tamper: bool) -> Release {
         let tmp = tempfile::tempdir().unwrap();
         let folder = tmp.path().join("release");
         let stage = tmp.path().join("stage");
         fs::create_dir_all(&folder).unwrap();
         fs::create_dir_all(&stage).unwrap();
-        let program = stage.join("agboard");
-        fs::write(&program, "#!/bin/sh\necho \"fake agboard $*\"\ncat\n").unwrap();
-        let status = Command::new("chmod")
-            .arg("755")
-            .arg(&program)
-            .status()
-            .unwrap();
-        assert!(status.success());
+        let release = Release {
+            folder,
+            stage,
+            data_home: tmp.path().join("data home"),
+            _tmp: tmp,
+        };
+        release.publish("9.9.9", tamper);
+        release
+    }
+
+    /// Makes `version` the latest release: its archives, and a `SHA256SUMS` that lists only them.
+    fn publish(&self, version: &str, tamper: bool) {
+        let program = self.stage.join("agboard");
+        fs::write(
+            &program,
+            format!("#!/bin/sh\necho \"fake agboard {version} $*\"\ncat\n"),
+        )
+        .unwrap();
+        sh(&format!("chmod 755 '{}'", program.display()), &self.stage);
         let mut sums = String::new();
         for target in TARGETS {
-            let name = format!("agboard-{VERSION}-{target}.tar.gz");
+            let name = format!("agboard-{version}-{target}.tar.gz");
             let status = Command::new("tar")
                 .arg("-czf")
-                .arg(folder.join(&name))
+                .arg(self.folder.join(&name))
                 .arg("-C")
-                .arg(&stage)
+                .arg(&self.stage)
                 .arg("agboard")
                 .status()
                 .unwrap();
             assert!(status.success());
-            let mut sum = sha256(&folder.join(&name));
+            let mut sum = sha256(&self.folder.join(&name));
             if tamper {
                 sum = sum.replace(&sum[..1], if &sum[..1] == "0" { "1" } else { "0" });
             }
             sums.push_str(&format!("{sum}  {name}\n"));
         }
-        fs::write(folder.join("SHA256SUMS"), sums).unwrap();
-        let data_home = tmp.path().join("data home");
-        Release {
-            _tmp: tmp,
-            folder,
-            data_home,
-        }
+        fs::write(self.folder.join("SHA256SUMS"), sums).unwrap();
     }
 
-    fn program(&self) -> PathBuf {
-        self.data_home
-            .join("agboard/bin")
-            .join(VERSION)
-            .join("agboard")
+    fn programs(&self) -> PathBuf {
+        self.data_home.join("agboard")
+    }
+
+    fn program(&self, version: &str) -> PathBuf {
+        self.programs().join("bin").join(version).join("agboard")
+    }
+
+    /// Lets a day pass since the launcher looked for a newer release.
+    fn a_day_later(&self) {
+        sh("touch -t 200001010000 version", &self.programs());
     }
 
     /// Runs a script of the plugin with `stdin`. Exit code, stdout, stderr.
@@ -97,18 +119,18 @@ impl Release {
             .stderr(Stdio::piped())
             .spawn()
             .unwrap();
-        child
-            .stdin
-            .take()
-            .unwrap()
-            .write_all(stdin.as_bytes())
-            .unwrap();
+        // A script may end without reading its input.
+        let _ = child.stdin.take().unwrap().write_all(stdin.as_bytes());
         let output = child.wait_with_output().unwrap();
         (
             output.status.code().unwrap_or(-1),
             String::from_utf8_lossy(&output.stdout).into_owned(),
             String::from_utf8_lossy(&output.stderr).into_owned(),
         )
+    }
+
+    fn log(&self) -> String {
+        fs::read_to_string(self.programs().join("fetch.log")).unwrap_or_default()
     }
 }
 
@@ -133,37 +155,37 @@ fn a_hook_before_the_download_does_nothing_and_succeeds() {
         let (code, out, err) = release.run("agboard", args, "{\"cwd\":\"/\"}");
         assert_eq!((code, out.as_str(), err.as_str()), (0, "", ""), "{args:?}");
     }
-    assert!(
-        !release.data_home.join("agboard").exists(),
-        "a hook downloads nothing"
-    );
+    assert!(!release.programs().exists(), "a hook downloads nothing");
 }
 
 #[test]
-fn the_first_command_downloads_checks_and_runs_the_program() {
+fn the_first_command_downloads_checks_and_runs_the_latest_release() {
     let release = Release::new(false);
     let (code, out, err) = release.run("agboard", &["progress", "--json"], "");
     assert_eq!(code, 0, "{err}");
-    assert_eq!(out, "fake agboard progress --json\n");
-    assert!(release.program().is_file());
-    assert!(!release.data_home.join("agboard/fetching").exists());
-    assert!(!release.data_home.join("agboard/fetch.log").exists());
+    assert_eq!(out, "fake agboard 9.9.9 progress --json\n");
+    assert!(release.program("9.9.9").is_file());
+    assert_eq!(
+        fs::read_to_string(release.programs().join("version")).unwrap(),
+        "9.9.9\n"
+    );
+    assert!(!release.programs().join("fetching").exists());
+    assert!(!release.programs().join("fetch.log").exists());
     // From then on a hook runs it too, with the payload on its input.
     let (code, out, _) = release.run("agboard", &["hook", "--agent", "claude"], "payload");
     assert_eq!(code, 0);
-    assert_eq!(out, "fake agboard hook --agent claude\npayload");
+    assert_eq!(out, "fake agboard 9.9.9 hook --agent claude\npayload");
 }
 
 #[test]
 fn the_launcher_names_itself_for_the_skill_text() {
     let release = Release::new(false);
-    fs::create_dir_all(release.program().parent().unwrap()).unwrap();
-    fs::write(release.program(), "#!/bin/sh\necho \"$AGBOARD_LAUNCHER\"\n").unwrap();
-    Command::new("chmod")
-        .arg("755")
-        .arg(release.program())
-        .status()
-        .unwrap();
+    release.run("agboard", &["--version"], "");
+    fs::write(
+        release.program("9.9.9"),
+        "#!/bin/sh\necho \"$AGBOARD_LAUNCHER\"\n",
+    )
+    .unwrap();
     let (_, out, _) = release.run("agboard", &["skills"], "");
     assert_eq!(out.trim(), launcher().join("agboard").display().to_string());
 }
@@ -175,10 +197,14 @@ fn a_download_that_does_not_match_its_checksum_is_refused() {
     assert_eq!(code, 1);
     assert_eq!(out, "");
     assert!(err.contains("does not match its checksum"), "{err}");
-    assert!(!release.program().exists());
-    assert!(!release.data_home.join("agboard/fetching").exists());
-    let log = fs::read_to_string(release.data_home.join("agboard/fetch.log")).unwrap();
-    assert!(log.contains("does not match its checksum"), "{log}");
+    assert!(!release.program("9.9.9").exists());
+    assert!(!release.programs().join("version").exists());
+    assert!(!release.programs().join("fetching").exists());
+    assert!(
+        release.log().contains("does not match its checksum"),
+        "{}",
+        release.log()
+    );
 }
 
 #[test]
@@ -187,8 +213,8 @@ fn session_start_downloads_in_the_background_and_waits_after_a_failure() {
     let (code, out, err) = release.run("session-start", &["claude"], "{}");
     // The Lamp hook of the fake program runs after the download.
     assert_eq!(code, 0, "{err}");
-    assert_eq!(out, "fake agboard lamp hook --agent claude\n{}");
-    assert!(release.program().is_file());
+    assert_eq!(out, "fake agboard 9.9.9 lamp hook --agent claude\n{}");
+    assert!(release.program("9.9.9").is_file());
 
     let broken = Release::new(true);
     let (code, out, _) = broken.run("session-start", &["codex"], "{}");
@@ -197,7 +223,7 @@ fn session_start_downloads_in_the_background_and_waits_after_a_failure() {
         (0, ""),
         "a failed download stays silent"
     );
-    let log = broken.data_home.join("agboard/fetch.log");
+    let log = broken.programs().join("fetch.log");
     assert!(log.is_file());
     // A failure is not tried again on the next session start.
     fs::write(&log, "earlier failure\n").unwrap();
@@ -206,10 +232,130 @@ fn session_start_downloads_in_the_background_and_waits_after_a_failure() {
 }
 
 #[test]
+fn a_new_session_moves_to_a_newer_release_once_a_day() {
+    let release = Release::new(false);
+    let session = || release.run("session-start", &["claude"], "").1;
+    assert_eq!(session(), "fake agboard 9.9.9 lamp hook --agent claude\n");
+    release.publish("10.0.0", false);
+    // Within a day nothing looks for it.
+    assert_eq!(session(), "fake agboard 9.9.9 lamp hook --agent claude\n");
+    release.a_day_later();
+    // Only a new session looks; commands and the other hooks stay quick.
+    assert_eq!(
+        release.run("agboard", &["stop"], "").1,
+        "fake agboard 9.9.9 stop\n"
+    );
+    assert_eq!(session(), "fake agboard 10.0.0 lamp hook --agent claude\n");
+    assert_eq!(
+        release.run("agboard", &["stop"], "").1,
+        "fake agboard 10.0.0 stop\n"
+    );
+    // The earlier version stays: a board may still run from it.
+    assert!(release.program("9.9.9").is_file());
+}
+
+#[test]
+fn a_check_that_finds_the_same_release_waits_another_day() {
+    let release = Release::new(false);
+    release.run("agboard", &["--version"], "");
+    release.a_day_later();
+    // The installed program of that version is kept; nothing is downloaded again.
+    fs::write(release.program("9.9.9"), "#!/bin/sh\necho kept\n").unwrap();
+    assert_eq!(release.run("session-start", &["claude"], "").1, "kept\n");
+    let found = fs::metadata(release.programs().join("version"))
+        .unwrap()
+        .modified()
+        .unwrap();
+    assert!(
+        found.elapsed().unwrap().as_secs() < 3600,
+        "the check was not recorded"
+    );
+}
+
+#[test]
+fn a_newer_release_that_cannot_be_used_changes_nothing() {
+    let release = Release::new(false);
+    release.run("agboard", &["--version"], "");
+    release.publish("10.0.0", true);
+    release.a_day_later();
+    let (code, out, _) = release.run("session-start", &["claude"], "");
+    assert_eq!(code, 0);
+    assert_eq!(out, "fake agboard 9.9.9 lamp hook --agent claude\n");
+    assert!(release.log().contains("does not match its checksum"));
+    assert!(!release.programs().join("bin/10.0.0").exists());
+    assert!(!release.programs().join("fetching").exists());
+    assert_eq!(
+        fs::read_to_string(release.programs().join("version")).unwrap(),
+        "9.9.9\n"
+    );
+}
+
+#[test]
+fn versions_older_than_two_weeks_are_deleted_after_a_check() {
+    let release = Release::new(false);
+    let old = release.programs().join("bin/1.0.0");
+    fs::create_dir_all(&old).unwrap();
+    sh("touch -t 200001010000 bin/1.0.0", &release.programs());
+    release.run("agboard", &["--version"], "");
+    assert!(!old.exists());
+    assert!(release.program("9.9.9").is_file());
+}
+
+#[test]
+fn a_development_build_is_never_replaced() {
+    let release = Release::new(false);
+    let build = release.stage.join("build");
+    fs::write(&build, "#!/bin/sh\necho \"my build $*\"\n").unwrap();
+    sh(&format!("chmod 755 '{}'", build.display()), &release.stage);
+    let output = Command::new("sh")
+        .arg(launcher().join("session-start"))
+        .arg("codex")
+        .env("AGBOARD_BIN", &build)
+        .env("XDG_DATA_HOME", &release.data_home)
+        .env(
+            "AGBOARD_RELEASE_URL",
+            format!("file://{}", release.folder.display()),
+        )
+        .stdin(Stdio::null())
+        .output()
+        .unwrap();
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        "my build lamp hook --agent codex\n"
+    );
+    assert!(
+        !release.programs().join("bin").exists(),
+        "nothing was fetched"
+    );
+}
+
+#[test]
 fn a_release_without_a_build_for_this_computer_says_so() {
     let release = Release::new(false);
-    fs::write(release.folder.join("SHA256SUMS"), "").unwrap();
+    fs::write(
+        release.folder.join("SHA256SUMS"),
+        format!(
+            "{}  agboard-9.9.9-riscv64-unknown-linux-gnu.tar.gz\n",
+            "0".repeat(64)
+        ),
+    )
+    .unwrap();
     let (code, _, err) = release.run("agboard", &["progress"], "");
     assert_eq!(code, 1);
     assert!(err.contains("has no build for this computer"), "{err}");
+}
+
+#[test]
+fn a_release_whose_version_cannot_be_read_is_not_used() {
+    let release = Release::new(false);
+    let sums = fs::read_to_string(release.folder.join("SHA256SUMS")).unwrap();
+    fs::write(
+        release.folder.join("SHA256SUMS"),
+        sums.replace("agboard-9.9.9-", "agboard-../9.9.9-"),
+    )
+    .unwrap();
+    let (code, _, err) = release.run("agboard", &["progress"], "");
+    assert_eq!(code, 1);
+    assert!(err.contains("cannot be read"), "{err}");
+    assert!(!release.programs().join("bin/9.9.9").exists());
 }

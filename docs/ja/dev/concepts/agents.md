@@ -20,7 +20,7 @@ flowchart LR
 | Skill `agboard` | `src/skills/main.md`と`src/skills/topics/`。`agboard skills`が出力する。プラグインの`SKILL.md`はそのコマンドを実行するだけ | 判断。作業の選び方、進捗と成果の報告、Backlogでの計画、下書きとDoneのタスクの扱い。 |
 | Skill `remote` | `plugins/agboard/skills/remote/SKILL.md` | `agboard --project "<名前>" show remote --json`のスマホ用アドレスと合言葉をユーザーに渡す。何も起動しない。 |
 | Skill `board` | `plugins/agboard/skills/board/SKILL.md` | カンバンを開く（`open`）、サーバーを止める（`stop`）、`remote`に任せる（`phone`）、または先にdry runをしてから利用者の同意を得て`--yes`で`agboard setup`を実行する（`access`）。 |
-| ランチャー | `plugins/agboard/scripts/` | プラグインのバージョンのバイナリをダウンロードして実行する（[ランチャー](#the-launcher)を参照）。 |
+| ランチャー | `plugins/agboard/scripts/` | 最新のリリースのバイナリをダウンロードして実行する（[ランチャー](#the-launcher)を参照）。 |
 | Skill `return` | `src/skills/topics/return.md`。`agboard skills return`が出力する | 普段のチャットの成果を、`result return`で既存のカードに成果1件として残し、チャットに戻る。 |
 | Skill `reverse-spec` | `src/skills/topics/reverse-spec.md`。`agboard skills reverse-spec`が出力する | 1つの機能の現行仕様を、1つのコミットのコードとテストから起こす（パブリックプレビュー）。 |
 | 進行表のHook | `agboard hook`（`src/agent/hook.rs`） | セッションの開始時とツールの呼び出しの後に、現在の進行表をエージェントのコンテキストに添える。 |
@@ -163,7 +163,7 @@ Hookがすることは次のとおりです。
 
 ## プラグイン
 
-Agent Boardは、このリポジトリのマーケットプレイスから、1つのプラグイン`agboard`としてだけ配布します。Homebrewのformulaや手作業の導入はありません。どちらのエージェントも自分のプラグインのコマンドで導入するので、agboardはHookやマニフェストのファイルの写しを埋め込みません。プラグインにもバイナリは入っておらず、ランチャーがそのバージョンのバイナリをダウンロードします（[ランチャー](#the-launcher)を参照）。Skillの本文はバイナリが埋め込むので（[バイナリから出すSkill](#バイナリから出すskill)を参照）、プラグインのSkillの多くは、`agboard`に本文を尋ねる入口だけです。
+Agent Boardは、このリポジトリのマーケットプレイスから、1つのプラグイン`agboard`としてだけ配布します。どちらのエージェントも自分のプラグインのコマンドで導入するので、agboardはHookやマニフェストのファイルの写しを埋め込みません。プラグインにもバイナリは入っておらず、ランチャーが最新のリリースのバイナリをダウンロードします（[ランチャー](#the-launcher)を参照）。Skillの本文はバイナリが埋め込むので（[バイナリから出すSkill](#バイナリから出すskill)を参照）、プラグインのSkillの多くは、`agboard`に本文を尋ねる入口だけです。
 
 | パス | 内容 |
 | --- | --- |
@@ -177,7 +177,7 @@ Agent Boardは、このリポジトリのマーケットプレイスから、1�
 | `plugins/agboard/skills/return/`<br>`plugins/agboard/skills/reverse-spec/` | `return`と`reverse-spec`のSkillの入口。`agboard skills return`か`agboard skills reverse-spec`を実行する`SKILL.md`のみ。 |
 | `plugins/agboard/hooks/codex.json`<br>`plugins/agboard/hooks/claude.json` | 各エージェントのHook。`session-start`、`agboard hook`、`agboard lamp hook`で、どれもランチャーを通す。 |
 
-両方のマニフェストとマーケットプレイスのカタログのプラグインのバージョンはクレートのバージョンと同じで、Hookのコマンドはバージョンを持ちません。ランチャーは`lib.sh`と`agboard.ps1`に書き込まれたバージョンを使います。`tests/plugin_layout.rs`と`scripts/release/check-version.py`がこれを確かめるので、リリースのタグには、常にバイナリと同じバージョンのプラグインが入っています。
+プラグインは独自のバージョンを持ちます。バージョンは`scripts/brand/templates/`のプラグインの雛形に書き、両方のマニフェストとClaude Codeのカタログで同じです。クレートのバージョンとは別のもので、リリースしてもプラグインのファイルは変わりません。Codexはプラグインが変わるとHookをもう一度信頼するよう利用者に求め、それまでHookは黙って止まるからです。プラグインを変えるときはそのバージョンを上げ、Claude Codeが更新を案内できるようにします。`tests/plugin_layout.rs`はバージョンとプラグインのファイルのハッシュを固定しているので、うっかり変わることはありません。`scripts/release/check-version.py`は、Hookのコマンドが決まったランチャーのコマンドであることを確かめます。
 
 ## Hookのスキップとエラー
 
@@ -208,16 +208,17 @@ Hookは、ネットワークの利用も設定の書き込みもしません。H
 
 ## ランチャー {#the-launcher}
 
-Agent Boardの配布はプラグインだけです。プラグインにはバイナリは入っていません。`plugins/agboard/scripts/agboard`（POSIXの`sh`。`lib.sh`と組み）と`plugins/agboard/scripts/agboard.ps1`（`sh`のないWindows向けのPowerShell）が、プラグインと同じバージョンのバイナリを実行します。プラグインのバージョン、リリースのタグ`v<version>`、クレートのバージョンは同じです。バージョンを上げるときは`node scripts/brand/generate.mjs`を実行し、マニフェスト、マーケットプレイスのカタログ、ランチャーにバージョンを書き込みます。`scripts/release/check-version.py`は、食い違うとビルドを失敗させます。
+Agent Boardの配布はプラグインだけです。プラグインにはバイナリは入っていません。`plugins/agboard/scripts/agboard`（POSIXの`sh`。`lib.sh`と組み）と`plugins/agboard/scripts/agboard.ps1`（`sh`のないWindows向けのPowerShell）が、公開済みの最新のリリースのバイナリを実行します。プラグインはバイナリのバージョンを持ちません。
 
-そのバージョンのバイナリがないとき、ランチャーはGitHub Release `v<version>`から`agboard-<version>-<target>.tar.gz`（`aarch64-apple-darwin`、`x86_64-apple-darwin`、`x86_64-unknown-linux-gnu`）か`agboard-<version>-x86_64-pc-windows-msvc.zip`をダウンロードし、リリースの`SHA256SUMS`と照合し、一時フォルダに展開してから`${XDG_DATA_HOME:-~/.local/share}/agboard/bin/<version>/`か`%LOCALAPPDATA%\agboard\bin\<version>\`へ移します。ARMのWindowsはx86_64のビルドを使います。ARM64のLinuxには対応していません。プログラム用フォルダは、意図してデータ領域の外に置きます。サンドボックスの中のエージェントはデータ領域に書き込めますが、Hookはサンドボックスの外で動くので、そこにバイナリを置くとエージェントに差し替えられるおそれがあるからです。
+ダウンロードするとき、ランチャーは`https://github.com/FooQoo/agent-board/releases/latest/download/`から`SHA256SUMS`を読みます。このアドレスは常に公開済みの最新のReleaseを指し、ドラフトは指しません。その中のアーカイブ名にはバージョンが入っているので、このコンピューターのターゲットの行から、バージョンとチェックサムの両方が分かります。そのバージョンのバイナリがまだなければ、ランチャーはRelease `v<version>`から`agboard-<version>-<target>.tar.gz`（`aarch64-apple-darwin`、`x86_64-apple-darwin`、`x86_64-unknown-linux-gnu`）か`agboard-<version>-x86_64-pc-windows-msvc.zip`をダウンロードし、そのチェックサムと照合し、一時フォルダに展開してから`${XDG_DATA_HOME:-~/.local/share}/agboard/bin/<version>/`か`%LOCALAPPDATA%\agboard\bin\<version>\`へ移します。そのあとで初めて、`bin/`の隣の`version`ファイルにバージョンを書きます。以後の実行はこのファイルが指すバイナリを使い、ファイルの更新日時はランチャーが最後に確かめた時刻を表します。ARMのWindowsはx86_64のビルドを使います。ARM64のLinuxには対応していません。プログラム用フォルダは、意図してデータ領域の外に置きます。サンドボックスの中のエージェントはデータ領域に書き込めますが、Hookはサンドボックスの外で動くので、そこにバイナリを置くとエージェントに差し替えられるおそれがあるからです。
 
-- **失敗。** 失敗した段階は、プログラム用フォルダの`fetch.log`に1行を書き、途中のバイナリを残しません。導入に成功すると、ログを消し、14日より古いほかのバージョンを削除します（動いているカンバンがまだ使っていることがあるからです）。
-- **Hookは待たせず、失敗しない。** `hook`と`lamp hook`は、バイナリがなければ何も出力せずに終了コード0で終わります。Hookからダウンロードするのは`session-start`のスクリプトだけで、それも`fetch.log`がないか、30分より古いときだけです。エージェントや利用者が実行するコマンドはすぐにダウンロードし、失敗すると`agboard could not be set up: <理由>`を出して終了コード1で終わります。
+- **更新。** `session-start`のHookは、`version`が1日より古いときに新しいリリースを探し、チェックサムが一致してから切り替えます。バイナリを入れたあとは、ほかのHookやコマンドはネットワークを使わないので速いままです。リリースは、プラグインを更新しなくても1日以内にすべての利用者に届きます。
+- **失敗。** 失敗した段階は、プログラム用フォルダの`fetch.log`に1行を書き、途中のバイナリを残しません。入っているバージョンはそのまま動きます。ダウンロードか確認に成功すると、ログを消し、14日より古いほかのバージョンを削除します（動いているカンバンがまだ使っていることがあるからです）。
+- **Hookは待たせず、失敗しない。** `hook`と`lamp hook`は、バイナリがなければ何も出力せずに終了コード0で終わります。Hookからダウンロードするのは`session-start`のスクリプトだけで、それも`fetch.log`がないか、30分より古いときだけです。エージェントや利用者が実行するコマンドは、バイナリがなければすぐにダウンロードし、失敗すると`agboard could not be set up: <理由>`を出して終了コード1で終わります。
 - **`AGBOARD_LAUNCHER`。** ランチャーは自分のパスをこれに設定します。設定されていると、`agboard skills`はどの本文の冒頭にも、`agboard`のコマンドを`sh "<ランチャー>" …`として実行するよう伝える注記を付けます。`agboard`は`PATH`にないからです。
-- **開発用。** `AGBOARD_BIN`は、ダウンロードしたものの代わりに`target/debug/agboard`などの別のバイナリを実行します。`AGBOARD_RELEASE_URL`はダウンロード元を置き換えます（`file://`も使えます）。チェックサムは一致する必要があります。
+- **開発用。** `AGBOARD_BIN`は、ダウンロードしたものの代わりに`target/debug/agboard`などの別のバイナリを実行し、そのあいだランチャーはリリースを探しません。`AGBOARD_RELEASE_URL`は、`SHA256SUMS`とアーカイブの両方のダウンロード元を置き換えます（`file://`も使えます）。チェックサムは一致する必要があります。
 
-`tests/plugin_launcher.rs`はローカルのリリースフォルダを相手にランチャーを動かし、WindowsのCIジョブはPowerShellのランチャーで`scripts/ci/launcher-smoke.mjs`を実行します。
+`tests/plugin_launcher.rs`はローカルのリリースフォルダを相手に、1日後に新しいリリースへ移る動きも含めてランチャーを動かし、WindowsのCIジョブはPowerShellのランチャーで`scripts/ci/launcher-smoke.mjs`を実行します。
 
 ### Hookの登録 {#hook-registration}
 

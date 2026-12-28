@@ -22,11 +22,13 @@ Claude Code、Codex、または両方に、**Agent Boardプラグイン**を導�
 
 ### プログラム {#the-program}
 
-プラグインにはプログラム本体は入っていません。プラグインを導入したあとの最初のセッションで、ランチャーがプラグインと同じバージョンの`agboard`プログラムをGitHub Releaseからダウンロードし、リリースの`SHA256SUMS`と照合して、データフォルダの外にあるプログラム用フォルダに置きます。macOSとLinuxでは`~/.local/share/agboard/bin/<バージョン>/`（または`$XDG_DATA_HOME/agboard/bin/<バージョン>/`）、Windowsでは`%LOCALAPPDATA%\agboard\bin\<バージョン>\`です。プラグインとプログラムのバージョンは常に同じです。
+プラグインにはプログラム本体は入っていません。プラグインを導入したあとの最初のセッションで、ランチャーが最新の`agboard`プログラムをGitHub Releaseからダウンロードし、リリースの`SHA256SUMS`と照合して、データフォルダの外にあるプログラム用フォルダに置きます。macOSとLinuxでは`~/.local/share/agboard/bin/<バージョン>/`（または`$XDG_DATA_HOME/agboard/bin/<バージョン>/`）、Windowsでは`%LOCALAPPDATA%\agboard\bin\<バージョン>\`です。
+
+- **更新**は自動です。1日に1回、新しいセッションが新しいリリースを探し、確かめてから切り替えます。それ以外にネットワークは使いません。
 
 - **プログラムがそろうまで**、Hookは何もせず、チャットはプラグインがないときと同じように動きます。ダウンロードに失敗すると、プログラム用フォルダの`fetch.log`に書き、後のセッションで（最短でも30分おきに）やり直します。
 - **対応するコンピューター：** macOS（Appleシリコン、Intel）、x86_64のLinux、x86_64のWindows（ARMのWindowsはx86_64のプログラムを動かします）。ARMのLinuxには対応していません。
-- **古いバージョン**のうち14日より前のものは、新しいバージョンを入れるときに削除します。
+- **古いバージョン**のうち14日より前のものは、ダウンロードや確認のあとに削除します。
 
 `agboard`は`PATH`には置かれません。エージェントはランチャー（`sh "<プラグインのフォルダ>/scripts/agboard"`）を通して実行し、自分で実行する必要があるときは、その完全なコマンドを示します。このガイドでは、それを`agboard …`と書きます。
 
@@ -50,11 +52,11 @@ agboard setup --agent claude --yes
 
 ### Hookを信頼する
 
-Claude Codeでは、プラグインを導入し、新しいセッション（または`/reload-plugins`）で読み込むと、プラグインのHookが動きます。`/hooks`で確認できます。Codexは、信頼したプラグインのHookだけを実行します。Codexで`/hooks`を実行し、Agent BoardのHookを信頼してください。プラグインを更新するたびに、もう一度尋ねられます。
+Claude Codeでは、プラグインを導入し、新しいセッション（または`/reload-plugins`）で読み込むと、プラグインのHookが動きます。`/hooks`で確認できます。Codexは、信頼したプラグインのHookだけを実行します。Codexで`/hooks`を実行し、Agent BoardのHookを信頼してください。プラグインを更新するたびに、もう一度尋ねられます。プログラムの新しいリリースではHookは変わりません。
 
 ### プラグインを更新する {#update-the-plugin}
 
-新しいバージョンにするには、プラグインを更新します。ランチャーが次のセッションで新しいバージョンのプログラムをダウンロードします。
+`agboard`のプログラムは自分で更新します（[プログラム](#the-program)を参照）。プラグインが変わることはまれです。リリースで求められたときは、プラグインを更新します。
 
 ```sh
 claude plugin marketplace update agboard
@@ -66,7 +68,7 @@ codex plugin marketplace upgrade agboard
 codex plugin add agboard@agboard
 ```
 
-そのあと新しいセッションを始めます。Codexでは、更新したHookを`/hooks`で信頼します。自動では更新されません。
+そのあと新しいセッションを始めます。Codexでは、更新したHookを`/hooks`で信頼します。
 
 ## プラグインがチャットに加えるもの {#what-the-plugin-adds}
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fail unless a release tag matches the Cargo.toml, Cargo.lock, and plugin versions.
+"""Fail unless a release tag matches the Cargo.toml and Cargo.lock versions.
 
 Usage: check-version.py --tag v1.0.0 [--root DIR] [--assets DIR]
 
@@ -8,11 +8,11 @@ version (macOS aarch64 and x86_64, Linux x86_64 and Windows x86_64) and nothing
 else, so a missing target, a stray file, or an archive of another version fails
 the check.
 
-The Agent Board plugin's manifests, its Claude Code catalog entry, and its
-launcher scripts must name the same version, because the plugin downloads and
-runs the release of its own version. Its Hook commands carry no version: each
-runs the plugin's launcher with "hook --agent <agent>", "lamp hook --agent
-<agent>", or the session-start script.
+The Agent Board plugin is not part of a release: its launcher downloads the
+newest published release, and the plugin has a version of its own. Its Hook
+commands must stay fixed, so that a release never asks Codex users to trust them
+again: each runs the plugin's launcher with "hook --agent <agent>", "lamp hook
+--agent <agent>", or the session-start script.
 
 The tag must be exactly "v" followed by a plain MAJOR.MINOR.PATCH version.
 Prints the version on success; exits 1 with a reason on any mismatch.
@@ -45,15 +45,6 @@ def lock_version(root, name):
     return found[0]
 
 
-PLUGIN_FILES = (
-    ("plugins/agboard/.codex-plugin/plugin.json", lambda d: [d["version"]]),
-    ("plugins/agboard/.claude-plugin/plugin.json", lambda d: [d["version"]]),
-    (".claude-plugin/marketplace.json", lambda d: [p["version"] for p in d["plugins"]]),
-)
-LAUNCHER_FILES = (
-    ("plugins/agboard/scripts/lib.sh", re.compile(r"^version=(\S+)$", re.M)),
-    ("plugins/agboard/scripts/agboard.ps1", re.compile(r"^\$version = '([^']+)'$", re.M)),
-)
 HOOK_FILES = (
     ("plugins/agboard/hooks/claude.json", "claude"),
     ("plugins/agboard/hooks/codex.json", "codex"),
@@ -74,15 +65,7 @@ def hook_commands(agent):
     ]
 
 
-def check_plugin(root, version):
-    for path, versions in PLUGIN_FILES:
-        found = versions(json.loads((root / path).read_text(encoding="utf-8")))
-        if found != [version]:
-            fail(f"{path} says {found} but Cargo.toml says {version}")
-    for path, pattern in LAUNCHER_FILES:
-        found = pattern.findall((root / path).read_text(encoding="utf-8"))
-        if found != [version]:
-            fail(f"{path} runs version {found} but Cargo.toml says {version}")
+def check_hooks(root):
     for path, agent in HOOK_FILES:
         data = json.loads((root / path).read_text(encoding="utf-8"))
         allowed = hook_commands(agent)
@@ -117,7 +100,7 @@ def main():
         fail(f"Cargo.toml says {version} but Cargo.lock says {locked}")
     if match.group(1) != version:
         fail(f"tag {args.tag} does not match Cargo.toml version {version}")
-    check_plugin(root, version)
+    check_hooks(root)
     if args.assets:
         check_assets(args.assets, version)
     print(version)
