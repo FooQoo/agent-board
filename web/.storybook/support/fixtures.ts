@@ -35,11 +35,9 @@ export function makeTask(overrides: Partial<Task> & Pick<Task, 'id'>): Task {
     taskStatus: 'todo',
     taskStatusChangedAt: FIXED_NOW,
     position: 1,
-    agentStatus: 'idle',
     epic: null,
     createdAt: FIXED_NOW,
     updatedAt: FIXED_NOW,
-    agentStatusChangedAt: FIXED_NOW,
     draft: null,
     history: [{ at: FIXED_NOW, reason: 'Created task in Todo.' }],
     attachments: [],
@@ -74,6 +72,6 @@ export function makeMonitorTask(
   project: Project,
 ): MonitorTask {
   const card = structuredClone(task);
-  card.canReturnToBacklog ??= card.taskStatus === 'todo' && card.agentStatus === 'idle';
+  card.canReturnToBacklog ??= card.taskStatus === 'todo';
   return { projectId: project.id, projectName: project.name, task: card };
 }

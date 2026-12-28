@@ -10,20 +10,17 @@ import type {
   SummaryTask,
 } from './contracts';
 import { bool, exact, fail, int, list, nullableStr, oneOf, str } from './guards';
-import { parseRunState } from './parse-run-state';
 import { LANES } from '../../model/lanes';
 
-const RUN_STATES = ['idle', 'running', 'paused'] as const;
 const ASSIGNEES = ['ai', 'human'] as const;
 const RESOURCES = ['task', 'epic', 'project', 'messages'] as const;
 const DRAFTS = ['human'] as const;
-const FACETS = ['summary', 'document', 'history', 'deleted', 'runState'] as const;
+const FACETS = ['summary', 'document', 'history', 'deleted'] as const;
 
 const TASK_FIELDS = [
   'id',
   'title',
   'taskStatus',
-  'agentStatus',
   'assignee',
   'draft',
   'position',
@@ -35,7 +32,6 @@ const TASK_FIELDS = [
   'updatedAt',
   'canReturnToBacklog',
   'taskStatusChangedAt',
-  'agentStatusChangedAt',
   'detailVersions',
 ];
 
@@ -44,7 +40,6 @@ function parseTask(value: unknown, path: string): SummaryTask {
     'onboardingSample',
     'externalEdit',
     'assignedAgent',
-    'runState',
     'waitingFor',
   ]);
   const acceptance = exact(o.acceptance, `${path}.acceptance`, ['done', 'total']);
@@ -53,7 +48,6 @@ function parseTask(value: unknown, path: string): SummaryTask {
     id: int(o.id, `${path}.id`, 1),
     title: str(o.title, `${path}.title`),
     taskStatus: oneOf(o.taskStatus, `${path}.taskStatus`, LANES),
-    agentStatus: oneOf(o.agentStatus, `${path}.agentStatus`, RUN_STATES),
     assignee: oneOf(o.assignee, `${path}.assignee`, ASSIGNEES),
     draft: draft(o.draft, `${path}.draft`),
     position: int(o.position, `${path}.position`, Number.MIN_SAFE_INTEGER),
@@ -68,7 +62,6 @@ function parseTask(value: unknown, path: string): SummaryTask {
     updatedAt: str(o.updatedAt, `${path}.updatedAt`),
     canReturnToBacklog: bool(o.canReturnToBacklog, `${path}.canReturnToBacklog`),
     taskStatusChangedAt: str(o.taskStatusChangedAt, `${path}.taskStatusChangedAt`),
-    agentStatusChangedAt: str(o.agentStatusChangedAt, `${path}.agentStatusChangedAt`),
     detailVersions: {
       document: str(versions.document, `${path}.detailVersions.document`),
       history: str(versions.history, `${path}.detailVersions.history`),
@@ -83,7 +76,6 @@ function parseTask(value: unknown, path: string): SummaryTask {
     };
   }
   if (o.waitingFor !== undefined) task.waitingFor = int(o.waitingFor, `${path}.waitingFor`, 1);
-  if (o.runState !== undefined) task.runState = parseRunState(o.runState, `${path}.runState`);
   if (o.externalEdit !== undefined) {
     task.externalEdit = bool(o.externalEdit, `${path}.externalEdit`);
   }
@@ -179,9 +171,6 @@ function parseChange(value: unknown, path: string): Change {
   }
   if (resource === 'project' && facets.some((f) => f !== 'summary' && f !== 'deleted')) {
     fail(`${path}.facets`, 'only summary or deleted for a project');
-  }
-  if (facets.includes('runState') && resource !== 'task') {
-    fail(`${path}.facets`, 'runState only for a task');
   }
   return { resource, id, facets };
 }

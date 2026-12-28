@@ -68,7 +68,6 @@ export function summaryOf(
       id: t.id,
       title: `t${t.id}`,
       taskStatus: 'todo',
-      agentStatus: 'idle',
       assignee: 'ai',
       draft: null,
       position: 0,
@@ -80,7 +79,6 @@ export function summaryOf(
       updatedAt: '2026-01-01T00:00:00Z',
       canReturnToBacklog: true,
       taskStatusChangedAt: '2026-01-01T00:00:00Z',
-      agentStatusChangedAt: '2026-01-01T00:00:00Z',
       detailVersions: { document: t.document, history: t.history },
     })),
     epics: epics.map((e) => ({

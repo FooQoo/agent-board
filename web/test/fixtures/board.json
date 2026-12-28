@@ -13,10 +13,8 @@
       "position": 1,
       "assignee": "ai",
       "taskStatus": "done",
-      "agentStatus": "idle",
       "createdAt": "2026-10-01T16:00:00Z",
       "updatedAt": "2026-10-02T09:48:00Z",
-      "agentStatusChangedAt": "2026-10-01T16:00:00Z",
       "draft": null,
       "history": [
         {
@@ -45,10 +43,8 @@
       "position": 2,
       "assignee": "ai",
       "taskStatus": "done",
-      "agentStatus": "idle",
       "createdAt": "2026-10-01T16:10:00Z",
       "updatedAt": "2026-10-02T10:02:00Z",
-      "agentStatusChangedAt": "2026-10-01T16:10:00Z",
       "draft": null,
       "history": [
         {
@@ -77,10 +73,8 @@
       "position": 1,
       "assignee": "ai",
       "taskStatus": "doing",
-      "agentStatus": "running",
       "createdAt": "2026-10-01T16:00:00Z",
       "updatedAt": "2026-10-02T10:42:00Z",
-      "agentStatusChangedAt": "2026-10-02T10:42:00Z",
       "draft": null,
       "history": [
         {
@@ -109,10 +103,8 @@
       "position": 2,
       "assignee": "ai",
       "taskStatus": "doing",
-      "agentStatus": "paused",
       "createdAt": "2026-10-02T00:20:00Z",
       "updatedAt": "2026-10-02T10:36:00Z",
-      "agentStatusChangedAt": "2026-10-02T10:36:00Z",
       "draft": null,
       "history": [
         {
@@ -141,10 +133,8 @@
       "position": 3,
       "assignee": "ai",
       "taskStatus": "doing",
-      "agentStatus": "idle",
       "createdAt": "2026-10-02T02:00:00Z",
       "updatedAt": "2026-10-02T10:12:00Z",
-      "agentStatusChangedAt": "2026-10-02T02:00:00Z",
       "draft": null,
       "history": [
         {
@@ -169,10 +159,8 @@
       "position": 1,
       "assignee": "human",
       "taskStatus": "todo",
-      "agentStatus": "idle",
       "createdAt": "2026-10-02T03:00:00Z",
       "updatedAt": "2026-10-02T10:08:00Z",
-      "agentStatusChangedAt": "2026-10-02T03:00:00Z",
       "draft": null,
       "history": [
         {
@@ -193,10 +181,8 @@
       "position": 2,
       "assignee": "ai",
       "taskStatus": "todo",
-      "agentStatus": "idle",
       "createdAt": "2026-10-02T09:25:00Z",
       "updatedAt": "2026-10-02T09:25:00Z",
-      "agentStatusChangedAt": "2026-10-02T09:25:00Z",
       "draft": null,
       "history": [
         {
@@ -217,10 +203,8 @@
       "position": 3,
       "assignee": "ai",
       "taskStatus": "todo",
-      "agentStatus": "idle",
       "createdAt": "2026-10-02T09:30:00Z",
       "updatedAt": "2026-10-02T09:30:00Z",
-      "agentStatusChangedAt": "2026-10-02T09:30:00Z",
       "draft": null,
       "history": [
         {

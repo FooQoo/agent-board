@@ -78,7 +78,7 @@ function useLaneFixture(
       ],
       doing: [
         card(project, 11, 'API refactoring', 'doing', {}),
-        card(project, 12, 'Restore a board from JSON', 'doing', { agentStatus: 'running' }),
+        card(project, 12, 'Restore a board from JSON', 'doing'),
         card(project, 13, 'Check the board display on a narrow screen', 'doing', {
           assignee: 'human',
         }),
@@ -316,20 +316,12 @@ export const TabSwitchesLane: Story = {
   },
 };
 
-/** 進行中 has an AI run in progress. */
+/** 進行中 lists the AI and the person's cards in progress, without a state label: the tab names it. */
 export const DoingLane: Story = {
   args: { initialLane: 'doing' },
   play: async ({ canvasElement }) => {
-    await expect(
-      cardOf(canvasElement, 12).querySelector('[data-agent-status="running"]'),
-    ).not.toBeNull();
-    // The running loader turns on the lane card (unless the reader asks for reduced motion).
-    const spinner = cardOf(canvasElement, 12).querySelector('.status-label--running .spinner');
-    await expect(spinner).not.toBeNull();
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    await expect(getComputedStyle(spinner as Element).animationName).toBe(
-      reduced ? 'none' : 'spin',
-    );
+    await expect(cardOf(canvasElement, 12)).toBeVisible();
+    await expect(cardOf(canvasElement, 12).querySelector('.status-label')).toBeNull();
   },
 };
 

@@ -1,36 +1,4 @@
 export type ColumnName = 'backlog' | 'todo' | 'doing' | 'done';
-export type RunState = 'idle' | 'running' | 'paused';
-
-/** Why a card is in its run state; the codes are stable. */
-export type RunReason =
-  | 'not_run'
-  | 'queued'
-  | 'slot_wait'
-  | 'workspace_wait'
-  | 'awaiting_answer'
-  | 'stopped_by_person'
-  | 'retry_wait'
-  | 'rate_limited'
-  | 'auth_required'
-  | 'failed'
-  | 'ended_unmet'
-  | 'denied'
-  | 'stalled';
-
-/**
- * The run state of a card the board runs, derived from the scheduler: the reason, what it names
- * (`detail`: the denied operation), when the state began, when a retry or a limit ends, and whether
- * a session may take the card up. `agentStatus` of the same card carries `state`.
- */
-export interface RunStateInfo {
-  state: RunState;
-  reason: RunReason | null;
-  detail?: string;
-  since: string | null;
-  retryAt: string | null;
-  startable: boolean;
-  source: 'stored' | 'scheduler';
-}
 export type Assignee = 'ai' | 'human';
 /** Who still writes a card or epic: a person in the browser (an edit lock). */
 export type Draft = 'human';
@@ -174,10 +142,6 @@ export interface TaskSummary {
   /** Time of the last real lane change; independent of later notes and edits. */
   taskStatusChangedAt: string;
   position: number;
-  agentStatus: RunState;
-  /** Why the card is in its run state; absent for a card without a run. */
-  runState?: RunStateInfo;
-  agentStatusChangedAt: string;
   epic: EpicRef | null;
   updatedAt: string;
   /** When the task was created; a card built from the Summary carries it. */
@@ -221,13 +185,9 @@ export interface Task {
   /** Time of the last real lane change; independent of later notes and edits. */
   taskStatusChangedAt: string;
   position: number;
-  agentStatus: RunState;
-  /** See `TaskSummary.runState`. */
-  runState?: RunStateInfo;
   epic: EpicRef | null;
   createdAt: string;
   updatedAt: string;
-  agentStatusChangedAt: string;
   /** A draft is read-only for agents until a person finalizes it. */
   draft: Draft | null;
   archivedAt?: string | null;

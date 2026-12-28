@@ -197,7 +197,7 @@ describe('which project is shown', () => {
     await screen.findByRole('region', { name: 'Todo' });
   });
 
-  it('restores the selected task through the lifecycle and returns it to its original lane idle', async () => {
+  it('restores the selected task through the lifecycle and returns it to its original lane', async () => {
     const archived = makeTask({
       id: 710,
       title: 'Restore a pending task',
@@ -213,7 +213,6 @@ describe('which project is shown', () => {
       const restored = {
         ...archived,
         archivedAt: null,
-        agentStatus: 'idle' as const,
       };
       archives[PROJECT_A.id] = [];
       backend.boards[PROJECT_A.id] = boardOf(PROJECT_A, [...fixtureBoard.tasks, restored], 12);
@@ -247,7 +246,7 @@ describe('which project is shown', () => {
     );
     await userEvent.click(restoredButton);
     expect(screen.queryByText('Waiting for an answer')).toBeNull();
-    expect(within(screen.getByRole('complementary')).getByText('Idle')).toBeTruthy();
+    expect(within(screen.getByRole('complementary')).getByText('Doing')).toBeTruthy();
     expect(writes()[0]?.[0]).toBe(`/api/projects/${PROJECT_A.id}/tasks/${archived.id}/restore`);
   });
 
@@ -266,7 +265,7 @@ describe('which project is shown', () => {
         return jsonResponse({}, 404);
       if (fail) return jsonResponse({ error: { reason: 'conflict' } }, 409);
       archives[PROJECT_A.id] = [];
-      return jsonResponse({ task: { ...archived, archivedAt: null, agentStatus: 'idle' } });
+      return jsonResponse({ task: { ...archived, archivedAt: null } });
     };
 
     renderApp(urlOf(PROJECT_A.id));

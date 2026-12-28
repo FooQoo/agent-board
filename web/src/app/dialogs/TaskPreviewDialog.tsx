@@ -27,9 +27,8 @@ export interface TaskPreviewDialogProps {
 
 /**
  * The preview of a card, wired to the server: entering and leaving the draft, reading the card
- * again, and the card's state. The card running (or archived) makes the preview read-only; the
- * state is taken from every read, so a card that starts running while the preview is open turns it
- * read-only, and one that stops running turns it back.
+ * again, and the card's state. An archived card makes the preview read-only, and so does a card
+ * that leaves the board while the preview is open.
  */
 export function TaskPreviewDialog({
   task,
@@ -40,15 +39,12 @@ export function TaskPreviewDialog({
   onChanged,
   ...rest
 }: TaskPreviewDialogProps) {
-  const [running, setRunning] = useState(task.agentStatus === 'running');
   // A card that was on the board when the preview opened and is not any more was archived.
   const [archivedWhileOpen, setArchivedWhileOpen] = useState(false);
   const reload = useCallback(async () => {
     const next = await loadTask(projectId, task);
-    if (next) {
-      setRunning(next.agentStatus === 'running');
-      if (!archived && isTaskListed?.(projectId, task.id) === false) setArchivedWhileOpen(true);
-    }
+    if (next && !archived && isTaskListed?.(projectId, task.id) === false)
+      setArchivedWhileOpen(true);
     return next;
   }, [archived, isTaskListed, loadTask, projectId, task]);
   const enterDraft = useCallback(async () => {
@@ -64,7 +60,7 @@ export function TaskPreviewDialog({
     <EditDialog
       task={task}
       projectId={projectId}
-      readOnlyReason={archived || archivedWhileOpen ? 'archived' : running ? 'running' : undefined}
+      readOnlyReason={archived || archivedWhileOpen ? 'archived' : undefined}
       enterDraft={enterDraft}
       leaveDraft={leaveDraft}
       reload={reload}

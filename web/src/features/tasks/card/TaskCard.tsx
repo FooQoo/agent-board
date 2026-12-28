@@ -1,13 +1,11 @@
 import { CardAgent } from '../../../shared/ui/agent/CardAgent';
 import { useTranslation } from 'react-i18next';
 import type { ReactNode, RefCallback } from 'react';
-import { cardStatusOf } from '../../../shared/model/cardStatus';
 import { formatDateTime } from '../../../shared/lib/time/formatTime';
 import { AcceptanceProgress } from '../acceptance/AcceptanceProgress';
 import type { EpicRef, TaskSummary as TaskModel } from '../../../shared/model/types';
 import { GripVerticalIcon } from 'lucide-react';
 import { AssigneeLabel } from '../assignee/AssigneeLabel';
-import { StatusLabel } from '../status/StatusLabel';
 import { WaitingBadge } from '../status/WaitingBadge';
 import { useSortable } from '@dnd-kit/react/sortable';
 import { cardSensors } from '../../../shared/lib/gesture/sortableDrag';
@@ -97,8 +95,6 @@ export function TaskCardView({
   children,
 }: TaskCardViewProps) {
   const { t } = useTranslation();
-  const status = cardStatusOf(task);
-  const showsState = status.shows !== 'lane';
   const className = [
     'card',
     task.waitingFor !== undefined ? 'card--waiting' : '',
@@ -154,7 +150,6 @@ export function TaskCardView({
           {task.draft !== null && <span className="card__draft">{t('draft.label')}</span>}
           {/* The chips follow the id on the same line and wrap left to right, by one rule at every width. */}
           <span className="card__side">
-            {showsState && <StatusLabel status={status} />}
             <AcceptanceProgress task={task} />
           </span>
         </span>

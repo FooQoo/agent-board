@@ -14,8 +14,7 @@ import type { MonitorTask, MonitorDetailTab, MonitorReadResolvers } from '../con
 
 /**
  * The card's planned version, changed from its tag. The Summary is read again after a save, or
- * after a refused one, so the card and the tag show what the server has. A running card holds its
- * plan, as the PC editor does.
+ * after a refused one, so the card and the tag show what the server has.
  */
 function MonitorPlan({ projectId, task }: { projectId: string; task: MonitorTask['task'] }) {
   const core = useDataCore();
@@ -29,13 +28,7 @@ function MonitorPlan({ projectId, task }: { projectId: string; task: MonitorTask
     },
     [core, projectId, task.id],
   );
-  return (
-    <PlanTagPicker
-      planned={task.plannedVersion ?? null}
-      disabled={task.agentStatus === 'running'}
-      onSave={save}
-    />
-  );
+  return <PlanTagPicker planned={task.plannedVersion ?? null} onSave={save} />;
 }
 
 export { shouldIgnoreTabSwipe } from '../hooks/useMonitorTabSwipe';

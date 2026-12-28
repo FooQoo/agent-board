@@ -38,12 +38,7 @@ const history = Array.from({ length: 7 }, (_, index) => ({
   at: timestamp,
   reason: `作業記録 ${index + 1}`,
 }));
-const makeBoardTask = (
-  id: number,
-  title: string,
-  taskStatus: 'todo' | 'doing' | 'done',
-  agentStatus: 'idle' | 'running' | 'paused' = 'idle',
-) =>
+const makeBoardTask = (id: number, title: string, taskStatus: 'todo' | 'doing' | 'done') =>
   makeTask({
     id,
     title,
@@ -54,8 +49,6 @@ const makeBoardTask = (
     taskStatusChangedAt: timestamp,
     updatedAt: timestamp,
     createdAt: timestamp,
-    agentStatus,
-    agentStatusChangedAt: timestamp,
     history,
   });
 const selectedTask = makeBoardTask(8, 'Initialize the board', 'done');
@@ -64,7 +57,7 @@ const boardTasks = [
   makeBoardTask(15, 'Write the setup guide', 'todo'),
   makeBoardTask(16, 'Refine the empty board', 'todo'),
   makeBoardTask(11, 'Implement card moves', 'doing'),
-  makeBoardTask(12, 'Restore a board from JSON', 'doing', 'paused'),
+  makeBoardTask(12, 'Restore a board from JSON', 'doing'),
   makeBoardTask(13, 'Check the board display', 'doing'),
   makeBoardTask(9, 'Return the card list as JSON', 'done'),
   selectedTask,
@@ -250,7 +243,6 @@ export const Board: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getAllByText(taskTitle).length).toBeGreaterThan(0);
     await expect(canvas.getByText('Prepare the Windows build')).toBeInTheDocument();
-    await expect(canvas.getByText('置き換え方法の確認待ち')).toBeInTheDocument();
     await expect(canvas.queryByRole('textbox')).not.toBeInTheDocument();
     await expect(canvas.getByRole('contentinfo')).toBeInTheDocument();
   },

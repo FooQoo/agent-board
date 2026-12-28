@@ -56,7 +56,6 @@ export const lifecycleRoutes: Routes = (context, request) => {
     const updated: Task = {
       ...task,
       archivedAt: archiveMatch[2] === 'archive' ? context.now() : null,
-      agentStatus: 'idle',
     };
     context.replaceTasks(found, [updated], [taskChangeOf(task, updated, ['summary'])]);
     return json(200, { task: updated });
@@ -98,7 +97,6 @@ function archiveDone(
       (item): Task => ({
         ...item,
         archivedAt,
-        agentStatus: 'idle',
       }),
     );
   const before = (id: number) => found.tasks.find((task) => task.id === id);
@@ -143,11 +141,9 @@ function createTask(
     taskStatus: 'todo',
     taskStatusChangedAt: at,
     position: found.tasks.filter((item) => item.taskStatus === 'todo').length + 1,
-    agentStatus: 'idle',
     epic: (input.epic as Task['epic'] | undefined) ?? null,
     createdAt: at,
     updatedAt: at,
-    agentStatusChangedAt: at,
     draft: input.draft === 'human' ? 'human' : null,
     archivedAt: null,
     // The page's language, as `agboard serve` writes the history of the cards it creates.
@@ -190,10 +186,7 @@ function moveTask(
     ...task,
     taskStatus: target,
     taskStatusChangedAt: at,
-    // A lane change resets the run state, but an open question stays open and answerable.
-    agentStatus: 'idle',
     updatedAt: at,
-    agentStatusChangedAt: at,
     history: [...task.history, { at, reason }],
   };
   context.replaceTasks(found, [updated], [taskChangeOf(task, updated, ['summary', 'history'])]);

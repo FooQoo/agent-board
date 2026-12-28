@@ -15,13 +15,16 @@ describe('Task', () => {
     expect(screen.getByText('10/02 10:08')).toBeTruthy();
   });
 
-  it('shows no run state for tasks in Todo or Done', () => {
-    const { rerender } = render(
-      <TaskCard task={fixtureTask(14)} selected={false} onSelect={noop} />,
-    );
-    for (const label of ['Idle', 'Running', 'Paused']) expect(screen.queryByText(label)).toBeNull();
-    rerender(<TaskCard task={fixtureTask(8)} selected={false} onSelect={noop} />);
-    for (const label of ['Idle', 'Running', 'Paused']) expect(screen.queryByText(label)).toBeNull();
+  it('shows no state label in any lane: the lane says it', () => {
+    for (const id of [14, 11, 8]) {
+      const { container, unmount } = render(
+        <TaskCard task={fixtureTask(id)} selected={false} onSelect={noop} />,
+      );
+      expect(container.querySelector('.status-label')).toBeNull();
+      for (const label of ['Idle', 'Running', 'Paused'])
+        expect(screen.queryByText(label)).toBeNull();
+      unmount();
+    }
   });
 
   it('shows acceptance progress in the chip row under the id line, not in the footer', () => {
@@ -34,23 +37,11 @@ describe('Task', () => {
     expect(container.querySelector('.card__foot .acceptance-chip')).toBeNull();
   });
 
-  it('shows the run state badge for tasks in Doing', () => {
-    const { rerender } = render(
-      <TaskCard task={fixtureTask(11)} selected={false} onSelect={noop} />,
-    );
-    expect(screen.getByText('Running')).toBeTruthy();
-    rerender(<TaskCard task={fixtureTask(13)} selected={false} onSelect={noop} />);
-    expect(screen.getByText('Idle')).toBeTruthy();
-    rerender(<TaskCard task={fixtureTask(12)} selected={false} onSelect={noop} />);
-    expect(screen.getByText('Paused')).toBeTruthy();
-  });
-
-  it('translates the column run state without changing task input or time', async () => {
+  it('keeps task input and time when the language changes', async () => {
     const task = makeTask({
       id: 40,
       title: 'Keep this title as entered',
       taskStatus: 'doing',
-      agentStatus: 'paused',
       updatedAt: '2026-10-02T10:08:00Z',
     });
     try {
@@ -59,7 +50,6 @@ describe('Task', () => {
       await act(async () => {
         await i18n.changeLanguage('ja');
       });
-      expect(screen.getByText('稼働待')).toBeTruthy();
       expect(screen.getByText('10/02 10:08')).toBeTruthy();
       expect(screen.getByText('Keep this title as entered')).toBeTruthy();
       expect(screen.getByRole('button').getAttribute('aria-current')).toBe('true');

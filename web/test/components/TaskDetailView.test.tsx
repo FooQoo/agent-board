@@ -62,7 +62,7 @@ describe('TaskDetailView', () => {
     render(
       <TaskDetailView
         projectId={PROJECT_A.id}
-        task={makeTask({ id: 73, taskStatus: 'done', agentStatus: 'idle' })}
+        task={makeTask({ id: 73, taskStatus: 'done' })}
         tab="description"
         document={document}
         history={history}

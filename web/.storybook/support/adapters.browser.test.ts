@@ -133,7 +133,7 @@ describe('copies of product values', () => {
       projectName: PROJECT.name,
       task: {
         ...task,
-        canReturnToBacklog: task.taskStatus === 'todo' && task.agentStatus === 'idle',
+        canReturnToBacklog: task.taskStatus === 'todo',
       },
     });
     row.task.title = 'Changed in the row';

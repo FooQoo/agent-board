@@ -41,14 +41,12 @@ function TaskPreview({ state }: { state: PreviewState }) {
   const lines: EditorStatusLine[] = [];
   if (state === 'conflict') lines.push({ tone: 'error', text: t('editor.conflictTask') });
   if (editable) lines.push({ tone: 'lock', text: t('editor.lockedTask') });
-  if (state === 'readOnly') lines.push({ tone: 'reason', text: t('editor.readOnlyRunning') });
+  if (state === 'readOnly') lines.push({ tone: 'reason', text: t('editor.readOnlyArchived') });
   return (
     <EditorShell
       taskId={14}
       title={t('editor.previewTaskTitle')}
-      badge={
-        state === 'read' ? '' : <StateChip kind={state === 'readOnly' ? 'running' : 'draft'} />
-      }
+      badge={editable ? <StateChip /> : ''}
       dialogData={state === 'readOnly' ? { 'data-read-only': '' } : undefined}
       dirty={false}
       saving={false}
@@ -127,13 +125,13 @@ export const Locked: Story = {
   },
 };
 
-/** C. Read-only while an agent works: the running chip, the reason, input off. */
+/** C. Read-only because the task is archived: no chip, the reason, input off. */
 export const ReadOnly: Story = {
   args: { state: 'readOnly' },
   play: async () => {
     const view = within(dialog());
-    await expect(view.getByText('Running')).toBeInTheDocument();
-    await expect(view.getByText('Read-only while an agent is working.')).toBeInTheDocument();
+    await expect(view.queryByText('Draft')).toBeNull();
+    await expect(view.getByText('Read-only because it is archived.')).toBeInTheDocument();
     await expect(view.getByRole('textbox', { name: 'Title' })).toBeDisabled();
     await expect(view.getByRole('button', { name: 'Save' })).toBeDisabled();
   },

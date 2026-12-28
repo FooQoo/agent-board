@@ -167,11 +167,7 @@ function DetailBody({
     onChanged,
   );
 
-  // While an agent works on the card, the person cannot check conditions, reassign it, or archive
-  // it; the controls stay visible but disabled, and come back as soon as the run ends.
-  const running = task.agentStatus === 'running';
-
-  // The person may check and uncheck conditions on any task that is not archived or running.
+  // The person may check and uncheck conditions on any task that is not archived.
   // A refusal rejects to the checkbox, which shows it; a save that went through reads the
   // Detail and the board again.
   const condition = useWrite<unknown, { conditionId: string; done: boolean }>({
@@ -203,10 +199,9 @@ function DetailBody({
       epicsFailed={epicsFailed}
       onRetryEpics={onRetryEpics}
       readOnlyDraft={false}
-      onToggleCondition={archived || running ? undefined : toggleCondition}
+      onToggleCondition={archived ? undefined : toggleCondition}
       onOpenEpic={onOpenEpic}
       renderEpicLabel={renderEpicLabel}
-      agentLocked={running}
       toolbar={
         archived ? (
           <div className="detail__toolbar" role="toolbar" aria-label={t('detail.toolbar')}>
@@ -243,8 +238,7 @@ function DetailBody({
             <DeleteButton
               ref={deleteButton}
               action="archive"
-              disabled={operationSaving || running}
-              disabledReason={running ? t('detail.lockedRunning') : undefined}
+              disabled={operationSaving}
               onClick={() => setConfirm('user')}
             />
           </div>

@@ -5,7 +5,7 @@ import { HistoryTimeline } from '../../src/features/tasks/history/HistoryTimelin
 import { Lane } from '../../src/pages/board/ui/Lane';
 import { LaneHeader } from '../../src/pages/board/ui/LaneHeader';
 import { StatusLabel } from '../../src/features/tasks/status/StatusLabel';
-import { laneStatus, runStatus } from '../../src/shared/model/cardStatus';
+import { laneStatus } from '../../src/shared/model/cardStatus';
 import { i18n } from '../../src/shared/i18n';
 import type { HistoryEvent } from '../../src/shared/model/types';
 
@@ -22,19 +22,13 @@ describe('localized board content', () => {
     expect(screen.getByText('0')).toBeTruthy();
   });
 
-  it('translates column chips, lane headers, and run state badges', async () => {
+  it('translates column chips and lane headers', async () => {
     await i18n.changeLanguage('ja');
     const { rerender } = render(<StatusLabel status={laneStatus('done')} />);
     expect(screen.getByText('完了')).toBeTruthy();
     rerender(<LaneHeader column="doing" count={3} />);
     expect(screen.getByRole('heading', { name: '進行中' })).toBeTruthy();
     expect(screen.getByText('3')).toBeTruthy();
-    rerender(<StatusLabel status={runStatus('idle')} />);
-    expect(screen.getByText('未稼働')).toBeTruthy();
-    rerender(<StatusLabel status={runStatus('running')} />);
-    expect(screen.getByText('稼働中')).toBeTruthy();
-    rerender(<StatusLabel status={runStatus('paused')} />);
-    expect(screen.getByText('稼働待')).toBeTruthy();
   });
 
   it('translates loading, error, retry, and empty board messages while retaining the CLI command', async () => {

@@ -105,23 +105,18 @@
               "interaction": true
             },
             {
-              "id": "pages-monitor-components-monitordetaildrawer--head-line-retry-wait",
-              "states": [
-                "retry wait state",
-                "id kept whole",
-                "state cut with an ellipsis",
-                "phone 390"
-              ],
+              "id": "pages-monitor-components-monitordetaildrawer--head-line-long",
+              "states": ["long agent name", "id kept whole", "phone 390"],
               "interaction": false
             },
             {
-              "id": "pages-monitor-components-monitordetaildrawer--head-line-retry-wait-japanese-dark",
-              "states": ["retry wait state", "id kept whole", "phone 390", "Japanese", "dark"],
+              "id": "pages-monitor-components-monitordetaildrawer--head-line-long-japanese-dark",
+              "states": ["long agent name", "id kept whole", "phone 390", "Japanese", "dark"],
               "interaction": false
             },
             {
-              "id": "pages-monitor-components-monitordetaildrawer--head-line-retry-wait-narrow",
-              "states": ["retry wait state", "id kept whole", "phone 320", "Japanese"],
+              "id": "pages-monitor-components-monitordetaildrawer--head-line-long-narrow",
+              "states": ["long agent name", "id kept whole", "phone 320", "Japanese"],
               "interaction": false
             },
             {
@@ -443,7 +438,7 @@
             },
             {
               "id": "pages-monitor-components-monitorlanes--doing-lane",
-              "states": ["AI running card", "pending question card"],
+              "states": ["AI and person cards in progress", "no state label"],
               "interaction": true
             },
             {

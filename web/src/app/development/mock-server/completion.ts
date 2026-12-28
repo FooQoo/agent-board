@@ -41,8 +41,6 @@ export function completedTasks(board: MockBoard, at: string): { tasks: Task[]; c
       taskStatus: 'done',
       taskStatusChangedAt: at,
       position,
-      agentStatus: 'idle',
-      ...(task.agentStatus === 'idle' ? {} : { agentStatusChangedAt: at }),
       updatedAt: at,
       history: [...task.history, { at, reason: COMPLETED[inferLanguage(task)] }],
     };

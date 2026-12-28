@@ -36,7 +36,6 @@ export function summaryOfBoard(board: Board): Summary {
         id: task.id,
         title: task.title,
         taskStatus: task.taskStatus,
-        agentStatus: task.agentStatus,
         assignee: task.assignee,
         draft: task.draft,
         position: task.position,
@@ -49,10 +48,9 @@ export function summaryOfBoard(board: Board): Summary {
         plannedVersion: task.plannedVersion ?? null,
         createdAt: task.createdAt,
         updatedAt: task.updatedAt,
-        // The sample data keeps no results: an Idle Todo card has not been started.
-        canReturnToBacklog: task.taskStatus === 'todo' && task.agentStatus === 'idle',
+        // The sample data keeps no results: a Todo card has not been started.
+        canReturnToBacklog: task.taskStatus === 'todo',
         taskStatusChangedAt: task.taskStatusChangedAt,
-        agentStatusChangedAt: task.agentStatusChangedAt,
         detailVersions: { document: documentVersion(task), history: historyVersion(task) },
       };
       const blocker = waiting.get(task.id);

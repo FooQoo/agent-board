@@ -8,32 +8,30 @@ const item = (
   projectId: string,
   id: number,
   taskStatus: 'todo' | 'doing' | 'done',
-  agentStatus: 'idle' | 'running' | 'waiting',
 ): MonitorTask => ({
   projectId,
   projectName: projectId === PROJECT_A.id ? PROJECT_A.name : PROJECT_B.name,
   task: makeTask({
     id,
     taskStatus,
-    agentStatus: agentStatus === 'waiting' ? 'paused' : agentStatus,
     draft: 'human',
   }),
 });
 
 describe('selectMonitorCards', () => {
-  it('groups each draft, human and AI task once by lane, including all Doing run states', () => {
-    const human = item(PROJECT_A.id, 6, 'todo', 'idle');
+  it('groups each draft, human and AI task once by lane, including every Doing card', () => {
+    const human = item(PROJECT_A.id, 6, 'todo');
     human.task.assignee = 'human';
-    const humanDoing = item(PROJECT_A.id, 8, 'doing', 'idle');
+    const humanDoing = item(PROJECT_A.id, 8, 'doing');
     humanDoing.task.assignee = 'human';
-    const humanDone = item(PROJECT_A.id, 9, 'done', 'idle');
+    const humanDone = item(PROJECT_A.id, 9, 'done');
     humanDone.task.assignee = 'human';
     const result = selectMonitorTasks([
-      item(PROJECT_A.id, 1, 'todo', 'idle'),
-      item(PROJECT_A.id, 2, 'doing', 'running'),
-      item(PROJECT_A.id, 3, 'done', 'running'),
-      item(PROJECT_A.id, 4, 'doing', 'idle'),
-      item(PROJECT_A.id, 5, 'doing', 'waiting'),
+      item(PROJECT_A.id, 1, 'todo'),
+      item(PROJECT_A.id, 2, 'doing'),
+      item(PROJECT_A.id, 3, 'done'),
+      item(PROJECT_A.id, 4, 'doing'),
+      item(PROJECT_A.id, 5, 'doing'),
       human,
       humanDoing,
       humanDone,

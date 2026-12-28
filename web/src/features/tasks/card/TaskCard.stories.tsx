@@ -12,7 +12,6 @@ const meta = {
       id: 42,
       title: 'Review the component split',
       taskStatus: 'doing',
-      agentStatus: 'running',
     }),
     selected: false,
     onSelect: fn(),
@@ -30,8 +29,6 @@ const summaryCard: TaskSummary = {
   taskStatus: 'doing',
   taskStatusChangedAt: '2026-10-01T09:00:00Z',
   position: 1,
-  agentStatus: 'running',
-  agentStatusChangedAt: '2026-10-01T09:00:00Z',
   epic: null,
   updatedAt: '2026-10-01T09:30:00Z',
   draft: null,
@@ -40,19 +37,19 @@ const summaryCard: TaskSummary = {
 };
 
 export const Default: Story = {};
-export const Idle: Story = {
-  args: { task: makeTask({ id: 46, taskStatus: 'doing', agentStatus: 'idle' }) },
+export const DoingHasNoState: Story = {
+  args: { task: makeTask({ id: 46, taskStatus: 'doing' }) },
   play: async ({ canvasElement }) =>
-    expect(within(canvasElement).getByText('Idle')).toBeInTheDocument(),
+    expect(canvasElement.querySelector('.status-label')).not.toBeInTheDocument(),
 };
 export const TodoHasNoState: Story = {
-  args: { task: makeTask({ id: 48, taskStatus: 'todo', agentStatus: 'idle' }) },
+  args: { task: makeTask({ id: 48, taskStatus: 'todo' }) },
   play: async ({ canvasElement }) =>
     expect(within(canvasElement).queryByText('Idle')).not.toBeInTheDocument(),
 };
 /** A Todo card of an epic whose earlier card is not done: the badge names that card and the card is greyed out. */
 export const WaitingForItsTurn: Story = {
-  args: { task: makeTask({ id: 52, taskStatus: 'todo', agentStatus: 'idle', waitingFor: 51 }) },
+  args: { task: makeTask({ id: 52, taskStatus: 'todo', waitingFor: 51 }) },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText('Waiting for its turn')).toBeInTheDocument();

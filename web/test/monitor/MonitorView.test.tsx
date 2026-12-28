@@ -48,7 +48,6 @@ function props(overrides: Partial<MonitorViewProps> = {}): MonitorViewProps {
           id: 2,
           title: 'Doing running',
           taskStatus: 'doing',
-          agentStatus: 'running',
         }),
       ),
       item(
@@ -75,7 +74,7 @@ const todoCard = () => screen.getByRole('article', { name: /Todo decision/ });
 const bar = () => screen.getByRole('navigation', { name: 'Main navigation' });
 
 describe('remote access lanes and task actions', () => {
-  it('counts tasks once by taskStatus and keeps run state inline', () => {
+  it('counts tasks once by taskStatus, with no run state', () => {
     render(<Connected />);
 
     expect(screen.getAllByRole('tab').map((tab) => tab.getAttribute('aria-label'))).toEqual([
@@ -85,8 +84,7 @@ describe('remote access lanes and task actions', () => {
       'Done 1',
     ]);
     expect(screen.getAllByRole('article')).toHaveLength(4);
-    expect(screen.queryByRole('heading', { name: /Running/ })).toBeNull();
-    expect(screen.getByText('Running')).toBeTruthy();
+    expect(screen.queryByText('Running')).toBeNull();
   });
 
   it('opens the body drawer from a card title', async () => {

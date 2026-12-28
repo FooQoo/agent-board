@@ -24,7 +24,6 @@ function boardCard(id: number, title: string, taskStatus: 'backlog' | 'todo' | '
     id,
     title,
     taskStatus,
-    agentStatus: 'idle',
   });
 }
 

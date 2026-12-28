@@ -114,9 +114,7 @@ describe('automatic Done', () => {
   it('moves an AI task to Done once its last condition is met, as a change of its own', () => {
     const { server, events } = start();
     // The sample card waits for an answer; the agent side settles that, so clear it here.
-    Object.assign(taskOf(server, 11), {
-      agentStatus: 'running',
-    });
+    Object.assign(taskOf(server, 11), {});
     check(server, 11, 'AC-3', true);
     expect(taskOf(server, 11).taskStatus).toBe('doing');
     const last = check(server, 11, 'AC-4', true);
@@ -126,7 +124,6 @@ describe('automatic Done', () => {
     expect(task).toMatchObject({
       taskStatus: 'done',
       taskStatusChangedAt: AT,
-      agentStatus: 'idle',
       position: 3,
       updatedAt: AT,
     });

@@ -96,7 +96,7 @@ export function EpicEditorView({
   const status: ReactNode =
     lines.length > 0 ? <EditorStatus lines={lines} /> : t('editor.noChanges');
   // A draft that could not be entered says so in the error band, with a retry for the lock.
-  const lockFailed = problem === 'failed' || problem === 'running';
+  const lockFailed = problem === 'failed';
 
   return (
     <>
@@ -104,7 +104,7 @@ export function EpicEditorView({
         idLabel={epic.id}
         returnFocusSelector={`[data-epic-label="${epic.id}"]`}
         title={t('editor.previewEpicTitle')}
-        badge={locked ? <StateChip kind="draft" /> : ''}
+        badge={locked ? <StateChip /> : ''}
         dirty={dirty || planPending}
         saving={saving}
         error={error ?? (lockFailed ? t('editor.saveFailed') : null)}

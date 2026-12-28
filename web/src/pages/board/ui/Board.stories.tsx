@@ -14,7 +14,6 @@ const meta = {
         id: 22,
         title: 'Build the UI',
         taskStatus: 'doing',
-        agentStatus: 'running',
         epic: makeEpic(),
       }),
       makeTask({ id: 23, title: 'Ship the change', taskStatus: 'done', assignee: 'human' }),

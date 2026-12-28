@@ -123,7 +123,6 @@ function longMarkdownTask(tasks: Task[], description: string): Task {
     title: 'Long Markdown description',
     description,
     taskStatus: 'todo',
-    agentStatus: 'idle',
     draft: null,
     position: tasks.filter((task) => task.taskStatus === 'todo').length + 1,
   };

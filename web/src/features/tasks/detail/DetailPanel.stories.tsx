@@ -120,44 +120,6 @@ export const CardWaitingForItsTurn: Story = {
   },
 };
 
-const RETRY_WAIT = sampleCard({
-  id: 1037,
-  taskStatus: 'doing',
-  agentStatus: 'paused',
-  runState: {
-    state: 'paused',
-    reason: 'retry_wait',
-    since: null,
-    retryAt: new Date(new Date().setHours(8, 58, 0, 0)).toISOString(),
-    startable: false,
-    source: 'scheduler',
-  },
-});
-
-/** The state chips stay inside the panel and wrap when a long state (a retry time) needs the room. */
-async function expectMetaInside(canvasElement: HTMLElement) {
-  const meta = canvasElement.querySelector('.detail__meta') as HTMLElement;
-  await waitFor(() => expect(meta.querySelector('[data-reason="retry_wait"]')).not.toBeNull());
-  const row = meta.getBoundingClientRect();
-  for (const chip of meta.children) {
-    await expect(chip.getBoundingClientRect().right).toBeLessThanOrEqual(row.right + 0.5);
-  }
-}
-
-/** A card whose run waits to be tried again, in Japanese and dark, on the PC. */
-export const CardRetryWaitJapaneseDark: Story = {
-  args: { task: RETRY_WAIT },
-  globals: { locale: 'ja', mode: 'dark' },
-  play: async ({ canvasElement }) => expectMetaInside(canvasElement),
-};
-
-/** The same at the narrowest PC width (a tablet held sideways), in English. */
-export const CardRetryWaitNarrowPc: Story = {
-  args: { task: RETRY_WAIT },
-  globals: { width: 'desktop-900' },
-  play: async ({ canvasElement }) => expectMetaInside(canvasElement),
-};
-
 /** Owned attachment URLs resolve for both Markdown images and the card's attachment list. */
 export const AttachmentAvailable: Story = {
   args: { attachmentUrl: () => SAMPLE_IMAGE_URL },
@@ -493,47 +455,5 @@ export const EpicLabelInFirstRowNarrowJapaneseDark: Story = {
     const id = top.querySelector('.detail__id')?.getBoundingClientRect();
     const toolbar = top.querySelector('.detail__toolbar')?.getBoundingClientRect();
     expect((id?.right ?? 0) <= (toolbar?.left ?? 0) + 0.5).toBe(true);
-  },
-};
-
-const RUNNING_CARD = sampleCard({
-  id: 9,
-  assignee: 'ai',
-  assignedAgent: { id: 'A-2', name: 'Parser agent' },
-  taskStatus: 'doing',
-  agentStatus: 'running',
-  acceptance: CONDITIONS,
-});
-
-/**
- * While an agent works on the card, the conditions and the archive button are greyed out and
- * disabled; the full-screen preview still opens.
- */
-export const RunningCardLocked: Story = {
-  args: { task: RUNNING_CARD },
-  play: async ({ canvasElement }) => {
-    const view = within(canvasElement);
-    const archive = view.getByRole('button', { name: 'Archive task' });
-    expect(archive).toBeDisabled();
-    expect(view.getByRole('button', { name: 'Open full screen (task)' })).toBeEnabled();
-    await userEvent.click(view.getByRole('tab', { name: 'Conditions' }));
-    const panel = canvasElement.querySelector(
-      '.detail__viewport:not([hidden], [aria-hidden="true"])',
-    );
-    const boxes = panel?.querySelectorAll('[role="checkbox"]') ?? [];
-    expect(boxes.length).toBe(5);
-    for (const box of boxes) expect(box).toBeDisabled();
-    expect(panel?.querySelector('.acceptance-tab')?.getAttribute('title')).toBe(
-      "Can't change this while an agent is working.",
-    );
-  },
-};
-
-export const RunningCardLockedPhone: Story = {
-  ...RunningCardLocked,
-  globals: { width: 'phone-320', locale: 'ja', mode: 'dark' },
-  play: async ({ canvasElement }) => {
-    const view = within(canvasElement);
-    expect(view.getByRole('button', { name: 'タスクをアーカイブ' })).toBeDisabled();
   },
 };

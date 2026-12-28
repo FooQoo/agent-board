@@ -9,8 +9,6 @@ import type {
   ColumnName,
   Draft,
   ProjectId,
-  RunState,
-  RunStateInfo,
 } from '../../model/types';
 
 /** An opaque content hash. Compare for equality; never read it. */
@@ -44,9 +42,6 @@ export interface SummaryTask {
   id: number;
   title: string;
   taskStatus: ColumnName;
-  agentStatus: RunState;
-  /** Why the card is in its run state; absent for a card without a run. */
-  runState?: RunStateInfo;
   assignee: Assignee;
   assignedAgent?: AssignedAgent;
   draft: Draft | null;
@@ -69,7 +64,6 @@ export interface SummaryTask {
   /** A person may take the card back to the Backlog: a Todo card nobody has started. */
   canReturnToBacklog: boolean;
   taskStatusChangedAt: string;
-  agentStatusChangedAt: string;
   /** Written by older versions for the guide's sample cards; the app no longer reads it. */
   onboardingSample?: { runId: string; ordinal: number };
   detailVersions: TaskDetailVersions;
@@ -175,12 +169,7 @@ export type DetailEvent =
 
 /** `messages`: the project's periodic summaries changed; its ID is the project's and its only facet `summary`. */
 export type ChangeResource = 'task' | 'epic' | 'project' | 'messages';
-/**
- * `request`: a task's pending decision request was asked, answered, or withdrawn. It always comes
- * with `summary` and is applied even while a panel holds the other updates back. `runState`: the
- * card's derived run state changed; only a task has it, and it asks for the Summary like `summary`.
- */
-export type Facet = 'summary' | 'document' | 'history' | 'deleted' | 'runState';
+export type Facet = 'summary' | 'document' | 'history' | 'deleted';
 
 export interface Change {
   resource: ChangeResource;

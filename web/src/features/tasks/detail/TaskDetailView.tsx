@@ -61,10 +61,6 @@ export interface TaskDetailViewProps {
   onToggleCondition?: (conditionId: string, done: boolean) => Promise<unknown>;
   toolbar?: ReactNode;
   /**
-   * An agent is working on the card: the conditions say why they cannot be changed.
-   */
-  agentLocked?: boolean;
-  /**
    * Lays the tabs' pages side by side and slides them with a finger or a pen, as the phone's task
    * drawer does (the PC board on a tablet). A mouse still selects text.
    */
@@ -103,7 +99,6 @@ export function TaskDetailView({
   readOnlyDraft = true,
   onToggleCondition,
   toolbar,
-  agentLocked = false,
   swipeTabs = false,
   focusResultVersion = null,
   children,
@@ -193,7 +188,6 @@ export function TaskDetailView({
                 }}
                 onToggle={onToggleCondition}
                 resolveAttachment={attachmentUrl}
-                lockedReason={agentLocked ? t('detail.lockedRunning') : undefined}
               />
             )}
           </DetailSectionView>

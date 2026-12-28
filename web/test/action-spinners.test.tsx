@@ -16,7 +16,6 @@ const ARCHIVED_TASK = {
   title: 'Archived work',
   taskStatus: 'done',
   assignee: 'ai',
-  agentStatus: 'done',
   draft: null,
   epic: null,
   acceptance: { done: 0, total: 0 },

@@ -199,11 +199,8 @@ export function mockServerCases(): void {
         server,
         post(`/api/projects/${PROJECT}/tasks/15/move`, { taskStatus: 'done', reason: 'Checked.' }),
       );
-      expect(
-        bodyOf<{ task: { taskStatus: string; agentStatus: string } }>(response).task,
-      ).toMatchObject({
+      expect(bodyOf<{ task: { taskStatus: string } }>(response).task).toMatchObject({
         taskStatus: 'done',
-        agentStatus: 'idle',
       });
       expect(events[0]?.changes).toEqual([
         { resource: 'task', id: 15, facets: ['summary', 'history'] },

@@ -15,17 +15,17 @@
           "stories": [
             {
               "id": "task-card-taskcard--default",
-              "states": ["doing", "running", "title", "updated time"],
+              "states": ["doing", "title", "updated time"],
               "interaction": false
             },
             {
-              "id": "task-card-taskcard--idle",
-              "states": ["doing", "idle run state"],
+              "id": "task-card-taskcard--doing-has-no-state",
+              "states": ["doing", "no state label"],
               "interaction": true
             },
             {
               "id": "task-card-taskcard--todo-has-no-state",
-              "states": ["todo", "no run state label"],
+              "states": ["todo", "no state label"],
               "interaction": true
             },
             {

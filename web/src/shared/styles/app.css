@@ -681,25 +681,6 @@ ol {
   color: var(--r-muted);
 }
 
-/* The loader turns on the board card and the phone lane card only; elsewhere it stays still. */
-.card .spinner,
-.monitor-card .spinner {
-  animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .card .spinner,
-  .monitor-card .spinner {
-    animation: none;
-  }
-}
-
 /* ---- Detail column ---- */
 
 .detail {

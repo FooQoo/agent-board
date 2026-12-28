@@ -54,7 +54,6 @@ function bodyBlocks(long: boolean, id: number): FixtureBlock[] {
 function fixtureTask(id: number, status: ColumnName, long: boolean): FixtureTask {
   const at = `2026-10-11T00:${String(id % 60).padStart(2, '0')}:00Z`;
   const pending = status === 'doing' && id % 3 === 0;
-  const agentStatus = pending ? 'paused' : status === 'doing' && id % 2 === 0 ? 'running' : 'idle';
   const acceptance =
     id === 2
       ? [
@@ -74,7 +73,6 @@ function fixtureTask(id: number, status: ColumnName, long: boolean): FixtureTask
           ? 'A monitor task title long enough to exercise the two line clamp at narrow widths'
           : `${status[0]?.toUpperCase()}${status.slice(1)} work item ${id}`,
       taskStatus: status,
-      agentStatus,
       assignee: 'ai',
       draft: pending ? 'human' : null,
       position: id,
@@ -84,9 +82,8 @@ function fixtureTask(id: number, status: ColumnName, long: boolean): FixtureTask
       plannedVersion: null,
       createdAt: at,
       updatedAt: at,
-      canReturnToBacklog: status === 'todo' && agentStatus === 'idle',
+      canReturnToBacklog: status === 'todo',
       taskStatusChangedAt: at,
-      agentStatusChangedAt: at,
       detailVersions: { document: `d${id}`, history: `h${id}` },
     },
     blocks: bodyBlocks(long, id),

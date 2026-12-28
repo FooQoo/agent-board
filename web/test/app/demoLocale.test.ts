@@ -43,7 +43,6 @@ describe('Japanese sample data', () => {
       tasks.map((task) => ({
         id: task.id,
         lane: task.taskStatus,
-        agent: task.agentStatus,
         assignee: task.assignee,
         epic: task.epic?.id ?? null,
         conditions: task.acceptance.map((condition) => [condition.id, condition.done]),

@@ -132,12 +132,15 @@ describe('App', () => {
 
     setCurrent({
       ...current(),
-      tasks: current().tasks.map((c) => (c.id === 11 ? { ...c, agentStatus: 'paused' } : c)),
+      tasks: current().tasks.map((c) =>
+        c.id === 11 ? { ...c, title: 'Implement task moves again' } : c,
+      ),
     });
     act(() => FakeEventSource.latest.changed(PROJECT_A.id));
 
-    await waitFor(() => expect(screen.getAllByText('Paused').length).toBeGreaterThan(0));
-    expect(screen.getByRole('heading', { level: 2, name: 'Implement task moves' })).toBeTruthy();
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Implement task moves again' }),
+    ).toBeTruthy();
   });
 
   it('applies a change while the drawer is open', async () => {

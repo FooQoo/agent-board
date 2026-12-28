@@ -142,7 +142,7 @@ describe('DetailPanel', () => {
     expect(container.querySelectorAll('.history__step')).toHaveLength(4);
   });
 
-  it('shows the Running and Paused states', () => {
+  it('shows the lane as the only state', () => {
     const { rerender } = renderDetail(
       <DetailPanel
         projectId={PROJECT_A.id}
@@ -151,21 +151,7 @@ describe('DetailPanel', () => {
         onRemove={noRemove}
       />,
     );
-    expect(document.querySelector('.detail__meta .status-label--running')?.textContent).toBe(
-      'Running',
-    );
-    rerender(
-      <DetailPanel
-        projectId={PROJECT_A.id}
-        task={fixtureTask(12)}
-        onClose={noop}
-        onRemove={noRemove}
-      />,
-    );
-    expect(document.querySelector('.detail__meta .status-label--paused')?.textContent).toBe(
-      'Paused',
-    );
-    expect(document.querySelector('.detail__request')).toBeNull();
+    expect(document.querySelector('.detail__meta .status-label--doing')?.textContent).toBe('Doing');
     rerender(
       <DetailPanel
         projectId={PROJECT_A.id}
@@ -174,7 +160,8 @@ describe('DetailPanel', () => {
         onRemove={noRemove}
       />,
     );
-    expect(screen.queryByText('Idle')).toBeNull();
+    expect(document.querySelector('.detail__meta .status-label--done')?.textContent).toBe('Done');
+    expect(screen.queryByText('Running')).toBeNull();
   });
 
   it('closes with the Close details button', async () => {

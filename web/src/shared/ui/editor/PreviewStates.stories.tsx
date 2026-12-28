@@ -11,18 +11,16 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The two chips beside the dialog title: the draft lock and a running agent. */
+/** The chip beside the dialog title while the dialog holds the draft lock. */
 export const Chips: Story = {
   render: () => (
     <div style={{ display: 'flex', gap: 12, padding: 16 }}>
-      <StateChip kind="draft" />
-      <StateChip kind="running" />
+      <StateChip />
     </div>
   ),
   play: async ({ canvasElement }) => {
     const view = within(canvasElement);
     await expect(view.getByText('Draft')).toBeInTheDocument();
-    await expect(view.getByText('Running')).toBeInTheDocument();
   },
 };
 
@@ -36,13 +34,13 @@ export const StatusLines: Story = {
           { tone: 'lock', text: "Agents can't change this task until you save." },
         ]}
       />
-      <EditorStatus lines={[{ tone: 'reason', text: 'Read-only while an agent is working.' }]} />
+      <EditorStatus lines={[{ tone: 'reason', text: 'Read-only because it is archived.' }]} />
     </div>
   ),
   play: async ({ canvasElement }) => {
     const view = within(canvasElement);
     await expect(view.getByText(/An agent changed this task/)).toBeInTheDocument();
     await expect(view.getByText(/Agents can't change this task/)).toBeInTheDocument();
-    await expect(view.getByText(/Read-only while an agent/)).toBeInTheDocument();
+    await expect(view.getByText(/Read-only because it is archived/)).toBeInTheDocument();
   },
 };

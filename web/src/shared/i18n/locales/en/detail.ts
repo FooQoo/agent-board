@@ -21,7 +21,6 @@ export const detailEn = {
     epicRetry: 'Try again',
     conditionsTitle: 'Acceptance conditions',
     toolbar: 'Task actions',
-    lockedRunning: "Can't change this while an agent is working.",
     openFullscreen: 'Open full screen',
     openTaskFullscreen: 'Open full screen (task)',
     openEpicFullscreen: 'Open full screen (epic)',

@@ -15,8 +15,6 @@ function backlogCard(id: number): TaskSummary {
     taskStatus: 'backlog',
     taskStatusChangedAt: '',
     position: id,
-    agentStatus: 'idle',
-    agentStatusChangedAt: '',
     epic: null,
     updatedAt: '',
     draft: null,

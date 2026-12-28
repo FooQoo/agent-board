@@ -1,8 +1,7 @@
 import { CardAgent } from '../../../shared/ui/agent/CardAgent';
 import { useTranslation } from 'react-i18next';
-import { cardStatusOf } from '../../../shared/model/cardStatus';
 import { formatDateTime } from '../../../shared/lib/time/formatTime';
-import { TaskCardContent, StatusLabel, AcceptanceProgress, AssigneeLabel } from '@/features/tasks';
+import { TaskCardContent, AcceptanceProgress, AssigneeLabel } from '@/features/tasks';
 import { EpicLabel } from '@/features/epics';
 import { PlanTag } from '@/features/versions';
 import type { MonitorTask as MonitorTaskModel, MonitorViewProps } from '../contracts';
@@ -19,26 +18,14 @@ export function MonitorTask({
 }) {
   const { t } = useTranslation();
   const task = item.task;
-  const when =
-    section === 'done'
-      ? task.taskStatusChangedAt
-      : section === 'todo'
-        ? task.createdAt
-        : task.agentStatusChangedAt;
-  // The PC board and the phone share one rule for the state label (cardStatusOf).
-  const status = cardStatusOf(task);
-  const state = status.shows === 'lane' ? null : t(status.labelKey);
-  const showsState = status.shows === 'run';
-  const label = [`#${task.id}`, t(`column.${section}`), state ?? '', task.title]
-    .filter(Boolean)
-    .join(' ');
+  const when = section === 'todo' ? task.createdAt : task.taskStatusChangedAt;
+  const label = [`#${task.id}`, t(`column.${section}`), task.title].filter(Boolean).join(' ');
   return (
     <article
       className={`monitor-card monitor-card--${section}`}
       aria-label={label}
       aria-description={task.assignedAgent?.name}
       data-task-id={task.id}
-      data-agent-status={showsState ? task.agentStatus : undefined}
     >
       <span className="monitor-card__top">
         {/* The guide's sample cards have no number of their own; the span keeps the row's layout. */}
@@ -49,7 +36,6 @@ export function MonitorTask({
           <AssigneeLabel assignee={task.assignee} />
         )}
         <span className="monitor-card__indicators">
-          {state !== null && <StatusLabel status={status} />}
           <AcceptanceProgress task={task} />
         </span>
       </span>
@@ -77,7 +63,7 @@ export function MonitorTask({
             ? formatDateTime(when)
             : section === 'done'
               ? t('monitor.completedUnknown')
-              : formatDateTime(task.agentStatusChangedAt)}
+              : formatDateTime(task.taskStatusChangedAt)}
         </span>
       </span>
     </article>

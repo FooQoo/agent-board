@@ -4,7 +4,7 @@ import type { TaskSummary } from '../../../shared/model/types';
 import { AcceptanceProgress } from '../acceptance/AcceptanceProgress';
 import { AssigneeLabel } from '../assignee/AssigneeLabel';
 import { StatusLabel } from '../status/StatusLabel';
-import { laneStatus, runStatus } from '../../../shared/model/cardStatus';
+import { laneStatus } from '../../../shared/model/cardStatus';
 import { formatDateTime } from '../../../shared/lib/time/formatTime';
 import { TaskCardContent } from './TaskCard';
 
@@ -32,14 +32,7 @@ export function TaskProgressRow({
         <AssigneeLabel assignee={task.assignee} />
         {task.draft !== null && <span className="card__draft">{t('draft.label')}</span>}
         <span className="card__spacer" />
-        {/* The epic's progress follows the run of every card that is not done. */}
-        <StatusLabel
-          status={
-            task.taskStatus === 'done'
-              ? laneStatus('done')
-              : runStatus(task.agentStatus, task.runState)
-          }
-        />
+        <StatusLabel status={laneStatus(task.taskStatus)} />
       </div>
       <TaskCardContent
         task={task}

@@ -50,7 +50,7 @@ function heavyBlocks() {
 
 function DrawerStory({
   heavy = false,
-  retryWait = false,
+  longHead = false,
   startOpen = true,
   human = false,
   agent = false,
@@ -70,8 +70,8 @@ function DrawerStory({
   human?: boolean;
   /** The card has an assigned agent, shown in the row under the title. */
   agent?: boolean;
-  /** The card's run waits to be tried again: the longest state the head line shows. */
-  retryWait?: boolean;
+  /** A four-digit id and an agent with a long name: the fullest head line. */
+  longHead?: boolean;
   startOpen?: boolean;
   options?: FixtureAdapterOptions;
 }) {
@@ -93,21 +93,13 @@ function DrawerStory({
         first.summary.assignee = 'human';
         first.summary.assignedAgent = undefined;
       }
-      if (retryWait) {
+      if (longHead) {
         first.summary.id = 1037;
-        first.summary.agentStatus = 'paused';
-        first.summary.runState = {
-          state: 'paused',
-          reason: 'retry_wait',
-          since: null,
-          retryAt: new Date(new Date().setHours(8, 58, 0, 0)).toISOString(),
-          startable: false,
-          source: 'scheduler',
-        };
+        first.summary.assignedAgent = { id: 'A-9', name: 'Release notes and changelog agent' };
       }
     }
     return { fixture: value, item: createMonitorFixtureProps(value).todo[0] };
-  }, [heavy, retryWait, human, plan, agent, unplanned, longTitle]);
+  }, [heavy, longHead, human, plan, agent, unplanned, longTitle]);
   if (!item) return null;
   return withMonitorFixtureData(
     fixture,
@@ -232,7 +224,7 @@ export const HeaderPaddingEvenNarrowJapaneseDark: Story = {
 
 /**
  * The first row holds the id and the epic label; the row under the title holds one state, then the
- * agent. A long state wraps the row instead of covering its neighbours. The sheet
+ * agent. A long agent name wraps the row instead of covering its neighbours. The sheet
  * is fixed to the window, which the test runner keeps wide, so the heading is held to the width it has
  * on the phone (the window less the header padding and the close button).
  */
@@ -439,20 +431,20 @@ export const EpicLabelOpensEpicTab: Story = {
   },
 };
 
-export const HeadLineRetryWait: Story = {
-  args: { retryWait: true },
+export const HeadLineLong: Story = {
+  args: { longHead: true },
   globals: { width: 'phone-390' },
   play: expectHeadLineApart(390),
 };
 
-export const HeadLineRetryWaitJapaneseDark: Story = {
-  args: { retryWait: true },
+export const HeadLineLongJapaneseDark: Story = {
+  args: { longHead: true },
   globals: { width: 'phone-390', locale: 'ja', mode: 'dark' },
   play: expectHeadLineApart(390),
 };
 
-export const HeadLineRetryWaitNarrow: Story = {
-  args: { retryWait: true },
+export const HeadLineLongNarrow: Story = {
+  args: { longHead: true },
   globals: { width: 'phone-320', locale: 'ja' },
   play: expectHeadLineApart(320),
 };

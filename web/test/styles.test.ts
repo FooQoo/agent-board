@@ -84,16 +84,8 @@ describe('app.css', () => {
     expect(css).not.toMatch(/\.icon-button\s*\{/);
   });
 
-  it('keeps the line breaks of a plain history reason and stops the spinner for reduced motion', () => {
+  it('keeps the line breaks of a plain history reason', () => {
     expect(css).toMatch(/\.history__plain\s*\{[^}]*white-space:\s*pre-wrap/);
-    expect(css).toMatch(
-      /prefers-reduced-motion:\s*reduce\)\s*\{[^}]*\.spinner[^}]*animation:\s*none/,
-    );
-  });
-
-  it('spins the loader on the board task and the phone lane card only', () => {
-    expect(css).toMatch(/\.card \.spinner,\s*\.monitor-card \.spinner\s*\{[^}]*animation:\s*spin/);
-    expect(css).not.toMatch(/(^|\n)\.spinner\s*\{[^}]*animation:\s*spin/);
   });
 });
 

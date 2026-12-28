@@ -25,7 +25,7 @@
             },
             {
               "id": "task-editor-previewstates--read-only",
-              "states": ["preview read-only", "running chip", "reason line", "input off"],
+              "states": ["preview read-only", "archived reason line", "input off"],
               "interaction": true
             },
             {

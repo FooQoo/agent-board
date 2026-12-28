@@ -1,8 +1,7 @@
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { StatusLabel } from '../../src/features/tasks/status/StatusLabel';
-import { type CardStatus, laneStatus, runStatus } from '../../src/shared/model/cardStatus';
-import type { RunStateInfo } from '../../src/shared/model/types';
+import { type CardStatus, laneStatus } from '../../src/shared/model/cardStatus';
 
 afterEach(cleanup);
 
@@ -13,9 +12,7 @@ describe('StatusLabel', () => {
     ['card', laneStatus('todo'), 'todo', 'outline', null],
     ['card', laneStatus('doing'), 'doing', 'default', null],
     ['card', laneStatus('done'), 'done', 'secondary', 'lucide-check'],
-    ['agent', runStatus('idle'), 'idle', 'muted', null],
-    ['agent', runStatus('running'), 'running', 'secondary', 'lucide-loader'],
-    ['agent', runStatus('paused'), 'paused', 'outline', 'lucide-clock'],
+    ['card', laneStatus('backlog'), 'backlog', 'outline', null],
   ] as const)('shows a %s state %#', (kind, status: CardStatus, modifier, variant, icon) => {
     const { container } = render(<StatusLabel status={status} />);
     const badge = label(container);
@@ -29,25 +26,5 @@ describe('StatusLabel', () => {
       expect(svgs[0]?.classList.contains(icon)).toBe(true);
       expect(svgs[0]?.getAttribute('aria-hidden')).toBe('true');
     }
-  });
-
-  it('marks only the running loader as spinning so that the board task can animate it', () => {
-    const { container } = render(<StatusLabel status={runStatus('running')} />);
-    expect(container.querySelector('svg.spinner')).not.toBeNull();
-  });
-
-  it('follows a run state with the reason the scheduler gave', () => {
-    const info: RunStateInfo = {
-      state: 'paused',
-      reason: 'stopped_by_person',
-      since: null,
-      retryAt: null,
-      startable: true,
-      source: 'scheduler',
-    };
-    const { container } = render(<StatusLabel status={runStatus('paused', info)} />);
-    const badge = label(container);
-    expect(badge.getAttribute('data-reason')).toBe('stopped_by_person');
-    expect(badge.textContent).toMatch(/^Paused · /);
   });
 });

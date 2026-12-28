@@ -105,7 +105,7 @@
           "stories": [
             {
               "id": "editor-previewstates--chips",
-              "states": ["draft chip", "running chip"],
+              "states": ["draft chip"],
               "interaction": true
             }
           ]

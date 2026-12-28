@@ -196,12 +196,6 @@
   margin-left: auto;
   flex: none;
 }
-.monitor-card .status-label {
-  margin-left: auto;
-  height: 20px;
-  padding-inline: 6px;
-  font-size: 10px;
-}
 .monitor-card__title {
   width: 100%;
   padding: 0;
