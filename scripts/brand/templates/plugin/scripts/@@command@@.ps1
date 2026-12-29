@@ -85,9 +85,15 @@ function Get-Program {
       }
       $new = Join-Path $work 'new'
       New-Item -ItemType Directory -Path $new | Out-Null
-      # Windows has its own tar, which reads ZIP files. One of a Unix shell may come first in PATH.
-      & "$env:SystemRoot\System32\tar.exe" -xf $archive -C $new
-      if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath (Join-Path $new '@@command@@.exe'))) {
+      # .NET unpacks it, not the tar of Windows: that tar cannot open a path that has
+      # characters outside the system code page, such as a Japanese user name.
+      try {
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        [IO.Compression.ZipFile]::ExtractToDirectory($archive, $new)
+      } catch {
+        throw 'the archive cannot be unpacked'
+      }
+      if (-not (Test-Path -LiteralPath (Join-Path $new '@@command@@.exe'))) {
         throw 'the archive cannot be unpacked'
       }
       if (Test-Path -LiteralPath $place) { Remove-Item -Recurse -Force -LiteralPath $place }
