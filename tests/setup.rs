@@ -1,12 +1,8 @@
 //! `agboard setup` run as the real binary: the data directory and the agent
 //! settings files. Every run gets a cleared environment, a temporary HOME, and
-//! fake `codex` and `claude` commands as the only ones on PATH, so neither the
-//! real home, the real agents, nor the network is reachable. Sentinel contents
-//! in the agent settings must survive. The plugin steps are in
-//! `setup_plugin.rs`.
+//! an empty PATH, so neither the real home, the real agents, nor the network is
+//! reachable. Sentinel contents in the agent settings must survive.
 
-#[path = "support/fake_agents.rs"]
-mod fake_agents;
 #[path = "support/serve_process.rs"]
 mod serve_process;
 
@@ -17,17 +13,11 @@ use std::process::Command;
 
 use serde_json::Value;
 
-use fake_agents::FakeAgents;
 use serve_process::ServeProcess;
 
 const CODEX_SENTINEL: &str = "# keep this comment\nmodel = \"gpt-sentinel\"\nsandbox_mode = \"workspace-write\"\n\n[sandbox_workspace_write]\n# other roots stay\nwritable_roots = [\"/sentinel/other\"]\nnetwork_access = false\n\n[tui]\ntheme = \"sentinel\"\n";
 
 const CLAUDE_SENTINEL: &str = r#"{"model":"sentinel-model","permissions":{"allow":["Read"],"ask":["Bash(git push:*)"],"deny":["Read(.env)"],"defaultMode":"acceptEdits","additionalDirectories":["/sentinel/other"]},"hooks":{"Stop":[{"hooks":[{"type":"command","command":"sentinel-hook"}]}]},"futureKey":{"kept":true}}"#;
-
-/// The fake agents next to `home`, created on first use.
-fn fakes(home: &Path) -> FakeAgents {
-    FakeAgents::new(home.parent().unwrap(), &["codex", "claude"])
-}
 
 /// The profile file the coverage run names. A cleared environment would drop it,
 /// and the child would write a `.profraw` file into the folder the test checks.
@@ -35,17 +25,16 @@ fn coverage_profile() -> Option<(&'static str, std::ffi::OsString)> {
     std::env::var_os("LLVM_PROFILE_FILE").map(|path| ("LLVM_PROFILE_FILE", path))
 }
 
-/// Runs `agboard` with a cleared environment: HOME is `home`, PATH holds only
-/// the fake agents, and only `extra` variables are added. Returns exit code,
+/// Runs `agboard` with a cleared environment: HOME is `home`, PATH is empty,
+/// and only `extra` variables are added. Returns exit code,
 /// stdout, and stderr.
 fn setup(home: &Path, extra: &[(&str, &str)], args: &[&str]) -> (i32, String, String) {
-    let fakes = fakes(home);
     let output = Command::new(env!("CARGO_BIN_EXE_agboard"))
         .env_clear()
         .env("AGBOARD_AUTOSTART", "0")
         .env("AGBOARD_OPEN_BROWSER", "0")
         .env("HOME", home)
-        .env("PATH", &fakes.bin)
+        .env("PATH", "")
         .env("TZ", "UTC")
         .current_dir(home)
         .args(args)
@@ -153,9 +142,9 @@ fn default_root_is_directly_under_home_and_setup_creates_it() {
         assert_eq!(files[0]["status"], "updated");
         assert_eq!(files[0]["changes"].as_array().unwrap().len(), 1);
     }
-    // Codex also gets the rule that allows the agboard command.
-    assert_eq!(agents[0]["files"].as_array().unwrap().len(), 2);
-    assert_eq!(agents[1]["files"].as_array().unwrap().len(), 1);
+    for agent in agents {
+        assert_eq!(agent["files"].as_array().unwrap().len(), 1);
+    }
 }
 
 #[test]
@@ -189,16 +178,7 @@ fn json_output_has_the_documented_keys() {
     keys.sort_unstable();
     assert_eq!(
         keys,
-        [
-            "agent",
-            "files",
-            "manualSteps",
-            "plugin",
-            "reason",
-            "status",
-            "steps",
-            "trustedHooks"
-        ]
+        ["agent", "files", "fullAccess", "manualSteps", "status"]
     );
     assert_eq!(agent["agent"], "codex");
     let files = agent["files"].as_array().unwrap();
@@ -208,13 +188,7 @@ fn json_output_has_the_documented_keys() {
             .unwrap()
             .ends_with(".codex/config.toml")
     );
-    assert!(
-        files[1]["path"]
-            .as_str()
-            .unwrap()
-            .ends_with(".codex/rules/agboard.rules")
-    );
-    assert_eq!(agent["plugin"]["version"], env!("CARGO_PKG_VERSION"));
+    assert_eq!(files.len(), 1);
 }
 
 #[test]
@@ -447,8 +421,7 @@ fn codex_home_and_claude_config_dir_overrides_are_honored() {
             .unwrap()
             .contains(".agent-board")
     );
-    assert!(codex_home.join("rules/agboard.rules").is_file());
-    assert!(!home.join(".codex/rules").exists());
+    assert!(!codex_home.join("rules").exists());
     assert!(
         fs::read_to_string(claude_dir.join("settings.json"))
             .unwrap()
@@ -522,7 +495,7 @@ fn a_codex_config_without_workspace_write_is_left_alone_with_a_manual_step() {
 
         let json = setup_json(&home, &[], &["--agent", "codex"]);
         let agent = &json["agents"][0];
-        assert_eq!(agent["status"], "updated", "{text:?}");
+        assert_eq!(agent["status"], "unchanged", "{text:?}");
         assert_eq!(agent["files"][0]["status"], "unchanged", "{text:?}");
         let manual = agent["manualSteps"].as_array().unwrap();
         assert_eq!(manual.len(), 1, "{text:?}");
@@ -532,13 +505,13 @@ fn a_codex_config_without_workspace_write_is_left_alone_with_a_manual_step() {
             text,
             "the sandbox settings are never changed"
         );
-        assert!(home.join(".codex/rules/agboard.rules").is_file());
+        assert!(!home.join(".codex/rules").exists());
         assert!(backups_in(&home.join(".codex")).is_empty());
     }
 }
 
 #[test]
-fn full_access_codex_needs_no_permission_and_no_rule() {
+fn full_access_codex_needs_no_permission() {
     let tmp = tempfile::tempdir().unwrap();
     let home = tmp.path().join("home");
     fs::create_dir_all(home.join(".codex")).unwrap();
@@ -549,36 +522,18 @@ fn full_access_codex_needs_no_permission_and_no_rule() {
     assert_eq!(agent["files"].as_array().unwrap().len(), 1);
     assert_eq!(agent["files"][0]["status"], "unchanged");
     assert!(agent["manualSteps"].as_array().unwrap().is_empty());
+    assert_eq!(agent["fullAccess"], true);
     assert_eq!(
         fs::read_to_string(home.join(".codex/config.toml")).unwrap(),
         text
     );
-    assert!(!home.join(".codex/rules").exists());
 }
 
 #[test]
-fn an_existing_rule_file_is_kept_as_it_is() {
-    let (_tmp, home) = home_with_settings("home");
-    fs::create_dir_all(home.join(".codex/rules")).unwrap();
-    let mine = "# my own rules\nprefix_rule(pattern=[\"agboard\"], decision=\"prompt\")\n";
-    fs::write(home.join(".codex/rules/agboard.rules"), mine).unwrap();
-    let json = setup_json(&home, &[], &["--agent", "codex"]);
-    assert_eq!(json["agents"][0]["files"][1]["status"], "unchanged");
-    assert_eq!(
-        fs::read_to_string(home.join(".codex/rules/agboard.rules")).unwrap(),
-        mine
-    );
-}
-
-#[test]
-fn the_written_rule_allows_the_runtime_command() {
+fn setup_writes_no_codex_rule() {
     let (_tmp, home) = home_with_settings("home");
     setup_json(&home, &[], &["--agent", "codex"]);
-    let rules = fs::read_to_string(home.join(".codex/rules/agboard.rules")).unwrap();
-    assert!(
-        rules.contains("prefix_rule(pattern=[\"agboard\"], decision=\"allow\")"),
-        "{rules}"
-    );
+    assert!(!home.join(".codex/rules").exists());
 }
 
 #[test]
@@ -590,11 +545,6 @@ fn an_invalid_settings_file_stops_the_whole_run_before_any_write() {
     assert_ne!(code, 0);
     let value: Value = serde_json::from_str(&err).unwrap();
     assert_eq!(value["error"]["code"], "file_invalid");
-    // The plugins are not installed either: only the read-only lists ran.
-    let fakes = fakes(&home);
-    for agent in ["codex", "claude"] {
-        assert_eq!(fakes.log(agent), ["plugin list --json"], "{agent}");
-    }
     assert_eq!(
         snapshot(&home),
         before,

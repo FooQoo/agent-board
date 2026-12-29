@@ -37,10 +37,7 @@ impl Cli {
             }
             (Command::Ls(args), None) if args.all_projects => {}
             // `serve` shows every project, so naming one is a mistake.
-            (
-                Command::Serve(_) | Command::Stop(_) | Command::Setup(_) | Command::Update(_),
-                Some(_),
-            ) => {
+            (Command::Serve(_) | Command::Stop(_) | Command::Setup(_), Some(_)) => {
                 return Err(CliError::InvalidArgument {
                     message: format!("{command} does not take --project."),
                     command: Some(command.to_string()),
@@ -75,7 +72,6 @@ impl Cli {
                 Command::Serve(_)
                 | Command::Stop(_)
                 | Command::Setup(_)
-                | Command::Update(_)
                 | Command::Hook(_)
                 | Command::Lamp(_)
                 | Command::Skills(_)

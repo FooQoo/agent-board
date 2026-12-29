@@ -81,11 +81,10 @@
 { "hookSpecificOutput": { "hookEventName": "PostToolUse", "additionalContext": "AGBOARD_PROGRESS\n{…}" } }
 ```
 
-- **イベント。** プラグインは、SessionStart（`startup`・`resume`・`clear`・`compact`）とPostToolUseでHookを実行します。Claude CodeではPostToolUseFailureでも実行します。ほかのイベントでは何も出力しません。Hookは文脈を加えるだけで、作業を止めることはありません。
+- **イベント。** プラグインは、ランチャーを通して、SessionStart（`startup`・`resume`・`clear`・`compact`）とPostToolUseでHookを実行します。Claude CodeではPostToolUseFailureでも実行します。ほかのイベントでは何も出力しません。ランチャーがバイナリをダウンロードするまで、Hookは何も出力しません。Hookは文脈を加えるだけで、作業を止めることはありません。
 - **内容。** `additionalContext`には、成功時は`AGBOARD_PROGRESS`と進行表のJSONが入ります。失敗時は`AGBOARD_ERROR`に続き、`code`と理由、カンバンに依存する変更を止めるよう促す注意文が入ります。表のあとに[棚卸しのリマインダー](#inventory-reminder)が続くことがあります。
 - **新しいことだけ。** SessionStartでは必ず表を加えます。その後は、IDのあるセッションなら、カンバンの内容のversionが変わったときか、そのセッションにまだ見せていないリマインダーが現れたときだけ表を加え、それ以外は何も出力しません。この状態はセッションごとにデータ領域に保存され、7日で片付けられます。
 - **エラーコード。** `AGBOARD_ERROR`のコード: `bound_project_missing`・`project_not_found`・`board_unavailable`・`context_too_large`・`invalid_hook_input`（JSONが不正、または`cwd`が文字列でない、絶対パスでない）・`hook_cwd_unavailable`（`cwd`が存在しない、または読めない）。
-- **お知らせ。** SessionStartでは、インストール済みのプラグインがこの`agboard`が持つものと違うとき、Hookは表のあとに`AGBOARD_NOTICE`と1文を加えます。内容は、更新が裏で始まって次のセッションから効くこと、または自動更新が完了せず、利用者に`agboard update`の実行を頼むこと、のどちらかです。[プラグインの自動更新](../concepts/agents.md#プラグインの自動更新)を参照してください。フォルダが未登録のときは、このお知らせが出力のすべてです。
 - **秘密は含まない。** Hookの出力に秘密は含まれません。
 - **静かなスキップ。** フォルダの登録情報が正常で、`cwd`が読め、一致する登録がないとき、Hookはstdoutにもstderrにも出力せず、終了コード0で終わります。そのため、GlobalのHookが、プロジェクトのないフォルダでの作業を妨げることはありません。[Hookのスキップとエラー](../concepts/agents.md#hookのスキップとエラー)を参照してください。
 - **サーバーの起動。** 表を加えるとき、サーバーが動いていなければ、Hookは裏で起動もします。出力は変わらず、失敗は`serve.log`に残ります。

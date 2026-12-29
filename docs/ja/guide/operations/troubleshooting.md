@@ -12,12 +12,12 @@ title: トラブルシューティング
 | --- | --- | --- |
 | タスクがカンバンにない | ファイルが壊れている、またはサポートされない`formatVersion`を持つ。 | `agboard --project "My project" snapshot --json`を開き、`problems`を読みます。ファイル・項目・理由が書かれています。ファイルを手で直してください。Agent Boardは書き換えません。[ファイルに不備があるとき](../reference/file-format#ファイルに不備があるとき)を参照。 |
 | タスクに警告が出て、条件がない | `TASK.md`のfrontmatterが正しいYAMLでない。 | frontmatterを直します。その間も本文は表示されます。 |
-| エージェントが変更してもカンバンが更新されない | サーバーが動いていない、またはファイルがネットワークドライブにある。 | ページを再読み込みします。サーバーは、エージェントのHookが動くときに起動します。`agboard open`や`agboard serve -d`で起動することもできます。ネットワークドライブは、ファイルの変更を知らせないことがあります。 |
+| エージェントが変更してもカンバンが更新されない | サーバーが動いていない、またはファイルがネットワークドライブにある。 | ページを再読み込みします。サーバーは、エージェントのHookが動くときに起動します。`/agboard:board`で開くこともできます。ネットワークドライブは、ファイルの変更を知らせないことがあります。 |
 | カンバンが勝手にブラウザーで開いた | エージェントのHookがサーバーを裏で起動し、カンバンのタブがつながっていなかった。起動のたびに一度だけ開きます。 | タブを開いたままにするか、`AGBOARD_OPEN_BROWSER=0`を設定して止めます。[カンバンをブラウザーで開く](../reference/cli#open-the-board-in-the-browser)を参照。 |
 | サーバーが起動してもカンバンが開かない | 先にカンバンのタブがつながった、`AGBOARD_OPEN_BROWSER=0`を設定している、SSH越しに実行した、Linuxで画面がない、のどれか。データフォルダの`serve.log`にどれかが書かれています。 | `agboard open`を実行するか、`agboard open --print`が表示するアドレスを開きます。 |
 | 「切断」と表示される | ローカルのサーバーとの接続が切れた。 | しばらく待ちます。ページは自動で再接続し、カンバンを読み直します。サーバーが止まっていたら、起動し直します。 |
 | エージェントが止まったあともタスクが**進行中**のまま | レーンは、エージェントが最後に移した場所。エージェントがまだ作業しているかどうかを、Agent Boardが確かめることはない。 | エージェントに続けるか止めた理由を記録するよう頼むか、自分でカードを移します。進行表のレーン見直しのリマインダーも、進行中に残ったカードをエージェントに確認させます。 |
-| チャットが[ランプ](../watch/lamp)に出ない | エージェントのプラグインにまだランプのHookがない、プラグインの導入や更新より前に始めたチャットである、またはサーバーが動いておらず`AGBOARD_AUTOSTART=0`を設定している。 | `agboard update`を実行し、エージェントの新しいセッションを始めます。サーバーが動いていなければ`agboard open`で起動します。 |
+| チャットが[ランプ](../watch/lamp)に出ない | プラグインの導入や更新より前に始めたチャットである、プラグインがまだプログラムをダウンロードしていない、またはサーバーが動いておらず`AGBOARD_AUTOSTART=0`を設定している。 | エージェントの新しいセッションを始めます。サーバーが動いていなければ`/agboard:board`でカンバンを開きます。[プラグインが何もしない](#the-plugin-does-nothing)を参照してください。 |
 | タスクやエピックがプレビューを閉じたあとも**下書き**のまま | 変更を残したままブラウザのウィンドウを閉じると下書きが残り、誰かが確定するまでそのままです。 | 詳細パネルで**確定する**を選びます。あらためてプレビューを開いて保存や破棄をしても、下書きは残ります。 |
 
 ## エージェントができないことがある
@@ -40,7 +40,7 @@ title: トラブルシューティング
 | --- | --- | --- |
 | `already_serving` | このデータフォルダで、すでに別のサーバーが動いている。 | そちらを使うか、`agboard stop`で先に止めます。コマンドが起動したサーバーなら、`agboard serve -d`で動かし続けられます。それ以外では、ターミナルで`agboard serve -d`を実行すると、置き換えるかどうかを確認します。 |
 | `port_in_use` | `agboard serve`に指定したポートが使われている。メッセージに、データフォルダの違う別のAgent Boardのサーバーか、別のプログラムかが出る。 | 別のポートを選びます: `agboard serve --port 7421`。 |
-| `local_network_denied` | ローカルのネットワーク接続が許されていない環境なので、サーバーを起動することも、つなぐこともできない。 | Codexでは`agboard setup`を実行し、`agboard`をサンドボックスの外で動かせるようにします。 |
+| `local_network_denied` | ローカルのネットワーク接続が許されていない環境なので、サーバーを起動することも、つなぐこともできない。 | Codexでは、尋ねられたときにコマンドをサンドボックスの外で動かすことを承認します。Hookはサンドボックスの外で動き、自分でサーバーを起動します。 |
 | `database_busy` | ほかのコマンドがプロジェクトの書き込みロックを5秒以上保持している。 | コマンドをもう一度実行します。 |
 | `browser_open_failed` | `agboard open`が、ブラウザーを開くプログラム（`open`、`xdg-open`、`AGBOARD_BROWSER_OPENER`）を起動できなかった。 | メッセージのアドレスを自分で開くか、そのプログラムを入れ直します。 |
 
@@ -56,45 +56,39 @@ title: トラブルシューティング
 | ページは開くが、回答が拒否される | 開いたアドレスが、現在の接続の公開アドレスではない。 | 接続が示すアドレスを開きます。接続を再起動すると、新しいセッションになります。 |
 | モニターが、データが古いと表示する | 自動更新が止まった、または一部のプロジェクトを読めなかった。 | ページを再読み込みするか、開き直します。モニターは、再び表示されると取得し直します。 |
 
-## setupやupdateが問題を報告する {#setup-or-update-reports-a-problem}
+## プラグインが何もしない {#the-plugin-does-nothing}
 
-| 表示 | 原因 | 対処 |
+プラグインがプログラムをダウンロードするまで、Hookは何もせず、チャットはプラグインがないときと同じように動きます。プログラム用フォルダは、macOSとLinuxでは`~/.local/share/agboard`（または`$XDG_DATA_HOME/agboard`）、Windowsでは`%LOCALAPPDATA%\agboard`です。ダウンロードに失敗すると、理由を書いた`fetch.log`がそこにできます。
+
+| 見えること | 原因 | すること |
 | --- | --- | --- |
-| `setup asks which agent to set up and needs a terminal`や`asks for a confirmation and needs a terminal`（終了コード2） | パイプ、スクリプト、エージェントから、または`--json`付きで、質問の代わりになるオプションなしに起動されました。 | ターミナルで自分で実行するか、`--agent`と`--yes`（または`--dry-run`）を付けてください。 |
-| `The codex command was not found on PATH`（または`claude`）と表示され、エージェントが`skipped`になる | エージェントがインストールされていないか、コマンドが`PATH`上にありません。 | インストールするか`PATH`を直してから、もう一度実行してください。 |
-| `update`が`The Agent Board plugin is not installed`と表示する | `update`は、導入済みのプラグインだけを更新します。 | そのエージェントで`agboard setup`を実行してください。 |
-| エージェントが`failed`になり、理由に`codex plugin …`や`claude plugin …`がある | エージェント自身のプラグインコマンドが失敗しました。たとえばGitHubへのネットワーク接続がない場合です。メッセージの末尾に、そのコマンドの出力があります。 | 原因を取り除いてから、もう一度実行してください。すでに書き込んだ設定ファイルは、そのままで正しく使えます。 |
-| `sandbox_mode`や権限プロファイルについての手作業の手順 | Codexの権限設定では、データフォルダに書き込めません。setupはその設定を変えません。 | Codexの`config.toml`で`sandbox_mode = "workspace-write"`を自分で設定するか、権限プロファイルにデータフォルダを追加してから、もう一度`agboard setup`を実行してください。 |
-| `Codex lists no hooks of the Agent Board plugin`や`still does not trust the hook` | Codexでプラグインが有効になっていないか、Codexが信頼の設定を受け付けませんでした。 | `codex plugin list`でプラグインを確認し、Codexの`/hooks`でHookを確認してください。 |
-| エージェントがHookを実行しない | エージェントを再起動していないか、Claude CodeのHookを確認していません。 | 新しいセッションを始める（Claude Code）かCodexを再起動してから、`/hooks`でHookを確認してください。 |
-| 新しいセッションで、プラグインを更新中、または自動更新が完了しなかったと言われる | `agboard`を更新したあと、Hookが違うプラグインを見つけました。更新はバックグラウンドで動きます。終わらなかった、またはCodexのhookの信頼が必要です。 | 新しいセッションを始めると更新が有効になります。完了しなかったとき、またはCodexを使うときは、`agboard update`を実行してから、新しいセッションを始めてください。 |
+| 最初のセッションで進行表もランプのカードも出ない | プログラムをバックグラウンドでダウンロードしている。 | 少し待ってから、新しいセッションを始めます。 |
+| `agboard could not be set up: download of … failed` | GitHubに接続できない、またはプロキシに止められている。セッション開始時のHookは、最短でも30分おきにやり直す。 | 接続を直してから、新しいセッションを始めるか、ランチャーを通して`agboard`のコマンドを実行します。コマンドはすぐにやり直します。 |
+| `the newest release has no build for this computer`、または`SHA256SUMS`のダウンロードが404で失敗する | 最新のGitHub Releaseにこのコンピューター向けのビルドがない、またはGitHubに接続できない。 | このコンピューターからGitHubに接続できるか確かめてから、新しいセッションを始めます。 |
+| `this system is not supported` | macOS、x86-64かARM64のLinux、x86-64のWindowsのどれでもない。 | 対応するコンピューターを使います。 |
+| `the download does not match its checksum and was not used` | ダウンロードが不完全か、公式のファイルではない。 | 新しいセッションを始めて、もう一度ダウンロードします。失敗が続くときは[Issueを作成](https://github.com/FooQoo/agent-board/issues)してください。 |
+| `cannot write to …` | プログラム用フォルダに書き込めない。 | 自分のユーザーで書き込めるようにするか、書き込めるフォルダを`XDG_DATA_HOME`に設定します。 |
+| CodexでHookがまったく動かない | CodexがプラグインのHookを信頼していない。プラグインを更新するたびに、もう一度尋ねられる。 | Codexで`/hooks`を実行し、Agent BoardのHookを信頼します。 |
+| `agboard: command not found` | `agboard`は、仕様として`PATH`に置かれない。 | 完全なコマンドをエージェントに尋ねます。`sh "<プラグインのフォルダ>/scripts/agboard"`の形です。 |
+| Linuxで`version 'GLIBC_2.35' not found` | システムのCライブラリが古い。Linux版にはglibc 2.35以降（Ubuntu 22.04以降、Debian 12以降）が必要。 | `ldd --version`で確認します。新しいシステムか、そのコンテナイメージを使います。 |
 
-両コマンドの終了コードは、[CLIリファレンス](../reference/cli#setup-and-update)にあります。
+## setupが問題を報告する {#setup-reports-a-problem}
+
+| 見えること | 原因 | すること |
+| --- | --- | --- |
+| `setup asks which agent to set up and needs a terminal`や`asks for a confirmation and needs a terminal`（終了コード2） | パイプ、スクリプト、エージェントから、または`--json`を付けて、質問の代わりになるオプションなしで実行した。 | チャットで`/agboard:board access`を使うか、ターミナルで自分で実行するか、`--agent`と`--yes`（または`--dry-run`）を付けます。 |
+| `sandbox_mode`や権限プロファイルについての手作業の手順 | Codexの権限の設定ではデータフォルダに書き込めず、setupはその設定を変えない。 | Codexの`config.toml`で自分で`sandbox_mode = "workspace-write"`を設定するか、権限プロファイルにデータフォルダを追加してから、`agboard setup`をもう一度実行します。 |
+| 設定ファイルを読めない（終了コード1） | ファイルが正しいJSONやTOMLではない。何も書き込んでいない。 | 示されたファイルを直してから、もう一度実行します。 |
+
+終了コードは[CLIリファレンス](../reference/cli#setup)にあります。
 
 ## macOSがagboardの実行を拒否する {#macos-will-not-run-agboard}
 
-Homebrewで入るコマンドは、Developer ID証明書で署名され、Appleの公証を受けています。macOSが実行を止めたときは、Gatekeeperを無効にしたり、隔離属性を自分で外したりしないでください。まず、`brew install fooqoo/tap/agboard`がエラーなく終わったか、MacがmacOS 15以降か、`agboard --version`が動くかを確認します。初回の起動では、macOSが公証を確認するためにネットワーク接続が必要な場合があります。それでも止まるときは、macOSのバージョンとメッセージを添えて、[Issueを作成](https://github.com/FooQoo/agent-board/issues)してください。
+プログラムはDeveloper ID証明書で署名され、Appleの公証を受けています。macOSが実行を止めても、Gatekeeperを切ったり、隔離属性を自分で外したりしないでください。MacがmacOS 15以降であることを確かめます。最初の起動では、macOSが公証を確かめるためにネットワーク接続が必要なことがあります。それでも止められるときは、macOSのバージョンとメッセージを添えて[Issueを作成](https://github.com/FooQoo/agent-board/issues)してください。
 
 ## Windowsがagboardについて警告する {#windows-warns-about-agboard}
 
-Windows版は、設計上、コード署名（Authenticode）証明書で署名していないため、Windowsは発行元を確認できません。ファイルの入手方法によっては、Microsoft Defender SmartScreenの「WindowsによってPCが保護されました」と「不明な発行元」、「このファイルを実行しますか」という確認、またはプロパティでのブロック表示が出ることがあります。
-
-1. 入手元を確認します。ZIPと`SHA256SUMS`は、`FooQoo/agent-board`の公式な[GitHub Releasesのページ](https://github.com/FooQoo/agent-board/releases)からだけダウンロードしてください。
-2. チェックサムを確認します。PowerShellで`(Get-FileHash .\agboard-X.Y.Z-x86_64-pc-windows-msvc.zip -Algorithm SHA256).Hash.ToLower()`を実行し、その値が`SHA256SUMS`にあるそのZIPの行と同じでなければなりません。違うときは、ファイルを削除してダウンロードし直します。
-3. Windowsがダウンロードに付けたMark-of-the-Webを外します。展開する前に`Unblock-File .\agboard-X.Y.Z-x86_64-pc-windows-msvc.zip`を実行するか、展開したあとで`agboard.exe`に`Unblock-File`を実行します。ファイルの**プロパティ**で**許可する**を選んでも同じです。
-4. `agboard.exe`の実行時にSmartScreenがそれでも表示されるときは、**詳細情報**、**実行**の順に選びます。
-
-この警告のために、Microsoft DefenderやSmartScreenを無効にしないでください。入手元とチェックサムを確認できないときは、そのファイルを実行しないでください。
-
-## WindowsやLinuxでagboardが起動しない
-
-| 状況 | 原因 | 対処 |
-| --- | --- | --- |
-| `agboard`が認識されない（Windows）、`command not found`（Linux） | コマンドのあるフォルダーが`PATH`に入っていないか、`PATH`を変える前に開いたターミナルを使っています。 | [インストールと起動](../getting-started#windows-and-linux)のとおりフォルダーを`PATH`に追加し、新しいターミナルを開いて`agboard --version`を実行します。 |
-| Linuxで`version 'GLIBC_2.35' not found` | システムのCライブラリが古いためです。Linux版にはglibc 2.35以降（Ubuntu 22.04以降、Debian 12以降）が必要です。 | `ldd --version`を確認します。より新しいシステム、またはそのコンテナイメージを使います。 |
-| Linuxで`cannot execute binary file: Exec format error`、またはWindowsで「このアプリはお使いのPCでは実行できません」 | ファイルが別のCPU向けです。提供するのはx86-64向けだけで、ARM64向けはありません。 | `uname -m`（Linux）かシステム情報（Windows）を確認し、x86-64のコンピューターを使います。 |
-| チェックサムが`SHA256SUMS`と違う | ダウンロードが途中で切れたか、公式のファイルではありません。 | 削除して、公式のGitHub Releasesのページからダウンロードし直します。確認に通らないファイルは実行しないでください。 |
-| `agboard.exe`が使用中で置き換えられない | `agboard serve`かエージェントのセッションがまだ実行しています。 | `agboard stop`を実行してから、ファイルを置き換えます。 |
+Windows版は、方針としてコード署名（Authenticode）の証明書で署名していないので、Windowsには発行元が分かりません。ランチャーは、`FooQoo/agent-board`の公式のGitHub Releaseからだけダウンロードし、`SHA256SUMS`と一致したときだけ実行します。それでもMicrosoft Defender SmartScreenが「WindowsによってPCが保護されました」と「不明な発行元」を表示するときは、**詳細情報**、**実行**の順に選びます。このためにMicrosoft DefenderやSmartScreenを切らないでください。
 
 ## それでも解決しないとき
 

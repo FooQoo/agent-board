@@ -69,10 +69,10 @@ pub struct SetupArgs {
     /// Agent to set up; asked on a terminal when omitted
     #[arg(long, value_enum)]
     pub agent: Option<SetupAgentArg>,
-    /// Skip the confirmation question, including the one for Codex hook trust
+    /// Skip the confirmation question
     #[arg(long)]
     pub yes: bool,
-    /// Show the planned changes; install, create, and change nothing
+    /// Show the planned changes; create and change nothing
     #[arg(long)]
     pub dry_run: bool,
 }
@@ -98,27 +98,6 @@ impl SetupRemoteArgs {
     pub fn saves(&self) -> bool {
         self.enabled.is_some()
     }
-}
-
-/// `update` moves the installed plugin to this version.
-#[derive(Args, Debug)]
-#[command(
-    after_help = "Examples:\n  agboard update\n  agboard update --dry-run\n  agboard update --agent codex --yes"
-)]
-pub struct UpdateArgs {
-    /// Agent whose plugin is updated; every agent with the plugin when omitted
-    #[arg(long, value_enum)]
-    pub agent: Option<SetupAgentArg>,
-    /// Skip the confirmation question, including the one for Codex hook trust
-    #[arg(long)]
-    pub yes: bool,
-    /// Show the planned update; change nothing
-    #[arg(long)]
-    pub dry_run: bool,
-    /// Started by the hook: reinstall in the background without asking and
-    /// without trusting Codex hooks. Not for people.
-    #[arg(long, hide = true, requires = "agent", conflicts_with = "dry_run")]
-    pub background: bool,
 }
 
 #[derive(Args, Debug)]

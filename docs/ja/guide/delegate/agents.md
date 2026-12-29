@@ -18,55 +18,61 @@ flowchart LR
 
 ## エージェントを設定する {#set-up-your-agents}
 
-コンピューターごとに一度、`agboard setup`を実行します。Claude Code、Codex、または両方に、**Agent Boardプラグイン**を導入します。プラグインには、Skill（カンバンとの作業の進め方を伝える`agboard`と、個別の用途のためのいくつかのSkill）と、Hook（エージェントに進行表を渡し、チャットの状態を[ランプ](../watch/lamp)に送る仕組み）が入っています。
+Claude Code、Codex、または両方に、**Agent Boardプラグイン**を導入します（[導入と開始](../getting-started#install-the-plugin)を参照）。プラグインには、Skill（カンバンとの作業の進め方を伝える`agboard`と、個別の用途のためのいくつかのSkill）、Hook（エージェントに進行表を渡し、チャットの状態を[ランプ](../watch/lamp)に送る仕組み）、`agboard`のプログラムを実行する小さなランチャーが入っています。
+
+### プログラム {#the-program}
+
+プラグインにはプログラム本体は入っていません。プラグインを導入したあとの最初のセッションで、ランチャーが最新の`agboard`プログラムをGitHub Releaseからダウンロードし、リリースの`SHA256SUMS`と照合して、データフォルダの外にあるプログラム用フォルダに置きます。macOSとLinuxでは`~/.local/share/agboard/bin/<バージョン>/`（または`$XDG_DATA_HOME/agboard/bin/<バージョン>/`）、Windowsでは`%LOCALAPPDATA%\agboard\bin\<バージョン>\`です。
+
+- **更新**は自動です。1日に1回、新しいセッションが新しいリリースを探し、確かめてから切り替えます。それ以外にネットワークは使いません。
+
+- **プログラムがそろうまで**、Hookは何もせず、チャットはプラグインがないときと同じように動きます。ダウンロードに失敗すると、プログラム用フォルダの`fetch.log`に書き、後のセッションで（最短でも30分おきに）やり直します。
+- **対応するコンピューター：** macOS（Appleシリコン、Intel）、x86_64とARM64のLinux、x86_64のWindows（ARMのWindowsはx86_64のプログラムを動かします）。
+- **古いバージョン**のうち14日より前のものは、ダウンロードや確認のあとに削除します。
+
+`agboard`は`PATH`には置かれません。エージェントはランチャー（`sh "<プラグインのフォルダ>/scripts/agboard"`）を通して実行し、自分で実行する必要があるときは、その完全なコマンドを示します。このガイドでは、それを`agboard …`と書きます。
+
+### 共有ファイルの編集を許可する {#let-agents-edit}
+
+計画のタスク、成果、履歴は、プロジェクトの外にあるデータフォルダの共有フォルダに置かれます。エージェントに`/agboard:board access`（Codexでは`$board access`）を頼みます。そのエージェントについて`agboard setup`を実行します。まず`--dry-run`で計画を見せ、同意すると`--yes`で実行します。同じコマンドを自分で実行することもできます。
 
 ```sh
-agboard setup
+agboard setup --agent claude --dry-run
+agboard setup --agent claude --yes
 ```
 
-`setup`はどのフォルダでも実行でき、プロジェクトは不要です。ターミナルでは次の順に進みます。
+`setup`はどのフォルダでも動き、プロジェクトは必要ありません。変更するのは次のものだけです。
 
-1. **エージェント。** `PATH`上の`codex`と`claude`を探します。見つからないエージェントは、理由とともに表示します。両方が見つかったときは、矢印キーで**Codex**、**Claude Code**、**Both**（両方）のいずれかを選び、Enterを押します。一方だけ見つかったときは、そのエージェントを使います。
-2. **計画。** エージェントごとに、プラグインの導入や更新の内容、変更する設定ファイル、CodexのHookを信頼済みにするかどうか、自分で行う必要がある手順を表示します。
-3. **確認。** 「**Apply these changes?**」と尋ねます。計画にCodexが含まれるときは、Agent BoardのHookをCodexで信頼済みにすることも質問に書かれます。`y`かEnterを押すと実行します。`n`、Esc、Ctrl+Cでは何も変わりません。
-4. **リモートアクセス（任意）。** プラグインを導入したあとに、Tailscaleによるスマホ用の接続を今設定するかどうかを尋ねます。既定は「いいえ」です。「はい」と答えると、Tailscaleの準備ができているかを確かめ、足りないときは次の手順を示します。これは[`agboard setup remote`](../reference/cli#save-the-remote-access-settings)と同じ手順で、あとから単独で実行することもできます。
-
-終わったら、新しいエージェントのセッションを始めてプラグインを読み込ませます。そのあと、作業フォルダでプロジェクトを作成または登録します（[インストールと起動](../getting-started#create-or-bind-a-project)を参照）。
-
-ターミナルがないときや`--json`を付けたときは、何も尋ねません。`--agent codex`、`--agent claude`、`--agent all`でエージェントを指定し、あらかじめ同意する`--yes`か、計画だけを表示する`--dry-run`を付けます。`--dry-run`は、何も導入、作成、変更しません。これらの実行では、リモートアクセスの手順は飛ばされます。
-
-### setupが変更するもの
-
-- **データフォルダ。** データフォルダと、その中の`shared`フォルダを作成します（[データとバックアップ](../operations/data)を参照）。
-- **プラグイン。** エージェント自身のプラグインコマンドで導入します。マーケットプレイスは、`agboard`のバージョンのタグを指定したAgent Boardのリポジトリなので、プラグインは常にコマンドと同じバージョンになります。Codexでは`codex plugin marketplace add https://github.com/FooQoo/agent-board.git --ref vX.Y.Z`と`codex plugin add agboard@agboard`を、Claude Codeでは`claude plugin marketplace add https://github.com/FooQoo/agent-board.git#vX.Y.Z`と`claude plugin install agboard@agboard`を実行します。同じバージョンのプラグインが導入済みなら、何も導入しません。
+- **データフォルダ。** データフォルダとその`shared`フォルダを作ります（[データとバックアップ](../operations/data)を参照）。
 - **共有フォルダへのアクセス。** Claude Codeでは、`~/.claude/settings.json`の`permissions.additionalDirectories`にデータフォルダを追加します。Codexでは、`~/.codex/config.toml`の`sandbox_workspace_write.writable_roots`に追加します。これが効くのは`sandbox_mode = "workspace-write"`のときだけです。ほかのモードや権限プロファイルを使っているときは、ファイルをそのままにして、自分で行う手順を表示します。サンドボックスのモードを変えることはありません。`danger-full-access`では何も必要ないので、何も書き込みません。
-- **Codexでのagboardコマンド。** Codexが毎回確認せずに`agboard`を実行できるよう、`~/.codex/rules/agboard.rules`に`prefix_rule(pattern=["agboard"], decision="allow")`を書き込みます。すでにあるファイルはそのまま残します。`danger-full-access`では書き込みません。
-- **CodexのHookの信頼。** Codexは、信頼済みのプラグインのHookだけを実行します。あなたが同意すると、setupはCodex自身の仕組みでAgent BoardのHookを信頼済みにします。ほかのHookには触れません。
 
-`CLAUDE_CONFIG_DIR`と`CODEX_HOME`を設定すると、Claude CodeとCodexのパスが変わります。設定ファイルを変更する前に、元のファイルの隣に`<name>.agboard-backup…`という名前でコピーを作ります。ほかの設定やコメントは残します。読めない設定ファイルがあるときは何も書き込まず、そのファイルを示します。
+`--agent`には`claude`、`codex`、`all`を指定します。ターミナルで`--yes`も`--dry-run`も付けないときは、計画を表示して「**Apply these changes?**」と尋ねます。`y`かEnterで進み、`n`、Esc、Ctrl+Cでは何も変更しません。ターミナルがないときや`--json`を付けたときは何も尋ねないので、エージェントを指定し、`--yes`か`--dry-run`を付けます。対話で実行したあとは、Tailscaleを使ったスマホ接続の設定も勧めます。[`agboard setup remote`](../reference/cli#save-the-remote-access-settings)と同じ手順です。
 
-終了コードは、成功、変更なし、取り消しが`0`、エージェントの設定に失敗したとき、または設定できるエージェントがなかったときが`1`、コマンドラインが誤っているとき、またはターミナルがないのに必要なオプションがないときが`2`です。コマンドが見つからないエージェントは理由を示して飛ばし、もう一方のエージェントは設定します。
+`CLAUDE_CONFIG_DIR`と`CODEX_HOME`で、Claude CodeとCodexのパスを変えられます。設定ファイルを変える前に、元のファイルの隣に`<名前>.agboard-backup…`として複製します。ほかの設定やコメントは残します。設定ファイルを読めないときは、何も書き込まず、そのファイルを示します。変えた設定は新しいセッションで読み込まれます。
 
 ### Hookを信頼する
 
-ファイルを書き込んでも、エージェントがそれを読み込んだとは限りません。setupのあと、Claude Codeは新しいセッションを始め、Codexは再起動してください。Claude Codeでは`/hooks`でHookを確認します。Codexでは、同意していればsetupがAgent BoardのHookを信頼済みにしています。`/hooks`で確認できます。
+Claude Codeでは、プラグインを導入し、新しいセッション（または`/reload-plugins`）で読み込むと、プラグインのHookが動きます。`/hooks`で確認できます。Codexは、信頼したプラグインのHookだけを実行します。Codexで`/hooks`を実行し、Agent BoardのHookを信頼してください。プラグインを更新するたびに、もう一度尋ねられます。プログラムの新しいリリースではHookは変わりません。
+
+### Codexで確認なしにコマンドを実行する {#codex-approvals}
+
+Codexは、サンドボックスの外でコマンドを実行する前に確認を求めます。エージェントが`agboard`を実行するたびに確認を求められないよう、プラグインのセッション開始のHookが`~/.codex/rules/agboard.rules`（`$CODEX_HOME`を設定していればその中）に規則を書きます。この規則が許すのは、プラグイン自身の`agboard`のコマンドだけです。効くのは次のCodexのセッションからなので、最初のセッションでは確認を求められることがあります。自分の版を使いたいときは、ファイルの最初の2行を消してください。プラグインはそのファイルに手を付けなくなります。
 
 ### プラグインを更新する {#update-the-plugin}
 
-`brew upgrade fooqoo/tap/agboard`のあと、プラグインは自分で更新されます。新しいエージェントのセッションが始まると、Hookが、エージェントが実行しているプラグインと、`agboard`が同梱するプラグインを比べます。違うときは、`agboard`のバージョンのタグからプラグインをバックグラウンドで入れ直し、エージェントがそのことを知らせます。新しいプラグインは、次のセッションから有効になります。何も尋ねません。Codexでは、更新がAgent BoardのHookも信頼済みにしますが、導入した定義が`agboard`の同梱するものと完全に同じときだけです。次の場合は、自分で`agboard update`を実行します。
-
-- **Codexで、Hookの定義が`agboard`の同梱するものと違うとき。** 何も信頼せず、エージェントが知らせます。一度`agboard update`を実行してください（`setup`と同じ質問をします）。
-- **自動更新が終わらなかったとき。** たとえばGitHubに届かないときです。更新は6時間やり直しません。いま試すには`agboard update`を実行します。
-- **プラグインが壊れている、または手で変更したとき。** `agboard update`は常に入れ直します。
-
-自動更新を止めるには、エージェントの環境で`AGBOARD_NO_PLUGIN_AUTO_UPDATE=1`を設定します。
+`agboard`のプログラムは自分で更新します（[プログラム](#the-program)を参照）。プラグインが変わることはまれです。リリースで求められたときは、プラグインを更新します。
 
 ```sh
-agboard update
-agboard update --yes
+claude plugin marketplace update agboard
+claude plugin update agboard@agboard
 ```
 
-`update`は、プラグインが導入されたすべてのエージェントを対象にします。`--agent`で1つに絞れます。`setup`と同じように計画を表示して確認します。`--yes`はあらかじめ同意し、`--dry-run`は計画だけを表示します。設定ファイルは変更しません。プラグインがないエージェントは、`agboard setup`を実行するよう示して飛ばします。
+```sh
+codex plugin marketplace upgrade agboard
+codex plugin add agboard@agboard
+```
+
+そのあと新しいセッションを始めます。Codexでは、更新したHookを`/hooks`で信頼します。
 
 ## プラグインがチャットに加えるもの {#what-the-plugin-adds}
 
@@ -74,12 +80,17 @@ agboard update --yes
 
 | Skill | すること |
 | --- | --- |
-| `agboard` | カンバンとの作業の進め方です。進行表を読み、タスクを計画し、タスクをレーン間で移し、判断と成果を記録します。指示は`agboard skills`から読むので、いつも手元の`agboard`と一致します。 |
+| `agboard` | カンバンとの作業の進め方です。進行表を読み、タスクを計画し、タスクをレーン間で移し、判断と成果を記録します。指示は`agboard skills`から読むので、いつもプログラムのバージョンと一致します。 |
 | `return` | 普段のチャットの成果を既存のカードに載せます（[普段のチャットから成果を戻す](#return-from-chat)を参照）。 |
 | `reverse-spec` | 機能の現行仕様をコードから起こします（[後述](#reverse-spec)）。 |
 | `remote` | [リモートアクセス](../watch/remote-access)のスマホ用アドレスとパスコードを伝えます。 |
+| `board` | カンバンをブラウザーで開く、ローカルサーバーを止める、スマホ用アドレスを伝える、エージェントに共有ファイルの編集を許可する、のいずれかを行います。`/agboard:board [open\|stop\|phone\|access]`（Codexでは`$board`）。 |
 
-名前で呼ぶ必要はありません。自分の言葉で頼めば、エージェントがSkillを選びます。名前で呼ぶときは、Claude Codeでは`/名前`、Codexでは`$名前`です。
+名前で呼ぶ必要はありません。自分の言葉で頼めば、エージェントがSkillを選びます。名前で呼ぶときは、Claude Codeでは`/agboard:名前`、Codexでは`$名前`です。
+
+### プログラムのダウンロード {#session-start-hook}
+
+セッションが始まると、非同期のHookがランチャーの`session-start`を実行します。プログラムがなければダウンロードし（[プログラム](#the-program)を参照）、続けて最初のランプの出来事を送ります。これでローカルサーバーが起動します。チャットを止めることはありません。
 
 ### 進行表 {#progress-hook}
 
@@ -172,7 +183,7 @@ agboard --project "My project" result add 12 --summary "設定画面にダーク
 
 仕様のない機能や、仕様といまのコードを照らし合わせたい機能があるときは、自分で開いたチャットに、コードとテストから現行仕様を起こすよう頼めます。チャットはリポジトリの1つのコミットを読み、レビュー用の下書きを書きます。下書きの記述にはそれぞれ、根拠にした行と、確認できたかどうかが付きます。納得したらチャットに保存を指示すると、ドキュメントの機能の`SPEC.md`になります。
 
-1. 「PROJECT_DOCS の現行仕様を起こして」「write the current spec of PROJECT_DOCS」のように、自分の言葉で頼みます。エージェントは`reverse-spec`スキルを選びます。選ばれないときは、名前で呼びます（Claude Codeでは`/reverse-spec`、Codexでは`$reverse-spec`）。
+1. 「PROJECT_DOCS の現行仕様を起こして」「write the current spec of PROJECT_DOCS」のように、自分の言葉で頼みます。エージェントは`reverse-spec`スキルを選びます。選ばれないときは、名前で呼びます（Claude Codeでは`/agboard:reverse-spec`、Codexでは`$reverse-spec`）。
 2. エージェントは先に、[`spec scope`](../reference/cli#spec-scope)で読む範囲を示します。Feature Catalogの機能（またはあなたが指定した名前と入口）、読むコミット、除くファイルの数とその理由、あとで保存するときに上書きする仕様のファイルです。コミットしていない変更は読みません。別の版を読ませたいときは、バージョンやコミットを指定します。
 3. そのコミットのコードとテストを、[`spec read`](../reference/cli#spec-read)で読みます。秘密、依存物、生成物など、範囲から除いたファイルは読めません。画面、コマンド、APIなど、あなたが触れる入口から、処理を経て、あなたに見える結果までを、エラーの場合も含めてたどります。
 4. 下書きを、システムの一時フォルダに、カンバンの言語で、既存の仕様と同じ見出しで書き、[`spec check`](../reference/cli#spec-check)で確かめます。

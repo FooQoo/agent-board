@@ -17,10 +17,10 @@ agboard-<version>-<target>.tar.gz. The gate passes only when, for BOTH CPUs:
   * the archive holds exactly agboard, LICENSE and THIRD_PARTY_NOTICES.txt;
   * the run SHA matches --sha when the record carries one.
 
-With --extra, DIR must also hold exactly the Linux x86_64 tar.gz and the Windows
-x86_64 ZIP of that version (already checked against their candidate records by
+With --extra, DIR must also hold exactly the Linux x86_64 and AArch64 tar.gz and
+the Windows x86_64 ZIP of that version (already checked against their candidate records by
 check-candidates.mjs). They are never signed here: Windows and Linux assets ship
-unsigned by design, and Homebrew uses only the macOS archives.
+unsigned by design.
 
 Any missing piece, including a whole CPU, fails the gate: there is no unsigned
 fallback for macOS. On success it writes OUT/assets/ (the macOS archives, then
@@ -39,7 +39,11 @@ from pathlib import Path
 IDENTIFIER = tomllib.loads((Path(__file__).resolve().parents[2] / "brand.toml").read_text(encoding="utf-8"))["signing_identifier"]
 TARGETS = ("aarch64-apple-darwin", "x86_64-apple-darwin")
 MEMBERS = {"agboard", "LICENSE", "THIRD_PARTY_NOTICES.txt"}
-EXTRA_TARGETS = (("x86_64-unknown-linux-gnu", "tar.gz"), ("x86_64-pc-windows-msvc", "zip"))
+EXTRA_TARGETS = (
+    ("x86_64-unknown-linux-gnu", "tar.gz"),
+    ("aarch64-unknown-linux-gnu", "tar.gz"),
+    ("x86_64-pc-windows-msvc", "zip"),
+)
 
 
 def load(path, problems, label):

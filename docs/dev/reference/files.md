@@ -443,18 +443,17 @@ The CLI, web API, and hook share one camelCase task representation: the task rec
 
 ## Files that setup writes {#agent-settings}
 
-`agboard setup` keeps no record of its own. Each agent's plugin list says what is installed, and these files outside the data area are the only ones it changes:
+`agboard setup` keeps no record of its own. These files outside the data area are the only ones it changes:
 
 | File | Change |
 | --- | --- |
 | `$CODEX_HOME/config.toml` (normally `~/.codex/config.toml`) | The data folder is added to `sandbox_workspace_write.writable_roots`, only with `workspace-write` and no permission profile. |
-| `$CODEX_HOME/rules/agboard.rules` | Created with `prefix_rule(pattern=["agboard"], decision="allow")` when it does not exist. Not written under full access. |
 | `$CLAUDE_CONFIG_DIR/settings.json` (normally `~/.claude/settings.json`) | The data folder is added to `permissions.additionalDirectories`. |
 
 - Each changed file is first backed up next to itself as `<file>.agboard-backup…`, with the original file's access rights. A new file is created owner-only.
-- Codex's hook trust is stored by Codex itself, under `hooks.state` in its configuration, through `codex app-server`.
+- Codex's hook trust is stored by Codex itself when the user trusts the hooks with `/hooks`; agboard does not write it.
 - The installed plugin lives where each agent keeps its plugins; agboard does not write there.
-- `agboard update` changes none of these files.
+- The plugin's launcher keeps the downloaded binaries in `${XDG_DATA_HOME:-~/.local/share}/agboard/bin/<version>/` (`%LOCALAPPDATA%\agboard\bin\<version>\` on Windows). Beside `bin/` are `agboard`, a script that runs the plugin's launcher from a path that does not change with plugin updates, `version`, which names the version to run and whose modification time is the last check for a newer release, and `fetch.log` after a failed download or check. Setup does not touch them. In a Codex session the plugin also writes `${CODEX_HOME:-~/.codex}/rules/agboard.rules` (see [No approval prompts in Codex](../concepts/agents.md#the-launcher)).
 
 ## Folder bindings
 

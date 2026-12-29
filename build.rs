@@ -16,8 +16,6 @@ use std::path::{Path, PathBuf};
 mod brand_file;
 #[path = "src/server/dist.rs"]
 mod dist;
-#[path = "src/plugin_hash.rs"]
-mod plugin_hash;
 
 fn main() {
     let manifest_dir = PathBuf::from(
@@ -30,13 +28,7 @@ fn main() {
         fail(&dist::error_message(&missing));
     }
 
-    let brand = read_brand(&manifest_dir);
-    let plugin = brand
-        .iter()
-        .find(|(key, _)| key == "plugin")
-        .map(|(_, value)| value.as_str())
-        .expect("the brand holds `plugin`");
-    write_plugin_table(&manifest_dir, &out_dir, plugin);
+    read_brand(&manifest_dir);
 
     let mut blobs = Blobs::default();
     let app = Page::read(&dist_dir, "assets", "app", &mut blobs);
@@ -57,7 +49,7 @@ fn main() {
 }
 
 /// The names of `brand.toml`, each handed to the compiler as `BRAND_<KEY>`.
-fn read_brand(manifest_dir: &Path) -> Vec<(String, String)> {
+fn read_brand(manifest_dir: &Path) {
     let path = manifest_dir.join("brand.toml");
     let text = std::fs::read_to_string(&path)
         .unwrap_or_else(|error| fail(&format!("{} cannot be read: {error}", path.display())));
@@ -66,29 +58,6 @@ fn read_brand(manifest_dir: &Path) -> Vec<(String, String)> {
         println!("cargo:rustc-env=BRAND_{}={value}", key.to_uppercase());
     }
     println!("cargo:rerun-if-changed=brand.toml");
-    values
-}
-
-/// `plugin_files.rs`: the files of the plugin folder and their content hash,
-/// which the hook compares with the installed plugin.
-fn write_plugin_table(manifest_dir: &Path, out_dir: &Path, plugin: &str) {
-    let folder = format!("plugins/{plugin}");
-    let root = manifest_dir.join(&folder);
-    let files =
-        plugin_hash::list_files(&root).unwrap_or_else(|| fail(&format!("{folder} cannot be read")));
-    let hash = plugin_hash::hash_files(&root, &files)
-        .unwrap_or_else(|| fail(&format!("a file of {folder} cannot be read")));
-    let mut source = String::new();
-    writeln!(source, "pub const PLUGIN_HASH: &str = {hash:?};").unwrap();
-    writeln!(source, "pub const PLUGIN_FILES: &[&str] = &[").unwrap();
-    for file in &files {
-        writeln!(source, "    {file:?},").unwrap();
-    }
-    writeln!(source, "];").unwrap();
-    std::fs::write(out_dir.join("plugin_files.rs"), source)
-        .expect("the build script can write to OUT_DIR");
-    // A folder is watched recursively: a changed, added, or removed file reruns.
-    println!("cargo:rerun-if-changed={folder}");
 }
 
 fn fail(message: &str) -> ! {

@@ -43,8 +43,8 @@ GAの機能には、この表示はありません。
 | プロジェクトと作業フォルダ | CLI、パソコンのブラウザ | フォルダがどのプロジェクトに属するかは、最も近い登録済みのフォルダで決まります。 | [CLIリファレンス](./reference/cli#projects) |
 | データの保存と復旧 | macOS | `formatVersion`が1のファイルだけに対応します。 | [データとバックアップ](./operations/data) |
 | 表示言語とテーマ | パソコン、リモートアクセス | 日本語と英語、24のテーマです。 | [設定](./watch/board#settings) |
-| エージェント向けのCLI・JSON出力・Hook | Claude Code、Codex | Skillはインストールした`agboard`が出力し、プラグインはセッションの開始時に自分で更新されます。Codexのhookも、定義が`agboard`同梱のものと同じ間は、更新時に信頼されます。`agboard update`が必要なのは、自動更新が終わらなかったときと、プラグインを直したいときだけです。Agent Boardがエージェントを起動したり止めたりすることはありません。エージェントは自分でCLIを使ってタスクを読み、報告します。 | [エージェントとの連携](./delegate/agents) |
-| `setup`と`update` | macOS。`PATH`上にClaude CodeかCodexがあり、GitHubへ接続できる環境 | ターミナルでは、どちらのコマンドも先に確認します。`--yes`はあらかじめ同意します。Claude CodeとCodexのプラグインコマンドに依存します。 | [エージェントとの連携](./delegate/agents#set-up-your-agents)、[CLIリファレンス](./reference/cli#setup-and-update) |
+| エージェント向けのCLI・JSON出力・Hook | Claude Code、Codex | プラグインは、最初のセッションでGitHub Releaseからダウンロードした自分と同じバージョンの`agboard`プログラムを動かし、Skillの指示はそのプログラムが出力します。プラグインの更新は自分で行います。Codexは、更新のたびにHookをもう一度信頼するよう尋ねます。Agent Boardがエージェントを起動したり止めたりすることはありません。エージェントは自分でCLIを使ってタスクを読み、報告します。 | [エージェントとの連携](./delegate/agents) |
+| `setup` | macOS、Windows、Linux。Claude CodeかCodexがある環境 | ターミナルでは先に確認します。`--yes`はあらかじめ同意します。変更するのは、共有フォルダのためのエージェントのユーザー設定だけです。 | [エージェントとの連携](./delegate/agents#let-agents-edit)、[CLIリファレンス](./reference/cli#setup) |
 | リモートアクセス | スマートフォン、タブレット、ほかのパソコンのブラウザ。Tailscaleを経由します。幅768px未満ではスマホ向けの画面、768px以上ではPCと同じカンバンになります。 | Tailscaleに依存し、自分のTailscaleネットワークの端末からだけアドレスに届きます。パソコンが起動していて、サーバーが動いている間だけ使えます。 | [リモートアクセス](./watch/remote-access) |
 | 計画の登録と棚卸し | CLI | まとめた登録や棚卸しは、書き込む前に全体を確かめてから順に適用します。途中で断られるとそこで止まり、それまでに適用した分を報告します。 | [計画の登録と棚卸し](./delegate/inventory) |
 | プロジェクトのドキュメント | パソコンのブラウザのカンバンと、リモートアクセスで幅768px以上の画面に開いたカンバン。ドキュメントをPCのアプリで開く操作は、PCでだけ使えます。 | MarkdownとMDXのファイルは2 MiBまで、画像は10 MiBまでです。 | [プロジェクトのドキュメント](./watch/docs) |

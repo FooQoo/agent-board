@@ -18,9 +18,8 @@
 | `skills` | `agboard skills`が表示する`agboard`スキルの文章。 |
 | `autostart` | コマンドが必要とするときに共有のサーバーを起動する。確認、`autostart.lock`、切り離した`serve --auto`の子プロセス（`spawn`）、`autostart.paused`の目印。 |
 | `interact` | 人による確認（端末の判定、y/N入力）、通知のクライアント、カンバンのページをブラウザーで開く処理（`browser`：カンバンのアドレス、開かない場合の判定、OSごとに開くプログラム）。 |
-| `setup` | Agent Boardプラグインを導入・更新し、データ領域へのエージェントのアクセスを準備する。 |
+| `setup` | データ領域と、そこへのエージェントのアクセスを準備する。 |
 | `paths`<br>`lifecycle`<br>`clock`<br>`error` | データ領域の解決、`serve`のロック、UTCの時刻、`CliError`（コード・終了コード・message・reason）。 |
-| `plugin_hash` | プラグインの内容のハッシュ。 |
 
 ### 依存の向き
 
@@ -38,7 +37,7 @@ flowchart LR
 | 入口 | `server`、`cli`、`agent`と、その補助の`setup`、`autostart`、`interact`、`skills` |
 | 事業 | `business`、`content_language` |
 | ドメイン | `domain` |
-| 基盤 | `foundation`、`brand`、`brand_file`、`clock`、`error`、`lifecycle`、`paths`、`plugin_hash` |
+| 基盤 | `foundation`、`brand`、`brand_file`、`clock`、`error`、`lifecycle`、`paths` |
 
 3つの入口は、同じやり方で下の層に届きます。`server`はリクエストを読み、`business`の操作を呼び、応答を書きます。`cli`は引数を解析して同じ操作を呼ぶか、動いているサーバーが必要なコマンドではサーバーのクライアントの補助を呼びます。`agent`はHookです。進行表のHookは`business::progress`が組み立てる進行表を読み、ランプのHookはエージェントのイベントを`domain::lamp`のイベントに変えてサーバーへ送ります。3つとも、自分だけの規則や保存する記録を持ちません。どの入口もどの層も、パス、ロック、本人だけが読める書き込み、時刻、言語、`CliError`には基盤を使い、基盤はほかの何も使いません。
 
@@ -134,23 +133,22 @@ flowchart LR
 - `tests/`: Rustの結合テストとCLIのテストを置きます。
 - `e2e/`: Playwrightのテストと、スクリーンショット・動画の生成スクリプトを置きます。
 - `docs/`: このドキュメントサイトです。
-- `plugins/agboard/`: Agent Boardプラグインです。マニフェスト、`skills/agboard/`の`agboard`スキルの薄い入口、`skills/remote/`の`remote`スキル、`hooks/`の各エージェントのHook（進行表のHookとランプのHook）を置きます。
+- `plugins/agboard/`: Agent Boardプラグインです。マニフェスト、`scripts/`のランチャー（`sh`用の`agboard`と`lib.sh`、PowerShell用の`agboard.ps1`、`session-start`のHook）、`agboard`・`return`・`reverse-spec`のスキルの薄い入口、`remote`と`board`のスキル、`hooks/`の各エージェントのHook（セッション開始、進行表のHook、ランプのHook）を置きます。これらのファイルは、`node scripts/brand/generate.mjs`が`scripts/brand/templates/plugin/`から書き出します。
 - `.agents/plugins/marketplace.json`と`.claude-plugin/marketplace.json`: CodexとClaude Codeのマーケットプレイスのカタログです。
 
-### プラグインのsetupとupdate
+### プラグインとsetup
 
-- `src/setup/`: `mod.rs`（エージェントとオプション）、`prepare.rs`（読み取りだけの計画）、`execute.rs`（計画の実行）、`report.rs`（テキストとJSONの結果、終了コード）。`plan.rs`・`codex.rs`・`claude.rs`が設定の変更を求め、`apply.rs`と`apply/files.rs`がバックアップを取りながら書き込みます。`env.rs`はパスを解決し、`agent_cli.rs`はエージェントのコマンドを実行し、`plugin.rs`はマーケットプレイスからプラグインを導入し、`trust.rs`は`codex app-server`を通してCodexのhookを信頼します。
+- `src/setup/`: `mod.rs`（エージェントとオプション）、`prepare.rs`（読み取りだけの計画）、`execute.rs`（計画の実行）、`report.rs`（テキストとJSONの結果、終了コード）。`plan.rs`・`codex.rs`・`claude.rs`が設定の変更を求め、`apply.rs`と`apply/files.rs`がバックアップを取りながら書き込みます。`env.rs`はパスを解決します。
 - `src/cli/commands/version.rs`と`src/cli/args/version.rs`: `agboard version ls|add|release`と、ほかのコマンドと共有するバージョンのオプション。`add`・`edit`・`epic plan`の`PlanArgs`（`--planned-version`、`--release-version`、`--unplanned`）と、`ls`・`progress`の`VersionFilterArgs`（`--version`、`--release-version`、`--unplanned`）です。保存の操作は`src/business/versions/mod.rs`にあり、`progress::build_filtered`は着手可能かどうかを決めたあとで絞り込みを適用します。
 - `src/business/versions/release_text.rs`（`release_text/render.rs`を含む）と`src/business/versions/release_doc.rs`：バージョンのリリースドキュメント（`agboard release doc`、`POST …/release-doc`）。前者は副作用のない部分で、タスクを予定・検証済み・受入条件なしで完了・残作業・別のバージョンへ移したものに分け（別のバージョンへ移したものは、どちらの言語でも書かれる予定のバージョンの履歴から読む）、`agboard:generated`マーカーの間のブロックを書き、ファイルにはめ込みます。後者はプロジェクトのロックを持ち、アーカイブ済みを含むスナップショットを読み、変更されていないことを確かめてからファイルを原子的に保存します。`src/cli/commands/release.rs`、`src/cli/args/release.rs`、`src/server/api/versions.rs`が入口です。
-- `src/cli/commands/setup.rs`: `agboard setup`と`agboard update`のオプション、エージェントの選択、確認の質問。`setup_remote.rs`（`setup_remote_tailscale.rs`を含む）は`agboard setup remote`と、`setup`の任意のリモートアクセスの手順、`remote.rs`は`agboard show remote`です。`src/cli/run/remote.rs`は、プロジェクトの保存領域が要らないときに、この二つを実行します。`src/server/monitor_connection/settings.rs`は、保存するリモート設定の、共有された検証と保存です。
+- `src/cli/commands/setup.rs`: `agboard setup`のオプション、エージェントの選択、確認の質問。`setup_remote.rs`（`setup_remote_tailscale.rs`を含む）は`agboard setup remote`と、`setup`の任意のリモートアクセスの手順、`remote.rs`は`agboard show remote`です。`src/cli/run/remote.rs`は、プロジェクトの保存領域が要らないときに、この二つを実行します。`src/server/monitor_connection/settings.rs`は、保存するリモート設定の、共有された検証と保存です。
 - `src/business/progress/nudge/`: エージェントが忘れやすいことのリマインダー。`mod.rs`にルールの登録簿の型、`rules.rs`と`state_rules.rs`に`RULES`の一覧、`cases.rs`（`cases_lane.rs`・`cases_state.rs`を含む）に全ルールのテストケースがあります。全コマンドと進行表のフィールドをルールに対応付ける表は`src/cli/nudge_coverage.rs`です。[エージェント](../concepts/agents.md)を参照してください。
 - `src/skills/`: `agboard skills`が出力する`agboard`スキルの本文（`main.md`、`topics/`）。
-- `src/plugin_hash.rs`、`src/setup/auto_update.rs`、`src/setup/auto_update/`: プラグインの内容のハッシュ（`build.rs`が計算）と、Hookの自動更新、そのロックと記録。`tests/plugin_auto_update.rs`と`tests/skills_command.rs`がテストします。
-- `tests/setup.rs`と`tests/setup_plugin.rs`: 偽のエージェントのコマンド（`tests/support/fake_agents.rs`）を相手にしたsetupとupdateのテスト。`tests/plugin_layout.rs`は、マーケットプレイスとプラグインのファイルと、そのバージョンを確かめます。
+- `tests/setup.rs`: 一時的なエージェントの設定を相手にしたsetupのテスト。`tests/plugin_layout.rs`はマーケットプレイスとプラグインのファイルとそのバージョンを、`tests/plugin_launcher.rs`はローカルのリリースフォルダを相手にランチャーを、`tests/skills_command.rs`は`AGBOARD_LAUNCHER`のありなしで`agboard skills`を確かめます。`scripts/ci/launcher-smoke.mjs`は、WindowsのCIジョブでPowerShellのランチャーを動かします。
 - カンバン（`pages/board/ui/Lane.tsx`）とスマホのモニター（`pages/monitor/components/MonitorLanes.tsx`）は、バックログを最初のレーンとして描きます。選択モードと未着手へ送る操作は`web/src/features/backlog/`にあります。`web/src/features/tasks/lanes/`は、スマホの画面が使うレーンの重ね合わせ、選択、レーンの書き込みを持ちます。
 - `pages/board/model/useLaneOverflow.ts`は、カンバンの4つのレーンで幅をどう分けるかを決めます。レーンの領域の幅を測って`data-fit`（`all`、`squeeze`、`pair`。見た目は`shared/styles/app.css`）を付け、表示範囲の外にレーンがあるあいだは端の影と矢印のボタンを出します。カードを開いたときや、詳細パネルで幅が変わったときは、開いたカードのレーンを表示範囲に入れます。利用者から見た画面は[カンバン](../../guide/watch/board.md#narrow-windows-and-phones)を参照してください。
 - `web/src/pages/monitor/`: スマホ幅の画面です。`View.tsx`がヘッダー、レーンのタブ、レーン、ランプの画面、下部のバー（`components/PhoneNav.tsx`と`components/PhoneNavBar.tsx`。ボード・ランプ・アーカイブ・設定）を組み立てます。`components/LaneTabs.tsx`は件数付きのタブ、`components/MonitorLanes.tsx`は指に追従するレーンのカルーセル（`hooks/useLaneCarousel.ts`。`hooks/useLaneOverscroll.ts`は完了レーンを越える左スワイプをアーカイブの選択の開始として読み、レーンを指に付けて動かします。`components/BulkArchiveTile.tsx`はそのとき現れるアイコンです）、`components/SwipeableCard.tsx`と`web/src/shared/lib/gesture/useCardGesture.ts`はカードの長押しで選ぶ動きとスライドして開く動き（`web/src/shared/lib/gesture/useSideSwipe.ts`の上に作っています）、`components/MonitorLaneDialogs.tsx`は1枚のカードのアーカイブの確認を持ち、アーカイブ一覧も開きます。`components/ArchiveListSheet.tsx`と`components/ArchiveSwipeRow.tsx`がその一覧で（各行はレーンの`MonitorTask`カードを`.swipe-card`に入れたもので、左スワイプですぐに復元ボタンを開く）、`hooks/useArchiveSheet.ts`は一覧が開いている間だけアーカイブを読みます。`model/lanes.ts`はスワイプで出るボタンを持ちます。レーンの並び、レーン内のカードの並び、このスマホが保存した内容を次の読み取りまで画面に残す重ね合わせ（`useLaneOverlay`）、レーンの書き込み（`useLaneWrites`）はカードに属するので、`web/src/features/tasks/lanes/`にあります。`components/MonitorLanesScreen.tsx`は同じ部品をStorybook用に組み立てます。`web/src/shared/viewport/stableHeight.ts`はソフトウェアキーボードが開いている間のページの高さを保ちます。
-- `scripts/release/`と`.github/workflows/release.yml`: リリースのアーカイブ、署名、公証、Formula（[リリースをビルドする](../getting-started/setup.md#build-release)を参照）。
+- `scripts/release/`と`.github/workflows/release.yml`: リリースのアーカイブ、署名、公証、ランチャーがダウンロードする`SHA256SUMS`（[リリースをビルドする](../getting-started/setup.md#build-release)を参照）。
 
 ### Hookとエージェントのコマンド
 
@@ -190,7 +188,6 @@ flowchart LR
 
 ### E2Eテスト
 
-- `e2e/helpers/agents/`: `agboard setup`と`agboard update`のプラグインのコマンドだけに答える、偽の`claude`と`codex`のコマンド。`install.mjs`（型は`install.d.mts`）がコマンドをフォルダに書き出し、スペックが使うハンドルを返します。`plugin.mjs`が答えを持ち、`util.mjs`が共通部品を持ちます。
 - `e2e/helpers/fixtures.ts`: すべてのテストが受け取るフィクスチャ。`e2e/helpers/clock.mjs`には、テストと撮影のスクリプトが共有する`fixedInstant`と`pinClock`があります。`e2e/scripts/lib/sample-board.mjs`は撮影用のサンプルボードを作り、`e2e/scripts/lib/capture-step.mjs`は失敗時に撮影の名前と要素を示します。
 - `e2e/tests/board/`、`e2e/tests/card/`、`e2e/tests/epic/`: ボード(レーン、並べ替えと移動、Backlog、まとめてアーカイブ、ライブ更新、プロジェクト、ヘッダーのメニュー、ドキュメント、計画バージョン)、カードの詳細と編集(完了条件、下書きとプレビュー、Markdown、添付、履歴、パネルの幅)、エピック(一覧、詳細とウェーブ、編集、移動)の画面ごとの仕様。`e2e/helpers/board-ui.ts` にレーン、カード、通知、ドラッグの補助があり、`e2e/helpers/own-serve.ts` は、仕様のテストごとに専用のデータ領域と再起動できる serve を用意します。
 - `e2e/tests/settings/`、`e2e/tests/archive/`、`e2e/tests/app/`: 設定(テーマとストレージの失敗、ダイアログのフォーカス、通知、画面をまたぐ言語とテーマ)、アーカイブ(アーカイブ・復元・削除、履歴、PC幅とスマホ幅のページ送り)、アプリ全体(言語、初回ガイド、`agboard setup`、サーバーの再起動をまたぐページ、書き込みに要るトークンと Origin を確かめるサーバーの保護(`protection.spec.ts`))の画面スペックです。`e2e/helpers/settings-ui.ts`は設定とテーマのダイアログのヘルパー、`e2e/tests/card/history-files.spec.ts`はこの版が受け付けないタスクファイルの確認です。
@@ -210,7 +207,7 @@ flowchart LR
 
 ## ブランド
 
-製品が名乗る名前は、リポジトリ直下の`brand.toml`に1か所だけ書きます。製品名、コマンド、crate、データ領域、環境変数の接頭辞、データベースのファイル、保存形式、HTTPヘッダーの接頭辞、生成ブロックの目印、プラグインとマーケットプレイス、リポジトリ、Homebrewのformula、署名の識別子、キーチェーンのサービス名です。ほかの場所では名前を決めず、ここから読みます。
+製品が名乗る名前は、リポジトリ直下の`brand.toml`に1か所だけ書きます。製品名、コマンド、crate、データ領域、環境変数の接頭辞、データベースのファイル、保存形式、HTTPヘッダーの接頭辞、生成ブロックの目印、プラグインとマーケットプレイス、リポジトリ、署名の識別子、キーチェーンのサービス名です。ほかの場所では名前を決めず、ここから読みます。
 
 | 読む側 | 読み方 |
 | --- | --- |

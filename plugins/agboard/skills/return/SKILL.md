@@ -1,10 +1,17 @@
 ---
 name: return
 description: Save the outcome of the work done in this chat on an existing Agent Board card, as one report, then go back to the ordinary chat. Use when the user asks to return, report, or hand back this chat's result to a card, for example "return this to #42", "report this result to card 42", "この結果を #42 に戻して", "#42 に報告して". A card number mentioned in passing is not such a request. In Claude Code this is /return; in Codex it is $return.
-compatibility: Requires the agboard CLI on PATH and a Claude Code or Codex chat the user opened themselves.
-allowed-tools: Bash(agboard *)
+compatibility: Requires a Claude Code or Codex chat the user opened themselves.
+allowed-tools: Bash(sh *agboard*), PowerShell(powershell *agboard.ps1*)
 ---
 
-!`agboard skills return`
+Run the program's own instructions and follow what they say:
 
-If the instructions are not shown above, run `agboard skills return` and follow its output.
+!`sh "${CLAUDE_PLUGIN_ROOT}/scripts/agboard" skills return`
+
+If the instructions are not shown above, run one of these and follow its output:
+
+- `sh "${CLAUDE_PLUGIN_ROOT}/scripts/agboard" skills return`
+- In PowerShell, when there is no `sh`: `powershell -NoProfile -ExecutionPolicy Bypass -File "${CLAUDE_PLUGIN_ROOT}/scripts/agboard.ps1" skills return`
+
+If a path above still has a `$` in it, put in the absolute path of the folder two levels above this file's folder.

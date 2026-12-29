@@ -12,12 +12,12 @@ Find what you see, read the cause, and do what the last column says. The command
 | --- | --- | --- |
 | A task is missing from the board | Its file is damaged, or it has an unsupported `formatVersion`. | Open `agboard --project "My project" snapshot --json` and read `problems`: it names the file, the item, and the reason. Fix the file by hand; Agent Board never rewrites it. See [When a file is invalid](../reference/file-format#when-a-file-is-invalid). |
 | A task shows a warning and no conditions | The frontmatter of its `TASK.md` is not valid YAML. | Fix the frontmatter. The body stays visible meanwhile. |
-| The board does not update after an agent changed something | The server is not running, or the files are on a network drive. | Reload the page. The agent hook starts the server when it runs; you can also start it with `agboard open` or `agboard serve -d`. Network drives may not report file changes. |
+| The board does not update after an agent changed something | The server is not running, or the files are on a network drive. | Reload the page. The agent hook starts the server when it runs; you can also open it with `/agboard:board`. Network drives may not report file changes. |
 | The board opened in the browser by itself | An agent's hook started the server in the background, and no board tab was connected. It opens once for each start. | Keep the tab open, or set `AGBOARD_OPEN_BROWSER=0` to turn this off. See [Open the board in the browser](../reference/cli#open-the-board-in-the-browser). |
 | The board did not open when the server started | A board tab connected first, `AGBOARD_OPEN_BROWSER=0` is set, the command ran over SSH, or Linux has no display. `serve.log` in the data folder says which. | Run `agboard open`, or open the address that `agboard open --print` shows. |
 | The board says it is disconnected | The connection to the local server dropped. | Wait a moment; the page reconnects by itself and reloads the board. If the server stopped, start it again. |
 | A task stays in **Doing** after the agent stopped | The lane is what the agent last moved it to. The board never checks whether the agent is still working. | Ask the agent to continue or record why it stopped, or move the card yourself. The progress table's lane-review reminder also asks the agent about cards left in Doing. |
-| A chat does not appear on [Lamp](../watch/lamp) | The agent's plugin has no Lamp hook yet, the chat started before the plugin was installed or updated, or no server runs and `AGBOARD_AUTOSTART=0` is set. | Run `agboard update`, start a new session of the agent, and start the server with `agboard open` if it is not running. |
+| A chat does not appear on [Lamp](../watch/lamp) | The chat started before the plugin was installed or updated, the plugin has not downloaded its program yet, or no server runs and `AGBOARD_AUTOSTART=0` is set. | Start a new session of the agent, and open the board with `/agboard:board` if no server runs. See [The plugin does nothing](#the-plugin-does-nothing). |
 | A task or epic stays **Draft** after I closed its preview | A window closed with unsaved changes leaves the draft behind, and it stays until someone finalizes it. | Open the task's or epic's details and choose **Finalize**. Saving or discarding in a new preview keeps the draft. |
 
 ## An agent cannot do something
@@ -40,7 +40,7 @@ Find what you see, read the cause, and do what the last column says. The command
 | --- | --- | --- |
 | `already_serving` | Another server already runs on this data folder. | Use that one, or stop it first with `agboard stop`. If a command started it, `agboard serve -d` keeps it running. Otherwise, in a terminal, `agboard serve -d` offers to replace it. |
 | `port_in_use` | The port you gave `agboard serve` is taken. The message says whether another Agent Board server (with a different data folder) or another program uses it. | Choose another one: `agboard serve --port 7421`. |
-| `local_network_denied` | The environment does not let `agboard` use local network connections, so the server cannot start or be reached. | In Codex, run `agboard setup` to allow `agboard` to run outside the sandbox. |
+| `local_network_denied` | The environment does not let `agboard` use local network connections, so the server cannot start or be reached. | In Codex, approve running the command outside the sandbox when Codex asks. The hooks run outside the sandbox and start the server by themselves. |
 | `database_busy` | Another command held the project for more than 5 seconds. | Run the command again. |
 | `browser_open_failed` | `agboard open` could not start the program that opens the browser (`open`, `xdg-open`, or `AGBOARD_BROWSER_OPENER`). | Open the address in the message yourself, or install or fix that program. |
 
@@ -56,45 +56,39 @@ Find what you see, read the cause, and do what the last column says. The command
 | The page loads but answers are refused | The address you opened is not the public address of the current connection. | Open the address the connection reports. Restarting the connection issues a new session. |
 | The monitor says the data is out of date | Auto-update stopped, or some projects could not be read. | Reload or reopen the page. The monitor re-fetches when it becomes visible again. |
 
-## setup or update reports a problem {#setup-or-update-reports-a-problem}
+## The plugin does nothing {#the-plugin-does-nothing}
+
+Until the plugin has downloaded its program, its hooks do nothing and the chat works as without it. The programs folder is `~/.local/share/agboard` on macOS and Linux (or `$XDG_DATA_HOME/agboard`) and `%LOCALAPPDATA%\agboard` on Windows. After a failed download it holds `fetch.log` with the reason.
 
 | What you see | Cause | What to do |
 | --- | --- | --- |
-| `setup asks which agent to set up and needs a terminal` or `asks for a confirmation and needs a terminal` (exit 2) | The command was started from a pipe, a script, or an agent, or with `--json`, without the options that replace the questions. | Run it yourself in a terminal, or add `--agent` and `--yes` (or `--dry-run`). |
-| `The codex command was not found on PATH` (or `claude`), and the agent is `skipped` | The agent is not installed, or its command is not on your `PATH`. | Install it or fix `PATH`, then run the command again. |
-| `The Agent Board plugin is not installed` from `update` | `update` only moves a plugin that is installed. | Run `agboard setup` for that agent. |
-| An agent is `failed` with `codex plugin …` or `claude plugin …` in the reason | The agent's own plugin command failed, for example without a network connection to GitHub. The message ends with that command's output. | Fix the cause and run the command again. The settings files already written stay correct. |
-| A manual step about `sandbox_mode` or a permission profile | Codex's permission settings do not let the data folder be written, and setup never changes them. | Set `sandbox_mode = "workspace-write"` in Codex's `config.toml` yourself, or add the data folder to your permission profile, then run `agboard setup` again. |
-| `Codex lists no hooks of the Agent Board plugin` or `still does not trust the hook` | The plugin is not enabled in Codex, or Codex refused the trust. | Check the plugin with `codex plugin list`, then review the hooks with `/hooks` in Codex. |
-| The agent does not run the Hook | The agent was not restarted, or the Claude Code Hook is not reviewed. | Start a new session (Claude Code) or restart Codex, then review the Hook with `/hooks`. |
-| A new session says the plugin is being updated, or that the automatic update did not complete | `agboard` was upgraded and the Hook found a different plugin. The update runs in the background; it did not finish, or Codex needs its hooks trusted. | Start a new session to use the update. If it did not complete or you use Codex, run `agboard update`, then start a new session. |
+| No progress table and no Lamp card in the first session | The program is still being downloaded in the background. | Wait a moment and start a new session. |
+| `agboard could not be set up: download of … failed` | No network connection to GitHub, or a proxy blocks it. The session-start hook tries again at most every 30 minutes. | Fix the connection, then start a new session or run any `agboard` command through the launcher; a command tries again at once. |
+| `the newest release has no build for this computer`, or the download of `SHA256SUMS` fails with 404 | The newest GitHub Release has no build for this computer, or GitHub cannot be reached. | Check that GitHub can be reached from this computer, then start a new session. |
+| `this system is not supported` | The computer is not one of macOS, Linux on x86-64 or ARM64, or Windows on x86-64. | Use a supported computer. |
+| `the download does not match its checksum and was not used` | The download is incomplete or is not the official file. | Start a new session to download it again. If it keeps failing, [open an issue](https://github.com/FooQoo/agent-board/issues). |
+| `cannot write to …` | The programs folder is not writable. | Make the folder writable for your user, or set `XDG_DATA_HOME` to a writable folder. |
+| The Codex hooks never run | Codex has not trusted the plugin's hooks, which it asks again after every plugin update. | Run `/hooks` in Codex and trust the Agent Board hooks. |
+| `agboard: command not found` | `agboard` is not on your `PATH`, by design. | Ask the agent for the full command; it runs `sh "<plugin folder>/scripts/agboard"`. |
+| `version 'GLIBC_2.35' not found` on Linux | The system has an older C library. The Linux build needs glibc 2.35 or later (Ubuntu 22.04 or later, Debian 12 or later). | Check `ldd --version`. Use a newer system or a container image of one. |
 
-Exit codes of both commands are in the [CLI reference](../reference/cli#setup-and-update).
+## setup reports a problem {#setup-reports-a-problem}
+
+| What you see | Cause | What to do |
+| --- | --- | --- |
+| `setup asks which agent to set up and needs a terminal` or `asks for a confirmation and needs a terminal` (exit 2) | The command was started from a pipe, a script, or an agent, or with `--json`, without the options that replace the questions. | Use `/agboard:board access` in the chat, run it yourself in a terminal, or add `--agent` and `--yes` (or `--dry-run`). |
+| A manual step about `sandbox_mode` or a permission profile | Codex's permission settings do not let the data folder be written, and setup never changes them. | Set `sandbox_mode = "workspace-write"` in Codex's `config.toml` yourself, or add the data folder to your permission profile, then run `agboard setup` again. |
+| A settings file cannot be read (exit 1) | The file is not valid JSON or TOML. Nothing was written. | Fix the named file, then run the command again. |
+
+Exit codes are in the [CLI reference](../reference/cli#setup).
 
 ## macOS will not run agboard
 
-The command from Homebrew is signed with a Developer ID certificate and notarized by Apple. If macOS blocks it, do not turn off Gatekeeper or remove the quarantine yourself. First check that `brew install fooqoo/tap/agboard` finished without an error, that your Mac runs macOS 15 or later, and that `agboard --version` runs. The first launch may need a network connection so that macOS can check the notarization. If it is still blocked, [open an issue](https://github.com/FooQoo/agent-board/issues) with the macOS version and the message.
+The program is signed with a Developer ID certificate and notarized by Apple. If macOS blocks it, do not turn off Gatekeeper or remove the quarantine yourself. Check that your Mac runs macOS 15 or later. The first launch may need a network connection so that macOS can check the notarization. If it is still blocked, [open an issue](https://github.com/FooQoo/agent-board/issues) with the macOS version and the message.
 
 ## Windows warns about agboard
 
-The Windows build is not signed with a code-signing (Authenticode) certificate, by design, so Windows does not know its publisher. Depending on how you got the file, you may see "Windows protected your PC" from Microsoft Defender SmartScreen with "Unknown publisher", or a "Do you want to run this file?" prompt, or a blocked file in its properties.
-
-1. Confirm the source. Download the ZIP and `SHA256SUMS` only from the official [GitHub Releases page](https://github.com/FooQoo/agent-board/releases) of `FooQoo/agent-board`.
-2. Confirm the checksum. In PowerShell, `(Get-FileHash .\agboard-X.Y.Z-x86_64-pc-windows-msvc.zip -Algorithm SHA256).Hash.ToLower()` must equal the line of that ZIP in `SHA256SUMS`. If it does not, delete the file and download it again.
-3. Remove the Mark-of-the-Web that Windows put on the download: `Unblock-File .\agboard-X.Y.Z-x86_64-pc-windows-msvc.zip` before you unzip it, or `Unblock-File` on `agboard.exe` afterwards. You can also open the file's **Properties** and select **Unblock**.
-4. If SmartScreen still appears when you run `agboard.exe`, choose **More info**, then **Run anyway**.
-
-Do not turn off Microsoft Defender or SmartScreen for this. If you cannot confirm the source and the checksum, do not run the file.
-
-## agboard does not start on Windows or Linux
-
-| What you see | Cause | What to do |
-| --- | --- | --- |
-| `agboard` is not recognized (Windows), or `command not found` (Linux) | The folder that holds the command is not on your `PATH`, or the terminal was opened before you changed it. | Add the folder to your `PATH` as in [Install and start](../getting-started#windows-and-linux), open a new terminal, and run `agboard --version`. |
-| `version 'GLIBC_2.35' not found` on Linux | The system has an older C library. The Linux build needs glibc 2.35 or later (Ubuntu 22.04 or later, Debian 12 or later). | Check `ldd --version`. Use a newer system or a container image of one. |
-| `cannot execute binary file: Exec format error` on Linux, or "This app can't run on your PC" on Windows | The file is for another CPU. Only x86-64 builds are provided; ARM64 is not. | Check `uname -m` (Linux) or the system information (Windows). Use an x86-64 computer. |
-| The checksum differs from `SHA256SUMS` | The download is incomplete or is not the official file. | Delete it and download again from the official GitHub Releases page. Do not run a file that fails the check. |
-| Replacing `agboard.exe` fails because the file is in use | `agboard serve` or an agent session is still running it. | Run `agboard stop`, then replace the file. |
+The Windows build is not signed with a code-signing (Authenticode) certificate, by design, so Windows does not know its publisher. The launcher downloads it only from the official GitHub Release of `FooQoo/agent-board` and runs it only when it matches `SHA256SUMS`. If Microsoft Defender SmartScreen still shows "Windows protected your PC" with "Unknown publisher", choose **More info**, then **Run anyway**. Do not turn off Microsoft Defender or SmartScreen for this.
 
 ## Still stuck?
 

@@ -1,6 +1,6 @@
 {
   "name": "@@plugin@@",
-  "version": "@@version@@",
+  "version": "4.0.0",
   "description": "The @@name@@ Skill and the Hook that shows the progress table.",
   "skills": "./skills/",
   "hooks": "./hooks/codex.json",

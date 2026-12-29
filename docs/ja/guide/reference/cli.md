@@ -8,6 +8,8 @@ title: CLIリファレンス
 
 Agent Boardがエージェントを起動したり、止めたり、見張ったりすることはありません。エージェントはこれらのコマンドでタスクを読み、自分で報告します。Agent Boardは報告された内容を保存します。
 
+`agboard`は`PATH`にはありません。Agent Boardプラグインがランチャーを通して実行し、ランチャーは最初に最新のプログラムをダウンロードします（[プログラム](../delegate/agents#the-program)を参照）。自分でコマンドを実行するときは、`agboard`の代わりに`sh "<プラグインのフォルダ>/scripts/agboard"`を使います。完全なコマンドはエージェントが示します。
+
 ## コマンドの一覧
 
 | したいこと | コマンド |
@@ -31,7 +33,7 @@ Agent Boardがエージェントを起動したり、止めたり、見張った
 | Tailscaleによるリモートアクセスをオン・オフする | `setup remote` |
 | サーバーを動かす | `serve`、`stop` |
 | エージェントに進行表を渡す、チャットの出来事をランプに送る（プラグインが実行） | `hook`、`lamp hook` |
-| Agent Boardプラグインを導入・更新する | `setup`、`update` |
+| エージェントに共有ファイルの編集を許可する | `setup` |
 | `agboard`スキルの指示を出力する | `skills` |
 | 削除する（人だけ） | `rm`、`project rm`、`epic rm`、`init` |
 
@@ -543,7 +545,7 @@ agboard project bind "My project" --folder ./docs
 
 ## Hook {#hooks}
 
-Agent Boardプラグインは、Claude CodeとCodexに2つのHookのコマンドを登録します。自分で実行する必要はなく、`setup`と`update`が導入します。
+Agent Boardプラグインは、Claude CodeとCodexに、ランチャーを通して実行する2つのHookのコマンドを登録します。自分で実行する必要はなく、プラグインを導入すると登録されます。
 
 ```sh
 agboard hook --agent claude
@@ -675,40 +677,35 @@ agboard setup remote --enabled false
 
 保存しても、接続の開始、停止、置き換えはしません。すでに動いている接続はそのまま動き続け、保存した設定は次に接続を開始するときから使われます。コマンドもそのことを表示します。ブラウザーとコマンドは同じ設定ファイルを参照するので、いつも同じ値を表示します。`setup remote`は`--json`を受け付け、`--project`は指定できません。`setup`のオプションとは組み合わせられません。
 
-## setupとupdate {#setup-and-update}
+## setup {#setup}
 
-`setup`は、データフォルダを作成し、Codex、Claude Code、または両方にAgent Boardプラグイン（SkillとHook）を導入します。`update`は、導入済みのプラグインをコマンドと同じバージョンにそろえます。尋ねる内容と変更するものは、[エージェントとの連携](../delegate/agents#set-up-your-agents)にあります。
+`setup`は、データフォルダを作成し、Codex、Claude Code、または両方が毎回尋ねずに共有フォルダを編集できるようにします。何も導入しません。プラグインはエージェント自身のプラグインコマンドで導入します（[導入と開始](../getting-started#install-the-plugin)を参照）。`board`スキルの`/agboard:board access`が代わりに実行します。変更するものは、[エージェントとの連携](../delegate/agents#let-agents-edit)にあります。
 
 ```sh
 agboard setup
 agboard setup --agent codex --dry-run
 agboard setup --agent all --yes --json
-agboard update
-agboard update --yes
 ```
 
 | コマンド | 動作 | 終了コード |
 | --- | --- | --- |
-| `agboard setup` | データフォルダを作成し、設定するエージェントを尋ね、計画を表示します。`y`と答えると、プラグインを導入し、エージェントが共有フォルダを使えるようにし、CodexでAgent BoardのHookを信頼済みにします。プロジェクトは不要です。 | `0`は成功、変更なし、取り消し。`1`はエージェントの設定に失敗した、または設定できるエージェントがなかった。`2`はコマンドラインが不正、またはターミナルがないのに必要なオプションがない。 |
+| `agboard setup` | データフォルダを作成し、設定するエージェントを尋ね、計画を表示します。`y`と答えると、Claude Codeの`permissions.additionalDirectories`かCodexの`sandbox_workspace_write.writable_roots`にデータフォルダを追加します。プロジェクトは不要です。 | `0`は成功、変更なし、取り消し。`1`は設定ファイルを読めない、または書けない。`2`はコマンドラインが不正、またはターミナルがないのに必要なオプションがない。 |
 | `agboard setup remote` | Tailscaleによるリモートアクセスをオンにするかどうかを保存し、Tailscaleを確認します。プロジェクトは不要です。[リモートアクセスの設定を保存する](#save-the-remote-access-settings)を参照してください。 | `0`は成功。`1`は設定ファイルを使えない。`2`はコマンドラインが不正、またはターミナルがないのにオプションがない。 |
-| `agboard update` | プラグインが導入されたすべてのエージェントで、プラグインをこのバージョンにそろえ、新しいCodexのHookを信頼済みにします。先に計画を表示して確認します。更新後に必要なのは、自動更新ではできないとき（Codexのhookの信頼）か、プラグインを直したいときだけです。[プラグインを更新する](../delegate/agents#update-the-plugin)を参照してください。 | `0`は成功、更新なし、取り消し。`1`はエージェントの更新に失敗した。`2`はコマンドラインが不正、またはターミナルがないのに必要なオプションがない。 |
 
-`setup`がプラグインを入れ直すのは、プラグインがない、またはファイルが`agboard`の同梱のものと違うときだけです。`update`は常に入れ直します。
+オプション：
 
-どちらのコマンドも、次のオプションを受け付けます。
+- `--agent codex|claude|all`で対象のエージェントを選びます。指定しないと、ターミナルで尋ねます。
+- `--yes`は、あらかじめ同意します。
+- `--dry-run`は計画を表示するだけで、何も作成、変更しません。
+- `--json`は機械可読の出力を表示します。`dataDir`、`sharedDir`、`dryRun`、`restartRequired`と、エージェントごとの`agent`、`status`（`updated`、`unchanged`、`planned`）、`files`（それぞれ`path`、`status`、`changes`、`backupPath`）、`fullAccess`（サンドボックスなしで動くため何も必要ない）、`manualSteps`（`workspace-write`以外のCodexのサンドボックスモードなど、手で変える内容）です。
 
-- `--agent codex|claude|all`で対象のエージェントを選びます。指定しないと、`setup`はターミナルで尋ね、`update`はプラグインがあるすべてのエージェントを対象にします。
-- `--yes`は、CodexのHookの信頼も含めて、あらかじめ同意します。
-- `--dry-run`は計画を表示するだけで、何も導入、作成、変更しません。
-- `--json`は機械可読の出力を表示します。
+ターミナルでは、オプションなしの`agboard setup`は、スマホ用のTailscaleの接続の設定も勧めます。設定するかどうかを尋ね（既定は「いいえ」）、設定するときは`agboard setup remote`と同じ質問をします。飛ばせば、それ以上は尋ねません。ターミナルがないとき、`--json`、`--yes`、`--dry-run`を付けたときは勧めません。
 
-ターミナルでは、オプションなしの`agboard setup`は、プラグインを導入したあとにスマホ用のTailscaleの接続の設定も勧めます。設定するかどうかを尋ね（既定は「いいえ」）、設定するときは`agboard setup remote`と同じ質問をします。飛ばせば、それ以上は尋ねません。ターミナルがないとき、`--json`、`--yes`、`--dry-run`を付けたときは勧めません。
-
-どちらもパイプを待ちません。ターミナルがないときや`--json`を付けたときは、`setup`には`--agent`が、両方に`--yes`か`--dry-run`が必要です。足りないと終了コード`2`で終わります。コマンドが`PATH`上にないエージェントは、理由を示して飛ばします。失敗の理由はエラー出力に出ます。変更する設定ファイルとそのバックアップは[データとバックアップ](../operations/data#共有フォルダをセットアップする)を参照してください。
+`setup`はパイプを待ちません。ターミナルがないときや`--json`を付けたときは、`--agent`と、`--yes`か`--dry-run`が必要です。足りないと終了コード`2`で終わります。失敗の理由はエラー出力に出ます。変えた設定は、エージェントの新しいセッションで読み込まれます。変更する設定ファイルとそのバックアップは[データとバックアップ](../operations/data#共有フォルダをセットアップする)を参照してください。
 
 ## Skillの本文 {#skill-text}
 
-`agboard skills`は、`agboard`スキルの指示を出力します。`agboard skills <topic>`は、参照や雛形を1つ出力します。トピックは`project`、`language`、`files`、`work-loop`、`file-format`、`planning`、`fixed-epic-bodies`、`drafts`、`phone`、`results`、`return`、`reverse-spec`、`release-report`、`task-template`、`epic-template`、`bug-epic-template`、`enhancement-epic-template`です。プラグインの`SKILL.md`が`agboard skills`を実行するので、エージェントは、インストールした`agboard`の指示をいつも受け取ります。このコマンドはMarkdownを出力し、何も書き込まず、サーバーも起動せず、常に終了コード`0`で終わります。トピックにない名前は、トピックの一覧を出力します。
+`agboard skills`は、`agboard`スキルの指示を出力します。`agboard skills <topic>`は、参照や雛形を1つ出力します。トピックは`project`、`language`、`files`、`work-loop`、`file-format`、`planning`、`fixed-epic-bodies`、`drafts`、`phone`、`results`、`return`、`reverse-spec`、`release-report`、`task-template`、`epic-template`、`bug-epic-template`、`enhancement-epic-template`です。プラグインの`SKILL.md`がランチャーを通して`agboard skills`を実行するので、エージェントは、プラグインが動かすプログラムの指示をいつも受け取ります。ランチャーを通して実行すると、ランチャーの完全なパスを伝える注記が冒頭に付きます。このコマンドはMarkdownを出力し、何も書き込まず、サーバーも起動せず、常に終了コード`0`で終わります。トピックにない名前は、トピックの一覧を出力します。
 
 ## 出力と確認
 

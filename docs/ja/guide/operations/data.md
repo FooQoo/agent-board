@@ -13,6 +13,7 @@ Agent Boardのデータは、すべて手元のマシンの一つのフォルダ
 | OS | 既定のフォルダ |
 | --- | --- |
 | macOS | `~/.agent-board/` |
+| Linux | `~/.agent-board/` |
 | Windows | `%USERPROFILE%\.agent-board\` |
 
 別のデータフォルダを使うには`AGBOARD_HOME`を設定します。空の値は未設定として扱います。プロジェクトのデータを共有するには、CLI、サーバー、Hook、`agboard setup`が同じフォルダを使う必要があります。
@@ -25,7 +26,6 @@ Agent Boardのデータは、すべて手元のマシンの一つのフォルダ
   autostart.lock         コマンドがサーバーを二つ起動しないためのロック
   autostart.paused       agboard stopが残す目印。Hookはサーバーを起動しない
   lamp-board.json        サーバーを止めたときに保存するランプのカード
-  plugin-update/         プラグインの自動更新のロックと記録（エージェントごと）
   shared/
     workspace.json
     projects/<project-id>/
@@ -47,6 +47,8 @@ Agent Boardのデータは、すべて手元のマシンの一つのフォルダ
 `agboard.db`は、このマシンだけのものです。各プロジェクトの名前、次のタスクの番号、リリースバージョン、各タスクの状態（レーン、担当、並び順、下書きとアーカイブの印、エピック、成果）、各エピックの状態（名前、色、下書きの印、添付）、フォルダの登録、プロジェクトごとの最後の棚卸しの時刻、アプリ自身の設定が入るので、`shared/`だけのバックアップでは足りません。`agboard stop`のあと、`shared/`と一緒に`agboard.db`もコピーしてください。編集はしないでください。
 
 [ランプ](../watch/lamp)は、カードをサーバーのメモリーに持ちます。サーバーを止めると、自分だけが読める`lamp-board.json`に保存し、次のサーバーは、10分以内に保存されたものなら読み戻します。ファイルに入るのは、各チャットの名前かフォルダ、状態、ツール名、サブエージェントの種類だけで、プロンプト、回答、コマンド、ファイルの内容は入りません。バックアップする必要はありません。
+
+`agboard`のプログラム自体は、データフォルダにはありません。プラグインがプログラム用フォルダ（macOSとLinuxでは`~/.local/share/agboard/bin/<バージョン>/`、または`$XDG_DATA_HOME`の下。Windowsでは`%LOCALAPPDATA%\agboard\bin\<バージョン>\`）に置き、なくなればもう一度ダウンロードします。バックアップする必要はありません。[プログラム](../delegate/agents#the-program)を参照してください。
 
 `"draft": "ai"`を持つエピックやタスクの記録は不正です。Agent Boardはそれを報告し、一覧から除きます。タスクの記録は`projects/<project-id>/tasks/<task-id>/task.json`、エピックの記録は`projects/<project-id>/epics/<EPIC-ID>/epic.json`というラベルで報告されます。このラベルはデータベースの記録を指すもので、ファイルではありません。
 
@@ -82,11 +84,10 @@ agboard project bind "My project" --folder ./docs
 
 ## 共有フォルダをセットアップする
 
-`agboard setup`は、CodexとClaude Codeのためにデータフォルダを準備し、Agent Boardプラグインを導入します（[エージェントとの連携](../delegate/agents#set-up-your-agents)を参照）。プロジェクトは不要です。データフォルダについては、次のことを行います。
+`agboard setup`は、CodexとClaude Codeのためにデータフォルダを準備します（[エージェントとの連携](../delegate/agents#let-agents-edit)を参照）。`/agboard:board access`が代わりに実行します。プロジェクトは不要で、何も導入しません。データフォルダについては、次のことを行います。
 
 - データフォルダと、その中の`shared/`フォルダを作成します。
 - `$CODEX_HOME`または`~/.codex`にあるCodexの`config.toml`で、`sandbox_workspace_write.writable_roots`にデータフォルダを追加します。
-- 同じCodexのフォルダに`rules/agboard.rules`を書き込み、Codexが確認なしで`agboard`を実行できるようにします。ファイルがすでにあるときは書き込みません。
 - `$CLAUDE_CONFIG_DIR`または`~/.claude`にあるClaude Codeの`settings.json`で、`permissions.additionalDirectories`にデータフォルダを追加します。
 
 ```sh
@@ -94,29 +95,25 @@ agboard setup --agent all --dry-run
 agboard setup
 ```
 
-`--dry-run`は予定の変更を表示するだけで、何も変更しません。`--json`は同じ結果を機械可読のJSONで表示します。ドライランの出力は次のようになります（`<home>`はホームディレクトリ、`X.Y.Z`はバージョンを表します）。
+`--dry-run`は予定の変更を表示するだけで、何も変更しません。`--json`は同じ結果を機械可読のJSONで表示します。ドライランの出力は次のようになります（`<home>`はホームディレクトリを表します）。
 
 ```text
-Dry run: nothing was installed, created, or changed.
+Dry run: nothing was created or changed.
 Data directory: <home>/.agent-board
 Shared folder: <home>/.agent-board/shared
 Codex: planned
-  plugin: install version X.Y.Z from https://github.com/FooQoo/agent-board.git at vX.Y.Z
   planned <home>/.codex/config.toml
     - add "<home>/.agent-board" to sandbox_workspace_write.writable_roots
-  planned <home>/.codex/rules/agboard.rules
-    - allow the agboard command (prefix_rule)
 Claude Code: planned
-  plugin: install version X.Y.Z from https://github.com/FooQoo/agent-board.git at vX.Y.Z
   planned <home>/.claude/settings.json
     - add "<home>/.agent-board" to permissions.additionalDirectories
 ```
 
 setupは既存の設定をすべて残し、上の配列だけを変更します。既存の設定ファイルを変更する前に、そのファイルの隣へ`<file>.agboard-backup…`という名前でバックアップを書き込みます。バックアップには元の設定が入っているので、共有フォルダには置かないでください。もう一度実行しても何も変わらず、各ファイルは`unchanged`と表示されます。読めない、または形の誤った設定ファイルがあるときは、何も書き込まずにそのファイルを示します。
 
-setupがCodexの`config.toml`を変更するのは、`sandbox_mode`が`"workspace-write"`で、権限プロファイル（`default_permissions`、`permissions`、`profile`、`profiles`）を設定していないときだけです。そうでないときは、ファイルをそのままにして、手作業の手順を表示します。プラグインは導入します。setupが`sandbox_mode`自体を変えることはありません。`sandbox_mode = "danger-full-access"`では、Codexはすでにすべてのフォルダを扱えるので、権限もルールファイルも書き込みません。
+setupがCodexの`config.toml`を変更するのは、`sandbox_mode`が`"workspace-write"`で、権限プロファイル（`default_permissions`、`permissions`、`profile`、`profiles`）を設定していないときだけです。そうでないときは、ファイルをそのままにして、手作業の手順を表示します。setupが`sandbox_mode`自体を変えることはありません。`sandbox_mode = "danger-full-access"`では、Codexはすでにすべてのフォルダを扱えるので、何も書き込みません。
 
-setupはあなたが実行する手順です。通常の作業中にエージェントへ実行させないでください。プロジェクトや管理者の設定でフォルダへのアクセスが制限されることもあるので、新しいセッションで確認してください。
+setupはユーザー設定を変えるので、エージェントが実行するのは、あなたが`/agboard:board access`を頼み、計画に同意したときだけです。通常の作業中には実行しません。プロジェクトや管理者の設定でフォルダへのアクセスが制限されることもあるので、新しいセッションで確認してください。
 
 ## バックアップと復元
 

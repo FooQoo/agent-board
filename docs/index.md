@@ -11,7 +11,7 @@ landing:
   hero:
     title: "Big work stays on track,\nwhile your agent does it."
     lead: Agent Board is a local task board you share with Codex or Claude Code when you build a product on your own. Ask the agent in its chat as usual; it plans the work as tasks, reports as it goes, and records what it delivered. You see the plan and its progress on the board, and the Lamp shows which chats are waiting for you.
-    install: brew install fooqoo/tap/agboard
+    install: claude plugin marketplace add FooQoo/agent-board
     primary: { text: Get started, link: /guide/getting-started }
     secondary: { text: GitHub, link: https://github.com/FooQoo/agent-board }
     meta: macOS · Windows · Linux · Claude Code / Codex · MIT License
@@ -103,24 +103,22 @@ landing:
   agents:
     eyebrow: Integrations
     title: Works with the agents you already use.
-    lead: agboard setup installs the Agent Board plugin, with its Skills and hooks, for Claude Code and Codex. The agent reads the progress table, plans the work, and reports on the board, and the same work model works across both.
+    lead: The Agent Board plugin, with its Skills and hooks, installs from the agent's own plugin command in Claude Code and Codex. The agent reads the progress table, plans the work, and reports on the board, and the same work model works across both.
     supportedLabel: Supported agents
     supported:
       - { text: Claude Code, link: https://www.claude.com/product/claude-code }
       - { text: Codex, link: https://developers.openai.com/codex }
     trademark: Claude Code is a product of Anthropic and Codex is a product of OpenAI; their names are trademarks of their respective owners. Agent Board is an independent project and is not affiliated with or endorsed by either company.
-    command: agboard setup
+    command: claude plugin install agboard@agboard
     terminal:
-      label: In your terminal
-      caption: Choose your agents and confirm, and the plugin is in place.
+      label: In your terminal, then in Claude Code
+      caption: Install the plugin, then let the agent edit the shared files.
       lines:
-        - { kind: command, text: $ agboard setup }
-        - { kind: frame, text: "┌  agboard setup" }
-        - { kind: question, text: "◇  Which agent do you use with Agent Board?" }
-        - { kind: answer, text: "│  Both" }
+        - { kind: command, text: $ claude plugin marketplace add FooQoo/agent-board }
+        - { kind: command, text: $ claude plugin install agboard@agboard }
+        - { kind: frame, text: "┌  /agboard:board access" }
         - { kind: question, text: "◇  Apply these changes? …" }
         - { kind: answer, text: "│  Yes" }
-        - { kind: result, text: "◆  Codex: updated" }
         - { kind: result, text: "◆  Claude Code: updated" }
     link: { text: Working with agents, link: /guide/delegate/agents }
   trust:
@@ -133,11 +131,11 @@ landing:
   start:
     eyebrow: Get started
     title: Start in three steps.
-    lead: You need macOS 15 or later, Homebrew, and Claude Code or Codex.
+    lead: You need Claude Code or Codex on macOS 15 or later, Windows, or Linux.
     steps:
-      - { title: Install, commands: [brew install fooqoo/tap/agboard] }
-      - { title: Set up your agent and a project, commands: [agboard setup, 'agboard project create "My project"'] }
-      - { title: Open the board, commands: [agboard serve] }
+      - { title: Install the plugin, commands: [claude plugin marketplace add FooQoo/agent-board, claude plugin install agboard@agboard] }
+      - { title: In a chat in your folder, set up the project, commands: [/agboard:board access, '"Set up Agent Board for this folder"'] }
+      - { title: Open the board, commands: [/agboard:board] }
     note: "Some features, such as Notifications, are in public preview. See "
     noteLinks:
       - { text: Feature stages, link: /guide/feature-stages }

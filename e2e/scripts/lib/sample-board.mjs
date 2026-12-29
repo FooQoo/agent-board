@@ -1,12 +1,9 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
 import net from 'node:net';
-import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { expect } from '@playwright/test';
-import { installFakeAgents } from '../../helpers/agents/install.mjs';
 import { fixedInstant, pinClock } from '../../helpers/clock.mjs';
 import { startPhoneEntrance } from '../../helpers/phone-entrance.mjs';
 
@@ -158,14 +155,6 @@ export async function freePort(preferred = 0) {
   return port;
 }
 
-/**
- * The shared fake `claude` and `codex` commands (see e2e/helpers/agents) in `dir/agent-bin`, for the board's server
- * to find on PATH: give `fake.env` to the server, so a capture never reaches a real agent.
- */
-export function fakeAgents(dir) {
-  return installFakeAgents(path.join(dir, 'agent-bin'));
-}
-
 /** Stops what `startServer` returned: the phone entrance, or any child process. */
 export async function stop(server) {
   if (typeof server?.stop === 'function') return server.stop();
@@ -208,17 +197,9 @@ export async function settle(page) {
 
 /**
  * Starts the board for the scripts: the PC board on loopback (`origin`) and the phone screen behind
- * the Tailscale entrance stand-in (`remote`), both over `home`. No connection to Tailscale is made. The server runs
- * with the shared fake `claude` and `codex` commands first on its PATH (see `fakeAgents`). `fake` is their handle.
+ * the Tailscale entrance stand-in (`remote`), both over `home`. No connection to Tailscale is made.
  */
 export async function startServer(home) {
-  const agentsDir = mkdtempSync(path.join(os.tmpdir(), 'agboard-capture-agents-'));
-  const fake = fakeAgents(agentsDir);
-  const entrance = await startPhoneEntrance(home, { env: fake.env });
-  const stopEntrance = entrance.stop;
-  entrance.stop = async () => {
-    await stopEntrance();
-    rmSync(agentsDir, { recursive: true, force: true });
-  };
-  return { server: entrance, origin: entrance.pcOrigin, remote: entrance.phoneOrigin, fake };
+  const entrance = await startPhoneEntrance(home);
+  return { server: entrance, origin: entrance.pcOrigin, remote: entrance.phoneOrigin };
 }

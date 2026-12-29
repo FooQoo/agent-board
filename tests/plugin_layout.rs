@@ -1,14 +1,13 @@
 //! The repository is the plugin marketplace of Codex and Claude Code: both
-//! catalogs name one shared plugin folder, every version in them is the crate
-//! version (setup installs the plugin from the tag `v<version>`), the Hook
-//! commands carry no version, and the Skill is a thin entry that runs
-//! `agboard skills`.
+//! catalogs name one shared plugin folder, the plugin has a version of its own
+//! that changes only when its files do (its launcher runs the newest release),
+//! the Hook commands run the plugin's launcher, and the Skills are thin entries
+//! that run `agboard skills` through it.
 
 use std::path::{Path, PathBuf};
 
 use serde_json::Value;
-
-const VERSION: &str = env!("CARGO_PKG_VERSION");
+use sha2::{Digest, Sha256};
 
 fn repo(path: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join(path)
@@ -46,66 +45,183 @@ fn both_catalogs_name_the_shared_plugin_folder() {
     assert!(repo("plugins/agboard/skills/agboard/SKILL.md").is_file());
 }
 
+/// The command a Hook runs for `args`: the launcher of the plugin, with a
+/// PowerShell alternative for Windows.
+fn claude_hook(script: &str, args: &str, ps_args: &str) -> String {
+    format!(
+        "\":\" , \":\" -eq \"\\\"; powershell -NoProfile -ExecutionPolicy Bypass -File $env:CLAUDE_PLUGIN_ROOT\\scripts\\agboard.ps1 {ps_args} #\"; sh \"${{CLAUDE_PLUGIN_ROOT}}/scripts/{script}\" {args}"
+    )
+}
+
+fn codex_hook(script: &str, args: &str) -> String {
+    format!("sh \"${{PLUGIN_ROOT}}/scripts/{script}\" {args}")
+}
+
+/// Every file of the plugin folder, relative to it, in a fixed order.
+fn plugin_files() -> Vec<(String, Vec<u8>)> {
+    fn walk(root: &Path, dir: &Path, out: &mut Vec<(String, Vec<u8>)>) {
+        for entry in std::fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                walk(root, &path, out);
+            } else {
+                let name = path.strip_prefix(root).unwrap().to_string_lossy();
+                out.push((name.replace('\\', "/"), std::fs::read(&path).unwrap()));
+            }
+        }
+    }
+    let root = repo("plugins/agboard");
+    let mut files = Vec::new();
+    walk(&root, &root, &mut files);
+    files.sort();
+    files
+}
+
+/// Codex runs a plugin's hooks only after the user trusted them, and wants that again
+/// when the plugin changes; until then the hooks silently stop. Claude Code offers an
+/// update only for a new version. So the plugin stays as it is between releases (its
+/// launcher takes the newest release by itself), and a change to it raises its version.
 #[test]
-fn every_plugin_version_is_the_crate_version() {
-    for (path, pointer) in [
+fn the_plugin_changes_only_on_purpose() {
+    const VERSION: &str = "4.0.0";
+    const FILES: &str = "40372ac49b424113";
+    let mut hash = Sha256::new();
+    for (name, bytes) in plugin_files() {
+        // A checkout on Windows may end its lines differently.
+        let text: Vec<u8> = bytes.into_iter().filter(|&b| b != b'\r').collect();
+        hash.update(name.as_bytes());
+        hash.update([0]);
+        hash.update(&text);
+        hash.update([0]);
+    }
+    let files: String = hash.finalize()[..8]
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect();
+    let versions = [
         ("plugins/agboard/.codex-plugin/plugin.json", "/version"),
         ("plugins/agboard/.claude-plugin/plugin.json", "/version"),
         (".claude-plugin/marketplace.json", "/plugins/0/version"),
+    ]
+    .map(|(path, pointer)| {
+        json(path)
+            .pointer(pointer)
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_string()
+    });
+    assert_eq!(
+        (versions, files.as_str()),
+        ([VERSION, VERSION, VERSION].map(String::from), FILES),
+        "The plugin's files changed. If that is worth asking everyone who uses Codex to \
+         trust its hooks again, raise its version in the plugin templates, run \
+         `node scripts/brand/generate.mjs`, and put both values here."
+    );
+}
+
+#[test]
+fn the_launcher_names_no_release_version() {
+    for path in [
+        "plugins/agboard/scripts/lib.sh",
+        "plugins/agboard/scripts/agboard.ps1",
     ] {
-        assert_eq!(
-            json(path).pointer(pointer).and_then(Value::as_str),
-            Some(VERSION),
-            "{path}: set the version to {VERSION} when the crate version changes"
-        );
-    }
-    let expected = |agent: &str| {
-        [
-            format!("agboard hook --agent {agent}"),
-            format!("agboard lamp hook --agent {agent}"),
-        ]
-    };
-    for (path, agent) in [
-        ("plugins/agboard/hooks/claude.json", "claude"),
-        ("plugins/agboard/hooks/codex.json", "codex"),
-    ] {
-        let hooks = json(path);
-        let mut commands = Vec::new();
-        for entries in hooks["hooks"].as_object().unwrap().values() {
-            for entry in entries.as_array().unwrap() {
-                for hook in entry["hooks"].as_array().unwrap() {
-                    commands.push(hook["command"].as_str().unwrap().to_string());
-                }
-            }
-        }
-        assert!(!commands.is_empty(), "{path}");
-        for command in commands {
-            assert!(expected(agent).contains(&command), "{path}: {command}");
-        }
+        let text = std::fs::read_to_string(repo(path)).unwrap();
+        assert!(text.contains("releases/latest/download"), "{path}");
+        assert!(!text.contains(env!("CARGO_PKG_VERSION")), "{path}");
     }
 }
 
 #[test]
-fn the_skill_is_a_thin_entry_that_runs_runtime_skills() {
-    let skill_dir = repo("plugins/agboard/skills/agboard");
-    let skill = std::fs::read_to_string(skill_dir.join("SKILL.md")).unwrap();
+fn every_hook_runs_the_launcher_and_never_blocks_on_the_download() {
+    for (path, agent) in [
+        ("plugins/agboard/hooks/claude.json", "claude"),
+        ("plugins/agboard/hooks/codex.json", "codex"),
+    ] {
+        let command = |script: &str, args: &str, ps: &str| {
+            if agent == "claude" {
+                claude_hook(script, args, ps)
+            } else {
+                codex_hook(script, args)
+            }
+        };
+        let progress = format!("hook --agent {agent}");
+        let lamp = format!("lamp hook --agent {agent}");
+        let start = command("session-start", agent, &format!("session-start {agent}"));
+        let allowed = [
+            command("agboard", &progress, &progress),
+            command("agboard", &lamp, &lamp),
+            start.clone(),
+        ];
+        let hooks = json(path);
+        let mut seen = Vec::new();
+        for entries in hooks["hooks"].as_object().unwrap().values() {
+            for entry in entries.as_array().unwrap() {
+                for hook in entry["hooks"].as_array().unwrap() {
+                    let run = hook["command"].as_str().unwrap().to_string();
+                    assert!(allowed.contains(&run), "{path}: {run}");
+                    if agent == "codex" {
+                        let windows = hook["commandWindows"].as_str().unwrap();
+                        assert!(
+                            windows.starts_with("powershell -NoProfile"),
+                            "{path}: {windows}"
+                        );
+                    }
+                    // The download may take minutes; only an asynchronous hook does it.
+                    if run == start {
+                        assert_eq!(hook["async"], true, "{path}");
+                    }
+                    seen.push(run);
+                }
+            }
+        }
+        for command in allowed {
+            assert!(seen.contains(&command), "{path} never runs {command}");
+        }
+    }
+}
+
+/// A Skill whose body only runs `agboard skills [topic]` through the launcher.
+fn assert_thin_entry(name: &str, topic: &str) -> String {
+    let skill =
+        std::fs::read_to_string(repo(&format!("plugins/agboard/skills/{name}/SKILL.md"))).unwrap();
     let (frontmatter, body) = skill
         .strip_prefix("---\n")
         .and_then(|rest| rest.split_once("\n---\n"))
         .expect("SKILL.md has frontmatter");
-    for key in ["name: agboard\n", "description: ", "compatibility: "] {
-        assert!(frontmatter.contains(key), "the frontmatter omits {key}");
+    assert!(frontmatter.starts_with(&format!("name: {name}\n")));
+    for key in ["description: ", "compatibility: "] {
+        assert!(
+            frontmatter.contains(key),
+            "{name}: the frontmatter omits {key}"
+        );
     }
-    assert!(frontmatter.contains("\nallowed-tools: Bash(agboard *)"));
-    // The one line Claude Code replaces with the command's output.
-    assert!(body.lines().any(|line| line == "!`agboard skills`"));
-    assert!(body.contains("run `agboard skills` and follow its output"));
     assert!(
-        body.len() < 400,
-        "the entry holds instructions; they belong in the binary"
+        frontmatter
+            .contains("\nallowed-tools: Bash(sh *agboard*), PowerShell(powershell *agboard.ps1*)")
     );
+    let run = format!("sh \"${{CLAUDE_PLUGIN_ROOT}}/scripts/agboard\" skills{topic}");
+    // The one line Claude Code replaces with the command's output.
+    assert!(
+        body.lines().any(|line| line == format!("!`{run}`")),
+        "{name}"
+    );
+    assert!(body.contains(&format!("- `{run}`")), "{name}");
+    assert!(
+        body.contains(&format!("agboard.ps1\" skills{topic}`")),
+        "{name}"
+    );
+    assert!(
+        body.len() < 800,
+        "{name}: the entry holds instructions; they belong in the binary"
+    );
+    frontmatter.to_string()
+}
+
+#[test]
+fn the_skill_is_a_thin_entry_that_runs_runtime_skills() {
+    assert_thin_entry("agboard", "");
     // The instructions and their references are served by the binary.
-    let entries: Vec<_> = std::fs::read_dir(&skill_dir)
+    let entries: Vec<_> = std::fs::read_dir(repo("plugins/agboard/skills/agboard"))
         .unwrap()
         .map(|entry| entry.unwrap().file_name())
         .collect();
@@ -149,6 +265,7 @@ fn the_remote_skill_hands_out_the_address_without_starting_anything() {
     let skill = std::fs::read_to_string(path).unwrap();
     assert!(skill.starts_with("---\nname: remote\n"));
     for needed in [
+        "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/agboard\"",
         "agboard progress --json",
         "agboard --project \"<name>\" show remote --json",
         "`ready`",
@@ -161,14 +278,25 @@ fn the_remote_skill_hands_out_the_address_without_starting_anything() {
 }
 
 #[test]
+fn the_board_skill_opens_stops_and_gives_access_only_when_asked() {
+    let skill = std::fs::read_to_string(repo("plugins/agboard/skills/board/SKILL.md")).unwrap();
+    assert!(skill.starts_with("---\nname: board\n"));
+    for needed in [
+        "allowed-tools: Bash(sh *agboard*)",
+        "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/agboard\"",
+        "run `open`",
+        "run `stop`",
+        "`remote` skill",
+        "setup --agent claude --dry-run",
+        "only when they agree",
+    ] {
+        assert!(skill.contains(needed), "the board Skill omits {needed}");
+    }
+}
+
+#[test]
 fn the_return_skill_is_a_thin_entry_that_natural_language_selects() {
-    let skill = std::fs::read_to_string(repo("plugins/agboard/skills/return/SKILL.md")).unwrap();
-    let (frontmatter, body) = skill
-        .strip_prefix("---\n")
-        .and_then(|rest| rest.split_once("\n---\n"))
-        .expect("SKILL.md has frontmatter");
-    assert!(frontmatter.starts_with("name: return\n"));
-    assert!(frontmatter.contains("\nallowed-tools: Bash(agboard *)"));
+    let frontmatter = assert_thin_entry("return", " return");
     // The description is what makes an agent choose the Skill from the user's own words.
     for phrase in [
         "return this to #42",
@@ -181,24 +309,11 @@ fn the_return_skill_is_a_thin_entry_that_natural_language_selects() {
             "the description omits {phrase}"
         );
     }
-    assert!(body.lines().any(|line| line == "!`agboard skills return`"));
-    assert!(body.contains("run `agboard skills return` and follow its output"));
-    assert!(
-        body.len() < 400,
-        "the entry holds instructions; they belong in the binary"
-    );
 }
 
 #[test]
 fn the_reverse_spec_skill_is_a_thin_entry_that_natural_language_selects() {
-    let skill =
-        std::fs::read_to_string(repo("plugins/agboard/skills/reverse-spec/SKILL.md")).unwrap();
-    let (frontmatter, body) = skill
-        .strip_prefix("---\n")
-        .and_then(|rest| rest.split_once("\n---\n"))
-        .expect("SKILL.md has frontmatter");
-    assert!(frontmatter.starts_with("name: reverse-spec\n"));
-    assert!(frontmatter.contains("\nallowed-tools: Bash(agboard *)"));
+    let frontmatter = assert_thin_entry("reverse-spec", " reverse-spec");
     for phrase in [
         "write the current spec of PROJECT_DOCS",
         "PROJECT_DOCS の現行仕様を起こして",
@@ -210,13 +325,4 @@ fn the_reverse_spec_skill_is_a_thin_entry_that_natural_language_selects() {
             "the description omits {phrase}"
         );
     }
-    assert!(
-        body.lines()
-            .any(|line| line == "!`agboard skills reverse-spec`")
-    );
-    assert!(body.contains("run `agboard skills reverse-spec` and follow its output"));
-    assert!(
-        body.len() < 400,
-        "the entry holds instructions; they belong in the binary"
-    );
 }

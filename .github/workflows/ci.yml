@@ -99,8 +99,9 @@ jobs:
   # Builds the CLI on Windows x86_64, lints it for Windows, and runs the board smoke test
   # (scripts/ci/board-smoke.mjs): the server, the board page, cards written from the command line
   # and the board's API, saves at the same time, and a restart, in paths with spaces and Japanese.
-  # The setup and hook smoke test (scripts/ci/setup-hook-smoke.mjs) runs setup and update with
-  # fake `claude.cmd` and `codex.cmd` commands, and the hook from another folder.
+  # The setup and hook smoke test (scripts/ci/setup-hook-smoke.mjs) runs setup and the hook from
+  # another folder. The launcher smoke test (scripts/ci/launcher-smoke.mjs) runs the plugin's sh and
+  # PowerShell launchers against a release on disk built from this binary.
   windows:
     name: Windows (build, clippy, board smoke test)
     runs-on: windows-latest
@@ -134,6 +135,7 @@ jobs:
       - run: cargo clippy --locked -- -D warnings
       - run: node scripts/ci/board-smoke.mjs target/debug/agboard.exe
       - run: node scripts/ci/setup-hook-smoke.mjs target/debug/agboard.exe
+      - run: node scripts/ci/launcher-smoke.mjs target/debug/agboard.exe
 
   web:
     name: Web (typecheck, lint, unit, Storybook)

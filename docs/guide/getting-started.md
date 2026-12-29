@@ -4,99 +4,62 @@ title: Install and start
 
 # Install and start
 
-By the end of this page, `agboard` is installed (with Homebrew on a Mac, or from the official GitHub Release on Windows and Linux), your working folder has a project, your agents are set up, and the board is open in your browser. Then continue with the [Quickstart](./quickstart).
+By the end of this page, the Agent Board plugin is installed in Claude Code or Codex, your working folder has a project, and the board is open in your browser. Then continue with the [Quickstart](./quickstart).
 
-The steps are: install, create or bind a project, set up your agents, and start the server.
+The steps are: install the plugin, create or bind a project, and open the board.
 
 ## Before you begin
 
-- One of these computers:
-  - A Mac running macOS 15 or later, with Apple Silicon or an Intel processor, and [Homebrew](https://brew.sh). Homebrew has its own requirements, such as the Command Line Tools on some Macs; follow the Homebrew documentation for them.
-  - A 64-bit Windows PC with an x86-64 (Intel or AMD) processor.
-  - A Linux computer with an x86-64 processor and glibc 2.35 or later, such as Ubuntu 22.04 or later and Debian 12 or later.
+- Claude Code or Codex on one of these computers:
+  - A Mac running macOS 15 or later, with Apple Silicon or an Intel processor.
+  - A 64-bit Windows PC with an x86-64 (Intel or AMD) processor. Windows on ARM runs the x86-64 build emulated.
+  - A Linux computer with an x86-64 or ARM64 processor and glibc 2.35 or later, such as Ubuntu 22.04 or later and Debian 12 or later.
+- A network connection to GitHub for the first session.
 
-  ARM64 builds for Windows and Linux are not provided.
-- For the setup step, Claude Code or Codex on your `PATH` (the `claude` or `codex` command; on Windows also `claude.exe`, `claude.cmd`, `codex.exe`, or `codex.cmd`), and a network connection to GitHub.
+You do not build or download anything by hand, and you do not need Rust, Node.js, or pnpm. To build from source, see [Set up and run](../dev/getting-started/setup).
 
-You do not build Agent Board yourself. The Homebrew package and the release files are a prebuilt command with the web UI inside, so you do not need Rust, Node.js, or pnpm, and you do not clone the repository. To build from source, see [Set up and run](../dev/getting-started/setup).
+## Install the plugin
 
-## Install
+Agent Board comes as a plugin for Claude Code and Codex. The plugin holds the Skills and the hooks, and it downloads the newest `agboard` program the first time it needs it.
 
-### macOS
+### Claude Code
 
-```sh
-brew install fooqoo/tap/agboard
-agboard --version
-```
-
-The command is signed with a Developer ID certificate and notarized by Apple. If macOS refuses to run it, do not turn off Gatekeeper; see [Troubleshooting](./operations/troubleshooting#macos-will-not-run-agboard).
-
-Agent Board is released under the MIT License. The license and the notices for bundled third-party components are installed in `share/agboard` under your Homebrew prefix (`$(brew --prefix)/share/agboard`).
-
-### Windows and Linux
-
-On Windows and Linux you download a file from the official [GitHub Releases page](https://github.com/FooQoo/agent-board/releases) of `FooQoo/agent-board`, check it, and put the command on your `PATH`. Take the files only from that page. Each release lists these files:
-
-| File | For |
-| --- | --- |
-| `agboard-<version>-x86_64-pc-windows-msvc.zip` | Windows x86-64. It holds `agboard.exe`, `LICENSE`, and `THIRD_PARTY_NOTICES.txt`. |
-| `agboard-<version>-x86_64-unknown-linux-gnu.tar.gz` | Linux x86-64. It holds `agboard`, `LICENSE`, and `THIRD_PARTY_NOTICES.txt`. |
-| `SHA256SUMS` | The SHA-256 checksum of every file of the release, including the macOS archives. |
-
-Replace `X.Y.Z` below with the version you downloaded.
-
-#### Windows
-
-1. Download `agboard-X.Y.Z-x86_64-pc-windows-msvc.zip` and `SHA256SUMS` from the release into your `Downloads` folder.
-2. Check the ZIP in PowerShell. The two values must be the same:
-
-   ```powershell
-   cd $HOME\Downloads
-   (Get-FileHash .\agboard-X.Y.Z-x86_64-pc-windows-msvc.zip -Algorithm SHA256).Hash.ToLower()
-   Select-String agboard-X.Y.Z-x86_64-pc-windows-msvc.zip SHA256SUMS
-   ```
-
-3. Unblock and unzip it into a folder of your own, and add that folder to your `PATH`:
-
-   ```powershell
-   Unblock-File .\agboard-X.Y.Z-x86_64-pc-windows-msvc.zip
-   $dir = "$env:LOCALAPPDATA\Programs\agboard"
-   Expand-Archive .\agboard-X.Y.Z-x86_64-pc-windows-msvc.zip -DestinationPath $dir
-   [Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$dir", "User")
-   ```
-
-4. Open a new terminal and run `agboard --version`.
-
-The Windows build is not signed with a code-signing (Authenticode) certificate, by design. Windows therefore does not know the publisher, and it may show a warning the first time:
-
-- Windows marks a file downloaded from the internet (the Mark-of-the-Web). That is why a downloaded ZIP or `agboard.exe` may be blocked. `Unblock-File` in step 3 removes the mark from the ZIP, so the files you unzip are not marked. If a file is still blocked, run `Unblock-File $dir\agboard.exe`.
-- Microsoft Defender SmartScreen may show "Windows protected your PC" with "Unknown publisher" when you run `agboard.exe`. First confirm that the file came from the official GitHub Release of `FooQoo/agent-board` and that its SHA-256 matches `SHA256SUMS` (step 2). Then choose **More info** and **Run anyway**. If you cannot confirm the source or the checksum, do not run it.
-
-See also [Troubleshooting](./operations/troubleshooting#windows-warns-about-agboard).
-
-#### Linux
-
-1. Download `agboard-X.Y.Z-x86_64-unknown-linux-gnu.tar.gz` and `SHA256SUMS` from the release into one folder.
-2. Check your system: `uname -m` must print `x86_64`, and `ldd --version` must show glibc 2.35 or later.
-3. Check the file, unpack it, and put the command on your `PATH`:
+1. Add the marketplace and install the plugin, in a terminal:
 
    ```sh
-   sha256sum -c --ignore-missing SHA256SUMS
-   tar -xzf agboard-X.Y.Z-x86_64-unknown-linux-gnu.tar.gz
-   install -D -m 755 agboard ~/.local/bin/agboard
-   agboard --version
+   claude plugin marketplace add FooQoo/agent-board
+   claude plugin install agboard@agboard
    ```
 
-   `sha256sum` must print `OK` for the archive. If `agboard` is not found, add `~/.local/bin` to your `PATH`.
+   Inside Claude Code, `/plugin marketplace add FooQoo/agent-board` and `/plugin install agboard@agboard` do the same.
+2. Start a new session, or run `/reload-plugins` in the open ones.
 
-The Linux command links only to the C library, so it needs no other package. Node.js is not needed either.
+### Codex
+
+1. Add the marketplace and install the plugin, in a terminal:
+
+   ```sh
+   codex plugin marketplace add FooQoo/agent-board
+   codex plugin add agboard@agboard
+   ```
+
+2. Run `/hooks` in Codex and trust the hooks of Agent Board. Codex runs a plugin's hooks only after that. It asks again whenever the plugin's files change, which is rare: a new release of the program does not change them.
+
+### What happens at the first session
+
+When a session starts, the plugin downloads the `agboard` program for your computer from the newest GitHub Release, in the background, and checks it against the release's `SHA256SUMS`. A program that does not match is not used. Your session does not wait for it; until the download is done, the hooks do nothing, so the first session may get no progress table. After that, a new session looks for a newer release once a day and moves to it after checking it; nothing else needs the network.
+
+The program is kept outside the board's data folder: in `~/.local/share/agboard` on macOS and Linux (or `$XDG_DATA_HOME/agboard`), and in `%LOCALAPPDATA%\agboard` on Windows. On a Mac it is signed with a Developer ID certificate and notarized by Apple.
+
+## Run `agboard` commands
+
+`agboard` is not put on your `PATH`. The agent runs it through the plugin's launcher, and when it shows you a command to run yourself, it writes it with the launcher's full path, such as `sh "<plugin folder>/scripts/agboard" project create "My project"`. The examples in this guide write the command as `agboard`; run them that way, or ask the agent for the exact command.
 
 ## Create or bind a project
 
-Go to the folder you work in. A project belongs to the folder it is bound to, and its subfolders use the same project. You do this once for each folder.
+A project belongs to the folder it is bound to, and its subfolders use the same project. You do this once for each folder. Open Claude Code or Codex in the folder you work in and ask, for example "set up Agent Board for this folder". The agent shows you the command to run in your terminal:
 
 ```sh
-cd my-project
 agboard project create "My project"
 ```
 
@@ -108,53 +71,54 @@ agboard project bind "My project"
 
 For renaming projects and registering other folders, see [Data and backups](./operations/data#projects-and-folders).
 
-## Set up your agents
+## Let the agents edit the shared files
 
-```sh
-agboard setup
-```
+The agents keep their plans in the board's shared folder, outside your working folder. To let them edit those files without asking each time, run `/agboard:board access` in Claude Code (`$board access` in Codex). It shows the change to the agent's user settings and makes it only when you agree. See [Set up your agents](./delegate/agents#set-up-your-agents).
 
-`setup` asks which agents you use, shows the plan, and after you answer `y` installs the Agent Board plugin (its Skills and hooks) for Claude Code, Codex, or both. You run it once on your computer; it works in any folder. See [Set up your agents](./delegate/agents#set-up-your-agents) for what it asks, what it changes, and what to do afterwards.
+## Open the board
 
-## Start the board
+Run `/agboard:board` in Claude Code, or say "open Agent Board". It starts the local server when none runs and opens the project's board in your browser at an address such as [http://127.0.0.1:7420/](http://127.0.0.1:7420/).
 
-Start the server:
+You do not have to keep a server running yourself: when none is running, a session or a command that needs it starts one in the background, and that server stops by itself after 30 minutes without use. Tasks move to Done automatically only while a server runs. `/agboard:board stop` stops it.
 
-```sh
-agboard serve
-```
-
-Open [http://127.0.0.1:7420/](http://127.0.0.1:7420/) and select the project in the header. Press Ctrl+C in its terminal to stop it, or use `agboard serve -d` to keep it running in the background. The server listens only on `127.0.0.1`; choose another port with `--port` if 7420 is taken.
-
-You do not have to keep a server running yourself: when none is running, a command that needs it or the agent's Hook starts one in the background, and that server stops by itself after 30 minutes without use. Tasks move to Done automatically only while a server runs.
-
-Now open Claude Code or Codex in the same folder and ask for work in the chat; the [Quickstart](./quickstart) shows how.
+Now ask for work in the chat; the [Quickstart](./quickstart) shows how.
 
 ![Agent Board in the browser with a project selected, showing tasks in the lanes](../images/board.png){.screenshot}
 
 The board opens with the selected project in the header. Tasks sit in the Backlog, Todo, Doing, and Done lanes.
 
-Most commands name the project explicitly with `--project NAME`. The examples in this guide use `My project`; replace it with your project's name, and use the task IDs that the CLI returns. For renaming projects and registering folders, see [Data and backups](./operations/data#projects-and-folders).
+Most commands name the project explicitly with `--project NAME`. The examples in this guide use `My project`; replace it with your project's name, and use the task IDs that the CLI returns.
 
 ## Update
 
-On a Mac, update the command with Homebrew:
+Update the plugin; it brings the matching `agboard` program with it.
 
 ```sh
-brew upgrade fooqoo/tap/agboard
-agboard --version
+claude plugin marketplace update agboard
+claude plugin update agboard@agboard
 ```
 
-On Windows and Linux, download the new release, check it against its `SHA256SUMS` as when you installed, and replace the command (`agboard.exe` in the folder you chose on Windows, `~/.local/bin/agboard` on Linux). Run `agboard stop` first, because Windows does not let you replace a running program. Then run `agboard --version`.
+In Codex:
 
-An upgrade replaces the command and the web UI inside it. The Agent Board plugin in your agents updates itself: the next time an agent session starts, the Hook notices that the plugin differs and reinstalls it in the background, and the new plugin applies from the following session. The agent's instructions for Agent Board come from the command itself, so they are the new ones at once. Run `agboard update` yourself only when the automatic update cannot do it, such as the hook trust of Codex, or to repair the plugin. See [Update the plugin](./delegate/agents#update-the-plugin).
+```sh
+codex plugin marketplace upgrade agboard
+codex plugin add agboard@agboard
+```
 
-Stop and restart `agboard serve` after an upgrade to use the new command and UI. Open boards reload themselves once the server is back, after you finish any edit in progress. The server never runs your agents, so restarting it does not interrupt them.
+Then run `/hooks` in Codex and trust the Agent Board hooks again. The new plugin applies from the next session, and it downloads its program at that session's start. The agent's instructions for Agent Board come from the program itself, so they always match it.
 
-Hooks and the agent Skill run `agboard` from your `PATH`, so they use the installed version. A development build (`cargo build`, `cargo run`, or `target/debug/agboard`) is a separate executable.
+A running server keeps the version it started with until it stops. Stop it with `/agboard:board stop` to use the new version at once. Open boards reload themselves once the server is back, after you finish any edit in progress. The server never runs your agents, so restarting it does not interrupt them.
+
+## Uninstall
+
+1. Stop the board with `/agboard:board stop`.
+2. Remove the plugin: `claude plugin uninstall agboard@agboard`, or `codex plugin remove agboard@agboard`.
+3. Delete the program folder: `~/.local/share/agboard` on macOS and Linux, `%LOCALAPPDATA%\agboard` on Windows.
+
+Your boards stay in `~/.agent-board` until you delete that folder yourself; see [Data and backups](./operations/data).
 
 ## Next
 
 - [Quickstart](./quickstart): ask an agent for your first piece of work and watch it reach Done.
-- [Working with agents](./delegate/agents): what `setup` installs, and how agents work on the board.
+- [Working with agents](./delegate/agents): what the plugin does, and how agents work on the board.
 - [Feature stages](./feature-stages): which features are generally available and which are in public preview.

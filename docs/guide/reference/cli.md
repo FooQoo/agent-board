@@ -8,6 +8,8 @@ Use the browser to review and edit work, and `agboard` for agent updates and pro
 
 The board never starts, stops, or supervises an agent. Agents read their tasks with these commands and report on them themselves, and the board keeps what they report.
 
+`agboard` is not on your `PATH`: the Agent Board plugin runs it through its launcher, which downloads the newest program the first time (see [The program](../delegate/agents#the-program)). To run a command yourself, use `sh "<plugin folder>/scripts/agboard"` in place of `agboard`; the agent shows you the full command.
+
 ## Commands at a glance
 
 | I want to… | Command |
@@ -31,7 +33,7 @@ The board never starts, stops, or supervises an agent. Agents read their tasks w
 | Turn remote access through Tailscale on or off | `setup remote` |
 | Run the server | `serve`, `stop` |
 | Give an agent the progress table, or send its chat events to Lamp (run by the plugin) | `hook`, `lamp hook` |
-| Install and update the Agent Board plugin | `setup`, `update` |
+| Let the agents edit the shared files | `setup` |
 | Print the instructions of the `agboard` skill | `skills` |
 | Delete things (people only) | `rm`, `project rm`, `epic rm`, `init` |
 
@@ -543,7 +545,7 @@ Renaming keeps the project's ID, folder registrations, and tasks. Folder registr
 
 ## Hooks {#hooks}
 
-The Agent Board plugin registers two hook commands in Claude Code and Codex. You do not run them yourself; `setup` and `update` install them.
+The Agent Board plugin registers two hook commands in Claude Code and Codex, run through its launcher. You do not run them yourself; installing the plugin registers them.
 
 ```sh
 agboard hook --agent claude
@@ -675,40 +677,35 @@ Each time, the command checks Tailscale on this computer and says what to do nex
 
 Saving does not start, stop, or replace a connection. A connection that is already up keeps running as it is, and the saved setting applies the next time the connection starts; the command says so. The setting is saved in the same file as the board's own, so the board and the command always show the same value. `setup remote` accepts `--json` and takes no `--project`; it cannot be combined with the options of `setup`.
 
-## Setup and update {#setup-and-update}
+## Setup {#setup}
 
-`setup` creates the data folder and installs the Agent Board plugin (the Skill and the Hooks) for Codex, Claude Code, or both. `update` moves an installed plugin to the version of the command. What they ask and change is in [Working with agents](../delegate/agents#set-up-your-agents).
+`setup` creates the data folder and lets Codex, Claude Code, or both edit the shared folder without asking each time. It installs nothing: the plugin is installed with the agent's own plugin command (see [Install and start](../getting-started#install-the-plugin)). The `board` skill runs it for you with `/agboard:board access`. What it changes is in [Working with agents](../delegate/agents#let-agents-edit).
 
 ```sh
 agboard setup
 agboard setup --agent codex --dry-run
 agboard setup --agent all --yes --json
-agboard update
-agboard update --yes
 ```
 
 | Command | What it does | Exit codes |
 | --- | --- | --- |
-| `agboard setup` | Creates the data folder, asks which agents to set up, shows the plan, and after you answer `y` installs the plugin, lets the agents use the shared folder, and trusts the Agent Board hooks in Codex. Needs no project. | `0` success, nothing to change, or a cancel. `1` an agent failed, or no agent could be set up. `2` bad command line, or missing options without a terminal. |
+| `agboard setup` | Creates the data folder, asks which agents to set up, shows the plan, and after you answer `y` adds the data folder to Claude Code's `permissions.additionalDirectories` or Codex's `sandbox_workspace_write.writable_roots`. Needs no project. | `0` success, nothing to change, or a cancel. `1` a settings file cannot be read or written. `2` bad command line, or missing options without a terminal. |
 | `agboard setup remote` | Saves whether remote access through Tailscale is on, and checks Tailscale. Needs no project. See [Save the remote access settings](#save-the-remote-access-settings). | `0` success. `1` the settings file cannot be used. `2` bad command line, or no option without a terminal. |
-| `agboard update` | Moves the plugin of every agent that has it to this version and trusts the new Codex hooks. Shows the plan and asks first. Needed after an upgrade only when the automatic update cannot do it (Codex hook trust) or to repair the plugin; see [Update the plugin](../delegate/agents#update-the-plugin). | `0` success, nothing to update, or a cancel. `1` an agent failed. `2` bad command line, or missing options without a terminal. |
 
-`setup` installs the plugin again only when it is missing or its files differ from the ones your `agboard` ships; `update` always reinstalls it.
+Options:
 
-Both commands take these options:
+- `--agent codex|claude|all` chooses the agents. Without it, `setup` asks on a terminal.
+- `--yes` agrees in advance.
+- `--dry-run` shows the plan and creates and changes nothing.
+- `--json` prints machine-readable output: `dataDir`, `sharedDir`, `dryRun`, `restartRequired`, and for each agent `agent`, `status` (`updated`, `unchanged`, or `planned`), `files` (each with `path`, `status`, `changes`, and `backupPath`), `fullAccess` (the agent runs without a sandbox and needs nothing), and `manualSteps` (what to change by hand, such as for a Codex sandbox mode other than `workspace-write`).
 
-- `--agent codex|claude|all` chooses the agents. Without it, `setup` asks on a terminal, and `update` takes every agent that has the plugin.
-- `--yes` agrees in advance, including the trust of the Codex hooks.
-- `--dry-run` shows the plan and installs, creates, and changes nothing.
-- `--json` prints machine-readable output.
+On a terminal, plain `agboard setup` also offers to set up the Tailscale connection for the phone: it asks whether to do so (the default is no), and then asks the same questions as `agboard setup remote`. Skip it and nothing is asked again. It is not offered without a terminal, with `--json`, with `--yes`, or with `--dry-run`.
 
-On a terminal, plain `agboard setup` also offers to set up the Tailscale connection for the phone after the plugin is installed: it asks whether to do so (the default is no), and then asks the same questions as `agboard setup remote`. Skip it and nothing is asked again. It is not offered without a terminal, with `--json`, with `--yes`, or with `--dry-run`.
-
-Neither command waits on a pipe. Without a terminal, or with `--json`, `setup` needs `--agent`, and both need `--yes` or `--dry-run`; otherwise they exit with `2`. An agent whose command is not on `PATH` is skipped with the reason. Failure reasons go to the error output. See [Data and backups](../operations/data#set-up-the-shared-folder) for the settings files they change and how they back them up.
+`setup` does not wait on a pipe. Without a terminal, or with `--json`, it needs `--agent` and `--yes` or `--dry-run`; otherwise it exits with `2`. Failure reasons go to the error output. A new agent session loads the changed settings. See [Data and backups](../operations/data#set-up-the-shared-folder) for the settings files it changes and how it backs them up.
 
 ## Skill text {#skill-text}
 
-`agboard skills` prints the instructions of the `agboard` skill, and `agboard skills <topic>` prints one reference or template: `project`, `language`, `files`, `work-loop`, `file-format`, `planning`, `fixed-epic-bodies`, `drafts`, `phone`, `results`, `return`, `reverse-spec`, `release-report`, `task-template`, `epic-template`, `bug-epic-template`, or `enhancement-epic-template`. The plugin's `SKILL.md` runs `agboard skills`, so the agent always gets the instructions of the `agboard` you have installed. The command prints Markdown, writes nothing, starts no server, and always exits `0`; a name that is no topic prints the list of topics.
+`agboard skills` prints the instructions of the `agboard` skill, and `agboard skills <topic>` prints one reference or template: `project`, `language`, `files`, `work-loop`, `file-format`, `planning`, `fixed-epic-bodies`, `drafts`, `phone`, `results`, `return`, `reverse-spec`, `release-report`, `task-template`, `epic-template`, `bug-epic-template`, or `enhancement-epic-template`. The plugin's `SKILL.md` runs `agboard skills` through the launcher, so the agent always gets the instructions of the program the plugin runs. Run through the launcher, the text starts with a note that tells the agent the launcher's full path. The command prints Markdown, writes nothing, starts no server, and always exits `0`; a name that is no topic prints the list of topics.
 
 ## Output and confirmation {#output-and-confirmation}
 

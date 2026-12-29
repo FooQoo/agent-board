@@ -25,7 +25,6 @@ export const KEYS = [
   'marketplace',
   'skill',
   'repository',
-  'formula',
   'signing_identifier',
   'keychain_service',
 ];

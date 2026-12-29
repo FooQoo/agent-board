@@ -2,7 +2,7 @@
 
 Claude CodeやCodexのようなコーディングエージェントは、Agent Boardプラグインを通してAgent Boardを使います。プラグインは、カンバンでの作業の仕方を教えるSkillと、エージェント自身のイベントで動くHookでできています。Agent Boardは、エージェントを起動も停止もせず、見張りもしません。エージェントは`agboard`コマンドでタスクを読み、自分で報告します。ユーザーに聞きたいことは、自分のチャットで聞きます。
 
-このページでは、それぞれの部分と、`agboard setup`がそれを導入する仕組みを説明します。利用者から見た流れは[エージェントとの連携](../../guide/delegate/agents.md)、エージェントが受け取るJSONは[Hookと進行表の出力](../reference/agent-output.md)にあります。
+このページでは、それぞれの部分と、バイナリを実行するランチャー、`agboard setup`が変えるものを説明します。利用者から見た流れは[エージェントとの連携](../../guide/delegate/agents.md)、エージェントが受け取るJSONは[Hookと進行表の出力](../reference/agent-output.md)にあります。
 
 ## 各部分の関係
 
@@ -19,6 +19,8 @@ flowchart LR
 | --- | --- | --- |
 | Skill `agboard` | `src/skills/main.md`と`src/skills/topics/`。`agboard skills`が出力する。プラグインの`SKILL.md`はそのコマンドを実行するだけ | 判断。作業の選び方、進捗と成果の報告、Backlogでの計画、下書きとDoneのタスクの扱い。 |
 | Skill `remote` | `plugins/agboard/skills/remote/SKILL.md` | `agboard --project "<名前>" show remote --json`のスマホ用アドレスと合言葉をユーザーに渡す。何も起動しない。 |
+| Skill `board` | `plugins/agboard/skills/board/SKILL.md` | カンバンを開く（`open`）、サーバーを止める（`stop`）、`remote`に任せる（`phone`）、または先にdry runをしてから利用者の同意を得て`--yes`で`agboard setup`を実行する（`access`）。 |
+| ランチャー | `plugins/agboard/scripts/` | 最新のリリースのバイナリをダウンロードして実行する（[ランチャー](#the-launcher)を参照）。 |
 | Skill `return` | `src/skills/topics/return.md`。`agboard skills return`が出力する | 普段のチャットの成果を、`result return`で既存のカードに成果1件として残し、チャットに戻る。 |
 | Skill `reverse-spec` | `src/skills/topics/reverse-spec.md`。`agboard skills reverse-spec`が出力する | 1つの機能の現行仕様を、1つのコミットのコードとテストから起こす（パブリックプレビュー）。 |
 | 進行表のHook | `agboard hook`（`src/agent/hook.rs`） | セッションの開始時とツールの呼び出しの後に、現在の進行表をエージェントのコンテキストに添える。 |
@@ -49,14 +51,7 @@ Hookは、入力の`cwd`（なければプロセスのフォルダ）から最�
 
 ### 登録先
 
-プラグインは、`agboard hook --agent <agent>`をプロジェクト名なしで登録します。
-
-| エージェント | イベント | ファイル |
-| --- | --- | --- |
-| Claude Code | SessionStart（`startup`、`resume`、`clear`、`compact`）、PostToolUse、PostToolUseFailure | `plugins/agboard/hooks/claude.json` |
-| Codex | SessionStart（`startup`、`resume`、`clear`、`compact`）、PostToolUse | `plugins/agboard/hooks/codex.json` |
-
-入力がほかのイベント名なら、Hookは何も出力しません。Codexは、信頼済みのプラグインのHookだけを実行します。`agboard setup`と`agboard update`が信頼します（[setupとupdate](#setupとupdate)を参照）。
+プラグインは、`agboard hook --agent <agent>`をプロジェクト名なしで、ランチャーを通して登録します。すべてのHookは[Hookの登録](#hook-registration)を参照してください。
 
 ### 動き
 
@@ -168,7 +163,7 @@ Hookがすることは次のとおりです。
 
 ## プラグイン
 
-SkillとHookは、このリポジトリのマーケットプレイスから、1つのプラグイン`agboard`として配布します。どちらのエージェントも自分のプラグインのコマンドで導入するので、agboardはHookやマニフェストのファイルの写しを埋め込みません。例外はSkillの本文で、バイナリが埋め込みます（[バイナリから出すSkill](#バイナリから出すskill)を参照）。プラグインのSkillは、`agboard`に本文を尋ねる入口だけです。
+Agent Boardは、このリポジトリのマーケットプレイスから、1つのプラグイン`agboard`としてだけ配布します。どちらのエージェントも自分のプラグインのコマンドで導入するので、agboardはHookやマニフェストのファイルの写しを埋め込みません。プラグインにもバイナリは入っておらず、ランチャーが最新のリリースのバイナリをダウンロードします（[ランチャー](#the-launcher)を参照）。Skillの本文はバイナリが埋め込むので（[バイナリから出すSkill](#バイナリから出すskill)を参照）、プラグインのSkillの多くは、`agboard`に本文を尋ねる入口だけです。
 
 | パス | 内容 |
 | --- | --- |
@@ -177,10 +172,12 @@ SkillとHookは、このリポジトリのマーケットプレイスから、1�
 | `plugins/agboard/.codex-plugin/plugin.json`<br>`plugins/agboard/.claude-plugin/plugin.json` | プラグインのマニフェスト。 |
 | `plugins/agboard/skills/agboard/` | `agboard` Skillの入口。`SKILL.md`のみ。 |
 | `plugins/agboard/skills/remote/` | `remote` Skill。`SKILL.md`のみ。 |
+| `plugins/agboard/skills/board/` | `board` Skill。`SKILL.md`のみ。 |
+| `plugins/agboard/scripts/` | ランチャー。`sh`用の`agboard`と`lib.sh`、PowerShell用の`agboard.ps1`、`session-start`のHook。 |
 | `plugins/agboard/skills/return/`<br>`plugins/agboard/skills/reverse-spec/` | `return`と`reverse-spec`のSkillの入口。`agboard skills return`か`agboard skills reverse-spec`を実行する`SKILL.md`のみ。 |
-| `plugins/agboard/hooks/codex.json`<br>`plugins/agboard/hooks/claude.json` | 各エージェントのHook。`agboard hook`と`agboard lamp hook`。 |
+| `plugins/agboard/hooks/codex.json`<br>`plugins/agboard/hooks/claude.json` | 各エージェントのHook。`session-start`、`agboard hook`、`agboard lamp hook`で、どれもランチャーを通す。 |
 
-両方のマニフェストのプラグインのバージョンはクレートのバージョンと同じで、Hookのコマンドはバージョンを持ちません。`tests/plugin_layout.rs`と`scripts/release/check-version.py`がこれを確かめるので、リリースのタグには、常にバイナリと同じバージョンのプラグインが入っています。
+プラグインは独自のバージョンを持ちます。バージョンは`scripts/brand/templates/`のプラグインの雛形に書き、両方のマニフェストとClaude Codeのカタログで同じです。クレートのバージョンとは別のもので、リリースしてもプラグインのファイルは変わりません。Codexはプラグインが変わるとHookをもう一度信頼するよう利用者に求め、それまでHookは黙って止まるからです。プラグインを変えるときはそのバージョンを上げ、Claude Codeが更新を案内できるようにします。`tests/plugin_layout.rs`はバージョンとプラグインのファイルのハッシュを固定しているので、うっかり変わることはありません。`scripts/release/check-version.py`は、Hookのコマンドが決まったランチャーのコマンドであることを確かめます。
 
 ## Hookのスキップとエラー
 
@@ -199,7 +196,7 @@ Hookは、`FileStore::resolve_binding_among`（`src/business/store/bindings.rs`�
 | 明示した`--project` | 指定したプロジェクトを優先します。見つからなければ`project_not_found`。 |
 | 表が256 KiBを超える | `context_too_large`。 |
 
-Hookは、ネットワークの利用も設定の書き込みもしません。Hookが起こす変化は、サーバーの起動と、セッションの開始時にプラグインが違うときにバックグラウンドで始める[プラグインの自動更新](#プラグインの自動更新)です。出す通知は、その更新が出すものだけです。古いプラグインは、いまもHookを`--plugin-version <version>`付きで実行します。このオプションは受け付けて無視します。
+Hookは、ネットワークの利用も設定の書き込みもしません。Hookが起こす変化は、サーバーの起動だけです。古いプラグインは、いまもHookを`--plugin-version <version>`付きで実行します。このオプションは受け付けて無視します。
 
 ## バイナリから出すSkill
 
@@ -207,41 +204,48 @@ Hookは、ネットワークの利用も設定の書き込みもしません。H
 
 本文には、エージェントが毎回守る規則だけを置き、各節から、手順、コマンドの使い方、例を載せたトピックを案内します。Claude Codeは`!`コマンドの出力を約30,000文字までしか取り込まないので、単体テストが本文と各トピックを28,000文字以下に保ちます。増えたときは、状況に応じた節をトピックへ移します。このコマンドは何も読み書きせず、ロックを取らず、サーバーを起動せず、ネットワークを使わず、常に終了コード0で終わります。データ領域を解決できなくても同じです。
 
-プラグインの`SKILL.md`は、`name`、`description`、`compatibility`を残し、`allowed-tools: Bash(agboard *)`を加え、本文は`` !`agboard skills` ``の1行です。Claude Codeは、Skillを呼び出すときにこの行をコマンドの出力に置き換えます。`allowed-tools`の規則により、このコマンドと、そのあとのエージェントの`agboard`コマンドは確認なしで実行できます。コマンドの埋め込みがないエージェント（Codex）は、その次の文を読み、自分で`agboard skills`を実行します。`remote`のSkillは、プラグイン内の静的なファイルです。リポジトリの`.claude/skills/agboard`と`.claude/skills/remote`はプラグインのSkillフォルダへのシンボリックリンクなので、このリポジトリ自身のClaude Codeのセッションも、同じ入口と`PATH`の`agboard`を使います。
+プラグインの`SKILL.md`は、`name`、`description`、`compatibility`を残し、`allowed-tools: Bash(sh *agboard*), PowerShell(powershell *agboard.ps1*)`を加え、`` !`sh "${CLAUDE_PLUGIN_ROOT}/scripts/agboard" skills` ``を実行します。Claude Codeは、Skillを呼び出すときにこの行をコマンドの出力に置き換えます。`allowed-tools`の規則により、このコマンドと、そのあとのエージェントのランチャーのコマンドは確認なしで実行できます。コマンドの埋め込みがないエージェント（Codex）は、その後の行を読み、自分でランチャーを実行します。`${CLAUDE_PLUGIN_ROOT}`が置き換わらないときは、プラグインのフォルダの絶対パスを使うよう入口が伝えます。`remote`と`board`のSkillは、プラグイン内の静的なファイルです。リポジトリの`.claude/skills/agboard`と`.claude/skills/remote`はプラグインのSkillフォルダへのシンボリックリンクなので、このリポジトリ自身のClaude Codeのセッションも同じ入口を使います。
 
-## プラグインの自動更新
+## ランチャー {#the-launcher}
 
-どちらのエージェントも、プラグインは、導入したタグのマーケットプレイスの写しとして持ちます。そのため新しい`agboard`にしても、古いプラグインはそのまま残ります。ビルドスクリプト（`build.rs`）は`plugins/agboard/`のすべてのファイル（`.DS_Store`を除く）をハッシュし、ファイルの一覧とハッシュを埋め込みます（`src/plugin_hash.rs`、`src/setup/auto_update.rs`）。ハッシュは、各ファイルの相対パスと内容に対するFNV-1aです。マニフェストにはクレートのバージョンが入っているので、リリースごとにハッシュが変わります。
+Agent Boardの配布はプラグインだけです。プラグインにはバイナリは入っていません。`plugins/agboard/scripts/agboard`（POSIXの`sh`。`lib.sh`と組み）と`plugins/agboard/scripts/agboard.ps1`（`sh`のないWindows向けのPowerShell）が、公開済みの最新のリリースのバイナリを実行します。プラグインはバイナリのバージョンを持ちません。
 
-SessionStartで、Hookは進行表を出したあと、エージェントが設定するルートの環境変数から導入済みのプラグインを見つけます（Claude Codeは`CLAUDE_PLUGIN_ROOT`、Codexは`PLUGIN_ROOT`で、なければ`CLAUDE_PLUGIN_ROOT`）。そこにある同じ相対パスのファイルをハッシュして比べます（エージェントが加えたファイルは無視し、足りないファイルは違いとみなします）。一致する、環境変数がない・空、ほかのHookイベント、`AGBOARD_NO_PLUGIN_AUTO_UPDATE`が`0`以外に設定されている、のいずれでも何もしません。違うときは`agboard update --agent <agent> --yes --background`を、入出力のない切り離したプロセスとして始めるので、Hookは制限時間内に戻ります。そして`AGBOARD_NOTICE`を加えます。プラグインを`agboard`のバージョンへ更新中で、次のセッションから有効になる、という内容です。フォルダが未登録のときは、この通知が出力のすべてになります。
+ダウンロードするとき、ランチャーは`https://github.com/FooQoo/agent-board/releases/latest/download/`から`SHA256SUMS`を読みます。このアドレスは常に公開済みの最新のReleaseを指し、ドラフトは指しません。その中のアーカイブ名にはバージョンが入っているので、このコンピューターのターゲットの行から、バージョンとチェックサムの両方が分かります。そのバージョンのバイナリがまだなければ、ランチャーはRelease `v<version>`から`agboard-<version>-<target>.tar.gz`（`aarch64-apple-darwin`、`x86_64-apple-darwin`、`x86_64-unknown-linux-gnu`、`aarch64-unknown-linux-gnu`）か`agboard-<version>-x86_64-pc-windows-msvc.zip`をダウンロードし、そのチェックサムと照合し、一時フォルダに展開してから`${XDG_DATA_HOME:-~/.local/share}/agboard/bin/<version>/`か`%LOCALAPPDATA%\agboard\bin\<version>\`へ移します。そのあとで初めて、`bin/`の隣の`version`ファイルにバージョンを書きます。以後の実行はこのファイルが指すバイナリを使い、ファイルの更新日時はランチャーが最後に確かめた時刻を表します。ARMのWindowsはx86_64のビルドを使います。プログラム用フォルダは、意図してデータ領域の外に置きます。サンドボックスの中のエージェントはデータ領域に書き込めますが、Hookはサンドボックスの外で動くので、そこにバイナリを置くとエージェントに差し替えられるおそれがあるからです。
 
-バックグラウンドの実行は、そのエージェントについて`agboard update`と同じことをします。違いは次のとおりです。
+- **更新。** `session-start`のHookは、`version`が1日より古いときに新しいリリースを探し、チェックサムが一致してから切り替えます。バイナリを入れたあとは、ほかのHookやコマンドはネットワークを使わないので速いままです。リリースは、プラグインを更新しなくても1日以内にすべての利用者に届きます。
+- **失敗。** 失敗した段階は、プログラム用フォルダの`fetch.log`に1行を書き、途中のバイナリを残しません。入っているバージョンはそのまま動きます。ダウンロードか確認に成功すると、ログを消し、14日より古いほかのバージョンを削除します（動いているカンバンがまだ使っていることがあるからです）。
+- **Hookは待たせず、失敗しない。** `hook`と`lamp hook`は、バイナリがなければ何も出力せずに終了コード0で終わります。Hookからダウンロードするのは`session-start`のスクリプトだけで、それも`fetch.log`がないか、30分より古いときだけです。エージェントや利用者が実行するコマンドは、バイナリがなければすぐにダウンロードし、失敗すると`agboard could not be set up: <理由>`を出して終了コード1で終わります。
+- **変わらないパス。** プラグインのフォルダはプラグインを更新するたびに変わります。そこで`session-start`のスクリプトは、プログラム用フォルダの最上位に`agboard`という小さな`sh`スクリプトを書き、それを書いたプラグインのランチャーを実行させます。別のランチャーを指しているときだけ書き直します。
+- **`AGBOARD_LAUNCHER`。** ランチャーは、変わらないパスのスクリプトがあればそのパスを、なければ自分のパスをこれに設定します。設定されていると、`agboard skills`はどの本文の冒頭にも、`agboard`のコマンドを`sh "<パス>" …`として実行するよう伝える注記を付けます。`agboard`は`PATH`にないからです。
+- **Codexで確認を求めさせない。** Codexは、自分の規則が許していないかぎり、サンドボックスの外でコマンドを実行する前に確認を求めます。プラグインはそのような規則を同梱できないので、Codexのセッションの`session-start`のスクリプトが`${CODEX_HOME:-~/.codex}/rules/agboard.rules`を書きます。中身は1つの`prefix_rule`で、`sh`に続けて変わらないパスかプラグインのランチャーを実行することを許します。これは、Skillと`agboard skills`がエージェントに使わせる2つのコマンドの形です。ファイルの1行目はプラグインが書いたことを示し、スクリプトが置き換えるのはそのようなファイルか、以前の`agboard setup`が書いたファイルだけです。その行のないファイルは利用者のものとして手を付けません。Codexは規則をセッションの開始時に読むので、規則が効くのは書いたセッションの次のセッションからです。プラグインを更新すると、次のセッション開始で規則の中のランチャーのパスも変わります。PowerShellのランチャーは、変わらないパスも規則も書きません。
+- **開発用。** `AGBOARD_BIN`は、ダウンロードしたものの代わりに`target/debug/agboard`などの別のバイナリを実行し、そのあいだランチャーはリリースを探しません。`AGBOARD_RELEASE_URL`は、`SHA256SUMS`とアーカイブの両方のダウンロード元を置き換えます（`file://`も使えます）。チェックサムは一致する必要があります。
 
-- **ロック。** `<data>/plugin-update/<agent>.lock`を排他的に作ります（15分より古いロックは古いものとして置き換えます）。同時に開いたセッションは、有効なロックを見て何もしないので、プラグインの入れ直しは一度だけです。
-- **記録。** `<data>/plugin-update/<agent>.json`（`hash`、`ok`、`at`、`version`）を、始めに`ok: false`で、終わりにもう一度書きます。同じハッシュについて、失敗または未完了の試行は6時間繰り返しません。そのあいだHookは、自動更新が完了しなかったので`agboard update`を実行するよう伝えます。終わったのにまだ違うプラグインが残る場合（チェックアウトからのビルド）は、24時間繰り返さず、何も言いません。
-- **信頼。** Codexは信頼をHookの定義に結び付けます。入れ直しのあと、バックグラウンドの実行は`plugin list --json`でCodexがプラグインを入れたフォルダを調べ、導入済みの`hooks/codex.json`がこのバイナリに埋め込んだ定義とバイト単位で同一のときだけ、`agboard update --yes`と同じやり方（`trust.rs`）でAgent BoardのHookを信頼済みにします。導入先のフォルダが分からない、定義が違う、信頼に失敗した、のいずれでも何も信頼せず、試行を失敗として記録します。そのときは利用者が`agboard update`を実行します。通知がこれを伝えるのは、定義が変わったときだけです。
-- **導入済みの写しだけ。** Hookが動くのは、プラグインのルートが`plugins/cache`フォルダの中にあるときだけです。エージェントはマーケットプレイスから入れたものをそこに置きます。チェックアウトや`--plugin-dir`の写しには何もしません。
-- **タグの確認。** 既定の取得元では、エージェントのコマンドより前に`git ls-remote --exit-code --tags <repo> refs/tags/v<version>`を実行し（制限時間15秒）、終了コード0のときだけ続けます。タグがない、ネットワークエラー、タイムアウト、`git`がない、のいずれでも止めて失敗として記録します。追加し直せないマーケットプレイスを消さないためです。
-- **無言。** 何も出力せず、Hookは終わりを待ちません。
+`tests/plugin_launcher.rs`はローカルのリリースフォルダを相手に、1日後に新しいリリースへ移る動きも含めてランチャーを動かし、WindowsのCIジョブはPowerShellのランチャーで`scripts/ci/launcher-smoke.mjs`を実行します。
 
-`AGBOARD_PLUGIN_MARKETPLACE`は、`agboard update`と同じく取得元を置き換えます。テストはこれと`tests/support/fake_agents.rs`の偽のエージェントのコマンドを使います。利用者から見た動きは、[プラグインを更新する](../../guide/delegate/agents.md#update-the-plugin)を参照してください。
+### Hookの登録 {#hook-registration}
 
-## setupとupdate
+Hookのコマンドはすべてランチャーを通します。Claude Codeは各Hookに`command`が1つで、PowerShellでは`scripts/agboard.ps1`を、`sh`では`scripts/agboard`を実行するポリグロットとして書きます。Codexは、`sh`用の`command`とPowerShell用の`commandWindows`を持ちます。
 
-`agboard setup`と`agboard update`は`src/setup/`を共有し、`src/cli/commands/setup.rs`が両方を扱います。プロジェクトを必要とせず、共通のパス解決でデータ領域を一度だけ解決します。`agboard setup remote`はTailscaleを通したスマホからのアクセスを設定するもので、[リモートアクセス](./remote-access.md)で説明します。利用者から見た動きは、[エージェントを設定する](../../guide/delegate/agents.md#set-up-your-agents)と[setupとupdate](../../guide/reference/cli.md#setup-and-update)を参照してください。
+| エージェント | イベント | ファイル |
+| --- | --- | --- |
+| Claude Code | SessionStart：`session-start claude`（非同期、180秒）と`agboard hook --agent claude`（`startup`、`resume`、`clear`、`compact`）。PostToolUse、PostToolUseFailure：`agboard hook --agent claude` | `plugins/agboard/hooks/claude.json` |
+| Codex | SessionStart：`session-start codex`（非同期、180秒）と`agboard hook --agent codex`（`startup`、`resume`、`clear`、`compact`）。PostToolUse：`agboard hook --agent codex` | `plugins/agboard/hooks/codex.json` |
+
+`session-start`は、バイナリがなければダウンロードし、続けて同じ入力で`agboard lamp hook`を実行します。これでサーバーが起動します。入力がほかのイベント名なら、進行表のHookは何も出力しません。Codexは、利用者が`/hooks`で信頼したプラグインのHookだけを実行します。信頼はHookの内容に結び付くので、プラグインを更新するたびにもう一度尋ねます。
+
+## setup {#setup}
+
+`agboard setup`は`src/setup/`にあり、`src/cli/commands/setup.rs`がコマンドラインを扱います。何も導入、更新、信頼しません。プラグインは各エージェント自身のプラグインコマンドで導入します。setupはデータ領域を準備し、ユーザー設定を通してエージェントに共有フォルダへのアクセスを与えるだけです。プロジェクトを必要とせず、共通のパス解決でデータ領域を一度だけ解決し、`PATH`からエージェントを探しません。`board` Skillが`/agboard:board access`のために実行します。`agboard setup remote`はTailscaleを通したスマホからのアクセスを設定するもので、[リモートアクセス](./remote-access.md)で説明します。利用者から見た動きは、[共有ファイルの編集を許可する](../../guide/delegate/agents.md#let-agents-edit)と[setup](../../guide/reference/cli.md#setup)を参照してください。
 
 実行は2つの段階に分かれます。
 
-1. **準備（読み取りのみ）。** `prepare.rs`が、各エージェントのコマンドを`PATH`から探し、導入済みのプラグインを`plugin list --json`で読み（バージョンと、一覧が導入先のフォルダを示すときは、そのファイルが同梱のプラグインと同じハッシュになるか）、`setup`のときは設定ファイルを読んで変更を計画します。コマンドがないエージェントは理由を付けて飛ばし、`update`はプラグインがないエージェントを飛ばします。使えない設定ファイルがあれば、何も書く前に実行全体を止めます。dry runはこの段階で終わるので、同じ検証を使います。`setup`は、プラグインがない、または同梱のものと違うときに導入を計画します。`update`は常に入れ直します。
-2. **実行。** 利用者が同意したら、`execute.rs`が共有フォルダを作り、設定ファイルをすべて書くか、1つも書きません。続いて各エージェントのプラグインのコマンドを実行し、CodexではHookを信頼します。この段階での失敗は、そのエージェントだけを止めます。書き終えたファイルはそれだけで正しく、コマンドを実行し直せるので、そのまま残します。
+1. **準備（読み取りのみ）。** `prepare.rs`が、選んだエージェントの設定ファイルを読んで変更を計画します。使えない設定ファイルがあれば、何も書く前に実行全体を止めます。dry runはこの段階で終わるので、同じ検証を使います。
+2. **実行。** 利用者が同意したら、`execute.rs`が共有フォルダを作り、設定ファイルをすべて書くか、1つも書きません。
 
 各部分の役割は次のとおりです。
 
-- **エージェントのコマンド。** `agent_cli.rs`は、`codex`と`claude`をシェルを使わずに`PATH`から探し、入力なしで時間制限を付けて実行し、出力を受け取ります。テストは偽のコマンドを`PATH`の先頭に置くので（`tests/support/fake_agents.rs`）、本物のエージェントやネットワークに触れることはありません。
-- **プラグインの導入。** `plugin.rs`は、`https://github.com/FooQoo/agent-board.git`のタグ`v<version>`でマーケットプレイスを追加し、`codex plugin add agboard@agboard`、または`claude plugin install`と`claude plugin update`を実行します。マーケットプレイスがすでに別の取得元から追加されているときは、削除して追加し直します。どちらのエージェントでも、これがマーケットプレイスを新しいタグへ移す方法です。開発では、`AGBOARD_PLUGIN_MARKETPLACE`で取得元をローカルのチェックアウトなど別の場所に差し替えられます。
-- **設定ファイル。** `plan.rs`、`codex.rs`、`claude.rs`が各ファイルの新しい内容を求めます。CodexのTOMLは`toml_edit`で編集し、コメント・ほかのキー・配列を保ちます。Claude CodeのJSONは未知のキーを保ちます。Codexには`sandbox_workspace_write.writable_roots`へのデータフォルダの追加と、ルールファイル`$CODEX_HOME/rules/agboard.rules`を、Claude Codeには`permissions.additionalDirectories`へのデータフォルダの追加を行います。`update`は設定ファイルを変えません。
+- **設定ファイル。** `plan.rs`、`codex.rs`、`claude.rs`が各ファイルの新しい内容を求めます。CodexのTOMLは`toml_edit`で編集し、コメント・ほかのキー・配列を保ちます。Claude CodeのJSONは未知のキーを保ちます。Codexには、`sandbox_mode`が`workspace-write`で権限プロファイルがないときに`sandbox_workspace_write.writable_roots`へデータフォルダを追加し、そうでなければ手作業の手順を示します。`danger-full-access`では何もしません。Claude Codeには`permissions.additionalDirectories`へデータフォルダを追加します。
 - **書き込み。** `apply.rs`と`apply/files.rs`は、既存の各ファイルを同じフォルダの`<file>.agboard-backup…`に退避し、一時ファイルと名前の変更で置き換え、後の書き込みが失敗したときは、その実行が書いたものを戻します。計画の後に変わったファイルは上書きしません。シンボリックリンクは解決して実体のファイルを編集します。
-- **Hookの信頼。** `trust.rs`は`codex app-server`を起動し、`hooks/list`でHookの一覧を受け取り、Agent Boardの各Hookの現在のハッシュを`config/value/write`で`hooks.state`に保存します。触れるのはこのプラグインのHookだけです。Codexは信頼をプラグインの内容に結び付けるので、導入や更新のたびにHookを信頼し直します。
-- **報告。** `report.rs`が、各エージェントの結果を`updated`、`unchanged`、`planned`、`skipped`、`failed`のいずれかとして、テキストかJSONで示します。終了コードは、失敗したエージェントがあるとき、または`setup`が1つのエージェントも設定できなかったときに1です。
+- **報告。** `report.rs`が、各エージェントの結果を`updated`、`unchanged`、`planned`のいずれかとして、ファイル、`fullAccess`、`manualSteps`とともに、テキストかJSONで示します。終了コードは、成功で0、コマンドラインの誤りで2、読めない設定ファイルなどほかのエラーで1です。
 
 setupは、権限モードや管理された設定を切り替えません。与えてよいものとよくないものは、[セキュリティモデル](./security.md#エージェントのアクセス設定)の一部です。

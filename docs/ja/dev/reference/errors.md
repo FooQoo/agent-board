@@ -110,7 +110,7 @@ Lamp Hookが送る`POST /api/lamp/events`は、本文なしのステータスだ
 | --- | --- | --- | --- |
 | `already_serving` | このデータ領域で、すでに別の`serve`が動いている。自動で起動したサーバーなら、理由には動かし続けるための`agboard serve -d`を示す。 | 1 | なし |
 | `port_in_use` | `serve`に指定したポートが使われている。理由には使っているものを示す。データ領域の違う別のAgent Boardのサーバー（pidつき）か、別のプログラム。自動のサーバーは代わりに別のポートを使う。 | 1 | なし |
-| `local_network_denied` | OSやサンドボックスが、`agboard`が`127.0.0.1`で待ち受けることや接続することを拒んだ（`EACCES`か`EPERM`）。Codexでは`agboard setup`で`agboard`をサンドボックスの外で動かせるようにする。 | 1 | なし |
+| `local_network_denied` | OSやサンドボックスが、`agboard`が`127.0.0.1`で待ち受けることや接続することを拒んだ（`EACCES`か`EPERM`）。Codexでは、利用者がサンドボックスの外での実行を承認する。Hookはすでにサンドボックスの外で動く。 | 1 | なし |
 | `board_unavailable` | `open`・`stop`・自動の起動がサーバーに届かない。自動起動が無効（`AGBOARD_AUTOSTART=0`）、サーバーを起動できない（理由に`serve.log`を示す）、`serve.json`のサーバーが応えない、接続に失敗した、のどれか。使われていないため自動のサーバーが止まる途中は、サーバー自身もHTTP 503で返す。 | 1 | 503 |
 | `remote_unavailable` | `--project`を付けた`show remote`が報告できる、準備のできたTailscale接続がない。サーバーが動いていないか、接続が`ready`ではない（無効、開始中、失敗など）。理由にどちらかを示し、接続が失敗したときは失敗コードも示す。何も起動せず、アドレスと合言葉は出力しない。 | 1 | なし |
 | `browser_open_failed` | `open`が、ブラウザーを開くプログラム（`open`、`xdg-open`、`AGBOARD_BROWSER_OPENER`）を起動できなかった。理由に、手で開くアドレスを示す。ブラウザーを開いてはいけないとき（`AGBOARD_OPEN_BROWSER=0`、SSH、画面がない）はエラーではない。 | 1 | なし |
@@ -198,5 +198,5 @@ Lamp Hookが送る`POST /api/lamp/events`は、本文なしのステータスだ
 
 そのほかのHTTPステータス: 壊れたJSONは400、上限を超える本文は413です。保護は対象を探す前に行うので、拒否された要求から何が存在するかは分かりません。
 
-`setup`と`update`は、結果を自分で表示し、独自の終了コードを使います。成功、何もすることがない、取り消しが0、失敗したエージェントがある、または`setup`が1つのエージェントも設定できなかったが1、コマンドラインが不正、またはターミナルがない（か`--json`を付けた）のに必要な`--agent`、`--yes`、`--dry-run`がないが2です。グローバルの`--json`を付けると、結果は各エージェントの`status`と`reason`を持つJSONになります。エージェントの失敗の理由は、たとえば`The codex command was not found on PATH`のような文で、飛ばしたエージェントの理由も同じ項目に入ります。読めるフォルダに紐付けがないHookは、エラーではありません。何も出力せず、終了コード0で終わります。[setupとupdate](../concepts/agents.md#setupとupdate)を参照してください。
+`setup`は、結果を自分で表示します。成功、何もすることがない、取り消しが0、コマンドラインが不正、またはターミナルがない（か`--json`を付けた）のに必要な`--agent`、`--yes`、`--dry-run`がないが2、読めない設定ファイルなどほかのエラーが1です。グローバルの`--json`を付けると、結果は各エージェントの`status`（`updated`、`unchanged`、`planned`）、`files`、`fullAccess`、`manualSteps`を持つJSONになります。プラグインのランチャーがバイナリをダウンロードできないとき、コマンドは`agboard`を動かす前に`agboard could not be set up: <理由>`を出して終了コード1で終わります。Hookは代わりに何も出さず終了コード0で終わります。読めるフォルダに紐付けがないHookは、エラーではありません。何も出力せず、終了コード0で終わります。[setup](../concepts/agents.md#setup)を参照してください。
 

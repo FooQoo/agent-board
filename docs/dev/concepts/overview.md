@@ -68,7 +68,7 @@ flowchart LR
 
 ### Agents and the plugin
 
-Agents learn how to use the board from the Agent Board plugin, which `agboard setup` installs for Claude Code and Codex. Its Skill tells the agent how to choose work and report it. Its hooks run on the agent's own events and never block it:
+Agents learn how to use the board from the Agent Board plugin, which users install with the plugin commands of Claude Code and Codex. It is the only way Agent Board is distributed: its launcher downloads the `agboard` binary of the newest GitHub Release and looks for a newer one once a day. Its Skill tells the agent how to choose work and report it. Its hooks run on the agent's own events and never block it:
 
 ```mermaid
 flowchart LR

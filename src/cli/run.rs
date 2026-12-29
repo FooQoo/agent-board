@@ -11,7 +11,6 @@ use self::prepare::prepare_and_run;
 use crate::cli::args::{self, Command, Parsed};
 use crate::cli::{Context, Env, commands, errors, output};
 use crate::error::CliError;
-use crate::setup::Mode;
 
 /// Runs a command line when no data directory can be resolved (no
 /// `AGBOARD_HOME` and no home directory). Help and version still print; every
@@ -57,7 +56,10 @@ pub fn execute_without_data_dir(
 /// The Markdown `agboard skills` prints.
 fn skills_text(command: &Command) -> String {
     match command {
-        Command::Skills(args) => crate::skills::render(args.topic.as_deref()),
+        Command::Skills(args) => {
+            let launcher = std::env::var(crate::skills::LAUNCHER).ok();
+            crate::skills::render(args.topic.as_deref(), launcher.as_deref())
+        }
         _ => String::new(),
     }
 }
@@ -83,26 +85,16 @@ pub fn execute(args: &[OsString], env: &mut Env) -> i32 {
         write_text(env.stdout, &skills_text(&cli.command));
         return 0;
     }
-    // `setup` and `update` need no project and no store: they resolve the
-    // data directory themselves and run before any board files are opened.
+    // `setup` needs no project and no store: it resolves the
+    // data directory itself and run before any board files are opened.
     if let Some(code) = remote::run_remote_command(&cli, env) {
         return code;
     }
     let request = match &cli.command {
         Command::Setup(args) => Some(commands::setup::Request {
-            mode: Mode::Setup,
             agent: args.agent,
             yes: args.yes,
             dry_run: args.dry_run,
-            background: false,
-            json: cli.json,
-        }),
-        Command::Update(args) => Some(commands::setup::Request {
-            mode: Mode::Update,
-            agent: args.agent,
-            yes: args.yes,
-            dry_run: args.dry_run,
-            background: args.background,
             json: cli.json,
         }),
         _ => None,
@@ -116,7 +108,7 @@ pub fn execute(args: &[OsString], env: &mut Env) -> i32 {
                     report.to_human()
                 };
                 write_text(env.stdout, &text);
-                report.exit_code()
+                0
             }
             Ok(commands::setup::Finished::Cancelled) => 0,
             Err(error) => fail(env, &error, cli.json),
@@ -137,21 +129,7 @@ pub fn execute(args: &[OsString], env: &mut Env) -> i32 {
                 done: args.progress.include_done,
             },
         );
-        // At session start only: when the installed plugin is not the one this
-        // agboard ships, start its update in the background and say so.
-        let notice = (run.event.as_deref() == Some("SessionStart"))
-            .then(|| {
-                let agent = match args.agent {
-                    args::AgentArg::Claude => crate::setup::Agent::Claude,
-                    args::AgentArg::Codex => crate::setup::Agent::Codex,
-                };
-                crate::setup::auto_update::session_start_notice(
-                    agent,
-                    &data_dir_of(&env.shared_dir),
-                )
-            })
-            .flatten();
-        if let Some(output) = crate::agent::hook::with_session_notice(run.output, notice) {
+        if let Some(output) = run.output {
             write_text(env.stdout, &output);
         }
         // An agent is working on a board: keep its server running, so that

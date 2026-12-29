@@ -94,7 +94,6 @@ pub const COMMANDS: &[(&str, Cover)] = &[
     ("spec save", OWN_CHAT),
     ("spec scope", READ_ONLY),
     ("stop", NoRule("pauses the server by a person's choice")),
-    ("update", NoRule("installation by a person")),
     ("version add", NoRule("lists a version; nothing to forget")),
     (
         "version release",

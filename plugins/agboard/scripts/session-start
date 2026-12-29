@@ -1,0 +1,19 @@
+#!/bin/sh
+# Usage: session-start [agent]. Keeps the launcher's stable path (and, for Codex, its rule)
+# up to date, downloads the program when it is not there yet, or once a day a newer one,
+# then reports the new session to the Lamp, which starts the board when none runs.
+here=$(cd "$(dirname "$0")" && pwd) || exit 0
+. "$here/lib.sh"
+
+# Neither may hold up or fail the session.
+{
+  place_shim
+  [ "$1" = codex ] && allow_in_codex
+} >/dev/null 2>&1
+
+# After a failure, wait before trying again: sessions can start often.
+if due && [ -z "$(find "$log" -mmin -30 2>/dev/null)" ]; then
+  fetch
+  locate
+fi
+exec sh "$here/agboard" lamp hook --agent "${1:-claude}"

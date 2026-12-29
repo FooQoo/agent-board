@@ -50,40 +50,25 @@ fn fixture_root(manifest_version: &str, lock_version: &str) -> tempfile::TempDir
         ),
     )
     .unwrap();
-    write_plugin(dir.path(), manifest_version);
+    write_plugin(dir.path());
     dir
 }
 
-/// The plugin files that check-version.py compares with the crate version.
-fn write_plugin(root: &Path, version: &str) {
+/// The plugin files that check-version.py checks: the Hooks.
+fn write_plugin(root: &Path) {
     let plugin = root.join("plugins/agboard");
-    for (path, text) in [
-        (
-            plugin.join(".codex-plugin/plugin.json"),
-            format!(r#"{{"name":"agboard","version":"{version}"}}"#),
-        ),
-        (
-            plugin.join(".claude-plugin/plugin.json"),
-            format!(r#"{{"name":"agboard","version":"{version}"}}"#),
-        ),
-        (
-            root.join(".claude-plugin/marketplace.json"),
-            format!(r#"{{"plugins":[{{"name":"agboard","version":"{version}"}}]}}"#),
-        ),
-    ] {
-        fs::create_dir_all(path.parent().unwrap()).unwrap();
-        fs::write(path, text).unwrap();
-    }
-    for agent in ["claude", "codex"] {
-        fs::create_dir_all(plugin.join("hooks")).unwrap();
-        fs::write(
-            plugin.join(format!("hooks/{agent}.json")),
-            format!(
-                r#"{{"hooks":{{"SessionStart":[{{"hooks":[{{"type":"command","command":"agboard hook --agent {agent}"}}]}}]}}}}"#
-            ),
-        )
-        .unwrap();
-    }
+    fs::create_dir_all(plugin.join("hooks")).unwrap();
+    fs::write(
+        plugin.join("hooks/codex.json"),
+        r#"{"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"sh \"${PLUGIN_ROOT}/scripts/agboard\" hook --agent codex"}]}]}}"#,
+    )
+    .unwrap();
+    // The real Claude Code hooks, whose commands are long.
+    fs::copy(
+        root_file("plugins/agboard/hooks/claude.json"),
+        plugin.join("hooks/claude.json"),
+    )
+    .unwrap();
 }
 
 #[test]
@@ -177,31 +162,19 @@ fn check_version_rejects_a_fixture_tag_that_differs_from_the_manifest() {
 }
 
 #[test]
-fn check_version_rejects_a_plugin_of_another_version() {
+fn check_version_takes_a_plugin_of_another_version_but_not_other_hooks() {
+    // The plugin has a version of its own: a release does not change it.
     let fixture = fixture_root("1.2.3", "1.2.3");
     let root = fixture.path();
-    fs::write(
-        root.join("plugins/agboard/.claude-plugin/plugin.json"),
-        r#"{"name":"agboard","version":"1.2.2"}"#,
-    )
-    .unwrap();
     let out = python(
         "scripts/release/check-version.py",
         &["--tag", "v1.2.3", "--root", root.to_str().unwrap()],
     );
-    assert_eq!(out.status.code(), Some(1), "{}", text(&out));
-    assert!(
-        text(&out).contains(".claude-plugin/plugin.json"),
-        "{}",
-        text(&out)
-    );
+    assert_eq!(out.status.code(), Some(0), "{}", text(&out));
 
-    let fixture = fixture_root("1.2.3", "1.2.3");
-    let root = fixture.path();
-    write_plugin(root, "1.2.3");
     fs::write(
         root.join("plugins/agboard/hooks/codex.json"),
-        r#"{"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"agboard hook --agent codex --plugin-version 1.2.3"}]}]}}"#,
+        r#"{"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"agboard hook --agent codex"}]}]}}"#,
     )
     .unwrap();
     let out = python(
@@ -209,6 +182,7 @@ fn check_version_rejects_a_plugin_of_another_version() {
         &["--tag", "v1.2.3", "--root", root.to_str().unwrap()],
     );
     assert_eq!(out.status.code(), Some(1), "{}", text(&out));
+    assert!(text(&out).contains("codex.json"), "{}", text(&out));
 }
 
 /// Components for the notices fixture: a plain MIT crate, a crate with an AND
@@ -520,7 +494,7 @@ fn workflow_builds_both_cpus_natively_and_keeps_release_writes_out() {
 }
 
 #[test]
-fn check_version_requires_all_four_archives_and_nothing_else() {
+fn check_version_requires_all_five_archives_and_nothing_else() {
     let fixture = fixture_root("1.0.0", "1.0.0");
     let root = fixture.path().to_str().unwrap();
     let assets = tempfile::tempdir().unwrap();
@@ -557,6 +531,7 @@ fn check_version_requires_all_four_archives_and_nothing_else() {
     assert_eq!(two_cpus.status.code(), Some(1), "{}", text(&two_cpus));
     assert!(
         text(&two_cpus).contains("x86_64-unknown-linux-gnu.tar.gz")
+            && text(&two_cpus).contains("aarch64-unknown-linux-gnu.tar.gz")
             && text(&two_cpus).contains("x86_64-pc-windows-msvc.zip"),
         "{}",
         text(&two_cpus)
@@ -566,6 +541,13 @@ fn check_version_requires_all_four_archives_and_nothing_else() {
             .path()
             .join("agboard-1.0.0-x86_64-unknown-linux-gnu.tar.gz"),
         "c",
+    )
+    .unwrap();
+    fs::write(
+        assets
+            .path()
+            .join("agboard-1.0.0-aarch64-unknown-linux-gnu.tar.gz"),
+        "e",
     )
     .unwrap();
     fs::write(

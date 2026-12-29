@@ -2,7 +2,7 @@
 #
 # The Rust build (build.rs), the web build (web/vite.config.ts), and the scripts in
 # scripts/brand/ read this file. Static files that cannot read it while running
-# (the plugin, the marketplaces, Cargo.toml, the Homebrew formula) are written from
+# (the plugin, the marketplaces, Cargo.toml) are written from
 # it by `node scripts/brand/generate.mjs`, and CI refuses a file that disagrees.
 # To rebrand, change the values here, run the generator, and run
 # `node scripts/brand/rename.mjs` for the prose and tests that name the product.
@@ -38,8 +38,6 @@ marketplace = "agboard"
 skill = "agboard"
 # The GitHub repository, as owner/name.
 repository = "FooQoo/agent-board"
-# The Homebrew formula in the tap fooqoo/homebrew-tap.
-formula = "agboard"
 # The identifier the macOS code signature carries.
 signing_identifier = "io.github.FooQoo.agent-board.agboard"
 # The service name of the OS keychain entry.

@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
-"""Fail unless a release tag matches the Cargo.toml, Cargo.lock, and plugin versions.
+"""Fail unless a release tag matches the Cargo.toml and Cargo.lock versions.
 
 Usage: check-version.py --tag v1.0.0 [--root DIR] [--assets DIR]
 
-With --assets, DIR must also hold exactly the four release archives of that
-version (macOS aarch64 and x86_64, Linux x86_64 and Windows x86_64) and nothing
-else, so a missing target, a stray file, or an archive of another version fails
+With --assets, DIR must also hold exactly the five release archives of that
+version (macOS aarch64 and x86_64, Linux x86_64 and aarch64, and Windows x86_64)
+and nothing else, so a missing target, a stray file, or an archive of another version fails
 the check.
 
-The Agent Board plugin's manifests and its Claude Code catalog entry must name
-the same version, because setup installs the plugin from the tag of that
-version. Its Hook commands carry no version: they must be exactly
-"agboard hook --agent <agent>" or "agboard lamp hook --agent <agent>".
+The Agent Board plugin is not part of a release: its launcher downloads the
+newest published release, and the plugin has a version of its own. Its Hook
+commands must stay fixed, so that a release never asks Codex users to trust them
+again: each runs the plugin's launcher with "hook --agent <agent>", "lamp hook
+--agent <agent>", or the session-start script.
 
 The tag must be exactly "v" followed by a plain MAJOR.MINOR.PATCH version.
 Prints the version on success; exits 1 with a reason on any mismatch.
@@ -44,34 +45,40 @@ def lock_version(root, name):
     return found[0]
 
 
-PLUGIN_FILES = (
-    ("plugins/agboard/.codex-plugin/plugin.json", lambda d: [d["version"]]),
-    ("plugins/agboard/.claude-plugin/plugin.json", lambda d: [d["version"]]),
-    (".claude-plugin/marketplace.json", lambda d: [p["version"] for p in d["plugins"]]),
-)
 HOOK_FILES = (
     ("plugins/agboard/hooks/claude.json", "claude"),
     ("plugins/agboard/hooks/codex.json", "codex"),
 )
 
 
-def check_plugin(root, version):
-    for path, versions in PLUGIN_FILES:
-        found = versions(json.loads((root / path).read_text(encoding="utf-8")))
-        if found != [version]:
-            fail(f"{path} says {found} but Cargo.toml says {version}")
+def hook_commands(agent):
+    """The commands a Hook of `agent` may run: the launcher, or the session-start script."""
+    runs = [("agboard", f"hook --agent {agent}", f"hook --agent {agent}"),
+            ("agboard", f"lamp hook --agent {agent}", f"lamp hook --agent {agent}"),
+            ("session-start", agent, f"session-start {agent}")]
+    if agent == "codex":
+        return [f'sh "${{PLUGIN_ROOT}}/scripts/{script}" {args}' for script, args, _ in runs]
+    return [
+        f'":" , ":" -eq "\\"; powershell -NoProfile -ExecutionPolicy Bypass -File '
+        f'$env:CLAUDE_PLUGIN_ROOT\\scripts\\agboard.ps1 {ps} #"; sh "${{CLAUDE_PLUGIN_ROOT}}/scripts/{script}" {args}'
+        for script, args, ps in runs
+    ]
+
+
+def check_hooks(root):
     for path, agent in HOOK_FILES:
         data = json.loads((root / path).read_text(encoding="utf-8"))
+        allowed = hook_commands(agent)
         for group in data["hooks"].values():
             for entry in group:
                 for hook in entry["hooks"]:
-                    allowed = (f"agboard hook --agent {agent}", f"agboard lamp hook --agent {agent}")
                     if hook["command"] not in allowed:
-                        fail(f"{path} runs {hook['command']!r}, not one of {list(allowed)!r}")
+                        fail(f"{path} runs {hook['command']!r}, not one of {allowed!r}")
 
 
 def check_assets(directory, version):
-    expected = {f"agboard-{version}-{t}.tar.gz" for t in ("aarch64-apple-darwin", "x86_64-apple-darwin", "x86_64-unknown-linux-gnu")}
+    unix = ("aarch64-apple-darwin", "x86_64-apple-darwin", "x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu")
+    expected = {f"agboard-{version}-{t}.tar.gz" for t in unix}
     expected.add(f"agboard-{version}-x86_64-pc-windows-msvc.zip")
     found = {p.name for p in Path(directory).iterdir()} if Path(directory).is_dir() else set()
     if found != expected:
@@ -81,7 +88,7 @@ def check_assets(directory, version):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--tag", required=True, help="release tag, e.g. v1.0.0")
-    parser.add_argument("--assets", help="directory that must hold the four archives")
+    parser.add_argument("--assets", help="directory that must hold the five archives")
     parser.add_argument("--root", default=str(Path(__file__).resolve().parents[2]))
     args = parser.parse_args()
     root = Path(args.root)
@@ -94,7 +101,7 @@ def main():
         fail(f"Cargo.toml says {version} but Cargo.lock says {locked}")
     if match.group(1) != version:
         fail(f"tag {args.tag} does not match Cargo.toml version {version}")
-    check_plugin(root, version)
+    check_hooks(root)
     if args.assets:
         check_assets(args.assets, version)
     print(version)

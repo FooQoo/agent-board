@@ -19,6 +19,7 @@ case "$target" in
   aarch64-apple-darwin) arch=arm64 ;;
   x86_64-apple-darwin) arch=x86_64 ;;
   x86_64-unknown-linux-gnu) arch=elf-x86-64 ;;
+  aarch64-unknown-linux-gnu) arch=elf-aarch64 ;;
   x86_64-pc-windows-msvc) arch=pe-x86-64 ;;
   *) echo "package: unsupported target: $target" >&2; exit 1 ;;
 esac
@@ -39,6 +40,12 @@ elif [ "$arch" = elf-x86-64 ]; then
   case "$kind" in
     *"ELF 64-bit"*"x86-64"*) ;;
     *) echo "package: $binary is '$kind', expected an x86-64 ELF executable" >&2; exit 1 ;;
+  esac
+elif [ "$arch" = elf-aarch64 ]; then
+  kind=$(file -b "$binary")
+  case "$kind" in
+    *"ELF 64-bit"*"ARM aarch64"*) ;;
+    *) echo "package: $binary is '$kind', expected an AArch64 ELF executable" >&2; exit 1 ;;
   esac
 else
   actual=$(lipo -archs "$binary" 2>/dev/null || true)

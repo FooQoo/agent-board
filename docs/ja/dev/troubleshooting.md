@@ -31,7 +31,7 @@
 | --- | --- | --- |
 | `already_serving` | 同じデータ領域で別の`serve`が動いている。 | そちらを使うか、先に止めます。自動で起動したサーバーなら、`agboard serve -d`で動かし続けられます。 |
 | `port_in_use` | `serve`に指定したポートが使われている。理由に、別のAgent Boardのサーバーか別のプログラムかが出る。 | `--port`でほかのポートを選びます。7420は通常の利用のために空けておき、テストでは別のポートかポート0を使います。 |
-| `local_network_denied` | OSやサンドボックスが、`agboard`に`127.0.0.1`を使わせない。 | Codexでは`agboard setup`を実行します。それ以外では、サンドボックスの外でコマンドを実行します。 |
+| `local_network_denied` | OSやサンドボックスが、`agboard`に`127.0.0.1`を使わせない。 | サンドボックスの外でコマンドを実行します。Codexでは、尋ねられたときに承認します。 |
 | `open`・Hookの`board_unavailable` | 自動起動が無効、サーバーを起動できない、`serve.json`のサーバーが応えない、接続に失敗した、のどれか。 | 理由を読みます。`serve.log`が示されていればそのファイルを、pidが示されていれば`agboard stop`を実行します。 |
 | テストが7420でサーバーを起動する | テストが`AGBOARD_AUTOSTART=0`を付けずに`agboard`を実行している。 | `AGBOARD_AUTOSTART=0`を付けます。自動起動そのものの試験では`AGBOARD_AUTOSTART_PORT=0`を付けます。 |
 | テストがブラウザーのウィンドウを開く | 自動起動を有効にしたまま、`AGBOARD_OPEN_BROWSER=0`を付けずに`agboard`を実行している。 | `AGBOARD_OPEN_BROWSER=0`を付けます。開く処理の試験では、代わりに`AGBOARD_BROWSER_OPENER`をアドレスを記録するスクリプトに向けます。 |
@@ -42,14 +42,14 @@
 | 症状 | 原因 | 対処 |
 | --- | --- | --- |
 | `context_too_large`の`AGBOARD_ERROR` | 進行表が256 KiBを超える。 | 完了したタスクを整理したり作業を分割したりして、進行表のサイズを減らします。有効な表を取得できるまで、カンバンに依存する変更はしません。 |
-| Hookが動かない | Hookが登録されていない、または`agboard`が`PATH`にない。 | [エージェントを設定する](../guide/delegate/agents.md#set-up-your-agents)を見て、`command -v agboard`を確かめます。 |
+| Hookが動かない | プラグインが導入されていない、CodexがHookを信頼していない、またはランチャーがまだバイナリをダウンロードしていない。 | [エージェントを設定する](../guide/delegate/agents.md#set-up-your-agents)を見て、`/hooks`を実行し、`~/.local/share/agboard`の`fetch.log`を読みます（[プラグインが何もしない](../guide/operations/troubleshooting.md#the-plugin-does-nothing)を参照）。 |
 
 ## ビルドとテスト
 
 | 症状 | 原因 | 対処 |
 | --- | --- | --- |
 | `cargo build`が`Run "pnpm --dir web build" first.`で止まる | RustのビルドはWeb画面を埋め込むが、画面がビルドされていない。 | `pnpm --dir web install`と`pnpm --dir web build`を実行してから、もう一度ビルドします。 |
-| 変更がHook経由で反映されない | Hookは作業ツリーではなく、インストール済みの`agboard`を実行する。 | `cargo install --path . --locked --force`で入れ直します。[開発環境のセットアップ](./getting-started/setup.md#ソースからインストール)を参照。 |
+| 変更がHook経由で反映されない | Hookは作業ツリーではなく、最新のリリース済みバイナリを実行する。 | エージェントを起動する前に、`AGBOARD_BIN`を自分のビルドに設定します。[プラグインで自分のビルドを動かす](./getting-started/setup.md#ソースからインストール)を参照。 |
 | テストがポート7420を使った、または自分のカンバンに触れた | テストが既定のポートやデータ領域を使った。 | テストは`AGBOARD_HOME`を一時ディレクトリにし、空いているポートかポート0を使います。 |
 | テストの時刻がマシンごとに違う | テストがマシンのタイムゾーンを読んでいる。 | `src/clock.rs`のように、タイムゾーンを引数に取る関数を通して整形します。Webのテストはすでに UTC に固定されています。 |
 | `pnpm --dir docs build`がリンク切れを報告する | ページが移動した、または見出しが変わった。 | リンクを直します。リンク切れがあるとビルドは失敗します。 |
