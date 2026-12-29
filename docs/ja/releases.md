@@ -41,25 +41,16 @@ Agent Board v4.0.0 では、Claude Code と Codex のプラグインだけで配
 
 ### 必要な更新操作
 
-1. 動いているボードを止め、これまでに入れたプログラムを削除します。macOS では次のとおりです。
+プラグインを更新します。Claude Code では次のとおりです。
 
-   ```sh
-   agboard stop
-   brew uninstall fooqoo/tap/agboard
-   ```
+```sh
+claude plugin marketplace update agboard
+claude plugin update agboard@agboard
+```
 
-   Windows と Linux では、ボードを止め、`PATH` に置いた `agboard` を削除します。
+Codex では、`codex plugin marketplace upgrade agboard` と `codex plugin add agboard@agboard` を実行し、`/hooks` で更新されたフックをもう一度信頼します。
 
-2. プラグインを更新します。Claude Code では次のとおりです。
-
-   ```sh
-   claude plugin marketplace update agboard
-   claude plugin update agboard@agboard
-   ```
-
-   Codex では、`codex plugin marketplace upgrade agboard` と `codex plugin add agboard@agboard` を実行し、`/hooks` で更新されたフックをもう一度信頼します。
-
-3. 新しいセッションを始めます。そのセッションで v4.0.0 がダウンロードされます。プロジェクトとタスクは、これまでと同じデータフォルダーに残ります。
+そのあと、新しいセッションを始めます。そのセッションで v4.0.0 がダウンロードされます。
 
 ## v3.4.0
 
