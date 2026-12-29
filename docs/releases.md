@@ -2,6 +2,65 @@
 
 What changed in each published version of Agent Board, newest first. The product was called Agent Project in v2.0.0. Each version also has a [GitHub Release](https://github.com/FooQoo/agent-board/releases) with its downloads.
 
+## v4.0.0
+
+Agent Board v4.0.0 comes only as a Claude Code and Codex plugin, keeps the board to task management, and adds Lamp, a screen that shows what your agent chats are doing.
+
+### Changes
+
+**Install as a plugin**
+
+- **The plugin is the only install.** Add the marketplace and install `agboard@agboard` in Claude Code or Codex. There is no Homebrew formula and no archive to put on your `PATH` by hand.
+- **The program updates itself.** At the first session, the plugin downloads the newest `agboard` release for your computer, checks it against `SHA256SUMS`, and keeps it in `~/.local/share/agboard` (`%LOCALAPPDATA%\agboard` on Windows). After that, a new session looks for a newer release at most once a day. A release that has no build for your computer, or that fails its checksum, leaves the installed version in place.
+- **Agents run `agboard` through the plugin.** Hooks and Skills call the plugin's launcher, so `agboard` does not need to be on your `PATH`. In Codex, a session start writes a rule that lets the agent run the plugin's `agboard` commands without asking, from the next session on.
+- **Open the board from the chat.** The new `board` Skill (`/agboard:board`, `$board` in Codex) opens or stops the board, shows the link for your phone, and lets the agents edit the board's shared files.
+- **Linux on ARM64.** Each release now carries a Linux ARM64 archive next to the x86-64 one. Linux still needs glibc 2.35 or later.
+
+**Lamp**
+
+- **See your agent chats at a glance.** Lamp shows every Claude Code and Codex chat on the computer: yellow when it waits for you, dark blue while it works, and green when it is done. Open it from the header menu on the PC, or from **Lamp** in the phone's bottom bar (**Board | Lamp | Archive | Settings**). Lamp only watches; it never starts, stops, or answers a chat.
+
+**Planned tasks and inventory**
+
+- **Register a settled plan in one step.** `agboard add --batch <file>` adds the planned tasks, with their acceptance conditions, in one call.
+- **Take stock of many tasks at once.** `agboard inventory <file>` applies lane moves, text edits, planned versions, and work notes to many tasks in one call.
+- **The agent is reminded to take stock.** While tasks are in Doing, the plugin's hook asks the agent to take stock of them at most once every 30 minutes per project.
+
+### Fixes
+
+- On the phone, the bottom bar no longer stays hidden after you enter the remote passcode.
+
+### Breaking changes
+
+- **Homebrew and manual installs are gone.** The `fooqoo/tap/agboard` formula no longer gets new versions. Install and update Agent Board through the plugin.
+- **`agboard update` is removed, and `agboard setup` no longer installs the plugin.** `setup` now only lets the agents use the shared folder; `agboard setup remote` is unchanged.
+- **The board no longer runs agents.** Starting, watching, and stopping agent runs from the board are removed, along with the orchestrate Skill and the Stop hook.
+- **Questions, decision requests, and messages are removed** from the screens, the CLI, and the API, along with the questions notification. Stored data that has them still loads; they are ignored.
+- **Remote access uses Tailscale only.** The ngrok connection is removed. The 4-digit passcode and device registration stay.
+- **Ask AI, sleep mode, and the first-run guide are removed.**
+
+### Required update steps
+
+1. Stop the running board, and remove the program you installed before. On macOS:
+
+   ```sh
+   agboard stop
+   brew uninstall fooqoo/tap/agboard
+   ```
+
+   On Windows and Linux, stop the board and delete the `agboard` you put on your `PATH`.
+
+2. Update the plugin. In Claude Code:
+
+   ```sh
+   claude plugin marketplace update agboard
+   claude plugin update agboard@agboard
+   ```
+
+   In Codex, run `codex plugin marketplace upgrade agboard` and `codex plugin add agboard@agboard`, then trust the updated hooks again with `/hooks`.
+
+3. Start a new session. It downloads v4.0.0. Your projects and tasks stay in the same data folder.
+
 ## v3.4.0
 
 Agent Board v3.4.0 fixes a run log that could show the notes of an earlier, unrelated run.
